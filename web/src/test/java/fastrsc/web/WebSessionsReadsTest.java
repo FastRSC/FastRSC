@@ -5,11 +5,12 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import fastrsc.backbone.admin.Accounts;
+import fastrsc.map.ChatLine;
+import fastrsc.map.StaffScope;
+import fastrsc.map.ViewScope;
 import fastrsc.server.staff.StaffRules;
 import fastrsc.server.staff.StaffRules.Capability;
-import fastrsc.web.map.ChatLine;
 import fastrsc.web.map.StaffLogins;
-import fastrsc.web.map.ViewScope;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -49,21 +50,21 @@ class WebSessionsReadsTest {
     void aPlayerModeratorIsSentNeitherOthersPrivateLinesNorInventories() {
         StaffLogins.Login pmod = login(StaffRules.PLAYER_MOD, StaffRules.DEFAULT, true);
         assertTrue(pmod.staff(), "the staff's view");
-        ViewScope v = ViewScope.staff(pmod);
+        ViewScope v = scope(pmod);
         assertFalse(v.hears(pm(), null), "private messages are an Admin's");
         assertFalse(v.details(someone()), "inventories and banks are a Moderator's");
     }
 
     @Test
     void aModeratorIsSentInventoriesButNotOthersPrivateLines() {
-        ViewScope v = ViewScope.staff(login(StaffRules.MOD, StaffRules.DEFAULT, true));
+        ViewScope v = scope(login(StaffRules.MOD, StaffRules.DEFAULT, true));
         assertFalse(v.hears(pm(), null));
         assertTrue(v.details(someone()));
     }
 
     @Test
     void anAdminIsSentBoth() {
-        ViewScope v = ViewScope.staff(login(StaffRules.ADMIN, StaffRules.DEFAULT, true));
+        ViewScope v = scope(login(StaffRules.ADMIN, StaffRules.DEFAULT, true));
         assertTrue(v.hears(pm(), null));
         assertTrue(v.details(someone()));
     }
@@ -71,7 +72,7 @@ class WebSessionsReadsTest {
     @Test
     void aDeploymentsRulesMoveWhatEachGroupIsSent() {
         StaffRules rules = StaffRules.with(Map.of(Capability.SEE_PRIVATE, StaffRules.MOD, Capability.WORLDS, StaffRules.MOD));
-        assertTrue(ViewScope.staff(login(StaffRules.MOD, rules, true)).hears(pm(), null), "private lines to a Moderator");
+        assertTrue(scope(login(StaffRules.MOD, rules, true)).hears(pm(), null), "private lines to a Moderator");
         StaffLogins.Login pmod = login(StaffRules.PLAYER_MOD, rules, true);
         assertFalse(pmod.staff(), "no worlds' state: a player's view");
         assertEquals(StaffLogins.Reads.NONE, pmod.reads());
@@ -82,5 +83,10 @@ class WebSessionsReadsTest {
         StaffLogins.Login banned = login(StaffRules.ADMIN, StaffRules.DEFAULT, false);
         assertFalse(banned.staff());
         assertEquals(StaffLogins.Reads.NONE, banned.reads());
+    }
+
+    /** What a session of {@code l} is sent: the token the website mints for it, as the world scopes it. */
+    private static ViewScope scope(StaffLogins.Login l) {
+        return StaffScope.of(l.group(), l.reads().chat(), l.reads().pms(), l.reads().details());
     }
 }

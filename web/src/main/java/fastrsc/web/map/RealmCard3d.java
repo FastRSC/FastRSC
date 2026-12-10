@@ -1,5 +1,8 @@
 package fastrsc.web.map;
 
+import fastrsc.map.PublicScope;
+import fastrsc.map.FeedWorld;
+import fastrsc.map.ViewScope;
 import com.openrsc.client.entityhandling.EntityHandler;
 import fastrsc.web.map.card3d.CardAngle;
 import fastrsc.web.map.card3d.CardCamera;
@@ -107,7 +110,7 @@ public class RealmCard3d {
         Crowd c = crowd(r, n / ANGLES_PER_CROWD);
         Integer world = c.world() != null
                 ? c.world()
-                : r.settings.worlds().isEmpty() ? null : r.settings.worlds().getFirst().world();
+                : r.settings.worlds().isEmpty() ? null : r.settings.worlds().getFirst();
         if (world == null) {
             return null;
         }

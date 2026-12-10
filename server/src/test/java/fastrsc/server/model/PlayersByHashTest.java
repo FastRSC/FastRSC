@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
 import fastrsc.server.model.player.Player;
+import fastrsc.world.LongMap;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;

@@ -36,8 +36,6 @@ final class LocalPlayers implements Iterable<Player> {
     private byte[] at = new byte[64];
     private int size;
     private boolean dropped;
-    /** Entries added and dropped so far. */
-    long writes;
 
     int size() {
         return size;
@@ -102,7 +100,6 @@ final class LocalPlayers implements Iterable<Player> {
         known[size] = UNKNOWN;
         at[k] = (byte) (size + 1);
         size++;
-        writes++;
     }
 
     /**
@@ -138,7 +135,6 @@ final class LocalPlayers implements Iterable<Player> {
         at[indexOf[i]] = 0;
         order[i] = null;
         dropped = true;
-        writes++;
     }
 
     /** Closes up the places {@link #drop} left, the entries' order kept. */

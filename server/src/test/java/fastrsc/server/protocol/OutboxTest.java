@@ -148,6 +148,35 @@ class OutboxTest {
         assertArrayEquals(expected, out);
     }
 
+    /**
+     * A tap sees each flush's bytes before ISAAC encodes their opcodes, and the client is sent the same bytes as without
+     * one. A deliberate deviation (design §2, D-map-link).
+     */
+    @Test
+    void a_tap_sees_the_frames_before_the_cipher_and_changes_none() {
+        int[] keys = {1, 2, 3, 4};
+        Outbox plain = new Outbox();
+        plain.authentic(new Isaac(keys), fastrsc.server.protocol.ClientProfile.Family.R235);
+        Outbox tapped = new Outbox();
+        tapped.authentic(new Isaac(keys), fastrsc.server.protocol.ClientProfile.Family.R235);
+        java.io.ByteArrayOutputStream seen = new java.io.ByteArrayOutputStream();
+        tapped.tap = (b, n) -> seen.write(b, 0, n);
+        for (Outbox o : new Outbox[] {plain, tapped}) {
+            o.send(new Outbound.TradeWindow(0x0102));
+            o.send(new Outbound.LogoutConfirm());
+        }
+        byte[] sent = tapped.take();
+        assertArrayEquals(plain.take(), sent);
+        assertArrayEquals(bytes(3, 0x02, 92, 0x01, 1, 4), seen.toByteArray());
+        for (Outbox o : new Outbox[] {plain, tapped}) {
+            o.send(new Outbound.LogoutConfirm());
+        }
+        byte[] lent = tapped.lend();
+        byte[] other = plain.lend();
+        assertArrayEquals(java.util.Arrays.copyOf(other, plain.lent()), java.util.Arrays.copyOf(lent, tapped.lent()));
+        assertArrayEquals(bytes(3, 0x02, 92, 0x01, 1, 4, 1, 4), seen.toByteArray());
+    }
+
     /** A packet upstream's 235 generator has no opcode for is not sent, and spends no cipher value. */
     @Test
     void a_235_client_is_sent_nothing_for_a_custom_packet() {

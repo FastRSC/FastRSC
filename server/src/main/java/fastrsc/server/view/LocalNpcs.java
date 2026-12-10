@@ -21,11 +21,11 @@ final class LocalNpcs implements Iterable<Npc> {
     private static final int FIRST = 32;
 
     private Npc[] order = new Npc[16];
+    /** Each entry's NPC index, as it was when added. */
+    private int[] indexOf = new int[16];
     private int size;
     private boolean dropped;
     private Npc[] keys = new Npc[FIRST];
-    /** Entries added and removed so far. */
-    long writes;
 
     int size() {
         return size;
@@ -34,6 +34,11 @@ final class LocalNpcs implements Iterable<Npc> {
     /** The entry at {@code i}; null for one {@link #remove removed} since the last {@link #compact}. */
     Npc get(int i) {
         return order[i];
+    }
+
+    /** The NPC index of the entry at {@code i}, as it was when added. */
+    int indexAt(int i) {
+        return indexOf[i];
     }
 
     private static int slot(Npc n, int mask) {
@@ -67,6 +72,7 @@ final class LocalNpcs implements Iterable<Npc> {
         }
         if (size == order.length) {
             order = Arrays.copyOf(order, size * 2);
+            indexOf = Arrays.copyOf(indexOf, size * 2);
         }
         if ((size + 1) * 2 > keys.length) {
             Npc[] old = keys;
@@ -79,8 +85,8 @@ final class LocalNpcs implements Iterable<Npc> {
             s = find(n);
         }
         keys[s] = n;
+        indexOf[size] = n.index;
         order[size++] = n;
-        writes++;
     }
 
     /**
@@ -105,7 +111,6 @@ final class LocalNpcs implements Iterable<Npc> {
         keys[hole] = null;
         order[i] = null;
         dropped = true;
-        writes++;
     }
 
     /** Closes up the places {@link #remove} left, the entries' order kept. */
@@ -121,6 +126,7 @@ final class LocalNpcs implements Iterable<Npc> {
             }
             if (w != r) {
                 order[w] = n;
+                indexOf[w] = indexOf[r];
             }
             w++;
         }

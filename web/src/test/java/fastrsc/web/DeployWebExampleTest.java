@@ -31,8 +31,6 @@ class DeployWebExampleTest {
 
     @Test
     void theMapPartIsBothRealmsMap() throws Exception {
-        Path token = dir.resolve("token");
-        Files.writeString(token, "t".repeat(40) + "\n");
         Path client = dir.resolve("client");
         Files.createDirectories(client.resolve("teavm"));
         Files.writeString(client.resolve("teavm/classes.js"), "");
@@ -40,14 +38,12 @@ class DeployWebExampleTest {
         for (Map.Entry<String, String> e : read("web.properties").entrySet()) {
             if (e.getKey().startsWith(WebSettings.MAP)) {
                 map.setProperty(e.getKey().substring(WebSettings.MAP.length()),
-                        e.getValue().replace("/etc/fastrsc/world-feed-token", token.toString())
-                                .replace("/opt/fastrsc-map/client", client.toString()));
+                        e.getValue().replace("/opt/fastrsc-map/client", client.toString()));
             }
         }
         MapSettings s = MapSettings.of(map, dir);
         assertEquals(List.of("radium", "kimchi"), s.realms().stream().map(MapSettings.Realm::key).toList());
         assertEquals(10, s.worlds().size());
-        assertEquals(Path.of("/var/lib/fastrsc-web/public-ids.json"), s.publicIdsFile());
         assertTrue(s.clientAddress().publicOnly(), "the website signs up only a public client, as the worlds log one in");
         assertEquals(new MapSettings.Play(client), s.play());
         assertEquals(java.net.URI.create("wss://fastrsc.example.org"), s.linkOrigin());

@@ -278,9 +278,9 @@ public final class ContentLiveWorld implements AutoCloseable {
         return out;
     }
 
-    /** The world feed's port; the world boots with one where its overrides name {@code world_feed}. */
-    public int worldFeedPort() {
-        return server.worldFeed().port();
+    /** The world feed; the world boots with one where its overrides set {@code world_feed: on}. */
+    public fastrsc.server.feed.WorldFeed worldFeed() {
+        return server.worldFeed();
     }
 
     /** The world's Postgres. */

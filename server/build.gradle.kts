@@ -13,6 +13,8 @@ java {
 
 dependencies {
     implementation(project(":world"))
+    // The live map's audiences, which the JVM's map links are sent (fastrsc.server.net.MapLinks).
+    implementation(project(":map"))
     api(project(":prelogin"))
     api(project(":net"))
     // The inbound log's segments on disk (fastrsc.server.ops.InboundLogWriter), loaded only where a world keeps them.
@@ -21,6 +23,8 @@ dependencies {
     // A scripted bot link client (fastrsc.server.net.TestBotLink), for this module's tests and the backbone's.
     testFixturesApi(testFixtures(project(":net")))
     testFixturesImplementation("com.github.luben:zstd-jni:1.5.6-9")
+    // MapEndpoint: a JVM endpoint serving map links of worlds a test feeds.
+    testFixturesImplementation(project(":map"))
     testImplementation(testFixtures(project(":net")))
     testImplementation(project(":authentic-replays"))
     testImplementation(project(":test-inputs"))

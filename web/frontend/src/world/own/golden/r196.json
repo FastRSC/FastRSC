@@ -1,0 +1,139 @@
+{
+  "version" : 196,
+  "family" : "R196",
+  "seed" : "AcQBBgIAAQHEh/DXeF60Sv///wsMCgICAXiIBQAFT3duZXIDAAoKDAAAAAAAAAAAAAAAAAIIDgACAgQCAAEDUGFsAwAKCgwAAAAAAAAAAAAAAAACCA4AAwMEAAEEV3JlbgMACgoMAAAAAAAAAAAAAAAAAggOAAEFCAAACwICAgoAAQEUAAIGBAEACgUDAgICCAIABQIBAQ==",
+  "seedView" : {
+    "self" : [ 1, 120, 648, 0 ],
+    "players" : [ {
+      "at" : [ 2, 122, 649, 0 ],
+      "name" : "Pal"
+    }, {
+      "at" : [ 3, 118, 650, 0 ],
+      "name" : "Wren"
+    } ],
+    "npcs" : [ [ 5, 124, 648, 0, 11 ] ],
+    "items" : [ [ 119, 647, 20 ], [ 121, 649, 10 ] ],
+    "scenery" : [ [ 123, 650, 1 ], [ 125, 645, 3 ] ],
+    "boundaries" : [ [ 117, 649, 1, 1 ], [ 121, 652, 2, 0 ] ]
+  },
+  "ticks" : [ {
+    "bytes" : "CoDEDwKIAC8AIYQoCvAAAgACBQAAAAAAAAAAVcEMAAAAAAAAAAAAAAAAAggOAAMAAAIAAAOQhwE=",
+    "view" : {
+      "self" : [ 1, 120, 648, 0 ],
+      "players" : [ {
+        "at" : [ 3, 118, 650, 0 ],
+        "name" : "Wren"
+      }, {
+        "at" : [ 2, 123, 649, 2 ],
+        "name" : "Pal"
+      } ],
+      "npcs" : [ [ 5, 125, 648, 2, 11 ] ],
+      "items" : [ [ 119, 647, 20 ], [ 121, 649, 10 ] ],
+      "scenery" : [ [ 123, 650, 1 ], [ 125, 645, 3 ] ],
+      "boundaries" : [ [ 117, 649, 1, 1 ], [ 121, 652, 2, 0 ] ]
+    },
+    "events" : [ [ "bubble", 2, 10 ] ]
+  }, {
+    "bytes" : "B0DEDwKIAC0TCvAAAgACAQZhu0AmGRAAAwIDCgMAhwEOetcAAQAFAf//BWUNSVE=",
+    "view" : {
+      "self" : [ 1, 120, 648, 0 ],
+      "players" : [ {
+        "at" : [ 3, 118, 650, 5 ],
+        "name" : "Wren"
+      }, {
+        "at" : [ 2, 123, 649, 2 ],
+        "name" : "Pal"
+      } ],
+      "npcs" : [ [ 5, 125, 648, 2, 11 ] ],
+      "items" : [ [ 119, 647, 20 ], [ 121, 649, 10 ] ],
+      "scenery" : [ [ 123, 650, 1 ], [ 125, 645, 3 ] ],
+      "boundaries" : [ [ 117, 649, 1, 1 ], [ 121, 652, 2, 0 ] ]
+    },
+    "events" : [ [ "chat", 2, "Hello there" ], [ "damage", 3, 3, 10, 10 ], [ "npcChat", 5, "Hi friend" ] ]
+  }, {
+    "bytes" : "CeDEDyKIICACAyMA8AABAAQFAAAAAAAAAAlOngwAAAAAAAAAAAAAAAACCA4AAwMAhwEFA3gAA/4FArQAHv8=",
+    "view" : {
+      "self" : [ 1, 121, 648, 2 ],
+      "players" : [ {
+        "at" : [ 3, 118, 650, 5 ],
+        "name" : "Wren"
+      }, {
+        "at" : [ 2, 123, 649, 2 ],
+        "name" : "Pal"
+      }, {
+        "at" : [ 4, 121, 647, 0 ],
+        "name" : "Late"
+      } ],
+      "npcs" : [ [ 5, 125, 648, 2, 11 ] ],
+      "items" : [ [ 119, 647, 20 ], [ 120, 650, 30 ], [ 121, 649, 10 ] ],
+      "scenery" : [ [ 119, 651, 3 ], [ 123, 650, 1 ], [ 125, 645, 3 ] ],
+      "boundaries" : [ [ 117, 649, 1, 1 ], [ 121, 652, 2, 0 ] ]
+    },
+    "events" : [ ]
+  }, {
+    "bytes" : "BjDEDyKIIAMAhwEF/XjqYAQGAF4AAwAEBQG0gAoA",
+    "view" : {
+      "self" : [ 1, 121, 648, 2 ],
+      "players" : [ {
+        "at" : [ 3, 118, 650, 5 ],
+        "name" : "Wren"
+      }, {
+        "at" : [ 2, 123, 649, 2 ],
+        "name" : "Pal"
+      }, {
+        "at" : [ 4, 121, 647, 0 ],
+        "name" : "Late"
+      } ],
+      "npcs" : [ [ 5, 125, 648, 2, 11 ] ],
+      "items" : [ [ 119, 647, 20 ], [ 120, 650, 30 ] ],
+      "scenery" : [ [ 119, 651, 3 ], [ 123, 650, 1 ] ],
+      "boundaries" : [ [ 117, 649, 1, 1 ], [ 121, 652, 3, 0 ] ]
+    },
+    "events" : [ ]
+  }, {
+    "bytes" : "B4DEDyKIIDcJCvAAAQABAgEKAwCHAQkH1wABAAUCAgc=",
+    "view" : {
+      "self" : [ 1, 121, 648, 2 ],
+      "players" : [ {
+        "at" : [ 3, 118, 650, 5 ],
+        "name" : "Wren"
+      }, {
+        "at" : [ 4, 121, 647, 0 ],
+        "name" : "Late"
+      } ],
+      "npcs" : [ [ 5, 125, 648, 2, 11 ] ],
+      "items" : [ [ 119, 647, 20 ], [ 120, 650, 30 ] ],
+      "scenery" : [ [ 119, 651, 3 ], [ 123, 650, 1 ] ],
+      "boundaries" : [ [ 117, 649, 1, 1 ], [ 121, 652, 3, 0 ] ]
+    },
+    "events" : [ [ "damage", 1, 1, 10, 10 ], [ "npcDamage", 5, 2, 7, 7 ] ]
+  }, {
+    "bytes" : "B/DEFCKIIC8D8IcBCQN46mDaAupg1gcCtP/W///X",
+    "view" : {
+      "self" : [ 1, 161, 648, 2 ],
+      "players" : [ ],
+      "npcs" : [ ],
+      "items" : [ ],
+      "scenery" : [ ],
+      "boundaries" : [ ]
+    },
+    "events" : [ ]
+  }, {
+    "bytes" : "DODEDyKIYAAH0SgCA0MA8AACAAMFAAAAAAAAABIn5AwAAAAAAAAAAAAAAAACCA4AAwAABAUAAAAAAAAACU6eDAAAAAAAAAAAAAAAAAIIDgADB7CHAABSAIAJA3gAAQICAAP+CwBeAAH8AQEAAwAECQK0ABT+/wAe/w==",
+    "view" : {
+      "self" : [ 1, 121, 648, 6 ],
+      "players" : [ {
+        "at" : [ 3, 118, 650, 5 ],
+        "name" : "Wren"
+      }, {
+        "at" : [ 4, 121, 647, 0 ],
+        "name" : "Late"
+      } ],
+      "npcs" : [ [ 5, 125, 648, 2, 11 ] ],
+      "items" : [ [ 119, 647, 20 ], [ 120, 650, 30 ] ],
+      "scenery" : [ [ 119, 651, 3 ], [ 123, 650, 1 ] ],
+      "boundaries" : [ [ 117, 649, 1, 1 ], [ 121, 652, 3, 0 ] ]
+    },
+    "events" : [ ]
+  } ]
+}

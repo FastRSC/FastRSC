@@ -129,9 +129,8 @@ final class Servers {
                 "realms = radium, kimchi"));
         for (World w : worlds) {
             String at = "world." + w.number() + ".";
-            // --feed-token <file>: each world's feed on, on 127.0.0.1 at --feed-port (44000) plus its number.
-            String feed = opts.containsKey("feed-token") ? ", world_feed=" + (Integer.parseInt(opts.getOrDefault("feed-port", "44000"))
-                    + w.number()) + ", world_feed_token_file=" + Path.of(opts.get("feed-token")).toAbsolutePath() : "";
+            // --feed: each world's feed on, read by nothing.
+            String feed = opts.containsKey("feed") ? ", world_feed=on" : "";
             lines.addAll(List.of(at + "name = " + w.name(), at + "realm = " + w.realm(), at + "data_root = " + root,
                     at + "conf = " + w.conf(), at + "overrides = server_port=" + w.port() + feed, at + "take_over = true",
                     at + "store_lanes = " + opts.getOrDefault("store-lanes", "8"), at + "log_dir = " + out.resolve("logs-" + w.name())));

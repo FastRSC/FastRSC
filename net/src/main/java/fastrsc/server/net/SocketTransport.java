@@ -275,7 +275,7 @@ public final class SocketTransport implements Transport {
             return;
         }
         BotLinks bots = botLinks;
-        if (bots != null && WebSocketWire.BOT_SUBPROTOCOL.equals(link.subprotocol())) {
+        if (bots != null && WebSocketWire.transportLink(link.subprotocol())) {
             bots.take(s, link, host);
             return;
         }

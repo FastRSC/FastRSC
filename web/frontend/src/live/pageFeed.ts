@@ -15,8 +15,6 @@ export interface TopicHandler {
     opened(): void;
     /** One of its text frames. */
     event(e: string, d: unknown): void;
-    /** A binary frame, for the one subscription of a socket that takes them (the map's). */
-    binary?(frame: ArrayBuffer): void;
     /** It stopped: `dropped`, to start again by itself, or `parked` with the page out of sight. */
     closed(why: "dropped" | "parked"): void;
     /** The service refused it, or it failed: it does not start again. */
@@ -25,7 +23,7 @@ export interface TopicHandler {
 
 /** The page's handle on one subscription. */
 export interface Subscription {
-    /** A message for it (the map's `world`, `inspect`, `peek`): sent while it is open, dropped otherwise. */
+    /** A message for it: sent while it is open, dropped otherwise. */
     send(d: object): void;
     /** Ends it and, after the wait a dropped one waits, starts it again from its first frame. */
     restart(): void;
@@ -33,10 +31,7 @@ export interface Subscription {
     close(): void;
 }
 
-/**
- * Subscriptions the service ends to be made again (`429` too many for now, `503` to start afresh). A binary topic (the
- * map, anyone's) is made again whatever ended it.
- */
+/** Subscriptions the service ends to be made again (`429` too many for now, `503` to start afresh). */
 const AGAIN = new Set([429, 503]);
 const AGAIN_MIN_MS = 1_000;
 const AGAIN_MAX_MS = 16_000;
@@ -45,11 +40,8 @@ interface Sub {
     topic: string;
     args: () => object;
     handler: TopicHandler;
-    binary: boolean;
     /** Its id on the socket now; null while it is not subscribed there. */
     id: number | null;
-    /** Whether a frame of it has come since it was subscribed: binary frames before belong to an earlier one. */
-    armed: boolean;
     waitMs: number;
     timer: ReturnType<typeof setTimeout> | undefined;
     done: boolean;
@@ -87,11 +79,7 @@ export class PageFeed {
                 if (this.feed) for (const s of this.subs) this.subscribe(s);
             },
             event: (e, d, frame) => this.heard(e, d, frame),
-            binary: (frame) => {
-                for (const s of this.subs) {
-                    if (s.binary && s.armed && s.id != null) s.handler.binary?.(frame);
-                }
-            },
+            binary: () => undefined,
             closed: (why) => {
                 this.open = false;
                 this.byId.clear();
@@ -118,18 +106,13 @@ export class PageFeed {
         return () => this.listeners.delete(listener);
     };
 
-    /**
-     * Subscribes `topic` with what `args` gives at each subscribing. A `binary` topic is handed the socket's binary
-     * frames; a socket holds one.
-     */
-    add(topic: string, args: () => object, handler: TopicHandler, binary = false): Subscription {
+    /** Subscribes `topic` with what `args` gives at each subscribing. */
+    add(topic: string, args: () => object, handler: TopicHandler): Subscription {
         const s: Sub = {
             topic,
             args,
             handler,
-            binary,
             id: null,
-            armed: false,
             waitMs: AGAIN_MIN_MS,
             timer: undefined,
             done: false,
@@ -174,7 +157,6 @@ export class PageFeed {
         s.timer = undefined;
         const id = this.nextId++;
         s.id = id;
-        s.armed = false;
         this.byId.set(id, s);
         s.handler.opened();
         this.feed?.send({op: "sub", id, topic: s.topic, args: s.args()});
@@ -207,7 +189,7 @@ export class PageFeed {
                 const err = d as LiveError;
                 this.byId.delete(tag);
                 s.id = null;
-                if (AGAIN.has(err.code) || s.binary) {
+                if (AGAIN.has(err.code)) {
                     s.handler.closed("dropped");
                     this.again(s);
                 } else {
@@ -217,7 +199,6 @@ export class PageFeed {
                 }
                 return;
             }
-            s.armed = true;
             s.waitMs = AGAIN_MIN_MS;
             s.handler.event(e, d);
             return;
@@ -235,25 +216,4 @@ export class PageFeed {
         this.status = status;
         for (const l of this.listeners) l();
     }
-}
-
-/** The map's feed as a subscription of `feed`'s, topic `map`: its world the map's args name, as a number. */
-export function mapTransport(feed: PageFeed): LiveTransport {
-    return (args, handler) =>
-        feed.add(
-            "map",
-            () => {
-                const world = Number(args().world);
-                return Number.isInteger(world) && world > 0 ? {world} : {};
-            },
-            {
-                opened: () => handler.opened(),
-                event: (e, d) => handler.event(e, d, {e, d}),
-                binary: (frame) => handler.binary(frame),
-                closed: (why) => handler.closed(why),
-                // Never: a binary topic is made again whatever ended it.
-                refused: () => undefined,
-            },
-            true,
-        );
 }

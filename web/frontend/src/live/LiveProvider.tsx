@@ -1,7 +1,7 @@
-import {createContext, type ReactNode, use, useEffect, useMemo, useState, useSyncExternalStore} from "react";
-import {type LiveTransport, webSocketTransport} from "@livemap/liveTransport";
+import {createContext, type ReactNode, use, useEffect, useState, useSyncExternalStore} from "react";
+import {webSocketTransport} from "@livemap/liveTransport";
 import {reloadForBuild} from "@livemap/pageReload";
-import {type LiveError, type LiveStatus, mapTransport, PageFeed} from "./pageFeed";
+import {type LiveError, type LiveStatus, PageFeed} from "./pageFeed";
 
 const FeedContext = createContext<PageFeed | null>(null);
 
@@ -40,12 +40,6 @@ export function useLiveStatus(): LiveStatus {
 export function useLiveSession(): unknown {
     const feed = useFeed();
     return useSyncExternalStore(feed.watch, () => feed.session);
-}
-
-/** The map's feed, on the page's socket. */
-export function useMapTransport(): LiveTransport {
-    const feed = useFeed();
-    return useMemo(() => mapTransport(feed), [feed]);
 }
 
 /**

@@ -56,7 +56,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * A website over a scratch database, as its tests run it: the database reached through a link the test can cut
- * ({@link Link}), a realm's stand-in bake with one world whose feed is never up, a data root of empty confs (upstream's
+ * ({@link Link}), a realm's stand-in bake with one world no JVM serves, a data root of empty confs (upstream's
  * defaults), a provider in the test's own process ({@link FakeProvider}, as Discord) that every sign-in goes through
  * ({@link #login}), a staff account (Kestrel, a Moderator) and a player's (Wren), both with the game password {@link
  * #PASSWORD}, and an operator's own way to the database beside the website's, for the test's writes. Settings given
@@ -136,13 +136,12 @@ final class WebFixture implements AutoCloseable {
         Path root = Files.createDirectories(dir.resolve("root"));
         Files.writeString(root.resolve("connections.conf"), "");
         Files.writeString(root.resolve("empty.conf"), conf == null ? "" : conf);
-        Files.writeString(dir.resolve("feed-token"), "t".repeat(40) + "\n");
         boolean one = realms.size() == 1;
         List<String> deployment = new ArrayList<>(List.of(
                 "database.user = " + TestPostgres.USER,
                 "database.pool = 2",
                 "realms = " + String.join(", ", realms.keySet())));
-        List<String> map = new ArrayList<>(List.of("map.listen = 127.0.0.1:0", "map.feed_token_file = feed-token"));
+        List<String> map = new ArrayList<>(List.of("map.listen = 127.0.0.1:0", "map.link_origin = ws://127.0.0.1:9"));
         if (!one) {
             map.add("map.realms = " + String.join(", ", realms.keySet()));
         }
@@ -156,7 +155,7 @@ final class WebFixture implements AutoCloseable {
                         "world." + w + ".data_root = " + (conf == null ? fastrsc.testing.TestInputs.dataRoot() : "root"),
                         "world." + w + ".conf = " + (conf == null ? "uranium.conf" : "empty.conf")));
             }
-            String feeds = String.join(", ", r.getValue().stream().map(w -> w + "=127.0.0.1:9").toList());
+            String feeds = String.join(", ", r.getValue().stream().map(String::valueOf).toList());
             String prefix = one ? "map." : "map.realm." + key + ".";
             map.addAll(List.of(prefix + "bake_dir = " + dir.relativize(bake), prefix + "worlds = " + feeds));
             if (!one) {
@@ -348,12 +347,19 @@ final class WebFixture implements AutoCloseable {
 
     /**
      * World {@code number} of {@code realm} served by the JVM endpoint {@code name}, as its boot publishes it ({@code
-     * fastrsc_websocket_name}): its row made down if it has none.
+     * fastrsc_websocket_name}): its row made down if it has none. A running website reads the links at most a second
+     * old ({@code WorldLinks}), and its own reading of the worlds asks them from its start: this returns once it has read
+     * this one.
      */
     void linked(int number, String realm, String name) throws Exception {
         query("INSERT INTO worlds (number, realm, name, instance, up, heartbeat, booted_at, link) SELECT " + number + ", id, '"
                 + number + "', 0, false, now(), now(), '" + name + "' FROM realms WHERE name = '" + realm + "'"
                 + " ON CONFLICT (number) DO UPDATE SET link = excluded.link RETURNING number");
+        if (web != null) {
+            fastrsc.web.map.WorldLinks links = web.map().context().getBean(fastrsc.web.map.WorldLinks.class);
+            eventually(() -> (links.url(number) instanceof String u) && u.endsWith("/ws/" + name), 5_000,
+                    "the website reads world " + number + "'s link");
+        }
     }
 
     /** The rows of {@code sql}, each its columns joined by spaces, read straight from the database. */

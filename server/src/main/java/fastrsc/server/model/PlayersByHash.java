@@ -1,6 +1,7 @@
 package fastrsc.server.model;
 
 import fastrsc.server.model.player.Player;
+import fastrsc.world.LongMap;
 import java.util.List;
 
 /**

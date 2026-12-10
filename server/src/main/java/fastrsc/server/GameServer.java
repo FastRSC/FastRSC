@@ -128,8 +128,11 @@ public final class GameServer implements AutoCloseable {
     private final WorldHost.PlayersPerIp playersPerIp;
     /** What the metrics endpoint shows of this world; registered while its live ticks run. */
     private final fastrsc.server.ops.WorldMetrics metrics;
-    /** The world's feed for the map service, with {@code world_feed}; else null. */
+    /** The world's feed for the map ({@link fastrsc.server.feed.FeedSettings}); else null. */
     private final fastrsc.server.feed.WorldFeed worldFeed;
+    private final fastrsc.server.feed.MapFeed mapFeed;
+    /** The world's owner taps for the JVM's map links (docs/2026-11-24-world-map.md §7.5), beside its map feed; else null. */
+    private final fastrsc.server.feed.OwnTaps ownTaps;
 
     /** The digest of the last finished tick (INIT's until one has), and the RNG rows of its span. */
     private volatile byte[] lastDigest;
@@ -293,10 +296,13 @@ public final class GameServer implements AutoCloseable {
         world.loginHistory = store.loginHistory() == null ? LoginHistory.none()
                 : new LoginHistory(store.loginHistory(), this::historySnapshot, log::line);
         // The feed reads the world at the tick's cleanup and hands it to its own thread (design §5); it changes nothing.
-        if (settings.worldFeed().isPresent()) {
-            this.worldFeed = fastrsc.server.feed.WorldFeed.open(settings.worldFeed().get(), new fastrsc.server.feed.WorldFeed.Identity(
+        if (settings.worldFeed().on() || settings.worldFeed().watch() > 0 || settings.botTransport().enabled()) {
+            this.worldFeed = fastrsc.server.feed.WorldFeed.start(new fastrsc.server.feed.WorldFeed.Identity(
                     host.worldNumber(config.game().worldNumber()), host.realm(), config.game().serverName(),
-                    settings.worldFeed().get().interval()), world.gameTick, log::line);
+                    settings.worldFeed().interval()), world.gameTick, log::line);
+            if (settings.worldFeed().watch() > 0) {
+                worldFeed.watchFirst(settings.worldFeed().watch());
+            }
             world.feed = worldFeed.recorder(world);
             world.gameLogs.tap = world.feed::logged;
         } else {
@@ -564,6 +570,16 @@ public final class GameServer implements AutoCloseable {
         if (botTransport != null) {
             listenEndpoint(botTransport.transport());
         }
+        // The world on the JVM's map links (docs/2026-11-24-world-map.md §7.3): its feed read on a thread of the map's.
+        if (botTransport != null && worldFeed != null) {
+            int number = host.worldNumber(config.game().worldNumber());
+            this.mapFeed = new fastrsc.server.feed.MapFeed(worldFeed, number, botTransport.transport().maps().hub(), log::line);
+            this.ownTaps = new fastrsc.server.feed.OwnTaps(world, number, this::byIndex, log::line);
+            botTransport.transport().maps().tap(ownTaps);
+        } else {
+            this.mapFeed = null;
+            this.ownTaps = null;
+        }
         if (botTransport != null && settings.botTransport().port() != 0) {
             fastrsc.server.net.BotTransport t = botTransport.transport();
             int was = t.port();
@@ -640,7 +656,7 @@ public final class GameServer implements AutoCloseable {
         return webSocketPort;
     }
 
-    /** The world feed, with {@code world_feed}; else null. */
+    /** The world feed ({@link fastrsc.server.feed.FeedSettings}); else null. */
     public fastrsc.server.feed.WorldFeed worldFeed() {
         return worldFeed;
     }
@@ -768,6 +784,10 @@ public final class GameServer implements AutoCloseable {
 
             public java.util.concurrent.CompletableFuture<fastrsc.server.login.SessionTokens.Kind> tokenKind(byte[] hash) {
                 return store.tokenKind(hash);
+            }
+
+            public java.util.concurrent.CompletableFuture<byte[]> mapKey(long id) {
+                return store.mapTokenKey(id);
             }
 
             public void logOut(Connection c) {
@@ -1150,6 +1170,10 @@ public final class GameServer implements AutoCloseable {
         }
         if (sampled) {
             feed.end();
+        }
+        // The owner taps' seeds read the views every player's update left; their copies change no byte sent.
+        if (ownTaps != null) {
+            ownTaps.tick();
         }
         world.events.cleanup();
         // Phase 10, the combat "vacuum" (Server.java:741-756): an NPC whose combat event stopped while it kept an opponent.
@@ -2972,6 +2996,13 @@ public final class GameServer implements AutoCloseable {
         }
         world.gameLogs.close();
         world.loginHistory.close();
+        if (mapFeed != null) {
+            mapFeed.close();
+        }
+        if (ownTaps != null) {
+            botTransport.transport().maps().untap(ownTaps);
+            ownTaps.close();
+        }
         if (worldFeed != null) {
             worldFeed.close();
         }

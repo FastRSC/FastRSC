@@ -7,8 +7,6 @@ import fastrsc.backbone.admin.Accounts;
 import fastrsc.backbone.admin.Users;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
-import java.net.ServerSocket;
-import java.net.Socket;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
@@ -23,6 +21,7 @@ import java.util.Random;
 import java.util.SequencedMap;
 import java.util.regex.Pattern;
 import javax.imageio.ImageIO;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -66,7 +65,7 @@ class SiteTourBrowserTest {
 
     private WebFixture f;
     private Chromium browser;
-    private final List<Process> feeds = new ArrayList<>();
+    private @Nullable FakeWorlds worlds;
     private final List<String> audit = new ArrayList<>();
     private String site;
 
@@ -78,16 +77,17 @@ class SiteTourBrowserTest {
         if (f != null) {
             f.close();
         }
-        for (Process p : feeds) {
-            p.destroy();
+        if (worlds != null) {
+            worlds.close();
         }
     }
 
     @Test
     void everyPageAtEveryWidth() throws Exception {
         try {
-            int radiumFeed = feed(1, "radium");
-            int kimchiFeed = feed(1001, "kimchi");
+            worlds = new FakeWorlds(() -> f);
+            worlds.feed("radium-1", "radium", 1);
+            worlds.feed("kimchi-1", "kimchi", 1001);
             Files.createDirectories(dir.resolve("client/teavm"));
             Files.writeString(dir.resolve("client/teavm/classes.js"), "function main() {"
                     + " var c = document.createElement('canvas'); c.width = 512; c.height = 346;"
@@ -97,10 +97,8 @@ class SiteTourBrowserTest {
             realms.put("radium", List.of(1, 2, 3));
             realms.put("kimchi", List.of(1001, 1002));
             List<String> settings = new ArrayList<>();
-            settings.addAll(List.of("map.play_client = client", "map.link_origin = wss://game.example.org",
-                    "site.realm.radium.label = Authentic", "site.realm.kimchi.label = Custom content",
-                    "map.realm.radium.worlds = 1=127.0.0.1:" + radiumFeed + ", 2=127.0.0.1:9, 3=127.0.0.1:9",
-                    "map.realm.kimchi.worlds = 1001=127.0.0.1:" + kimchiFeed + ", 1002=127.0.0.1:9"));
+            settings.addAll(List.of("map.play_client = client", "map.link_origin = " + worlds.origin(),
+                    "site.realm.radium.label = Authentic", "site.realm.kimchi.label = Custom content"));
             f = new WebFixture(dir, realms, settings.toArray(String[]::new));
             String detail = seed();
             f.start();
@@ -311,28 +309,6 @@ class SiteTourBrowserTest {
     private BufferedImage capture() throws Exception {
         String png = browser.send("Page.captureScreenshot", Map.of("format", "png")).path("data").asString();
         return ImageIO.read(new ByteArrayInputStream(Base64.getDecoder().decode(png)));
-    }
-
-    /** {@code e2e/fakes.py} feeding {@code world} of {@code realm}, on a port of its own: the port. */
-    private int feed(int world, String realm) throws Exception {
-        int port;
-        try (ServerSocket s = new ServerSocket(0)) {
-            port = s.getLocalPort();
-        }
-        feeds.add(new ProcessBuilder("python3", "-I", Path.of("frontend/e2e/fakes.py").toAbsolutePath().toString(),
-                String.valueOf(port), String.valueOf(world), realm, "640")
-                .redirectOutput(ProcessBuilder.Redirect.DISCARD)
-                .redirectError(ProcessBuilder.Redirect.DISCARD)
-                .start());
-        int p = port;
-        WebFixture.eventually(() -> {
-            try (Socket _ = new Socket("127.0.0.1", p)) {
-                return true;
-            } catch (Exception e) {
-                return false;
-            }
-        }, 15_000, "the feed of world " + world + " up");
-        return port;
     }
 
     /**

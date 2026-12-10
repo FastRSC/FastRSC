@@ -88,6 +88,9 @@ includeBuild(mapRenderer)
 dependencyResolutionManagement.versionCatalogs.create("map") {
     from(files(mapRenderer.resolve("gradle/libs.versions.toml")))
 }
+// The world map's audiences, which each world's map hub runs and the website reads its worlds with
+// (docs/2026-11-24-world-map.md §7).
+include(":map")
 include(":web")
 // The website's pages, built with node, which Gradle downloads from here (npm-packages, rsc-map-renderer's).
 include(":web:frontend")

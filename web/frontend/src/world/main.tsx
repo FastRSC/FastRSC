@@ -11,7 +11,8 @@ import "../font.css";
 import "./world.css";
 import {noteOpenedRoots} from "@livemap";
 import type {Realm} from "./realms";
-import {LiveProvider, useLiveSession, useMapTransport} from "../live/LiveProvider";
+import {LiveProvider, useLiveSession} from "../live/LiveProvider";
+import {MAP_LINK} from "../live/mapLink";
 
 const rootElement = document.getElementById("root");
 if (!rootElement) throw new Error("root element missing from index.html");
@@ -63,7 +64,7 @@ function MapPage({
             realms={realms}
             initialRealm={initialRealm}
             initialStaff={initialStaff}
-            transport={useMapTransport()}
+            transport={MAP_LINK}
             session={useLiveSession()}
             address={address}
         />

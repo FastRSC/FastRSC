@@ -1,5 +1,7 @@
 package fastrsc.web.map;
 
+import fastrsc.map.FeedWorld;
+import fastrsc.map.ViewScope;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -20,7 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * What the home page shows of the worlds, as the public map is shown them ({@link ViewScope#PUBLIC}), read from the
- * feeds at the call:
+ * worlds as the website reads them ({@link SiteWorlds}) at the call:
  *
  * <ul>
  *   <li>{@code GET /api/worlds}: {@code [{"world", "realm", "name", "live", "players", "full", "tickMs", "tick",
@@ -61,7 +63,7 @@ public class WorldsEndpoint {
     static final int SHARED_S = 1;
 
     private final MapSettings settings;
-    private final WorldHub hub;
+    private final SiteWorlds site;
     private final WorldCapacity capacity;
     /** Each realm's answer as last made, and when: shared by every caller until a tick has passed. */
     private final Map<String, Answer> answers = new ConcurrentHashMap<>();
@@ -81,12 +83,12 @@ public class WorldsEndpoint {
     private final ObjectProvider<RealmCard3d> cards3d;
     private final @Nullable WorldLinks links;
 
-    WorldsEndpoint(MapSettings settings, WorldHub hub, ObjectProvider<WorldCapacity> capacity,
+    WorldsEndpoint(MapSettings settings, SiteWorlds site, ObjectProvider<WorldCapacity> capacity,
             ObjectProvider<RealmAddresses> addresses, ObjectProvider<RealmCard3d> cards3d, ObjectProvider<WorldLinks> links) {
         this.settings = settings;
         this.links = links.getIfAvailable();
         this.cards3d = cards3d;
-        this.hub = hub;
+        this.site = site;
         this.capacity = capacity.getIfAvailable(() -> WorldCapacity.SLOTS_ONLY);
         this.addresses = addresses.getIfAvailable();
     }
@@ -122,20 +124,20 @@ public class WorldsEndpoint {
         MapSettings.Play play = settings.play();
         List<Map<String, Object>> out = new ArrayList<>();
         for (MapSettings.Realm r : settings.realms()) {
-            for (MapSettings.FeedAddress a : r.worlds()) {
-                FeedWorld w = byNumber.get(a.world());
+            for (int a : r.worlds()) {
+                FeedWorld w = byNumber.get(a);
                 Map<String, Object> o = new LinkedHashMap<>();
-                o.put("world", a.world());
+                o.put("world", a);
                 o.put("realm", r.key());
                 boolean live = w != null && w.live();
                 Map<String, Object> listing = live ? ViewScope.PUBLIC.listing(w) : Map.of();
-                o.put("name", listing.getOrDefault("name", String.valueOf(a.world())));
+                o.put("name", listing.getOrDefault("name", String.valueOf(a)));
                 o.put("live", live);
                 o.put("players", live ? listing.get("players") : null);
                 o.put("full", live && full(w, capacity.fullAt(r.key())));
                 o.put("tickMs", w != null && w.tickMs() > 0 ? w.tickMs() : null);
                 o.put("tick", live ? tick(w.ticksKept()) : null);
-                String link = link(a.world());
+                String link = link(a);
                 o.put("link", link);
                 o.put("browser", play != null && link != null);
                 o.put("pending", w != null && !w.heard());
@@ -176,8 +178,8 @@ public class WorldsEndpoint {
     private Map<String, Object> answer(MapSettings.Realm realm) {
         Map<Integer, FeedWorld> byNumber = byNumber();
         int tickMs = Integer.MAX_VALUE;
-        for (MapSettings.FeedAddress a : realm.worlds()) {
-            FeedWorld w = byNumber.get(a.world());
+        for (int a : realm.worlds()) {
+            FeedWorld w = byNumber.get(a);
             if (w != null && w.tickMs() > 0) {
                 tickMs = Math.min(tickMs, w.tickMs());
             }
@@ -235,8 +237,8 @@ public class WorldsEndpoint {
         List<Integer> players = new ArrayList<>();
         List<FeedWorld> feeds = new ArrayList<>();
         Integer count = null;
-        for (MapSettings.FeedAddress a : realm.worlds()) {
-            FeedWorld w = byNumber.get(a.world());
+        for (int a : realm.worlds()) {
+            FeedWorld w = byNumber.get(a);
             if (w == null) {
                 continue;
             }
@@ -246,7 +248,7 @@ public class WorldsEndpoint {
                 }
                 int n = ViewScope.PUBLIC.listing(w).get("players") instanceof Integer i ? i : 0;
                 count = (count == null ? 0 : count) + n;
-                worlds.add(a.world());
+                worlds.add(a);
                 players.add(n);
                 feeds.add(w);
             }
@@ -310,7 +312,7 @@ public class WorldsEndpoint {
 
     private Map<Integer, FeedWorld> byNumber() {
         Map<Integer, FeedWorld> out = new LinkedHashMap<>();
-        for (FeedWorld w : hub.worlds()) {
+        for (FeedWorld w : site.worlds()) {
             out.put(w.number(), w);
         }
         return out;

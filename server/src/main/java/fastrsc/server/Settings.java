@@ -34,8 +34,8 @@ import java.util.Optional;
  *     {@code audit} under its log directory: the hand-overs between characters and the saves. On unless set to false
  * @param auditMovements {@code audit_movements}: the audit log also holds every change of an inventory, a bank or what
  *     is worn. Off unless set
- * @param worldFeed {@code world_feed} and its keys: the world's whole state for the map service
- *     ({@link fastrsc.server.feed.WorldFeed}); empty, the default, for none
+ * @param worldFeed {@code world_feed} and its keys: the world's whole state for the map
+ *     ({@link fastrsc.server.feed.FeedSettings})
  * @param rockRespawnPercent {@code rock_respawn_percent}: the share of its time, in percent, an emptied rock stays empty,
  *     rounded down, at least a tick; 100, the default, is Jagex's on a world at its tick (U235) and upstream's elsewhere.
  *     1 or more
@@ -92,7 +92,7 @@ import java.util.Optional;
 public record Settings(boolean testCapability, boolean lockstep, Optional<Long> bootSeed, Optional<Long> clockOrigin, int durationTick,
         boolean autoCreate, int autoCreateGroup, int autoCreateX, int autoCreateY, Optional<Store> store, NotBuilt.Mode notBuilt,
         int stopCountdownSeconds, java.util.Set<fastrsc.server.persist.GameLogRow.Table> gameLogs, boolean auditLog,
-        boolean auditMovements, Optional<fastrsc.server.feed.FeedSettings> worldFeed, int rockRespawnPercent,
+        boolean auditMovements, fastrsc.server.feed.FeedSettings worldFeed, int rockRespawnPercent,
         int respawnPopulation, int itemRespawnPercent, fastrsc.server.staff.StaffCommands staffCommands,
         fastrsc.server.player.SleepwordSettings sleepwords, boolean uncappedExperience, Crash crash, Inbound inbound,
         int securityChangeSeconds, fastrsc.server.net.ClientAddresses clientAddresses, String wsServerPath,

@@ -1378,7 +1378,7 @@ public final class ViewUpdater {
     }
 
     /** {@code retroRockConverter} (GameStateUpdater.java:1110-1122): before 157 a depleted rock shows as the rock it was. */
-    private static int retroRock(Player p, WorldObject w) {
+    static int retroRock(Player p, WorldObject w) {
         if (w.id() == DEPLETED_ROCK && w.permId != DEPLETED_ROCK && !p.profile.depletedRockScenery()) {
             return w.permId;
         }

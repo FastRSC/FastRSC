@@ -5,7 +5,8 @@ import type {SharedCamera} from "@world3d";
 import App from "./App";
 import type {GameTile} from "./gameTile";
 import type {Realm} from "./realms";
-import {useLiveSession, useMapTransport} from "../live/LiveProvider";
+import {useLiveSession} from "../live/LiveProvider";
+import {MAP_LINK} from "../live/mapLink";
 
 /**
  * The world map inside another page, on that page's socket: the view alone, filling the box it is put in, opened on
@@ -31,7 +32,7 @@ export default function EmbeddedMap({
         <App
             realms={realms}
             initialRealm={realm}
-            transport={useMapTransport()}
+            transport={MAP_LINK}
             session={useLiveSession()}
             address={address}
             camera={camera}

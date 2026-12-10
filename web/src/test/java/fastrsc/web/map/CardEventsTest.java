@@ -3,6 +3,8 @@ package fastrsc.web.map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import fastrsc.map.FeedWorld;
+import fastrsc.map.PublicScope;
 import fastrsc.testing.TestInputs;
 import fastrsc.web.map.card3d.CardAngle;
 import fastrsc.web.map.card3d.CardCamera;

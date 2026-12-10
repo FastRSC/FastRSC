@@ -27,8 +27,6 @@ final class LocalSet<T> implements Iterable<T> {
      */
     private int[] table = new int[MIN_TABLE];
     private int entries;
-    /** Entries added and removed so far. */
-    long writes;
     /** Beside each entry of {@link #order}, the tag it was {@link #add(Object, long) added} with; null until one is. */
     private int[] tags;
 
@@ -131,7 +129,6 @@ final class LocalSet<T> implements Iterable<T> {
         order[size] = o;
         table[s] = ++size;
         entries++;
-        writes++;
     }
 
     private void rehash(int length) {
@@ -172,7 +169,6 @@ final class LocalSet<T> implements Iterable<T> {
         order[i] = null;
         entries--;
         dropped = true;
-        writes++;
     }
 
     /**

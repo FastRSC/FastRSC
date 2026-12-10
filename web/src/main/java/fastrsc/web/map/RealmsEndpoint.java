@@ -41,7 +41,7 @@ class RealmsEndpoint {
             o.put("baked", a.has3d());
             o.put(
                     "worlds",
-                    r.worlds().stream().map(MapSettings.FeedAddress::world).toList());
+                    r.worlds());
             out.add(o);
         }
         return ResponseEntity.ok()

@@ -529,63 +529,34 @@ public final class ReplayDriver {
         java.util.Map<String, String> started = boot.started();
         if (Boolean.getBoolean(WORLD_FEED) || Boolean.getBoolean(WORLD_FEED_WATCH)) {
             started = new java.util.TreeMap<>(started);
-            started.put("world_feed", "127.0.0.1:0");
-            started.put("world_feed_token_file", worldFeedToken().toString());
+            started.put("world_feed", "on");
             notes.add("the world feed on (-D" + WORLD_FEED + ")");
+        }
+        if (Boolean.getBoolean(WORLD_FEED_WATCH)) {
+            started.put("world_feed_watch", "64");
+            notes.add("the world feed watched, players 0 to 63 (-D" + WORLD_FEED_WATCH + ")");
         }
         target.start(boot.conf(), started);
         target.hostExclusive(true);
-        if (Boolean.getBoolean(WORLD_FEED_WATCH)) {
-            try {
-                watcher = FeedWatcher.of(target.logFile(), worldFeedToken());
-            } catch (IOException e) {
-                notes.add("the world feed not watched: " + e);
-            }
-            notes.add(watcher != null ? "the world feed watched, players 0 to 63 (-D" + WORLD_FEED_WATCH + ")"
-                    : "the world feed not found to watch");
-        }
     }
 
     /**
-     * {@code -Drrec.worldFeedWatch=true}: as {@link #WORLD_FEED}, and a reader of the feed ({@link FeedWatcher}) watches
-     * the details of players 0 to 63 throughout, to show that copying and sending them changes no byte either.
+     * {@code -Drrec.worldFeedWatch=true}: as {@link #WORLD_FEED}, and a reader of the feed in the server's JVM watches the
+     * details of players 0 to 63 throughout (fastrsc's {@code world_feed_watch}), to show that copying and sending them
+     * changes no byte either.
      */
     public static final String WORLD_FEED_WATCH = "rrec.worldFeedWatch";
-    private FeedWatcher watcher;
-
-    /** Details frames and frames of any kind the replays' watchers read, with {@link #WORLD_FEED_WATCH}. */
-    public static long[] watched() {
-        return new long[] {FeedWatcher.DETAILS_FRAMES.get(), FeedWatcher.FRAMES.get()};
-    }
 
     /**
-     * {@code -Drrec.worldFeed=true}: every replay's server runs its world feed (fastrsc's {@code world_feed}) on a port of
-     * its own, which nothing reads, to show the feed changes no byte. A server without one ignores the keys.
+     * {@code -Drrec.worldFeed=true}: every replay's server runs its world feed (fastrsc's {@code world_feed: on}), which
+     * nothing reads, to show the feed changes no byte. A server without one ignores the keys.
      */
     public static final String WORLD_FEED = "rrec.worldFeed";
-    /** Replays whose target's log says its world feed listened, and those whose does not, with {@link #WORLD_FEED}. */
-    public static final java.util.concurrent.atomic.AtomicInteger FEEDS_LISTENING = new java.util.concurrent.atomic.AtomicInteger();
+    /** Replays whose target's log says its world feed ran, and those whose does not, with {@link #WORLD_FEED}. */
+    public static final java.util.concurrent.atomic.AtomicInteger FEEDS_ON = new java.util.concurrent.atomic.AtomicInteger();
     public static final java.util.concurrent.atomic.AtomicInteger FEEDS_SILENT = new java.util.concurrent.atomic.AtomicInteger();
-    private static java.nio.file.Path worldFeedToken;
-
-    /** The token file the replays' feeds are given, made once a JVM. */
-    private static synchronized java.nio.file.Path worldFeedToken() {
-        if (worldFeedToken == null) {
-            try {
-                java.nio.file.Path f = java.nio.file.Files.createTempFile("rrec-world-feed", ".token");
-                f.toFile().deleteOnExit();
-                byte[] random = new byte[36];
-                new java.security.SecureRandom().nextBytes(random);
-                java.nio.file.Files.writeString(f, java.util.Base64.getEncoder().encodeToString(random) + "\n");
-                worldFeedToken = f;
-            } catch (IOException e) {
-                throw new java.io.UncheckedIOException(e);
-            }
-        }
-        return worldFeedToken;
-    }
-
-
+    /** Replays whose target's log says its feed was watched, with {@link #WORLD_FEED_WATCH}. */
+    public static final java.util.concurrent.atomic.AtomicInteger FEEDS_WATCHED = new java.util.concurrent.atomic.AtomicInteger();
     /**
      * Step A: the host calls, connects, inbound ranges and client closes {@code due} before {@code k};
      * {@code tickFollows} when tick {@code k} runs next, so a close that waits for its pre-tick pass can be made after it.
@@ -965,10 +936,6 @@ public final class ReplayDriver {
     }
 
     private Outcome finish(Outcome o, long lastTick) {
-        if (watcher != null) {
-            watcher.close();
-            watcher = null;
-        }
         String log = target.logFile();
         if (log != null) {
             notes.add("target log: " + log);
@@ -980,14 +947,16 @@ public final class ReplayDriver {
             }
         }
         if (Boolean.getBoolean(WORLD_FEED) || Boolean.getBoolean(WORLD_FEED_WATCH)) {
-            boolean listening = false;
+            String text = "";
             try {
-                listening = log != null && java.nio.file.Files.readString(java.nio.file.Path.of(log), java.nio.charset.StandardCharsets.ISO_8859_1)
-                        .contains("world feed: listening on");
+                text = log == null ? "" : java.nio.file.Files.readString(java.nio.file.Path.of(log), java.nio.charset.StandardCharsets.ISO_8859_1);
             } catch (IOException e) {
                 notes.add("the target log not read for its world feed: " + e);
             }
-            (listening ? FEEDS_LISTENING : FEEDS_SILENT).incrementAndGet();
+            (text.contains("world feed: on") ? FEEDS_ON : FEEDS_SILENT).incrementAndGet();
+            if (text.contains("world feed: watching")) {
+                FEEDS_WATCHED.incrementAndGet();
+            }
         }
         if (writer != null) {
             String reason = switch (o) {

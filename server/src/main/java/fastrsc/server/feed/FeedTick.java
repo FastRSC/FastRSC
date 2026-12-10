@@ -7,7 +7,7 @@ import java.util.Arrays;
  * of them in a full sample, those gone since, the places whose scenery or boundary changed against the world's boot (every
  * one that differs in a full sample), the chat said since, the teleport bubbles shown since, and the live ticks
  * timed and the JVM's memory read since, and the inventory and bank of each watched player whose changed (every watched
- * one's in a full sample), and the view of each viewed player whose view changed (every viewed one's in a full sample).
+ * one's in a full sample).
  * The game thread fills it ({@link FeedRecorder})
  * and hands it to the feed's thread ({@link WorldFeed}), which reads it and hands it back to be filled again; neither
  * touches it while the other holds it, so from its hand-over to its return it does not change. It holds ints and
@@ -205,17 +205,6 @@ final class FeedTick {
     int[] detail = new int[256];
     int detailEnd;
 
-    // ---- a viewed player's view: its index, the view's generation it was copied under, the cells of 8 by 8 tiles about
-    // its own within which its client holds the scenery, and the indexes of the players and NPCs and the keys of the
-    // ground items its client was told of, each ascending; the arrays are never written after ----
-    int views;
-    int[] viewIndex = new int[4];
-    int[] viewGen = new int[4];
-    int[] viewCells = new int[4];
-    int[][] viewPlayers = new int[4][];
-    int[][] viewNpcs = new int[4][];
-    int[][] viewItems = new int[4][];
-
     void reset(long tick, boolean full) {
         this.tick = tick;
         this.full = full;
@@ -240,29 +229,6 @@ final class FeedTick {
         Arrays.fill(detailMore, 0, details, null);
         details = 0;
         detailEnd = 0;
-        Arrays.fill(viewPlayers, 0, views, null);
-        Arrays.fill(viewNpcs, 0, views, null);
-        Arrays.fill(viewItems, 0, views, null);
-        views = 0;
-    }
-
-    /** A viewed player's view, as {@link #views} lays them out. */
-    void view(int index, int gen, int cells, int[] players, int[] npcs, int[] items) {
-        if (views == viewIndex.length) {
-            int n = views * 2;
-            viewIndex = Arrays.copyOf(viewIndex, n);
-            viewGen = Arrays.copyOf(viewGen, n);
-            viewCells = Arrays.copyOf(viewCells, n);
-            viewPlayers = Arrays.copyOf(viewPlayers, n);
-            viewNpcs = Arrays.copyOf(viewNpcs, n);
-            viewItems = Arrays.copyOf(viewItems, n);
-        }
-        viewIndex[views] = index;
-        viewGen[views] = gen;
-        viewCells[views] = cells;
-        viewPlayers[views] = players;
-        viewNpcs[views] = npcs;
-        viewItems[views++] = items;
     }
 
     /**

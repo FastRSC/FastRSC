@@ -61,19 +61,18 @@ class MapLoginsTest {
 
     private MapService start(Properties extra) throws Exception {
         if (!Files.exists(dir.resolve("bake"))) {
-            Files.writeString(dir.resolve("token"), "t".repeat(40) + "\n");
             MapRealmsTest.bake(dir.resolve("bake"), "radium", false);
         }
         Properties p = new Properties();
         p.setProperty("listen", "127.0.0.1:0");
-        p.setProperty("feed_token_file", "token");
+        p.setProperty("link_origin", "ws://127.0.0.1:9");
         p.setProperty("bake_dir", "bake");
-        p.setProperty("worlds", "1=127.0.0.1:9");
+        p.setProperty("worlds", "1");
         p.putAll(extra);
         MapSettings settings = MapSettings.of(p, dir);
         MapSettings.Realm r = settings.realms().getFirst();
         service = MapService.start(
-                settings, List.of(new MapService.RealmData(r, BakedTree.open(r.bakeDir()))), api, ViewScope.PUBLIC);
+                settings, List.of(new MapService.RealmData(r, BakedTree.open(r.bakeDir()))), api, TestLinks.none());
         return service;
     }
 

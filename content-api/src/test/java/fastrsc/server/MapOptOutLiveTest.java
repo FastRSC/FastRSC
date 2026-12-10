@@ -5,13 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
-import java.net.HttpURLConnection;
-import java.net.URI;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.concurrent.TimeUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -29,7 +25,6 @@ import org.junit.jupiter.api.io.TempDir;
 class MapOptOutLiveTest {
 
     private static final int USER = 10;
-    private static final String TOKEN = "map-opt-out-live-test-token-0123456789";
     private static final String HIDDEN = "You are now hidden from the world map.";
     private static final String SHOWN = "You are now shown on the world map.";
     /** The feed's flags column and its opted-out bit ({@code WorldFeed}). */
@@ -38,9 +33,8 @@ class MapOptOutLiveTest {
 
     @Test
     void theOptOutIsTheAccountsAndTheFeedFlagsItsPlayer(@TempDir Path dir) throws Exception {
-        Path token = Files.writeString(dir.resolve("token"), TOKEN + "\n");
-        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", Map.of("world_feed", "127.0.0.1:0", "world_feed_token_file",
-                token.toString()), new ContentLiveWorld.Character("hider", USER, 120, 648), new ContentLiveWorld.Character("seen", USER, 121, 648))) {
+        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", Map.of("world_feed", "on"),
+                new ContentLiveWorld.Character("hider", USER, 120, 648), new ContentLiveWorld.Character("seen", USER, 121, 648))) {
             try (ContentLiveWorld.Client hider = live.logIn("hider"); ContentLiveWorld.Client seen = live.logIn("seen")) {
                 live.ticks(2);
                 assertEquals(0, flags(live, "hider") & OPTED_OUT, "shown by default");
@@ -104,19 +98,17 @@ class MapOptOutLiveTest {
      */
     private static int flags(ContentLiveWorld live, String name) throws Exception {
         live.ticks(1);
-        HttpURLConnection c = (HttpURLConnection) URI.create("http://127.0.0.1:" + live.worldFeedPort() + "/v1/feed?format=ndjson").toURL().openConnection();
-        c.setRequestProperty("Authorization", "Bearer " + TOKEN);
-        c.setReadTimeout(15_000);
-        try (BufferedReader in = new BufferedReader(new InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8))) {
-            assertTrue(in.readLine().startsWith("{\"e\":\"hello\""));
-            String full = in.readLine();
+        fastrsc.server.feed.WorldFeed.Reader r = live.worldFeed().subscribeJson();
+        try {
+            assertTrue(line(r).startsWith("{\"e\":\"hello\""));
+            String full = line(r);
             assertTrue(full.contains("\"full\":true"), full);
             Matcher m = Pattern.compile("\\[\\d+,0,-?\\d+,-?\\d+,\"" + name + "\"[^\\[\\]]*\\]").matcher(full);
             assertTrue(m.find(), name + " in " + full);
             List<String> cols = columns(m.group());
             return cols.size() > FLAGS && !cols.get(FLAGS).equals("null") ? Integer.parseInt(cols.get(FLAGS)) : 0;
         } finally {
-            c.disconnect();
+            live.worldFeed().unsubscribe(r);
         }
     }
 
@@ -139,5 +131,12 @@ class MapOptOutLiveTest {
         }
         out.add(col.toString());
         return out;
+    }
+
+    /** The reader's next line, waited for up to 15 s. */
+    private static String line(fastrsc.server.feed.WorldFeed.Reader r) throws InterruptedException {
+        byte[] f = r.poll(15, TimeUnit.SECONDS);
+        assertTrue(f != null, "a line of the feed");
+        return new String(f, StandardCharsets.UTF_8).strip();
     }
 }

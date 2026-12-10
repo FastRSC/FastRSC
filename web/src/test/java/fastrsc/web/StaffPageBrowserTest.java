@@ -563,7 +563,7 @@ class StaffPageBrowserTest {
 
         private WebFixture f;
         private Chromium browser;
-        private Process feed;
+        private FakeWorlds worlds;
         private int feedPort;
 
         @AfterEach
@@ -574,8 +574,8 @@ class StaffPageBrowserTest {
             if (f != null) {
                 f.close();
             }
-            if (feed != null) {
-                feed.destroy();
+            if (worlds != null) {
+                worlds.close();
             }
         }
 
@@ -664,8 +664,8 @@ class StaffPageBrowserTest {
          */
         @Test
         void anOfflineCharactersGhostWearsItsLook() throws Exception {
-            int port = feed("1", "radium");
-            f = WebFixture.gameData(dir, "map.worlds = 1=127.0.0.1:" + port);
+            String origin = feed("1", "radium", "radium-1");
+            f = WebFixture.gameData(dir, "map.link_origin = " + origin);
             f.operator.accounts().create("Near", WebFixture.PASSWORD, "10.4.4.4");
             try (java.sql.Connection c = f.operator.deployment().db().connection()) {
                 int radium = (int) HomeDemoHost.one(c, "SELECT id FROM realms WHERE name = 'radium'");
@@ -823,8 +823,8 @@ class StaffPageBrowserTest {
          * taking staff edits (the test makes them, as the world would), and Sable a Player Moderator: the site's address.
          */
         private String nearOnRadium() throws Exception {
-            int port = feed("1", "radium");
-            f = WebFixture.gameData(dir, "map.worlds = 1=127.0.0.1:" + port);
+            String origin = feed("1", "radium", "radium-1");
+            f = WebFixture.gameData(dir, "map.link_origin = " + origin);
             f.operator.accounts().create("Near", WebFixture.PASSWORD, "10.4.4.4");
             f.operator.accounts().create("Sable", WebFixture.PASSWORD, "10.4.4.5");
             f.operator.accounts().setGroup("Sable", "Player Moderator", false);
@@ -854,11 +854,11 @@ class StaffPageBrowserTest {
          * online there or not: the site's address.
          */
         private String nearOnKimchi(boolean online) throws Exception {
-            int port = feed("2", "kimchi");
+            String origin = feed("2", "kimchi", "kimchi-2");
             java.util.SequencedMap<String, java.util.List<Integer>> realms = new java.util.LinkedHashMap<>();
             realms.put("radium", java.util.List.of(1));
             realms.put("kimchi", java.util.List.of(2));
-            f = new WebFixture(dir, realms, "map.realm.kimchi.worlds = 2=127.0.0.1:" + port);
+            f = new WebFixture(dir, realms, "map.link_origin = " + origin);
             f.operator.accounts().create("Near", WebFixture.PASSWORD, "10.4.4.4");
             try (java.sql.Connection c = f.operator.deployment().db().connection()) {
                 int kimchi = (int) HomeDemoHost.one(c, "SELECT id FROM realms WHERE name = 'kimchi'");
@@ -886,27 +886,11 @@ class StaffPageBrowserTest {
             c.disconnect();
         }
 
-        /** {@code e2e/fakes.py} feeding {@code world} of {@code realm}, up: its port. */
-        private int feed(String world, String realm) throws Exception {
-            int port;
-            try (java.net.ServerSocket s = new java.net.ServerSocket(0)) {
-                port = s.getLocalPort();
-            }
-            feedPort = port;
-            feed = new ProcessBuilder("python3", "-I", Path.of("frontend/e2e/fakes.py").toAbsolutePath().toString(),
-                    String.valueOf(port), world, realm, "640")
-                    .redirectOutput(ProcessBuilder.Redirect.DISCARD)
-                    .redirectError(ProcessBuilder.Redirect.DISCARD)
-                    .start();
-            int p = port;
-            WebFixture.eventually(() -> {
-                try (java.net.Socket _ = new java.net.Socket("127.0.0.1", p)) {
-                    return true;
-                } catch (Exception e) {
-                    return false;
-                }
-            }, 15_000, "the feed of world " + world + " up");
-            return port;
+        /** {@code e2e/fakes.py} feeding {@code world} of {@code realm}, on the JVM endpoint {@code link}: its origin. */
+        private String feed(String world, String realm, String link) throws Exception {
+            worlds = new FakeWorlds(() -> f);
+            feedPort = worlds.feed(link, realm, Integer.parseInt(world));
+            return worlds.origin();
         }
 
         /** The follow ended as Escape pressed in the map ends it, by the selection's going: Recenter shown. */

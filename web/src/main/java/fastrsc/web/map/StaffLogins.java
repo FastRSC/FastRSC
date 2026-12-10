@@ -15,7 +15,7 @@ import org.jspecify.annotations.Nullable;
 public interface StaffLogins {
 
     /**
-     * A session the API started, and the account it is of: whether it is sent the staff's view ({@link StaffScope}, and
+     * A session the API started, and the account it is of: whether it is sent the staff's view ({@link fastrsc.map.StaffScope}, and
      * then what of it its group's capabilities let it read, {@code reads}), and the names of the characters it owns,
      * which a session that is not staff's is sent in full.
      */

@@ -64,6 +64,11 @@ public final class BotTransport implements AutoCloseable {
         /** A line of the world's log. */
         void log(String line);
 
+        /** The secret of map token key {@code id} (docs/2026-11-24-world-map.md §7.2), null for none. */
+        default java.util.concurrent.CompletableFuture<byte[]> mapKey(long id) {
+            return java.util.concurrent.CompletableFuture.completedFuture(null);
+        }
+
         /** The world's certificate for the TCP port, null while it has none: plaintext from loopback alone. */
         SSLContext tls();
 
@@ -219,6 +224,14 @@ public final class BotTransport implements AutoCloseable {
         this.jvmHandshakes = new Bucket(settings.handshakesPerSecond(), settings.handshakesPerSecond());
         this.deflates = new java.util.concurrent.Semaphore(settings.maxDeflateLinks());
         timers.scheduleAtFixedRate(this::watch, 1, 1, TimeUnit.SECONDS);
+        this.maps = new MapLinks(this);
+    }
+
+    /** The transport's map links and their hub (docs/2026-11-24-world-map.md §7). */
+    private final MapLinks maps;
+
+    public MapLinks maps() {
+        return maps;
     }
 
     /**
@@ -254,6 +267,10 @@ public final class BotTransport implements AutoCloseable {
     private World first() {
         java.util.Iterator<World> it = worlds.values().iterator();
         return it.hasNext() ? it.next() : null;
+    }
+
+    World firstWorld() {
+        return first();
     }
 
     /** A token bucket: {@code burst} at most, refilled at {@code refill} a second. */
@@ -481,6 +498,10 @@ public final class BotTransport implements AutoCloseable {
         };
         if (closing) {
             closeQuietly(s);
+            return;
+        }
+        if (WebSocketWire.MAP_SUBPROTOCOL.equals(wire.subprotocol())) {
+            maps.take(pipe, host, secure);
             return;
         }
         if (!reserve(host, true)) {
@@ -919,6 +940,7 @@ public final class BotTransport implements AutoCloseable {
         if (ws != null) {
             ws.close();
         }
+        maps.close();
         for (BotLink l : links) {
             l.fail(BotWire.STOPPING, "the server is stopping");
         }

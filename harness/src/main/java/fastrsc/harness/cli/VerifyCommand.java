@@ -133,12 +133,11 @@ final class VerifyCommand {
         out.println("total: " + totals);
         if (Boolean.getBoolean(fastrsc.harness.replay.ReplayDriver.WORLD_FEED)
                 || Boolean.getBoolean(fastrsc.harness.replay.ReplayDriver.WORLD_FEED_WATCH)) {
-            out.println("world feed: listening in " + fastrsc.harness.replay.ReplayDriver.FEEDS_LISTENING.get() + " replay(s), silent in "
+            out.println("world feed: on in " + fastrsc.harness.replay.ReplayDriver.FEEDS_ON.get() + " replay(s), silent in "
                     + fastrsc.harness.replay.ReplayDriver.FEEDS_SILENT.get());
         }
         if (Boolean.getBoolean(fastrsc.harness.replay.ReplayDriver.WORLD_FEED_WATCH)) {
-            long[] w = fastrsc.harness.replay.ReplayDriver.watched();
-            out.println("world feed watched: " + w[0] + " details frame(s) of " + w[1] + " frame(s) read");
+            out.println("world feed watched in " + fastrsc.harness.replay.ReplayDriver.FEEDS_WATCHED.get() + " replay(s)");
         }
         List<String> leftovers = verifier.leftovers();
         if (!leftovers.isEmpty()) {

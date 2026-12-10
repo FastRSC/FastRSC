@@ -50,26 +50,25 @@ class MapRealmsTest {
 
     @BeforeAll
     static void start() throws Exception {
-        Files.writeString(dir.resolve("token"), "t".repeat(40) + "\n");
         bake(dir.resolve("bake-uranium"), "uranium", true);
         bake(dir.resolve("bake-coleslaw"), "coleslaw", false);
         Properties p = new Properties();
         p.setProperty("listen", "127.0.0.1:0");
-        p.setProperty("feed_token_file", "token");
+        p.setProperty("link_origin", "ws://127.0.0.1:9");
         p.setProperty("realms", "uranium, coleslaw");
         p.setProperty("realm.uranium.name", "Uranium");
         p.setProperty("realm.uranium.bake_dir", "bake-uranium");
-        // Feeds nobody listens on: their worlds show offline.
-        p.setProperty("realm.uranium.worlds", "1=127.0.0.1:9, 2=127.0.0.1:9");
+        // Worlds no JVM serves: they show offline.
+        p.setProperty("realm.uranium.worlds", "1, 2");
         p.setProperty("realm.coleslaw.name", "Coleslaw");
         p.setProperty("realm.coleslaw.bake_dir", "bake-coleslaw");
-        p.setProperty("realm.coleslaw.worlds", "1001=127.0.0.1:9");
+        p.setProperty("realm.coleslaw.worlds", "1001");
         MapSettings settings = MapSettings.of(p, dir);
         List<MapService.RealmData> realms = new ArrayList<>();
         for (MapSettings.Realm r : settings.realms()) {
             realms.add(new MapService.RealmData(r, BakedTree.open(r.bakeDir())));
         }
-        service = MapService.start(settings, realms, ONE_STAFF, ViewScope.PUBLIC);
+        service = MapService.start(settings, realms, ONE_STAFF, TestLinks.none());
     }
 
     /**

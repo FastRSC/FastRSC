@@ -5,8 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import fastrsc.backbone.admin.Accounts;
 import fastrsc.backbone.admin.Users;
-import java.net.ServerSocket;
-import java.net.Socket;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
@@ -18,6 +16,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Random;
 import java.util.SequencedMap;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -88,11 +87,13 @@ class CharactersBrowserTest {
 
     private WebFixture f;
     private Chromium browser;
-    private final List<Process> feeds = new ArrayList<>();
+    private @Nullable FakeWorlds worlds;
 
     @AfterEach
     void down() {
-        feeds.forEach(Process::destroy);
+        if (worlds != null) {
+            worlds.close();
+        }
         if (browser != null) {
             browser.close();
         }
@@ -105,14 +106,13 @@ class CharactersBrowserTest {
     void theTablesSortByTheirHeadingsTheRowsAreLinksAndTheCharactersAreLive() throws Exception {
         Files.createDirectories(dir.resolve("client/teavm"));
         Files.writeString(dir.resolve("client/teavm/classes.js"), "function main() {}\n");
-        int busy = feed(1, "radium", 20);
-        int quiet = feed(2, "radium", 0);
+        worlds = new FakeWorlds(() -> f);
+        worlds.feed("radium-1", "radium", 1, "--crowd", "20");
+        worlds.feed("radium-1", "radium", 2, "--crowd", "0");
         SequencedMap<String, List<Integer>> realms = new LinkedHashMap<>();
         realms.put("radium", List.of(1, 2));
         realms.put("kimchi", List.of(1001));
-        f = new WebFixture(dir, realms, "map.play_client = client", "map.link_origin = wss://game.example.org",
-                "map.realm.radium.worlds = 1=127.0.0.1:" + busy + ", 2=127.0.0.1:" + quiet,
-                "map.realm.kimchi.worlds = 1001=127.0.0.1:9");
+        f = new WebFixture(dir, realms, "map.play_client = client", "map.link_origin = " + worlds.origin());
         seed();
         f.start();
         String site = "http://127.0.0.1:" + Objects.requireNonNull(f.web).port();
@@ -348,28 +348,6 @@ class CharactersBrowserTest {
                 + " WHERE a.username = '" + account + "' AND r.name = '" + realm + "'").getFirst();
     }
 
-    /** A world's fake feed ({@code e2e/fakes.py}), {@code crowd} more players about Lumbridge; its port once it listens. */
-    private int feed(int world, String realm, int crowd) throws Exception {
-        int port;
-        try (ServerSocket s = new ServerSocket(0)) {
-            port = s.getLocalPort();
-        }
-        feeds.add(new ProcessBuilder("python3", "-I", Path.of("frontend/e2e/fakes.py").toAbsolutePath().toString(),
-                String.valueOf(port), String.valueOf(world), realm, "640", "--crowd", String.valueOf(crowd))
-                .redirectOutput(ProcessBuilder.Redirect.DISCARD)
-                .redirectError(ProcessBuilder.Redirect.DISCARD)
-                .start());
-        int p = port;
-        WebFixture.eventually(() -> {
-            try (Socket _ = new Socket("127.0.0.1", p)) {
-                return true;
-            } catch (Exception e) {
-                return false;
-            }
-        }, 15_000, "the feed of world " + world + " up");
-        return port;
-    }
-
     /**
      * Wren's user holding {@link #MINE}'s accounts, each with a character in each realm, all offline; worlds 1 and 1001
      * up and linked for the browser client.
@@ -397,6 +375,13 @@ class CharactersBrowserTest {
                             + " now() + interval '1 hour', now(), '" + r + "-1') ON CONFLICT (number) DO UPDATE SET up = true,"
                             + " instance = 1, heartbeat = excluded.heartbeat, link = excluded.link");
                 }
+            }
+            // Radium's second world, served by the same JVM: read over the same link.
+            try (Statement s = c.createStatement()) {
+                s.execute("INSERT INTO worlds (number, realm, name, instance, up, heartbeat, booted_at, link) VALUES (2, "
+                        + realmIds.get("radium") + ", '2', 1, true, now() + interval '1 hour', now(), 'radium-1')"
+                        + " ON CONFLICT (number) DO UPDATE SET up = true, instance = 1, heartbeat = excluded.heartbeat,"
+                        + " link = excluded.link");
             }
             int seq = 0;
             for (Map.Entry<String, Integer> m : MINE.entrySet()) {

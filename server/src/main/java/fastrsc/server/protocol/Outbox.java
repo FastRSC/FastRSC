@@ -209,6 +209,18 @@ public final class Outbox {
     /** With {@code want_pcap_logging}, the session's recording, which every frame ended is put in; else null. */
     public fastrsc.server.net.Pcap.Recorder recorder;
 
+    /**
+     * Where a copy of the bytes each {@link #take} and {@link #lend} hand over goes, an ISAAC family's opcodes still in
+     * the clear: a map link's owner tap (docs/2026-11-24-world-map.md §7.5); null for none. It reads the bytes and
+     * changes none. A deliberate deviation (design §2, D-map-link).
+     */
+    public Tap tap;
+
+    /** {@link #tap}'s side: handed the bytes, {@code length} of {@code bytes}, before they are encoded and sent. */
+    public interface Tap {
+        void sent(byte[] bytes, int length);
+    }
+
     /** Ends the frame begun, in the client's framing. */
     public void end() {
         if (frameOpcode == 79) {
@@ -328,6 +340,9 @@ public final class Outbox {
     /** Everything written since the last take, an ISAAC family's opcodes encoded in order, and empty again. */
     public byte[] take() {
         splice();
+        if (tap != null) {
+            tap.sent(buf, len);
+        }
         for (int i = 0; i < opcodes; i++) {
             int at = opcodeAt[i];
             buf[at] = (byte) cipher.encode(buf[at] & 0xFF);
@@ -345,6 +360,9 @@ public final class Outbox {
      */
     public byte[] lend() {
         splice();
+        if (tap != null) {
+            tap.sent(buf, len);
+        }
         for (int i = 0; i < opcodes; i++) {
             int at = opcodeAt[i];
             buf[at] = (byte) cipher.encode(buf[at] & 0xFF);

@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import fastrsc.server.TestWorld;
 import fastrsc.server.model.GameWorld;
-import fastrsc.world.config.ConfSettings;
 import java.io.File;
 import java.lang.management.ManagementFactory;
 import java.lang.management.MemoryPoolMXBean;
@@ -13,13 +12,10 @@ import java.lang.ref.WeakReference;
 import java.lang.reflect.Method;
 import java.net.URL;
 import java.net.URLClassLoader;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 
 /**
  * The JVM's memory reader listens to the collectors' beans, which live as long as the JVM: its feeds share one while any
@@ -71,13 +67,10 @@ class JvmMemoryLoadersTest {
 
     /** A world's recorder holds the reader from its making; the feed's close gives it back. */
     @Test
-    void a_feeds_close_gives_back_its_recorders_reader(@TempDir Path dir) throws Exception {
+    void a_feeds_close_gives_back_its_recorders_reader() throws Exception {
         GameWorld world = TestWorld.of("uranium.conf");
-        Path token = Files.writeString(dir.resolve("token"), "0123456789abcdef0123456789abcdef-feed\n");
-        FeedSettings settings = FeedSettings.read(ConfSettings.empty().override(Map.of("world_feed", "127.0.0.1:0", "world_feed_token_file",
-                token.toString()))).orElseThrow();
         int users = JvmMemory.users();
-        WorldFeed feed = WorldFeed.open(settings, new WorldFeed.Identity(7, "radium", "7", 1), WorldFeed.DEFAULT_TICK_MS, line -> {});
+        WorldFeed feed = WorldFeed.start(new WorldFeed.Identity(7, "radium", "7", 1), WorldFeed.DEFAULT_TICK_MS, line -> {});
         feed.recorder(world);
         assertEquals(users + 1, JvmMemory.users());
         feed.close();

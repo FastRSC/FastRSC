@@ -1,10 +1,9 @@
 package fastrsc.web.map;
 
-import java.io.IOException;
-import java.net.URI;
-import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -24,21 +23,19 @@ import org.springframework.boot.web.servlet.ServletRegistrationBean;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.annotation.Import;
 import org.springframework.web.socket.config.annotation.EnableWebSocket;
-import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
  * The world map of fastrsc's realms, served over HTTP: each realm's 2D and 3D world, baked ahead of time
  * ({@link BakedTree}), under a root of the realm's own named by their content ({@link RealmAddress};
- * {@link RealmsEndpoint} lists them, {@link RealmFiles} serves them), and each world's feed read
- * ({@link FeedClient}) and sent on {@code /api/ws} to the viewers watching it, a staff member logged in
- * ({@link StaffAuth}) seeing everything and anyone else what the anonymous {@link ViewScope} shows; and the browser
- * game client's page ({@link PlayEndpoints}) when the settings name one. {@link CachePolicy} says how long each answer
- * may be kept. It runs until {@link #close}, which leaves the logins' public ids for the next service
- * ({@link KeptIds}); the map's sessions are the {@link StaffLogins}', and outlive it.
+ * {@link RealmsEndpoint} lists them, {@link RealmFiles} serves them); the tokens a viewer reads the worlds with, over
+ * each world's JVM link ({@link MapTokens}), and the website's own reading of them for its cards ({@link
+ * SiteWorlds}); and the browser game client's page ({@link PlayEndpoints}) when the settings name one. {@link
+ * CachePolicy} says how long each answer may be kept. It runs until {@link #close}; the map's sessions are the {@link
+ * StaffLogins}', and outlive it.
  *
  * <p>A host application adds to the same server through {@link Extensions}: its own routes and beans, which may use
- * the service's {@link StaffAuth}, {@link WorldHub} and {@link MapSettings} as beans, and pages of its own under paths
+ * the service's {@link StaffAuth}, {@link SiteWorlds} and {@link MapSettings} as beans, and pages of its own under paths
  * of their own.
  */
 public final class MapService implements AutoCloseable {
@@ -52,7 +49,7 @@ public final class MapService implements AutoCloseable {
      * What a host application adds to the map's server.
      *
      * @param configurations its {@code @Configuration} and {@code @RestController} classes, set up beside the map's
-     *     own: they may inject {@link StaffAuth}, {@link WorldHub}, {@link MapSettings} and any bean of {@code beans}
+     *     own: they may inject {@link StaffAuth}, {@link SiteWorlds}, {@link MapSettings} and any bean of {@code beans}
      * @param beans registers the host's singletons, after the map's and before any configuration is read; a servlet is
      *     one as a {@link ServletRegistrationBean}
      * @param pages pages served beside the map's, each under a path of its own
@@ -132,78 +129,56 @@ public final class MapService implements AutoCloseable {
 
     private final ConfigurableApplicationContext context;
     private final MapSettings settings;
-    private final List<FeedClient> feeds;
     private final StaffAuth auth;
     private final PageSocket stream;
     private final ScheduledExecutorService upkeep;
     private final RealmAddresses addresses;
-    private final WorldHub hub;
-    private final @Nullable Path idsFile;
-    private final ObjectMapper mapper;
+    private final SiteWorlds worlds;
 
     private MapService(
             ConfigurableApplicationContext context,
             MapSettings settings,
-            List<FeedClient> feeds,
             StaffAuth auth,
             PageSocket stream,
             ScheduledExecutorService upkeep,
             RealmAddresses addresses,
-            WorldHub hub,
-            @Nullable Path idsFile,
-            ObjectMapper mapper) {
+            SiteWorlds worlds) {
         this.context = context;
         this.settings = settings;
-        this.feeds = feeds;
         this.auth = auth;
         this.stream = stream;
         this.upkeep = upkeep;
         this.addresses = addresses;
-        this.hub = hub;
-        this.idsFile = idsFile;
-        this.mapper = mapper;
+        this.worlds = worlds;
     }
 
     /**
-     * Starts serving {@code settings}' realms, whose bakes {@code realms} holds, in the settings' order.
+     * Where the worlds are read: each world's JVM link, and the tokens to read them with.
      *
-     * @param anonymous what a viewer who has not logged in is sent
+     * @param links each world's link URL
+     * @param tokens mints the viewers' tokens and the website's own
      */
-    public static MapService start(
-            MapSettings settings, List<RealmData> realms, StaffLogins logins, ViewScope anonymous) {
-        return start(settings, realms, logins, anonymous, Extensions.NONE);
+    public record Links(WorldLinks links, MapTokens tokens) {}
+
+    /** Starts serving {@code settings}' realms, whose bakes {@code realms} holds, in the settings' order. */
+    public static MapService start(MapSettings settings, List<RealmData> realms, StaffLogins logins, Links links) {
+        return start(settings, realms, logins, links, Extensions.NONE);
     }
 
-    /**
-     * {@link #start(MapSettings, List, StaffLogins, ViewScope)}, with what a host adds to the server.
-     *
-     * @param anonymous what a viewer who has not logged in is sent
-     */
+    /** {@link #start(MapSettings, List, StaffLogins, Links)}, with what a host adds to the server. */
     @SuppressWarnings("FutureReturnValueIgnored")
     public static MapService start(
-            MapSettings settings,
-            List<RealmData> realms,
-            StaffLogins logins,
-            ViewScope anonymous,
-            Extensions extensions) {
-        ObjectMapper mapper = JsonMapper.builder().build();
-        List<FeedWorld> worlds = new ArrayList<>();
-        for (MapSettings.FeedAddress a : settings.worlds()) {
-            worlds.add(new FeedWorld(a.world()));
-        }
+            MapSettings settings, List<RealmData> realms, StaffLogins logins, Links links, Extensions extensions) {
         RealmAddresses addresses = new RealmAddresses(realms.stream()
                 .map(r -> new RealmAddress(r.realm().key(), r.tree()))
                 .toList());
-        WorldHub hub = new WorldHub(worlds, anonymous, mapper);
-        Path idsFile = settings.publicIdsFile();
-        if (idsFile != null) {
-            KeptIds kept = KeptIds.take(idsFile, mapper, System.currentTimeMillis());
-            if (kept != null && restored(hub, kept)) {
-                LOG.info(
-                        "took back the public ids of {} login(s)",
-                        kept.worlds().values().stream().mapToInt(List::size).sum());
+        Map<Integer, String> worldRealms = new LinkedHashMap<>();
+        for (MapSettings.Realm r : settings.realms()) {
+            for (int w : r.worlds()) {
+                worldRealms.put(w, r.key());
             }
         }
+        SiteWorlds worlds = new SiteWorlds(worldRealms, links.links()::url, links.tokens()::site);
         AtomicReference<@Nullable PageSocket> stream = new AtomicReference<>();
         StaffAuth auth = new StaffAuth(
                 logins,
@@ -218,10 +193,9 @@ public final class MapService implements AutoCloseable {
                 settings.sessionCookie().former());
         PageSocket mapStream = new PageSocket(
                 auth,
-                mapper,
+                JsonMapper.builder().build(),
                 settings.clientAddress(),
                 PageBuild.versions(addresses.all().stream().map(RealmAddress::root).toList()));
-        mapStream.register("map", new MapTopic(hub));
         auth.onRescope(mapStream::rescope);
         stream.set(mapStream);
 
@@ -237,7 +211,9 @@ public final class MapService implements AutoCloseable {
             beans.registerSingleton("mapSettings", settings);
             beans.registerSingleton("staffAuth", auth);
             beans.registerSingleton("pageSocket", mapStream);
-            beans.registerSingleton("worldHub", hub);
+            beans.registerSingleton("siteWorlds", worlds);
+            beans.registerSingleton("worldLinks", links.links());
+            beans.registerSingleton("mapTokens", links.tokens());
             beans.registerSingleton("realmAddresses", addresses);
             beans.registerSingleton("cachePolicy", new CachePolicy(addresses.all(), auth, extensions.pages()));
             beans.registerSingleton("hostPages", new HostPages(extensions.pages()));
@@ -254,30 +230,12 @@ public final class MapService implements AutoCloseable {
                 "--spring.main.banner-mode=off",
                 "--spring.main.log-startup-info=false");
 
-        List<FeedClient> feeds = new ArrayList<>();
-        int i = 0;
-        for (MapSettings.Realm r : settings.realms()) {
-            for (MapSettings.FeedAddress a : r.worlds()) {
-                String host = a.address().getAddress().getHostAddress();
-                URI uri = URI.create("http://" + (host.contains(":") ? "[" + host + "]" : host) + ":"
-                        + a.address().getPort());
-                feeds.add(new FeedClient(worlds.get(i++), hub, uri, r.feedToken(), mapper));
-            }
-        }
-        // Two threads: the sessions' upkeep waits on the database, and must not hold up the feeds' and viewers'.
-        ScheduledExecutorService upkeep = Executors.newScheduledThreadPool(2, r -> {
+        // Its own thread: the sessions' upkeep waits on the database.
+        ScheduledExecutorService upkeep = Executors.newSingleThreadScheduledExecutor(r -> {
             Thread t = new Thread(r, "world map upkeep");
             t.setDaemon(true);
             return t;
         });
-        upkeep.scheduleWithFixedDelay(
-                () -> guarded(() -> {
-                    feeds.forEach(FeedClient::checkQuiet);
-                    hub.broadcastWorlds();
-                }),
-                5,
-                5,
-                TimeUnit.SECONDS);
         AtomicInteger beats = new AtomicInteger();
         upkeep.scheduleWithFixedDelay(
                 () -> guarded(() -> {
@@ -290,7 +248,7 @@ public final class MapService implements AutoCloseable {
                 5,
                 5,
                 TimeUnit.SECONDS);
-        return new MapService(context, settings, feeds, auth, mapStream, upkeep, addresses, hub, idsFile, mapper);
+        return new MapService(context, settings, auth, mapStream, upkeep, addresses, worlds);
     }
 
     private static void guarded(Runnable r) {
@@ -309,9 +267,9 @@ public final class MapService implements AutoCloseable {
         return auth;
     }
 
-    /** Each world's feed as the service reads it, and its viewers. */
-    public WorldHub hub() {
-        return hub;
+    /** Each world as the website reads it. */
+    public SiteWorlds worlds() {
+        return worlds;
     }
 
     public MapSettings settings() {
@@ -333,59 +291,17 @@ public final class MapService implements AutoCloseable {
         return addresses;
     }
 
-    /** Stops, leaving each login's public id in the settings' {@code public_ids_file} for the next service. */
     @Override
     public void close() {
         upkeep.shutdownNow();
         auth.stop();
-        stopFeeds(hub, feeds, idsFile, mapper);
+        worlds.close();
         context.close();
-    }
-
-    /**
-     * Closes {@code feeds}, having taken {@code hub}'s ids for {@code idsFile} (none when null) first: a feed closing
-     * empties its world, which ends every login in it.
-     */
-    static void stopFeeds(WorldHub hub, List<FeedClient> feeds, @Nullable Path idsFile, ObjectMapper mapper) {
-        KeptIds kept = null;
-        if (idsFile != null) {
-            try {
-                kept = hub.keptIds(System.currentTimeMillis());
-            } catch (RuntimeException e) {
-                LOG.warn("the public ids could not be taken; the next service gives every login a new one", e);
-            }
-        }
-        feeds.forEach(FeedClient::close);
-        if (idsFile != null && kept != null) {
-            try {
-                // The id state after the feeds closed: an id a last frame gave is never given again.
-                kept.withIds(hub.idsState()).save(idsFile, mapper);
-            } catch (IOException | RuntimeException e) {
-                LOG.warn(
-                        "the public ids could not be left in {}; the next service gives every login a new one",
-                        idsFile,
-                        e);
-            }
-        }
-    }
-
-    /** Whether {@code hub} took {@code kept} back; when it could not, it gives every login a new id. */
-    private static boolean restored(WorldHub hub, KeptIds kept) {
-        try {
-            hub.restoreIds(kept);
-            return true;
-        } catch (RuntimeException e) {
-            LOG.warn(
-                    "the public ids left by the service before could not be taken back; every login is given a new one",
-                    e);
-            return false;
-        }
     }
 
     @SpringBootConfiguration
     @EnableAutoConfiguration
     @EnableWebSocket
-    @Import({AuthEndpoints.class, RealmsEndpoint.class, WorldsEndpoint.class, RealmCard3d.class,
-        MapWeb.class})
+    @Import({AuthEndpoints.class, RealmsEndpoint.class, WorldsEndpoint.class, RealmCard3d.class, MapWeb.class})
     static class App {}
 }

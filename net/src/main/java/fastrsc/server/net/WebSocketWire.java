@@ -84,6 +84,19 @@ public final class WebSocketWire implements Wire {
      */
     public static final String BOT_SUBPROTOCOL = "fastrsc-bot.1";
 
+    /**
+     * A map link's subprotocol (docs/2026-11-24-world-map.md §7.1): the bot transport's framing for a page's live map,
+     * which is never a game session. Served wherever {@link #BOT_SUBPROTOCOL} is, held to its rules, with no
+     * {@code permessage-deflate}: its frames go as they were made, once for every link of an audience.
+     * A deliberate deviation (design §2, D-map-link).
+     */
+    public static final String MAP_SUBPROTOCOL = "fastrsc-map.1";
+
+    /** Whether {@code subprotocol} is a link of the bot transport's: a bot link's or a map link's. */
+    public static boolean transportLink(String subprotocol) {
+        return BOT_SUBPROTOCOL.equals(subprotocol) || MAP_SUBPROTOCOL.equals(subprotocol);
+    }
+
     private final Supplier<SSLContext> tls;
 
     /** {@code SslHandler}'s default {@code handshakeTimeoutMillis} (Netty 4.1.33). */
@@ -254,10 +267,11 @@ public final class WebSocketWire implements Wire {
             return null;
         }
         String protocols = headers.get("sec-websocket-protocol");
-        boolean bot = options.botTransport() && protocols != null
-                && java.util.Arrays.stream(protocols.split(",")).anyMatch(p -> p.trim().equals(BOT_SUBPROTOCOL));
+        String transport = options.botTransport() && protocols != null ? offered(protocols) : null;
+        boolean bot = transport != null;
+        boolean map = MAP_SUBPROTOCOL.equals(transport);
         if (!bot && options.botLinksOnly()) {
-            String message = "this port takes the subprotocol " + BOT_SUBPROTOCOL + " alone";
+            String message = "this port takes the subprotocols " + BOT_SUBPROTOCOL + " and " + MAP_SUBPROTOCOL + " alone";
             respond(out, "HTTP/1.1 403 Forbidden\r\ncontent-length: " + message.length() + "\r\n\r\n" + message);
             return null;
         }
@@ -281,7 +295,7 @@ public final class WebSocketWire implements Wire {
         }
         StringBuilder response = new StringBuilder("HTTP/1.1 101 Switching Protocols\r\nupgrade: websocket\r\nconnection: upgrade\r\n");
         response.append("sec-websocket-accept: ").append(accept(key)).append("\r\n");
-        String subprotocol = bot ? BOT_SUBPROTOCOL : null;
+        String subprotocol = transport;
         if (protocols != null) {
             if (subprotocol == null) {
                 for (String p : protocols.split(",")) {
@@ -301,7 +315,7 @@ public final class WebSocketWire implements Wire {
         // zstd lets its compressor go (BotLink's HELLO). A link's compression is about 300 KB off the heap, so the
         // transport holds the links granted it to a count.
         java.util.concurrent.Semaphore permits = bot ? options.botDeflates() : null;
-        if (extensions != null && (!bot || permits != null)) {
+        if (extensions != null && !map && (!bot || permits != null)) {
             for (String offer : extensions.split(",")) {
                 Negotiated n = negotiate(offer.trim());
                 if (n != null && (!bot || !n.deflate().perFrame)) {
@@ -328,6 +342,21 @@ public final class WebSocketWire implements Wire {
         kept.keySet().retainAll(options.keptHeaders());
         return new Upgrade(deflate,
                 new Handshake(tls, headers.get("user-agent"), headers.get("origin"), headers.get("x-forwarded-for"), kept), subprotocol);
+    }
+
+    /** The bot transport's subprotocol {@code protocols} offers, a bot link's before a map link's; null for neither. */
+    private static String offered(String protocols) {
+        String found = null;
+        for (String p : protocols.split(",")) {
+            String t = p.trim();
+            if (t.equals(BOT_SUBPROTOCOL)) {
+                return t;
+            }
+            if (t.equals(MAP_SUBPROTOCOL)) {
+                found = t;
+            }
+        }
+        return found;
     }
 
     /**
@@ -656,7 +685,7 @@ public final class WebSocketWire implements Wire {
             this.deflate = deflate;
             this.said = said;
             this.subprotocol = subprotocol;
-            this.bot = BOT_SUBPROTOCOL.equals(subprotocol);
+            this.bot = transportLink(subprotocol);
         }
 
         @Override

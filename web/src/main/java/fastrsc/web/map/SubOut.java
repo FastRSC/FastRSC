@@ -7,14 +7,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 import openrsc.livemap.stream.StreamClient;
-import org.springframework.web.socket.BinaryMessage;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.TextMessage;
 import tools.jackson.databind.ObjectMapper;
 
 /**
  * One subscription's way out to its page's socket ({@link PageSocket}): its text frames tagged with its id, {@code
- * {"s": id, "e": event, "d": data}}, binary frames as they are, and its end, an {@code err} frame after which it sends
+ * {"s": id, "e": event, "d": data}}, and its end, an {@code err} frame after which it sends
  * nothing more. Thread-safe; frames go out in the order they are offered.
  */
 public final class SubOut {
@@ -52,12 +51,6 @@ public final class SubOut {
             return;
         }
         client.offer(new TextMessage("{\"s\":" + id + ",\"e\":" + mapper.writeValueAsString(event) + ",\"d\":" + data + "}"));
-    }
-
-    public void binary(BinaryMessage frame) {
-        if (!over.get()) {
-            client.offer(frame);
-        }
     }
 
     /** A record topic's records, all of them: {@code {"f": [[key, value], …]}}. */

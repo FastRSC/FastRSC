@@ -58,7 +58,7 @@ public final class FriendIndex<P> {
     }
 
     private final Listers<P> none = new Listers<>();
-    private final fastrsc.server.model.LongMap<Listers<P>> byFriend = new fastrsc.server.model.LongMap<>(1024);
+    private final fastrsc.world.LongMap<Listers<P>> byFriend = new fastrsc.world.LongMap<>(1024);
     /** The world list as the index holds it, by server index. */
     private Object[] members = new Object[2048];
     private int count;

@@ -1,5 +1,6 @@
 package fastrsc.web.map;
 
+import fastrsc.map.PublicScope;
 import fastrsc.web.map.card3d.CardCamera;
 import java.awt.image.BufferedImage;
 import java.io.IOException;

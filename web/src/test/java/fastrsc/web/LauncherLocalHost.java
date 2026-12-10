@@ -21,17 +21,17 @@ import openrsc.mapbake.BakedTree;
 
 /**
  * A local deployment for a look at the launcher by hand (docs/launcher.md §14): a scratch database, one real world of a
- * realm ({@code kimchi} on {@code rsccoleslaw.conf}, its conf, unless given) on a data root, its game port on TCP and its feed, and
+ * realm ({@code kimchi} on {@code rsccoleslaw.conf}, its conf, unless given) on a data root, its game port on TCP, and
  * the website with the launcher's sign-in on, and {@code <dir>/downloads} served at {@code http://127.0.0.1:<release>/},
  * standing in for the GitHub release (put a release there with {@code ReleaseTool publish}; the launcher's {@code
  * --release}). The player {@code Wren} and {@code Otto}, a second user's character, are made; Wren signs in with a Discord
  * in the host's own process ({@link FakeProvider}), whose authorization page grants as them. {@code --ws} is the JVM's
  * WebSocket endpoint's port ({@code fastrsc_websocket_port}), named {@code local-1}: the launcher's and the browser
- * client's links are on {@code /ws/local-1} there, which the website names as every world's link (docs/launcher-tunnel.md
- * §6); with {@code --cert} and {@code --key}, the port's PEM certificate and PKCS#8 key, the link is {@code wss://}, for a
+ * client's links, and the map's, are on {@code /ws/local-1} there, which the website names as every world's link
+ * (docs/launcher-tunnel.md §6); with {@code --cert} and {@code --key}, the port's PEM certificate and PKCS#8 key, the link is {@code wss://}, for a
  * launcher that trusts the port's certificate (fastrsc-cli with it in {@code SSL_CERT_FILE}), and {@code ws://} without. With
- * {@code --worlds n}, worlds 1 to n of the realm on one JVM, their game and feed ports counted up from {@code --game} and
- * {@code --feed}, all on the one endpoint. With {@code --bot}, the worlds take links on that TCP port too, for a bot
+ * {@code --worlds n}, worlds 1 to n of the realm on one JVM, their game ports counted up from {@code --game}, all on the one
+ * endpoint. With {@code --bot}, the worlds take links on that TCP port too, for a bot
  * pointed at it. {@code --overrides} adds conf overrides to every world's, as {@code enforce_custom_client_version=false,
  * client_version=10009} for IdleRSC. {@code --link} names another origin the website gives for the endpoint, a proxy's in
  * front of the port ({@code ws://host:port}), to drop a link under a launcher. With {@code --play}, the browser client's
@@ -41,7 +41,7 @@ import openrsc.mapbake.BakedTree;
  * <pre>
  * java --enable-native-access=ALL-UNNAMED -cp "$(cat web/build/e2e/classpath.txt)" fastrsc.web.LauncherLocalHost
  *     --dir &lt;dir&gt; --data-root &lt;a data root&gt; --ws 43590 [--cert &lt;cert.pem&gt; --key &lt;key.pem&gt;] [--realm kimchi]
- *     [--conf rsccoleslaw.conf] [--listen 43620] [--game 43591] [--feed 48399] [--release 43621] [--worlds 1] [--bot 43599]
+ *     [--conf rsccoleslaw.conf] [--listen 43620] [--game 43591] [--release 43621] [--worlds 1] [--bot 43599]
  *     [--link &lt;origin&gt;] [--overrides "k=v, k=v"] [--play &lt;the client's site&gt;]
  * </pre>
  */
@@ -61,7 +61,6 @@ final class LauncherLocalHost {
         Path root = LiveRoot.of(Path.of(o.get("--data-root")).toAbsolutePath());
         int listen = Integer.parseInt(o.getOrDefault("--listen", "43620"));
         int game = Integer.parseInt(o.getOrDefault("--game", "43591"));
-        int feed = Integer.parseInt(o.getOrDefault("--feed", "48399"));
         int releasePort = Integer.parseInt(o.getOrDefault("--release", "43621"));
         String realm = o.getOrDefault("--realm", "kimchi");
         String conf = o.getOrDefault("--conf", "rsccoleslaw.conf");
@@ -78,7 +77,6 @@ final class LauncherLocalHost {
         String origin = o.getOrDefault("--link", (tls ? "wss" : "ws") + "://127.0.0.1:" + ws);
 
         Database.Config db = TestPostgres.scratch("launcher local");
-        Files.writeString(dir.resolve("feed-token"), "t".repeat(40) + "\n");
         Files.createDirectories(dir.resolve("logs"));
         Path downloads = Files.createDirectories(dir.resolve("downloads"));
         List<String> lines = new ArrayList<>(List.of(
@@ -92,10 +90,9 @@ final class LauncherLocalHost {
             lines.add("world." + n + ".realm = " + realm);
             lines.add("world." + n + ".data_root = " + root);
             lines.add("world." + n + ".conf = " + conf);
-            lines.add("world." + n + ".overrides = server_port=" + (game + n - 1) + ", world_feed=" + (feed + n - 1)
-                    + ", world_feed_token_file=" + dir.resolve("feed-token") + ", stop_countdown_seconds=0" + links + extra);
+            lines.add("world." + n + ".overrides = server_port=" + (game + n - 1) + ", stop_countdown_seconds=0" + links + extra);
             lines.add("world." + n + ".log_dir = " + Files.createDirectories(dir.resolve("logs").resolve("w" + n)));
-            feeds.append(n == 1 ? "" : ", ").append(n).append("=127.0.0.1:").append(feed + n - 1);
+            feeds.append(n == 1 ? "" : ", ").append(n);
         }
         lines.add("admin.scratch = scratch");
         lines.add("");
@@ -129,7 +126,6 @@ final class LauncherLocalHost {
                 "database.url = " + db.url(),
                 deployment,
                 "map.listen = 127.0.0.1:" + listen,
-                "map.feed_token_file = feed-token",
                 "map.bake_dir = bake",
                 "map.worlds = " + feeds,
                 "map.session_cookie = " + WebFixture.COOKIE,

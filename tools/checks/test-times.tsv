@@ -359,7 +359,7 @@
 :server:test	fastrsc.server.feed.WorldFeedDetailsTest	13.3
 :server:test	fastrsc.server.feed.WorldFeedGoldenTest	2.3
 :server:test	fastrsc.server.feed.WorldFeedSceneryTest	6.1
-:server:test	fastrsc.server.feed.WorldFeedServedTest	12.3
+:server:test	fastrsc.server.feed.WorldFeedReaderTest	12.3
 :server:test	fastrsc.server.feed.WorldFeedTest	11.8
 :server:test	fastrsc.server.login.AuthenticRegistrationTest	19.4
 :server:test	fastrsc.server.login.BCryptTest	0.8
@@ -535,7 +535,6 @@
 :web:test	fastrsc.web.WebSessionsReadsTest	0.0
 :web:test	fastrsc.web.map.ChatScopeTest	3.2
 :web:test	fastrsc.web.map.ClientAddressTest	0.0
-:web:test	fastrsc.web.map.FeedClientTest	7.0
 :web:test	fastrsc.web.map.GoldenFramesTest	2.1
 :web:test	fastrsc.web.map.HitsBarScopeTest	9.6
 :web:test	fastrsc.web.map.MapLoginsTest	6.3

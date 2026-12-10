@@ -55,7 +55,7 @@ import {
     type Tile,
     TileFact,
 } from "./InPlace";
-import {useLiveObject} from "../live/LiveProvider";
+import {followOnSite} from "../live/mapLink";
 import {
     ACTION_COLUMNS,
     ACTIONS_FIRST,
@@ -110,7 +110,15 @@ const EmbeddedMap = lazy(() => import("../world/Embedded"));
  * shows it, and again once it no longer does; a login, a logout and a hop show here as they happen.
  */
 function useLive(realm: string, name: string, on: boolean): CharacterLive | null {
-    return useLiveObject("staff/character", on ? {realm, name} : null).data as CharacterLive | null;
+    const key = on ? `${realm}\n${name}` : null;
+    const [state, setState] = useState<{key: string | null; live: CharacterLive | null}>({key, live: null});
+    useEffect(() => {
+        if (key == null) return;
+        return followOnSite(realm, name, (s) =>
+            setState({key, live: s.kind === "shown" ? (s.records as unknown as CharacterLive) : null}),
+        );
+    }, [key, realm, name]);
+    return state.key === key ? state.live : null;
 }
 
 const NO_NAMES: ReadonlyMap<number, string> = new Map();

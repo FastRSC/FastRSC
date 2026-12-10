@@ -237,6 +237,15 @@ public interface CharacterStore extends AutoCloseable {
         return CompletableFuture.completedFuture(fastrsc.server.login.SessionTokens.Kind.NONE);
     }
 
+    /**
+     * The secret of the map token key {@code id} ({@code map_token_keys}, docs/2026-11-24-world-map.md §7.2); null for
+     * none. A store that keeps no keys finds none.
+     */
+    @CheckResult
+    default CompletableFuture<byte[]> mapTokenKey(long id) {
+        return CompletableFuture.completedFuture(null);
+    }
+
     /** Upstream's {@code InvoluntaryChangeDetails}: the account's name now, and the change's {@code UsernameChangeType} id. */
     record FormerNameChange(String username, int changeType) {}
 

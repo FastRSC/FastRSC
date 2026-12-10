@@ -81,6 +81,71 @@ public final class Codecs {
     }
 
     /**
+     * How a family's stream of frames reads, as a map link's owner seed tells the page (docs/2026-11-24-world-map.md
+     * §7.5): its framing ({@link #FRAMES_CUSTOM}, {@link #FRAMES_AUTHENTIC}, {@link #FRAMES_U16}: the bytes before any
+     * ISAAC encoding, so 93 and up alike); its view encoding ({@link #VIEW_CUSTOM}, {@link #VIEW_AUTHENTIC} of 69 to 204
+     * under these opcodes and widths, {@link #VIEW_235}, {@link #VIEW_RETRO} of 38); the view packets' opcodes in the
+     * order of {@link #opcodes}, 255 for none; the viewer's own x width (y two more), an added NPC's index and id widths;
+     * and the code player and NPC chat lines are in ({@link #CHAT_LINE} to {@link #CHAT_CIPHER}).
+     * A deliberate deviation (design §2, D-map-link).
+     *
+     * @param opcodes player coordinates, NPC coordinates, player updates, NPC updates, scenery, boundaries, ground items,
+     *     location clears, retro player clears, retro NPC clears, retro appearances
+     * @param maxScenery the highest scenery id the family's generator writes, -1 for any; and so {@code maxBoundary},
+     *     {@code maxItem}
+     */
+    public record StreamLayout(int framing, int view, int[] opcodes, int ownXBits, int npcIndexBits, int npcIdBits,
+            int playerChat, int npcChat, int maxScenery, int maxBoundary, int maxItem) {}
+
+    public static final int FRAMES_CUSTOM = 0;
+    public static final int FRAMES_AUTHENTIC = 1;
+    public static final int FRAMES_U16 = 2;
+    public static final int VIEW_CUSTOM = 0;
+    public static final int VIEW_AUTHENTIC = 1;
+    public static final int VIEW_235 = 2;
+    public static final int VIEW_RETRO = 3;
+    /** The custom client's text ended by a newline. */
+    public static final int CHAT_LINE = 0;
+    /** A byte of the length, then the text. */
+    public static final int CHAT_TEXT = 1;
+    /** A byte of the length, then the nibble code ({@link ChatCompression}). */
+    public static final int CHAT_NIBBLES = 2;
+    /** A byte of the length, then 115's word code. */
+    public static final int CHAT_WORDS = 3;
+    /** {@link ChatCipher}'s smart count, then the cipher. */
+    public static final int CHAT_CIPHER = 4;
+
+    public static StreamLayout streamLayout(ClientProfile.Family family) {
+        int[] modern = {191, 79, 234, 104, 48, 91, 99, 211, 255, 255, 255};
+        return switch (family) {
+            case CUSTOM -> new StreamLayout(FRAMES_CUSTOM, VIEW_CUSTOM, modern, 11, 12, 10, CHAT_LINE, CHAT_LINE, -1, -1, -1);
+            case R235 -> new StreamLayout(FRAMES_AUTHENTIC, VIEW_235, modern, 11, 12, 10, CHAT_CIPHER, CHAT_CIPHER, -1, -1, -1);
+            case R38 -> {
+                fastrsc.server.protocol.rev203.ViewGenerator.Layout l = fastrsc.server.protocol.rev38.Revision.layout();
+                yield new StreamLayout(FRAMES_U16, VIEW_RETRO, opcodes(l, fastrsc.server.protocol.rev38.Revision.REMOVE_WORLD_PLAYER,
+                        fastrsc.server.protocol.rev38.Revision.REMOVE_WORLD_NPC, fastrsc.server.protocol.rev38.Revision.UPDATE_PLAYERS_RETRO),
+                        l.ownXBits(), l.npcIndexBits(), 8, CHAT_TEXT, CHAT_TEXT, l.maxScenery(), l.maxBoundary(), l.maxItem());
+            }
+            case R69 -> authentic(FRAMES_U16, fastrsc.server.protocol.rev69.Revision.layout(), CHAT_TEXT);
+            case R115 -> authentic(FRAMES_AUTHENTIC, fastrsc.server.protocol.rev177.Revision.R115.layout(), CHAT_WORDS);
+            case R140, R177 -> authentic(FRAMES_AUTHENTIC, fastrsc.server.protocol.rev177.Revision.of(family).layout(), CHAT_NIBBLES);
+            case R196, R198, R199, R201, R202, R203 -> authentic(FRAMES_AUTHENTIC,
+                    fastrsc.server.protocol.rev203.ViewGenerator.Layout.of(Revision.of(family)), CHAT_NIBBLES);
+        };
+    }
+
+    private static StreamLayout authentic(int framing, fastrsc.server.protocol.rev203.ViewGenerator.Layout l, int chat) {
+        return new StreamLayout(framing, VIEW_AUTHENTIC, opcodes(l, 255, 255, 255), l.ownXBits(), l.npcIndexBits(), l.npcIdBits(),
+                chat, l.npcChatAsText() ? CHAT_TEXT : chat, l.maxScenery(), l.maxBoundary(), l.maxItem());
+    }
+
+    private static int[] opcodes(fastrsc.server.protocol.rev203.ViewGenerator.Layout l, int removePlayers, int removeNpcs,
+            int retroAppearances) {
+        return new int[] {l.playerCoords(), l.npcCoords(), l.updatePlayers(), l.updateNpc(), l.scenery(), l.boundaries(),
+            l.groundItems(), l.clearLocations(), removePlayers, removeNpcs, retroAppearances};
+    }
+
+    /**
      * The check of an ISAAC family's decoder (RSCProtocolDecoder.java:189-204): 235's or the 175 table above 204, then each
      * of 196 to 203 its own; null for a family it does not frame with ISAAC.
      */

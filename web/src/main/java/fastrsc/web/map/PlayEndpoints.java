@@ -1,5 +1,6 @@
 package fastrsc.web.map;
 
+import fastrsc.map.FeedWorld;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import java.io.InputStream;
@@ -36,12 +37,12 @@ public class PlayEndpoints {
     static final String CLIENT = "/play/web/client/";
 
     private final MapSettings settings;
-    private final WorldHub hub;
+    private final SiteWorlds site;
     private final WorldsEndpoint worlds;
 
-    public PlayEndpoints(MapSettings settings, WorldHub hub, WorldsEndpoint worlds) {
+    public PlayEndpoints(MapSettings settings, SiteWorlds site, WorldsEndpoint worlds) {
         this.settings = settings;
-        this.hub = hub;
+        this.site = site;
         this.worlds = worlds;
     }
 
@@ -82,21 +83,21 @@ public class PlayEndpoints {
             return ResponseEntity.notFound().build();
         }
         Map<Integer, FeedWorld> byNumber = new LinkedHashMap<>();
-        for (FeedWorld w : hub.worlds()) {
+        for (FeedWorld w : site.worlds()) {
             byNumber.put(w.number(), w);
         }
         List<Map<String, Object>> out = new ArrayList<>();
         for (MapSettings.Realm r : settings.realms()) {
-            for (MapSettings.FeedAddress a : r.worlds()) {
-                String link = worlds.link(a.world());
+            for (int a : r.worlds()) {
+                String link = worlds.link(a);
                 if (link == null) {
                     continue;
                 }
-                FeedWorld w = byNumber.get(a.world());
+                FeedWorld w = byNumber.get(a);
                 String name = w != null ? w.name() : null;
                 Map<String, Object> o = new LinkedHashMap<>();
-                o.put("world", a.world());
-                o.put("name", name != null ? name : String.valueOf(a.world()));
+                o.put("world", a);
+                o.put("name", name != null ? name : String.valueOf(a));
                 o.put("realm", r.name());
                 o.put("link", link);
                 out.add(o);

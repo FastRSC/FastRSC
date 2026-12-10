@@ -16,11 +16,6 @@ public interface Topic {
      */
     Sub open(Viewer viewer, JsonNode args, SubOut out) throws Refused;
 
-    /** Whether its subscriptions are sent binary frames, which carry no tag: a socket holds one such at most. */
-    default boolean binary() {
-        return false;
-    }
-
     /** One subscription. */
     interface Sub extends AutoCloseable {
 

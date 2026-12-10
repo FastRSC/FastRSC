@@ -1,0 +1,129 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {readdirSync, readFileSync} from "node:fs";
+import {decoderOf} from "./streams.ts";
+import {readSeed} from "./seed.ts";
+import {CHAT_WORDS, type OwnView, VIEW_CUSTOM} from "./view.ts";
+
+/**
+ * Each family's golden stream (the server's `OwnStreamGoldenTest` writes them): the seed read is the view the server
+ * held, and each tick's bytes decoded leave the view it held after that tick, and say what its updates said.
+ */
+
+const GOLDEN = new URL("./golden/", import.meta.url);
+
+interface GoldenView {
+    self: number[];
+    players: {at: number[]; name: string | null}[];
+    npcs: number[][];
+    items: number[][];
+    scenery: number[][];
+    boundaries: number[][];
+}
+
+interface Golden {
+    version: number;
+    family: string;
+    seed: string;
+    seedView: GoldenView;
+    ticks: {bytes: string; view: GoldenView; events: (string | number)[][]}[];
+}
+
+/** A name as `ChatLine.name` folds it. */
+const fold = (n: string) =>
+    n
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, " ")
+        .trim();
+
+const bytes = (b64: string) => new Uint8Array(Buffer.from(b64, "base64"));
+
+const sorted = (rows: number[][]) =>
+    rows.slice().sort((a, b) => {
+        for (let i = 0; i < Math.min(a.length, b.length); i++) if (a[i] !== b[i]) return a[i] - b[i];
+        return a.length - b.length;
+    });
+
+function check(v: OwnView, want: GoldenView, where: string): void {
+    assert.deepEqual([v.self.index, v.self.x, v.self.y, v.self.sprite], want.self, `${where}: the client itself`);
+    assert.deepEqual(
+        v.players.map((p) => [p.index, p.x, p.y, p.sprite]),
+        want.players.map((p) => p.at),
+        `${where}: the players`,
+    );
+    for (const p of want.players) {
+        if (p.name == null) continue;
+        const look = v.lookOf(p.at[0]);
+        assert.equal(look && fold(look.name), fold(p.name), `${where}: player ${p.at[0]}'s name`);
+    }
+    assert.deepEqual(
+        v.npcs.map((n) => [n.index, n.x, n.y, n.sprite, n.id]),
+        want.npcs,
+        `${where}: the NPCs`,
+    );
+    assert.deepEqual(sorted(v.items.map((t) => [t.x, t.y, t.id])), want.items, `${where}: the ground items`);
+    const custom = v.layout.view === VIEW_CUSTOM;
+    assert.deepEqual(
+        sorted([...v.scenery.values()].map((t) => (custom ? [t.x, t.y, t.id, t.dir ?? -1] : [t.x, t.y, t.id]))),
+        want.scenery,
+        `${where}: the scenery`,
+    );
+    assert.deepEqual(
+        sorted([...v.boundaries.values()].map((t) => [t.x, t.y, t.id, t.dir ?? -1])),
+        want.boundaries,
+        `${where}: the boundaries`,
+    );
+}
+
+function said(v: OwnView, e: (string | number)[], where: string): void {
+    const [kind, index] = e as [string, number];
+    const npc = kind.startsWith("npc");
+    const marks = (npc ? v.npcMarks : v.playerMarks).get(index);
+    switch (kind) {
+        case "chat":
+        case "npcChat": {
+            const line = v.lines.find((l) => l.npc === npc && l.index === index);
+            assert.ok(line, `${where}: ${kind} of ${index}`);
+            const words = (npc ? v.layout.npcChat : v.layout.playerChat) === CHAT_WORDS;
+            assert.equal(line.text, words ? null : e[2], `${where}: ${kind} of ${index}`);
+            assert.equal(marks?.chat?.tick, v.tick);
+            break;
+        }
+        case "bubble":
+            assert.deepEqual(marks?.bubble, {id: e[2], tick: v.tick}, `${where}: bubble of ${index}`);
+            break;
+        case "damage":
+        case "npcDamage":
+            assert.deepEqual(marks?.damage, {amount: e[2], tick: v.tick}, `${where}: ${kind} of ${index}`);
+            assert.deepEqual(marks.hits, {hits: e[3], max: e[4]}, `${where}: ${kind} of ${index}'s hits`);
+            break;
+        default:
+            assert.fail(`${where}: no event ${kind}`);
+    }
+}
+
+const files = readdirSync(GOLDEN).filter((f) => f.endsWith(".json"));
+
+void test("there is a golden stream for each view encoding", () => {
+    const views = new Set(
+        files.map(
+            (f) => readSeed(bytes((JSON.parse(readFileSync(new URL(f, GOLDEN), "utf8")) as Golden).seed)).layout.view,
+        ),
+    );
+    assert.deepEqual([...views].sort(), [0, 1, 2, 3]);
+});
+
+for (const file of files) {
+    void test(`the ${file.replace(".json", "")} golden stream decodes to the server's views`, () => {
+        const g = JSON.parse(readFileSync(new URL(file, GOLDEN), "utf8")) as Golden;
+        const v = readSeed(bytes(g.seed));
+        assert.equal(v.version, g.version);
+        check(v, g.seedView, "the seed");
+        const decoder = decoderOf(v.layout.view);
+        g.ticks.forEach((t, i) => {
+            v.apply(bytes(t.bytes), decoder);
+            check(v, t.view, `tick ${i + 1}`);
+            for (const e of t.events) said(v, e, `tick ${i + 1}`);
+        });
+    });
+}

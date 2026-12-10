@@ -2,67 +2,45 @@ package fastrsc.server.feed;
 
 import fastrsc.world.config.ConfSettings;
 import fastrsc.world.config.ConfigException;
-import java.io.IOException;
-import java.net.InetSocketAddress;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.List;
-import java.util.Optional;
 
 /**
- * A world's feed of its whole state for the map service ({@link WorldFeed}), off unless its conf or overrides ask for one.
+ * A world's feed of its whole state ({@link WorldFeed}), read in the world's JVM by the map (docs/2026-11-24-world-map.md
+ * §7.3). It runs where the JVM serves the fastrsc WebSocket endpoint ({@code fastrsc_websocket}), or where {@code
+ * world_feed} is {@code on}.
  *
- * @param listen {@code world_feed}: {@code host:port}, or a port alone on the loopback address
- * @param tokenFile {@code world_feed_token_file}: the file whose first line, 32 characters or more, every reader sends as
- *     {@code Authorization: Bearer <token>}
+ * @param on {@code world_feed}: {@code on} runs the feed though nothing in the JVM may read it, as a replay does to show
+ *     that it changes no byte; {@code off}, the default, leaves it to {@code fastrsc_websocket}
  * @param interval {@code world_feed_interval}: a sample every this many ticks, 1 unless set
+ * @param watch {@code world_feed_watch}: a reader in the JVM reads the feed throughout and watches the details of the
+ *     players at indexes 0 to this less one ({@link WorldFeed#watchFirst}), as a replay does to show that copying them
+ *     changes no byte; 0, the default, for none. At most {@link WorldFeed#WATCH_MAX}
  */
-public record FeedSettings(InetSocketAddress listen, Path tokenFile, int interval) {
+public record FeedSettings(boolean on, int interval, int watch) {
 
-    /** The shortest token taken, as the admin API's secret ({@code AdminApi}). */
-    static final int MIN_TOKEN = 32;
-
-    /** The world's feed settings; empty for {@code world_feed} unset or {@code off}. */
-    public static Optional<FeedSettings> read(ConfSettings raw) {
-        String listen = raw.get("world_feed").map(String::trim).orElse("off");
+    /** The world's feed settings. */
+    public static FeedSettings read(ConfSettings raw) {
+        String feed = raw.get("world_feed").map(String::trim).orElse("off");
+        if (raw.get("world_feed_token_file").map(String::trim).filter(v -> !v.isEmpty()).isPresent()) {
+            throw new ConfigException("world_feed_token_file is gone: the map reads the world in its JVM"
+                    + " (docs/2026-11-24-world-map.md §7.3); remove the key");
+        }
+        boolean on;
+        if (feed.isEmpty() || feed.equalsIgnoreCase("off")) {
+            on = false;
+        } else if (feed.equalsIgnoreCase("on")) {
+            on = true;
+        } else {
+            throw new ConfigException("world_feed is on or off, not " + feed + ": the feed listens on no port, the map reads"
+                    + " the world in its JVM (docs/2026-11-24-world-map.md §7.3); remove the key");
+        }
         int interval = raw.get("world_feed_interval").map(String::trim).map(Integer::parseInt).orElse(1);
         if (interval < 1) {
             throw new ConfigException("world_feed_interval is 1 or more, not " + interval);
         }
-        if (listen.isEmpty() || listen.equalsIgnoreCase("off")) {
-            return Optional.empty();
+        int watch = raw.get("world_feed_watch").map(String::trim).map(Integer::parseInt).orElse(0);
+        if (watch < 0 || watch > WorldFeed.WATCH_MAX) {
+            throw new ConfigException("world_feed_watch is 0 to " + WorldFeed.WATCH_MAX + ", not " + watch);
         }
-        String token = raw.get("world_feed_token_file").map(String::trim).filter(v -> !v.isEmpty())
-                .orElseThrow(() -> new ConfigException("world_feed needs world_feed_token_file: every reader sends its token"));
-        return Optional.of(new FeedSettings(address(listen), Path.of(token), interval));
-    }
-
-    /** {@code host:port}, or a port alone on the loopback address. */
-    static InetSocketAddress address(String listen) {
-        int colon = listen.lastIndexOf(':');
-        try {
-            if (colon < 0) {
-                return new InetSocketAddress("127.0.0.1", Integer.parseInt(listen));
-            }
-            String host = listen.substring(0, colon);
-            if (host.startsWith("[") && host.endsWith("]")) {
-                host = host.substring(1, host.length() - 1);
-            }
-            return new InetSocketAddress(host, Integer.parseInt(listen.substring(colon + 1)));
-        } catch (NumberFormatException e) {
-            throw new ConfigException("world_feed is host:port, a port, or off; not " + listen);
-        }
-    }
-
-    /** The token file's first line. */
-    byte[] token() throws IOException {
-        List<String> lines = Files.readAllLines(tokenFile, StandardCharsets.UTF_8);
-        String token = lines.isEmpty() ? "" : lines.getFirst().trim();
-        if (token.length() < MIN_TOKEN) {
-            throw new IOException("world_feed_token_file " + tokenFile + ": its first line is the token, " + MIN_TOKEN
-                    + " characters or more");
-        }
-        return token.getBytes(StandardCharsets.UTF_8);
+        return new FeedSettings(on, interval, watch);
     }
 }

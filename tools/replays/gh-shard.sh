@@ -14,7 +14,7 @@
 # clash across replays), and expects every recording CLEAN (gh-shard.py summary).
 #
 # COVERAGE=1 replays under JaCoCo's agent on fastrsc's own classes (the harness's left out), each replay's server
-# running its world feed (-Drrec.worldFeed=true, listening and read by nothing), with a tick timeout of 60 s since the
+# running its world feed (-Drrec.worldFeed=true, read by nothing), with a tick timeout of 60 s since the
 # agent slows class loading. A line counts as proven only from a recording that replays CLEAN, and the agent's probes are
 # per class, not per recording, so the shard replays in passes, each one JVM and its own .exec in
 # WORK/runs/shard-<SHARD>/ (tools/fcov/report.sh reads them):

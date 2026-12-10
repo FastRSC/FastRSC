@@ -3,6 +3,14 @@
 const WOOD: Record<string, string> = {"Willow logs": "#9c7a45", "Oak logs": "#7a5530"};
 const ORE: Record<string, string> = {"Iron ore": "#8a4b3a", "Copper ore": "#c87a3c"};
 const FISH: Record<string, string> = {Shark: "#8a97a8", Trout: "#c58a6a", Shrimps: "#e08a6c", Lobster: "#c0392b"};
+const METAL: Record<string, string> = {
+    Bronze: "#b07a45",
+    Iron: "#8d8f94",
+    Steel: "#c4c8cf",
+    Mithril: "#5865a8",
+    Adamant: "#4f8a5b",
+    Rune: "#4fb3c9",
+};
 
 export function ItemGlyph({item, size}: {item: string; size: number}) {
     return (
@@ -42,14 +50,24 @@ function shape(item: string) {
             </g>
         );
     }
+    if (item === "Coins") {
+        return (
+            <g stroke="#6b4e0a">
+                <ellipse cx="8" cy="13" rx="5" ry="2.6" fill="#e9c64a" />
+                <ellipse cx="12" cy="10" rx="5" ry="2.6" fill="#f1d36a" />
+                <ellipse cx="9" cy="7" rx="5" ry="2.6" fill="#f6df85" />
+            </g>
+        );
+    }
+    const metal = METAL[item.split(" ")[0]] ?? "#b07a45";
     const pick = item.includes("pickaxe");
     return (
         <g>
             <path d="M5 17 L14 6" stroke="#6b4a2b" strokeWidth="2.2" strokeLinecap="round" />
             {pick ? (
-                <path d="M8 3 Q14 2 18 8" stroke="#b07a45" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+                <path d="M8 3 Q14 2 18 8" stroke={metal} strokeWidth="2.4" fill="none" strokeLinecap="round" />
             ) : (
-                <path d="M12 3 L18 7 L15 10 L11 7 Z" fill="#b07a45" stroke="#4a2f16" />
+                <path d="M12 3 L18 7 L15 10 L11 7 Z" fill={metal} stroke="#2a2016" />
             )}
         </g>
     );

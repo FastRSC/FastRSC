@@ -5,7 +5,6 @@ import fastrsc.backbone.admin.Operator;
 import fastrsc.web.map.MapService;
 import fastrsc.web.map.MapSettings;
 import fastrsc.web.map.StaffAuth;
-import fastrsc.web.map.ViewScope;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -199,7 +198,7 @@ public final class WebMain implements AutoCloseable {
         configurations.add(UserAdminEndpoints.class);
         configurations.add(IpSanctionEndpoints.class);
         configurations.add(StaffEndpoints.class);
-        configurations.add(CharacterTopic.Wiring.class);
+        configurations.add(MapTokenEndpoint.class);
         configurations.add(StaffEditEndpoints.class);
         configurations.add(AuctionEndpoints.class);
         configurations.add(LauncherEndpoints.class);
@@ -209,13 +208,18 @@ public final class WebMain implements AutoCloseable {
         StaffPosts posts = new StaffPosts(log);
         StaffEditsHub edits = new StaffEditsHub(posts, log);
         configurations.addAll(routes);
+        MapService.Links links = new MapService.Links(
+                new fastrsc.web.map.WorldLinks(settings.map().linkOrigin(),
+                        () -> backend.call(op -> op.deployment().links()), System::nanoTime),
+                new fastrsc.web.map.MapTokens(() -> backend.call(op -> op.deployment().mapTokenKey()),
+                        tools.jackson.databind.json.JsonMapper.builder().build(), System::currentTimeMillis));
         MapService map;
         try {
             map = MapService.start(
                     settings.map(),
                     realms,
                     sessions,
-                    ViewScope.PUBLIC,
+                    links,
                     new MapService.Extensions(
                             configurations,
                             beans -> {
@@ -226,11 +230,6 @@ public final class WebMain implements AutoCloseable {
                                 beans.registerSingleton("fastrscSite", settings.site());
                                 beans.registerSingleton("fastrscMapPolicy", settings.mapPolicy());
                                 beans.registerSingleton("fastrscWorldCapacity", settings.capacity());
-                                java.net.URI origin = settings.map().linkOrigin();
-                                if (origin != null) {
-                                    beans.registerSingleton("fastrscWorldLinks", new fastrsc.web.map.WorldLinks(origin,
-                                            () -> backend.call(op -> op.deployment().links()), System::nanoTime));
-                                }
                                 FilterRegistrationBean<SlowRequests> slow = new FilterRegistrationBean<>(
                                         new SlowRequests(SLOW, LoggerFactory.getLogger(SlowRequests.class)::warn));
                                 slow.setOrder(Ordered.HIGHEST_PRECEDENCE);

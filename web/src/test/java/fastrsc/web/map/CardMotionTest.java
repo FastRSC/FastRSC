@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import fastrsc.map.FeedWorld;
+import fastrsc.map.PublicScope;
 import fastrsc.web.map.card3d.CardRender;
 import openrsc.bot.render.MobGait;
 import openrsc.bot.render.Overhead;

@@ -117,7 +117,7 @@ class WorldFeedCostBench {
      * The tick's changes: {@code walking} of the players step, as do a tenth of the NPCs, and with everyone walking a
      * fiftieth of the players take a hit and chat. The second call of a tick repeats the first's draws on the same mobs.
      */
-    private static void change(GameWorld world, List<Player> players, Random r, double walking, int t) {
+    static void change(GameWorld world, List<Player> players, Random r, double walking, int t) {
         int stride = walking == 0 ? Integer.MAX_VALUE : (int) Math.round(1 / walking);
         for (int i = 0; i < players.size(); i++) {
             Player p = players.get(i);
@@ -144,7 +144,7 @@ class WorldFeedCostBench {
     }
 
     /** The cleanup's walk of every player and NPC slot, the flags reset, with the recorder's sample when given. */
-    private static void cleanupWalk(GameWorld world, List<Player> players, FeedRecorder recorder) {
+    static void cleanupWalk(GameWorld world, List<Player> players, FeedRecorder recorder) {
         for (Player p : players) {
             if (recorder != null) {
                 recorder.player(p);

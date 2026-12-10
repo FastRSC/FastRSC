@@ -162,6 +162,51 @@ public final class Deployment implements AutoCloseable {
         });
     }
 
+    /** A key map link tokens are signed with ({@code map_token_keys}, docs/2026-11-24-world-map.md §7.2). */
+    public record MapTokenKey(long id, byte[] secret, java.time.Instant created) {}
+
+    /**
+     * The key to sign map link tokens with now: the newest, or a new one when the newest is a day old or there is none;
+     * keys two days old deleted, which no token still in its lifetime names.
+     */
+    public MapTokenKey mapTokenKey() {
+        return db.tx(c -> {
+            try (PreparedStatement p = c.prepareStatement(
+                    "DELETE FROM map_token_keys WHERE created < now() - interval '2 days'")) {
+                p.executeUpdate();
+            }
+            try (PreparedStatement p = c.prepareStatement("SELECT id, secret, created FROM map_token_keys"
+                    + " WHERE created > now() - interval '1 day' ORDER BY created DESC LIMIT 1");
+                    ResultSet rs = p.executeQuery()) {
+                if (rs.next()) {
+                    return new MapTokenKey(rs.getLong(1), rs.getBytes(2), rs.getTimestamp(3).toInstant());
+                }
+            }
+            byte[] secret = new byte[32];
+            new java.security.SecureRandom().nextBytes(secret);
+            try (PreparedStatement p = c.prepareStatement(
+                    "INSERT INTO map_token_keys (secret) VALUES (?) RETURNING id, created")) {
+                p.setBytes(1, secret);
+                try (ResultSet rs = p.executeQuery()) {
+                    rs.next();
+                    return new MapTokenKey(rs.getLong(1), secret, rs.getTimestamp(2).toInstant());
+                }
+            }
+        });
+    }
+
+    /** The secret of map token key {@code id}; null for a key there is not. */
+    public byte[] mapTokenSecret(long id) {
+        return db.tx(c -> {
+            try (PreparedStatement p = c.prepareStatement("SELECT secret FROM map_token_keys WHERE id = ?")) {
+                p.setLong(1, id);
+                try (ResultSet rs = p.executeQuery()) {
+                    return rs.next() ? rs.getBytes(1) : null;
+                }
+            }
+        });
+    }
+
     /** Each world's JVM endpoint name, by number: the worlds whose last boot published one ({@link #link}). */
     public java.util.Map<Integer, String> links() {
         return db.tx(c -> {

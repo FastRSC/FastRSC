@@ -26,7 +26,8 @@ import openrsc.mapbake.BakedTree;
 
 /**
  * The home page over a scratch database with something to show, for a look at it in a browser: two realms of real bakes,
- * the database's realms named as the map's, their worlds fed by {@code e2e/fakes.py} (one a port, started apart);
+ * the database's realms named as the map's, their worlds fed by {@code e2e/fakes.py} (one a port, started apart) and
+ * served on a JVM endpoint of map links a realm ({@link FakeWorlds});
  * a Discord login ({@link FakeProvider}), whose authorization page grants as {@link E2eHost#PLAYER}; that player's user, the Discord login linked, holding {@code
  * --accounts} accounts with a character in each realm, some online, each with a session in the login history; and a few
  * other players for the hiscores. Runs until stopped.
@@ -95,11 +96,18 @@ final class HomeDemoHost {
         Path root = Files.createDirectories(dir.resolve("root"));
         Files.writeString(root.resolve("connections.conf"), "");
         Files.writeString(root.resolve("empty.conf"), "");
-        Files.writeString(dir.resolve("feed-token"), "t".repeat(40) + "\n");
+        java.util.concurrent.atomic.AtomicReference<Operator> keys = new java.util.concurrent.atomic.AtomicReference<>();
+        FakeWorlds links = new FakeWorlds(id -> keys.get().deployment().mapTokenSecret(id));
+        for (RealmArg r : realms) {
+            for (Map.Entry<Integer, Integer> w : r.worlds().entrySet()) {
+                links.endpoint(r.key() + "-1", r.key()).read(w.getKey(),
+                        java.net.URI.create("http://127.0.0.1:" + w.getValue() + "/"));
+            }
+        }
         Files.writeString(dir.resolve("discord-secret"), FakeProvider.SECRET + "\n");
         List<String> deployment = new ArrayList<>(List.of("database.user = " + TestPostgres.USER, "database.pool = 2",
                 "realms = " + String.join(", ", realms.stream().map(RealmArg::key).toList()), "admin.scratch = scratch"));
-        List<String> map = new ArrayList<>(List.of("map.listen = 127.0.0.1:" + listen, "map.feed_token_file = feed-token",
+        List<String> map = new ArrayList<>(List.of("map.listen = 127.0.0.1:" + listen, "map.link_origin = " + links.origin(),
                 "map.realms = " + String.join(", ", realms.stream().map(RealmArg::key).toList()),
                 "map.session_cookie = " + WebFixture.COOKIE));
         for (RealmArg r : realms) {
@@ -110,7 +118,7 @@ final class HomeDemoHost {
             map.add("map.realm." + r.key() + ".name = " + Character.toUpperCase(r.key().charAt(0)) + r.key().substring(1));
             map.add("map.realm." + r.key() + ".bake_dir = " + r.bake());
             map.add("map.realm." + r.key() + ".worlds = " + String.join(", ",
-                    r.worlds().entrySet().stream().map(e -> e.getKey() + "=127.0.0.1:" + e.getValue()).toList()));
+                    r.worlds().keySet().stream().map(String::valueOf).toList()));
         }
         Path operatorProperties = dir.resolve("operator.properties");
         Files.writeString(operatorProperties, "database.url = " + db.url() + "\n" + String.join("\n", deployment) + "\n");
@@ -124,6 +132,7 @@ final class HomeDemoHost {
                 + String.join("\n", map) + "\n" + String.join("\n", site) + "\n");
 
         Operator operator = Operator.open(operatorProperties, Files.createDirectories(dir.resolve("operator-scratch")));
+        keys.set(operator);
         Accounts accounts = operator.accounts();
         Users users = accounts.users();
         accounts.create(E2eHost.PLAYER, WebFixture.PASSWORD, "0.0.0.0");
@@ -159,9 +168,10 @@ final class HomeDemoHost {
                 realmIds.put(r.key(), (int) one(c, "SELECT id FROM realms WHERE name = '" + r.key() + "'"));
                 for (int w : r.worlds().keySet()) {
                     try (Statement s = c.createStatement()) {
-                        s.execute("INSERT INTO worlds (number, realm, name, instance, up, heartbeat, booted_at) VALUES (" + w + ", "
-                                + realmIds.get(r.key()) + ", '" + w + "', 1, true, now(), now()) ON CONFLICT (number) DO UPDATE"
-                                + " SET up = true, instance = 1, heartbeat = now()");
+                        s.execute("INSERT INTO worlds (number, realm, name, instance, up, heartbeat, booted_at, link) VALUES (" + w
+                                + ", " + realmIds.get(r.key()) + ", '" + w + "', 1, true, now(), now(), '" + r.key() + "-1')"
+                                + " ON CONFLICT (number) DO UPDATE SET up = true, instance = 1, heartbeat = now(),"
+                                + " link = excluded.link");
                     }
                 }
             }

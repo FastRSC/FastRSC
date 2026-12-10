@@ -29,7 +29,7 @@ import tools.jackson.databind.ObjectMapper;
  * "id": n}} and {@code {"op": "msg", "id": n, "d": {…}}}, a payload for subscription {@code n}; each subscription's
  * frames carry its id ({@link SubOut}), and a refused or failed one ends alone with an {@code err} frame. A socket holds
  * at most {@value #MAX_SUBSCRIPTIONS} subscriptions, opened at most {@value #SUBSCRIBES_PER_SECOND} a second after a
- * burst of {@value #SUBSCRIBE_BURST}, and one of a {@link Topic#binary} topic.
+ * burst of {@value #SUBSCRIBE_BURST}.
  *
  * <p>Each socket joins as the session its handshake's cookie carried (staff, an owner of characters) or as the public.
  * Its first frame, {@code {"e": "session", "d": …}}, names the login it is served as, in the shape {@code
@@ -324,10 +324,6 @@ public final class PageSocket extends TextWebSocketHandler {
             }
             if (c.subs.size() >= MAX_SUBSCRIPTIONS || !c.takeToken()) {
                 out.end(429, "too many subscriptions");
-                return;
-            }
-            if (topic.binary() && c.subs.values().stream().anyMatch(o -> o.topic().binary())) {
-                out.end(409, "a socket holds one " + name);
                 return;
             }
         }

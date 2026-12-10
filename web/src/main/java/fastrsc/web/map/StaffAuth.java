@@ -276,7 +276,7 @@ public final class StaffAuth {
 
     /**
      * Whether {@code a} and {@code b} are sent the same: staff's view of the same group with the same reads
-     * ({@link StaffScope}), or the same characters in full.
+     * ({@link fastrsc.map.StaffScope}), or the same characters in full.
      */
     static boolean sameScope(StaffLogins.Login a, StaffLogins.Login b) {
         return a.staff() == b.staff()

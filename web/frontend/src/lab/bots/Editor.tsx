@@ -2,56 +2,53 @@ import {useState} from "react";
 import {
     ACT_KINDS,
     ACT_LABEL,
-    COND_KINDS,
-    COND_LABEL,
+    condOf,
+    condText,
+    condUses,
     defaultAct,
     defaultArg,
-    defaultCond,
     flowOf,
+    flowUses,
     get,
     isShipped,
+    isShippedCond,
     ITEMS,
+    listOf,
+    PALETTE_ACTS,
+    paletteLabel,
+    PROPS,
     RESOURCES,
     rowId,
     SHIPPED,
-    valText,
+    SHIPPED_CONDS,
+    thenText,
     wouldCycle,
     type Act,
-    type Cond,
     type Flow,
     type FrameTrace,
     type ParamKind,
-    type Place,
     type Program,
     type Row,
     type RowTrace,
     type Then,
     type Trace,
-    type Val,
 } from "./program.ts";
-import {SPOTS} from "./sim.ts";
+import {moveRow, nameCond, type Target} from "./edit.ts";
+import {useDnd, useOver} from "./dnd.tsx";
+import {CondView, Num, Pop, SpotPick, ValPick, type Ctx, type Pick} from "./Cond.tsx";
 import {ItemGlyph} from "./ItemGlyph";
+import {TICK_MS} from "./sim.ts";
 
-export type Pick = ((p: Place) => void) | null;
+export type {Pick};
 
-/** What the editor shows: a workflow, and the path of its running frame when it is on the active chain. */
+/** What the editor shows: a workflow, and the path of its running frame when it is opened from the main one. */
 export interface Opened {
     flow: string;
     path: string | null;
 }
 
-export interface Anim {
-    /** Restarts the sweep each tick it changes; null for no sweep. */
-    sweep: {key: number; step: number} | null;
-    pulse: {key: string; delay: number};
-}
-
-interface Ctx {
-    program: Program;
-    flow: Flow;
-    readOnly: boolean;
-    setPick: (p: Pick) => void;
-}
+/** Past this depth an expanded workflow no longer indents further; a marker shows its depth instead. */
+const INDENT_LEVELS = 3;
 
 /** The active chain, main first, each a link to its rows, and what the deepest is doing. */
 export function Breadcrumb({
@@ -91,7 +88,583 @@ export function Breadcrumb({
     );
 }
 
-/** The program's workflows, lists and places. */
+interface View {
+    program: Program;
+    frames: Map<string, FrameTrace>;
+    tick: number;
+    expanded: Set<string>;
+    toggle: (key: string) => void;
+    onProgram: (p: Program) => void;
+    onOpen: (o: Opened) => void;
+    setPick: (p: Pick) => void;
+    pulse: {key: string; delay: number};
+}
+
+/** The opened workflow, its called workflows expanded in place as deep as the user opens them. */
+export function FlowEditor(
+    props: Omit<View, "frames" | "expanded" | "toggle"> & {opened: Opened; trace: Trace | null},
+) {
+    const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
+    const frames = new Map((props.trace?.chain ?? []).map((f) => [f.path, f]));
+    const toggle = (k: string) => {
+        const n = new Set(expanded);
+        if (n.has(k)) n.delete(k);
+        else n.add(k);
+        setExpanded(n);
+    };
+    const view: View = {...props, frames, expanded, toggle};
+    const key = props.opened.path ?? `~${props.opened.flow}`;
+    return (
+        <div className="bl-editor">
+            <FlowView view={view} name={props.opened.flow} path={props.opened.path} edKey={key} depth={0} />
+        </div>
+    );
+}
+
+function FlowView({
+    view,
+    name,
+    path,
+    edKey,
+    depth,
+}: {
+    view: View;
+    name: string;
+    path: string | null;
+    edKey: string;
+    depth: number;
+}) {
+    const {program} = view;
+    const flow = flowOf(program, name);
+    const {drag} = useDnd();
+    if (!flow) return null;
+    const readOnly = isShipped(flow.name);
+    const frame = path != null ? (view.frames.get(path) ?? null) : null;
+    const ctx: Ctx = {program, params: flow.params, readOnly, onProgram: view.onProgram, setPick: view.setPick};
+    const setFlow = (f: Flow) => view.onProgram({...program, flows: {...program.flows, [f.name]: f}});
+    const setRows = (rows: Row[]) => setFlow({...flow, rows});
+    const over = drag?.over && "at" in drag.over && drag.over.flow === flow.name ? drag.over : null;
+    const gap = (i: number) =>
+        over && !readOnly
+            ? over.at === i
+                ? " gap-before"
+                : over.at === flow.rows.length && i === flow.rows.length - 1
+                  ? " gap-after"
+                  : ""
+            : "";
+    const uses = flowUses(program, flow.name);
+    return (
+        <section className={`bl-flow${depth ? " nested" : ""}`}>
+            <div className="bl-flowhead">
+                <span className="bl-flowname">{flow.name}</span>
+                {depth === 0 && !readOnly && <Params flow={flow} onChange={setFlow} />}
+                {(depth > 0 || readOnly) &&
+                    flow.params.map((p) => (
+                        <span key={p.name} className="bl-param">
+                            {p.name}
+                        </span>
+                    ))}
+                <span className="bl-uses">
+                    {readOnly ? "shipped · " : ""}
+                    {flow.name === program.main ? "main" : `used in ${uses} ${uses === 1 ? "place" : "places"}`}
+                </span>
+            </div>
+            <ol
+                className={`bl-rows${over && !readOnly ? (drag?.result ? " drop-ok" : " drop-no") : ""}`}
+                data-drop-list={readOnly ? undefined : flow.name}
+                data-lane
+            >
+                {flow.rows.map((row, i) => (
+                    <RowCard
+                        key={row.id}
+                        view={view}
+                        ctx={ctx}
+                        flow={flow}
+                        row={row}
+                        n={i}
+                        path={path}
+                        edKey={`${edKey}/${row.id}`}
+                        depth={depth}
+                        gap={gap(i)}
+                        trace={frame?.rows.find((r) => r.id === row.id) ?? null}
+                        onChange={(r) => setRows(flow.rows.map((x) => (x === row ? r : x)))}
+                        onMove={(to) => setRows(moveRow(flow.rows, i, to))}
+                        onDelete={() => setRows(flow.rows.filter((x) => x !== row))}
+                    />
+                ))}
+                {flow.rows.length === 0 && <li className={`bl-empty${gap(0) ? " gap-before" : ""}`}>No rows</li>}
+            </ol>
+            {!readOnly && (
+                <button
+                    type="button"
+                    className="bl-add"
+                    onClick={() =>
+                        setRows([...flow.rows, {id: rowId(), when: {items: []}, then: {act: defaultAct("stop")}}])
+                    }
+                >
+                    + Row
+                </button>
+            )}
+            <div className="bl-done">
+                <CondView
+                    ctx={ctx}
+                    c={flow.done}
+                    trace={frame?.done ?? null}
+                    lead="Done when"
+                    drop={{flow: flow.name, slot: "done"}}
+                    onChange={(done) => setFlow({...flow, done})}
+                />
+            </div>
+        </section>
+    );
+}
+
+function Params({flow, onChange}: {flow: Flow; onChange: (f: Flow) => void}) {
+    const [adding, setAdding] = useState(false);
+    const [name, setName] = useState("");
+    const [kind, setKind] = useState<ParamKind>("list");
+    return (
+        <span className="bl-params">
+            {flow.params.map((p) => (
+                <span key={p.name} className="bl-param">
+                    {p.name}
+                    <i>{p.kind}</i>
+                </span>
+            ))}
+            {adding ? (
+                <form
+                    className="bl-newname"
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        const t = name.trim();
+                        if (!t || flow.params.some((p) => p.name === t)) return;
+                        onChange({...flow, params: [...flow.params, {name: t, kind}]});
+                        setAdding(false);
+                        setName("");
+                    }}
+                >
+                    <input
+                        aria-label="Parameter"
+                        value={name}
+                        placeholder="Parameter"
+                        onChange={(e) => setName(e.target.value)}
+                    />
+                    <select aria-label="Kind" value={kind} onChange={(e) => setKind(e.target.value as ParamKind)}>
+                        <option value="list">list</option>
+                        <option value="place">place</option>
+                        <option value="number">number</option>
+                        <option value="flag">yes / no</option>
+                    </select>
+                    <button type="submit">Add</button>
+                </form>
+            ) : (
+                <button type="button" className="bl-then" onClick={() => setAdding(true)}>
+                    + Parameter
+                </button>
+            )}
+        </span>
+    );
+}
+
+function RowCard(props: {
+    view: View;
+    ctx: Ctx;
+    flow: Flow;
+    row: Row;
+    n: number;
+    path: string | null;
+    edKey: string;
+    depth: number;
+    gap: string;
+    trace: RowTrace | null;
+    onChange: (r: Row) => void;
+    onMove: (to: number) => void;
+    onDelete: () => void;
+}) {
+    const {view, ctx, row, trace, flow} = props;
+    const {begin} = useDnd();
+    const fires = trace?.verdict === "fires";
+    const call = "call" in row.then ? row.then : null;
+    const open = call != null && view.expanded.has(props.edKey);
+    const node = props.path != null ? `${props.path}|${row.id}` : undefined;
+    const cls = [
+        "bl-row",
+        fires ? (trace.waiting ? "active waiting" : "active") : "",
+        trace?.verdict === "below" ? "below" : "",
+        trace?.verdict === "no" ? "no" : "",
+        trace?.verdict === "cant" ? "cant" : "",
+        trace?.verdict === "done" ? "done" : "",
+        props.gap,
+    ].join(" ");
+    const callee = call ? flowOf(view.program, call.call) : null;
+    const memo = trace?.memo;
+    return (
+        <li className={cls} data-row>
+            {trace && (
+                <span
+                    className={`bl-node ${trace.verdict}${trace.waiting ? " waiting" : ""}`}
+                    data-node={node}
+                    aria-hidden="true"
+                >
+                    {trace.verdict === "no" ? "✗" : ""}
+                </span>
+            )}
+            <div className="bl-rowline">
+                {!ctx.readOnly && (
+                    <button
+                        type="button"
+                        className="bl-handle"
+                        aria-label={`Row ${props.n + 1}: drag or use the arrow keys to move`}
+                        onPointerDown={(e) =>
+                            begin(e, {row: {flow: flow.name, id: row.id}}, `${props.n + 1}. ${condText(row.when)}`)
+                        }
+                        onKeyDown={(e) => {
+                            if (e.key === "ArrowUp" && props.n > 0) props.onMove(props.n - 1);
+                            else if (e.key === "ArrowDown" && props.n < flow.rows.length - 1) props.onMove(props.n + 2);
+                            else return;
+                            e.preventDefault();
+                        }}
+                    >
+                        <svg width="10" height="14" viewBox="0 0 10 14" aria-hidden="true">
+                            {[2, 7, 12].map((y) => (
+                                <g key={y}>
+                                    <circle cx="2.5" cy={y} r="1.3" />
+                                    <circle cx="7.5" cy={y} r="1.3" />
+                                </g>
+                            ))}
+                        </svg>
+                    </button>
+                )}
+                <span className="bl-n">{props.n + 1}</span>
+                <span className="bl-whenbox">
+                    <CondView
+                        ctx={ctx}
+                        c={row.when}
+                        trace={trace?.when ?? null}
+                        lead="When"
+                        drop={{flow: flow.name, row: row.id, slot: "when"}}
+                        onChange={(when) => props.onChange({...row, when})}
+                        onName={(name) => {
+                            const p = nameCond(view.program, flow.name, row.id, name);
+                            if (p) view.onProgram(p);
+                        }}
+                    />
+                </span>
+                <span className="bl-arrow">→</span>
+                <ThenView
+                    ctx={ctx}
+                    flow={flow}
+                    t={row.then}
+                    drop={{flow: flow.name, row: row.id, slot: "then"}}
+                    on={fires}
+                    open={open}
+                    onToggle={() => view.toggle(props.edKey)}
+                    onOpen={
+                        call
+                            ? () =>
+                                  view.onOpen({
+                                      flow: call.call,
+                                      path: props.path != null ? `${props.path}/${row.id}` : null,
+                                  })
+                            : undefined
+                    }
+                    onChange={(then) => props.onChange({...row, then})}
+                />
+                {fires && trace.progress && <Progress p={trace.progress} />}
+                {fires && (
+                    <span key={view.pulse.key} className="bl-pulse" style={{animationDelay: `${view.pulse.delay}ms`}} />
+                )}
+                {fires && callee && callee.done.items.length > 0 && (
+                    <span className="bl-until">until {condText(callee.done, call?.args)}</span>
+                )}
+                {trace?.verdict === "cant" && (
+                    <span className="bl-warn">
+                        <WarnIcon />
+                        {capital(trace.why)}
+                    </span>
+                )}
+                {memo && <Memo memo={memo} tick={view.tick} />}
+                {!ctx.readOnly && (
+                    <button type="button" className="bl-x bl-del" aria-label="Delete row" onClick={props.onDelete}>
+                        ×
+                    </button>
+                )}
+            </div>
+            {fires && <div className="bl-why">{trace.waiting ? `Waiting: ${trace.why}` : capital(trace.why)}</div>}
+            {call && open && (
+                <div className={`bl-nest${props.depth + 1 >= INDENT_LEVELS ? " flat" : ""}`}>
+                    {props.depth + 1 >= INDENT_LEVELS && <span className="bl-depth">{props.depth + 2}</span>}
+                    <FlowView
+                        view={view}
+                        name={call.call}
+                        path={props.path != null ? `${props.path}/${row.id}` : null}
+                        edKey={props.edKey}
+                        depth={props.depth + 1}
+                    />
+                </div>
+            )}
+        </li>
+    );
+}
+
+/** A remembered failure, with how long ago it was and the time left before it is forgotten. */
+function Memo({memo, tick}: {memo: {why: string; at: number; until: number}; tick: number}) {
+    const ago = Math.round(((tick - memo.at) * TICK_MS) / 1000);
+    const left = Math.max(0, Math.round(((memo.until - tick) * TICK_MS) / 1000));
+    const frac = Math.max(0, (memo.until - tick) / (memo.until - memo.at));
+    return (
+        <span className="bl-warn bl-memo">
+            <WarnIcon />
+            {memo.why}, {ago} s ago
+            <span className="bl-meter warn">
+                <i style={{width: `${Math.round(frac * 100)}%`}} />
+            </span>
+            {left} s
+        </span>
+    );
+}
+
+const capital = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
+function WarnIcon() {
+    return (
+        <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M8 1.5 L15 14 H1 Z" fill="var(--ov-warn)" />
+            <rect x="7.2" y="5.5" width="1.6" height="4.5" fill="var(--ov-on-accent)" />
+            <rect x="7.2" y="11" width="1.6" height="1.6" fill="var(--ov-on-accent)" />
+        </svg>
+    );
+}
+
+function Progress({p}: {p: {frac?: number; text: string}}) {
+    return (
+        <span className="bl-progress">
+            {p.frac != null && (
+                <span className="bl-meter">
+                    <i style={{width: `${Math.round(Math.min(1, p.frac) * 100)}%`}} />
+                </span>
+            )}
+            {p.text}
+        </span>
+    );
+}
+
+/** The glyph of what a Then is about: its list's first item. */
+function thenGlyph(p: Program, t: Then): string | null {
+    const vals = "call" in t ? Object.values(t.args) : "items" in t.act ? [t.act.items] : [];
+    for (const v of vals) {
+        const first = listOf(p, v, {})?.[0];
+        if (first && ITEMS.includes(first)) return first;
+    }
+    const a = "act" in t ? t.act : null;
+    if (a?.k === "gather") return RESOURCES.find((r) => r.name === a.res)?.loot ?? null;
+    return null;
+}
+
+function ThenView(props: {
+    ctx: Ctx;
+    flow: Flow;
+    t: Then;
+    drop: Target;
+    on: boolean;
+    open: boolean;
+    onToggle: () => void;
+    onOpen?: () => void;
+    onChange: (t: Then) => void;
+}) {
+    const {ctx, t} = props;
+    const [editing, setEditing] = useState(false);
+    const over = useOver(props.drop);
+    const glyph = thenGlyph(ctx.program, t);
+    const call = "call" in t;
+    return (
+        <span className={`bl-thenbox${over ? ` over-${over}` : ""}`} data-drop={JSON.stringify(props.drop)}>
+            <span className="bl-anchor">
+                {/* A workflow's chip opens it in place; an action's chip, and a workflow's Change, edit the Then. */}
+                <button
+                    type="button"
+                    className={`bl-chip then${call ? " call" : ""}${props.on ? " on" : ""}`}
+                    aria-expanded={call ? props.open : undefined}
+                    onClick={() => {
+                        if (call) props.onToggle();
+                        else if (!ctx.readOnly) setEditing(true);
+                    }}
+                >
+                    {call && <span className="bl-caret">{props.open ? "▾" : "▸"}</span>}
+                    {glyph && <ItemGlyph item={glyph} size={18} />}
+                    {thenText(t)}
+                </button>
+                {call && !ctx.readOnly && (
+                    <button type="button" className="bl-change" onClick={() => setEditing(true)}>
+                        Change
+                    </button>
+                )}
+                <Pop open={editing && !ctx.readOnly} onClose={() => setEditing(false)}>
+                    <ThenEdit ctx={ctx} flow={props.flow} t={t} onChange={props.onChange} />
+                    <div className="bl-popfoot">
+                        <button type="button" className="bl-primary" onClick={() => setEditing(false)}>
+                            Done
+                        </button>
+                    </div>
+                </Pop>
+            </span>
+            {props.onOpen && (
+                <a
+                    className="bl-open"
+                    href={`#${"call" in t ? t.call : ""}`}
+                    onClick={(e) => {
+                        e.preventDefault();
+                        props.onOpen?.();
+                    }}
+                >
+                    Open
+                </a>
+            )}
+        </span>
+    );
+}
+
+const verbOf = (res: string) => RESOURCES.find((r) => r.name === res)?.verb ?? "Cut";
+
+/** The Then a row runs: one of the actions, or a workflow; workflows that would make a cycle are not offered. */
+function ThenEdit({ctx, flow, t, onChange}: {ctx: Ctx; flow: Flow; t: Then; onChange: (t: Then) => void}) {
+    const {program} = ctx;
+    const value = "call" in t ? `call:${t.call}` : t.act.k === "gather" ? `act:${verbOf(t.act.res)}` : `act:${t.act.k}`;
+    const flows = [...Object.keys(program.flows), ...Object.keys(SHIPPED)].filter((f) => f !== program.main);
+    const hidden = "act" in t && !ACT_KINDS.includes(t.act.k);
+    return (
+        <div className="bl-clauseedit">
+            <span className="bl-fields">
+                <select
+                    aria-label="Then"
+                    value={value}
+                    onChange={(e) => {
+                        const [kind, name] = e.target.value.split(":") as [string, string];
+                        if (kind === "call") {
+                            const callee = flowOf(program, name);
+                            onChange({
+                                call: name,
+                                args: Object.fromEntries(
+                                    (callee?.params ?? []).map((p) => [p.name, defaultArg(p.kind)]),
+                                ),
+                            });
+                        } else {
+                            onChange({
+                                act:
+                                    name === "Cut" || name === "Mine"
+                                        ? {k: "gather", res: RESOURCES.find((r) => r.verb === name)?.name ?? "Willow"}
+                                        : defaultAct(name as Act["k"]),
+                            });
+                        }
+                    }}
+                >
+                    <optgroup label="Do">
+                        {hidden && "act" in t && <option value={value}>{ACT_LABEL[t.act.k]}</option>}
+                        {PALETTE_ACTS.map((k) => (
+                            <option key={k} value={`act:${k}`}>
+                                {paletteLabel(k)}
+                            </option>
+                        ))}
+                    </optgroup>
+                    <optgroup label="Workflows">
+                        {flows.map((f) => {
+                            const cycle = wouldCycle(program, flow.name, f);
+                            return (
+                                <option key={f} value={`call:${f}`} disabled={cycle}>
+                                    {cycle ? `${f} (calls this one)` : f}
+                                </option>
+                            );
+                        })}
+                    </optgroup>
+                </select>
+                {"act" in t && <ActArgs ctx={ctx} a={t.act} onChange={(act) => onChange({act})} />}
+                {"call" in t &&
+                    (flowOf(program, t.call)?.params ?? []).map((p) => (
+                        <label key={p.name} className="bl-arg">
+                            <span className="bl-kw">{p.name}</span>
+                            <ValPick
+                                ctx={ctx}
+                                kind={p.kind}
+                                v={get(t.args, p.name) ?? defaultArg(p.kind)}
+                                onChange={(x) => onChange({...t, args: {...t.args, [p.name]: x}})}
+                            />
+                        </label>
+                    ))}
+            </span>
+        </div>
+    );
+}
+
+function ActArgs({ctx, a, onChange}: {ctx: Ctx; a: Act; onChange: (a: Act) => void}) {
+    switch (a.k) {
+        case "gather":
+            return (
+                <select aria-label="Resource" value={a.res} onChange={(e) => onChange({...a, res: e.target.value})}>
+                    {RESOURCES.filter((r) => r.verb === verbOf(a.res)).map((r) => (
+                        <option key={r.name}>{r.name}</option>
+                    ))}
+                </select>
+            );
+        case "eat":
+        case "deposit":
+        case "equip":
+            return <ValPick ctx={ctx} kind="list" v={a.items} onChange={(items) => onChange({...a, items})} />;
+        case "withdraw":
+        case "buy":
+            return (
+                <>
+                    <ValPick ctx={ctx} kind="number" v={a.n} onChange={(n) => onChange({...a, n})} />
+                    <ValPick ctx={ctx} kind="list" v={a.items} onChange={(items) => onChange({...a, items})} />
+                </>
+            );
+        case "walk":
+            return <ValPick ctx={ctx} kind="place" v={a.to} onChange={(to) => onChange({...a, to})} />;
+        case "kill":
+            return (
+                <select aria-label="NPC" value={a.npc} onChange={(e) => onChange({...a, npc: e.target.value})}>
+                    <option>Goblin</option>
+                    <option>Mugger</option>
+                </select>
+            );
+        case "take":
+            return (
+                <select aria-label="Item" value={a.item} onChange={(e) => onChange({...a, item: e.target.value})}>
+                    <option>Coins</option>
+                </select>
+            );
+        case "set":
+        case "add": {
+            const o = a.k === "set" ? a.to : a.by;
+            const num = "val" in o.t && "num" in o.t.val ? o.t.val.num : 0;
+            const setNum = (n: number) =>
+                a.k === "set" ? onChange({...a, to: {t: {val: {num: n}}}}) : onChange({...a, by: {t: {val: {num: n}}}});
+            return (
+                <>
+                    {a.k === "add" && <Num value={num} label="Amount" onChange={setNum} />}
+                    {a.k === "add" && <span className="bl-kw">to</span>}
+                    <select
+                        aria-label="Variable"
+                        value={a.name}
+                        onChange={(e) => onChange({...a, name: e.target.value})}
+                    >
+                        <option value="">(variable)</option>
+                        {ctx.program.vars.map((v) => (
+                            <option key={v}>{v}</option>
+                        ))}
+                    </select>
+                    {a.k === "set" && <span className="bl-kw">to</span>}
+                    {a.k === "set" && <Num value={num} label="Value" onChange={setNum} />}
+                </>
+            );
+        }
+        default:
+            return null;
+    }
+}
+
+// The library.
+
+/** The program's workflows, conditions, actions, facts, lists, places and variables, to open and to drag. */
 export function Library(props: {
     program: Program;
     opened: Opened;
@@ -100,8 +673,8 @@ export function Library(props: {
     setPick: (p: Pick) => void;
 }) {
     const {program: p, onChange} = props;
-    const used = (name: string) =>
-        Object.values(p.flows).some((f) => f.rows.some((r) => "call" in r.then && r.then.call === name));
+    const {begin} = useDnd();
+    const conds = [...Object.keys(p.conds), ...Object.keys(SHIPPED_CONDS).filter((k) => !Object.hasOwn(p.conds, k))];
     return (
         <aside className="bl-lib">
             <h3>Workflows</h3>
@@ -110,23 +683,28 @@ export function Library(props: {
                     <li key={name}>
                         <button
                             type="button"
-                            className={`bl-libflow${props.opened.flow === name ? " on" : ""}${isShipped(name) ? " shipped" : ""}`}
+                            className={`bl-libitem flow${props.opened.flow === name ? " on" : ""}${isShipped(name) ? " shipped" : ""}`}
+                            onPointerDown={(e) => name !== p.main && begin(e, {flow: name}, name)}
                             onClick={() => props.onOpen({flow: name, path: name === p.main ? "" : null})}
                         >
                             {name}
-                            {name === p.main && <span className="bl-tag">main</span>}
+                            {name === p.main ? (
+                                <span className="bl-tag">main</span>
+                            ) : (
+                                <span className="bl-count">{flowUses(p, name)}</span>
+                            )}
                         </button>
-                        {!isShipped(name) && name !== p.main && !used(name) && (
+                        {!isShipped(name) && name !== p.main && flowUses(p, name) === 0 && (
                             <button
                                 type="button"
                                 className="bl-x"
                                 aria-label={`Delete ${name}`}
-                                onClick={() => {
-                                    const flows = Object.fromEntries(
-                                        Object.entries(p.flows).filter(([k]) => k !== name),
-                                    );
-                                    onChange({...p, flows});
-                                }}
+                                onClick={() =>
+                                    onChange({
+                                        ...p,
+                                        flows: Object.fromEntries(Object.entries(p.flows).filter(([k]) => k !== name)),
+                                    })
+                                }
                             >
                                 ×
                             </button>
@@ -138,10 +716,41 @@ export function Library(props: {
                 label="+ Workflow"
                 taken={(n) => flowOf(p, n) != null}
                 onAdd={(name) => {
-                    onChange({...p, flows: {...p.flows, [name]: {name, params: [], rows: [], done: []}}});
+                    onChange({...p, flows: {...p.flows, [name]: {name, params: [], rows: [], done: {items: []}}}});
                     props.onOpen({flow: name, path: null});
                 }}
             />
+            <h3>Conditions</h3>
+            <ul className="bl-palette">
+                {conds.map((name) => (
+                    <li key={name}>
+                        <span
+                            className={`bl-libitem cond${isShippedCond(name) ? " shipped" : ""}`}
+                            onPointerDown={(e) => begin(e, {cond: name}, name)}
+                        >
+                            {name}
+                            <span className="bl-count">{condUses(p, name)}</span>
+                        </span>
+                        <span className="bl-libsub">{condText(condOf(p, name) ?? {items: []})}</span>
+                    </li>
+                ))}
+            </ul>
+            <h3>Facts</h3>
+            <div className="bl-chips">
+                {PROPS.map((x) => (
+                    <span key={x.p} className="bl-libitem fact" onPointerDown={(e) => begin(e, {prop: x.p}, x.label)}>
+                        {x.label}
+                    </span>
+                ))}
+            </div>
+            <h3>Actions</h3>
+            <div className="bl-chips">
+                {PALETTE_ACTS.map((k) => (
+                    <span key={k} className="bl-libitem act" onPointerDown={(e) => begin(e, {act: k}, paletteLabel(k))}>
+                        {paletteLabel(k)}
+                    </span>
+                ))}
+            </div>
             <h3>Lists</h3>
             <ul>
                 {Object.entries(p.lists).map(([name, items]) => (
@@ -152,13 +761,13 @@ export function Library(props: {
                                 <button
                                     type="button"
                                     key={it}
-                                    className="bl-chip"
+                                    className="bl-glyph"
                                     aria-label={`Remove ${it}`}
                                     onClick={() =>
                                         onChange({...p, lists: {...p.lists, [name]: items.filter((_, j) => j !== i)}})
                                     }
                                 >
-                                    <ItemGlyph item={it} size={20} />
+                                    <ItemGlyph item={it} size={18} />
                                 </button>
                             ))}
                             <ItemPick
@@ -177,7 +786,7 @@ export function Library(props: {
             <h3>Places</h3>
             <ul>
                 {Object.entries(p.places).map(([name, place]) => (
-                    <li key={name} className="bl-place">
+                    <li key={name} className="bl-list">
                         <span className="bl-libname">{name}</span>
                         <SpotPick
                             value={place}
@@ -191,6 +800,19 @@ export function Library(props: {
                 label="+ Place"
                 taken={(n) => n in p.places}
                 onAdd={(name) => onChange({...p, places: {...p.places, [name]: {spot: "Bank"}}})}
+            />
+            <h3>Variables</h3>
+            <div className="bl-chips">
+                {p.vars.map((v) => (
+                    <span key={v} className="bl-libitem var">
+                        {v}
+                    </span>
+                ))}
+            </div>
+            <NewName
+                label="+ Variable"
+                taken={(n) => p.vars.includes(n)}
+                onAdd={(name) => onChange({...p, vars: [...p.vars, name]})}
             />
         </aside>
     );
@@ -228,514 +850,11 @@ function NewName({label, taken, onAdd}: {label: string; taken: (n: string) => bo
     );
 }
 
-/** One workflow: its parameters, its rows with this tick's trace, and its "done when". */
-export function FlowEditor(props: {
-    program: Program;
-    opened: Opened;
-    frame: FrameTrace | null;
-    anim: Anim;
-    onChange: (p: Program) => void;
-    onOpen: (o: Opened) => void;
-    setPick: (p: Pick) => void;
-}) {
-    const {program, frame} = props;
-    const flow = flowOf(program, props.opened.flow);
-    if (!flow) return null;
-    const readOnly = isShipped(flow.name);
-    const ctx: Ctx = {program, flow, readOnly, setPick: props.setPick};
-    const setFlow = (f: Flow) => props.onChange({...program, flows: {...program.flows, [f.name]: f}});
-    const setRows = (rows: Row[]) => setFlow({...flow, rows});
-    const checked = frame ? (frame.fired ?? frame.rows.length - 1) : -1;
-    return (
-        <fieldset className="bl-flow" disabled={readOnly}>
-            <div className="bl-flowhead">
-                <span className="bl-flowname">{flow.name}</span>
-                {readOnly && <span className="bl-tag">shipped</span>}
-                <Params flow={flow} onChange={setFlow} />
-            </div>
-            <ol className="bl-rows">
-                {flow.rows.map((row, i) => (
-                    <RowView
-                        key={row.id}
-                        ctx={ctx}
-                        row={row}
-                        n={i}
-                        last={i === flow.rows.length - 1}
-                        trace={frame?.rows[i] ?? null}
-                        sweep={
-                            props.anim.sweep && i <= checked
-                                ? {key: props.anim.sweep.key, delay: props.anim.sweep.step * i}
-                                : null
-                        }
-                        pulse={props.anim.pulse}
-                        onOpen={() => {
-                            if (!("call" in row.then)) return;
-                            const path = props.opened.path == null ? null : `${props.opened.path}/${row.id}`;
-                            props.onOpen({flow: row.then.call, path});
-                        }}
-                        onChange={(r) => setRows(flow.rows.map((x) => (x === row ? r : x)))}
-                        onMove={(d) => {
-                            const rows = [...flow.rows];
-                            const j = i + d;
-                            if (j < 0 || j >= rows.length) return;
-                            [rows[i], rows[j]] = [rows[j], rows[i]];
-                            setRows(rows);
-                        }}
-                        onDelete={() => setRows(flow.rows.filter((x) => x !== row))}
-                    />
-                ))}
-            </ol>
-            {!readOnly && (
-                <button
-                    type="button"
-                    className="bl-add"
-                    onClick={() =>
-                        setRows([...flow.rows, {id: rowId(), when: {k: "invFull"}, then: {act: defaultAct("gather")}}])
-                    }
-                >
-                    + Row
-                </button>
-            )}
-            <div className="bl-done">
-                <span className="bl-kw">Done when</span>
-                {flow.done.length === 0 && <span className="bl-never">never</span>}
-                {flow.done.map((c, i) => (
-                    <span key={i} className={`bl-donec${frame?.done[i]?.holds ? " holds" : ""}`}>
-                        {i > 0 && <span className="bl-kw">and</span>}
-                        <CondEdit
-                            ctx={ctx}
-                            c={c}
-                            onChange={(x) => setFlow({...flow, done: flow.done.map((y, j) => (j === i ? x : y))})}
-                        />
-                        {!readOnly && (
-                            <button
-                                type="button"
-                                className="bl-x"
-                                aria-label="Remove condition"
-                                onClick={() => setFlow({...flow, done: flow.done.filter((_, j) => j !== i)})}
-                            >
-                                ×
-                            </button>
-                        )}
-                    </span>
-                ))}
-                {!readOnly && (
-                    <button
-                        type="button"
-                        className="bl-then"
-                        onClick={() => setFlow({...flow, done: [...flow.done, defaultCond("hpAtLeast")]})}
-                    >
-                        + and
-                    </button>
-                )}
-            </div>
-            {frame && flow.done.length > 0 && (
-                <div className="bl-why bl-donewhy">{frame.done.map((d) => d.text).join(" · ")}</div>
-            )}
-        </fieldset>
-    );
-}
-
-function Params({flow, onChange}: {flow: Flow; onChange: (f: Flow) => void}) {
-    const [adding, setAdding] = useState(false);
-    const [name, setName] = useState("");
-    const [kind, setKind] = useState<ParamKind>("list");
-    return (
-        <span className="bl-params">
-            {flow.params.map((p) => (
-                <span key={p.name} className="bl-param">
-                    ({p.name}: {p.kind})
-                </span>
-            ))}
-            {adding ? (
-                <form
-                    className="bl-newname"
-                    onSubmit={(e) => {
-                        e.preventDefault();
-                        const t = name.trim();
-                        if (!t || flow.params.some((p) => p.name === t)) return;
-                        onChange({...flow, params: [...flow.params, {name: t, kind}]});
-                        setAdding(false);
-                        setName("");
-                    }}
-                >
-                    <input
-                        aria-label="Parameter"
-                        value={name}
-                        placeholder="Parameter"
-                        onChange={(e) => setName(e.target.value)}
-                    />
-                    <select aria-label="Kind" value={kind} onChange={(e) => setKind(e.target.value as ParamKind)}>
-                        <option value="list">list</option>
-                        <option value="place">place</option>
-                        <option value="number">number</option>
-                    </select>
-                    <button type="submit">Add</button>
-                </form>
-            ) : (
-                <button type="button" className="bl-then" onClick={() => setAdding(true)}>
-                    + Parameter
-                </button>
-            )}
-        </span>
-    );
-}
-
-function RowView(props: {
-    ctx: Ctx;
-    row: Row;
-    n: number;
-    last: boolean;
-    trace: RowTrace | null;
-    sweep: {key: number; delay: number} | null;
-    pulse: {key: string; delay: number};
-    onOpen: () => void;
-    onChange: (r: Row) => void;
-    onMove: (d: number) => void;
-    onDelete: () => void;
-}) {
-    const {row, trace, ctx} = props;
-    const fires = trace?.verdict === "fires";
-    const cls = [
-        "bl-row",
-        fires ? "active" : "",
-        trace?.verdict === "below" ? "below" : "",
-        trace?.verdict === "cant" ? "cant" : "",
-    ].join(" ");
-    return (
-        <li className={cls}>
-            {props.sweep && (
-                <span key={props.sweep.key} className="bl-sweep" style={{animationDelay: `${props.sweep.delay}ms`}} />
-            )}
-            <div className="bl-line">
-                <span className="bl-n">{props.n + 1}</span>
-                <CondEdit ctx={ctx} c={row.when} lead onChange={(when) => props.onChange({...row, when})} />
-                <span className="bl-arrow">→</span>
-                <span className={`bl-goal${fires ? " on" : ""}`}>
-                    <ThenEdit ctx={ctx} t={row.then} onChange={(then) => props.onChange({...row, then})} />
-                    {"call" in row.then && (
-                        <a
-                            className="bl-open"
-                            href={`#${row.then.call}`}
-                            onClick={(e) => {
-                                e.preventDefault();
-                                props.onOpen();
-                            }}
-                        >
-                            Open
-                        </a>
-                    )}
-                    {fires && trace.progress && <Progress p={trace.progress} />}
-                    {fires && (
-                        <span
-                            key={props.pulse.key}
-                            className="bl-pulse"
-                            style={{animationDelay: `${props.pulse.delay}ms`}}
-                        />
-                    )}
-                </span>
-                {trace?.started && !trace.holds && trace.verdict === "fires" && <span className="bl-tag">running</span>}
-                {trace?.verdict === "cant" && (
-                    <span className="bl-warn">
-                        <WarnIcon />
-                        {capital(trace.why)}
-                    </span>
-                )}
-                {!ctx.readOnly && (
-                    <span className="bl-ctl">
-                        <button
-                            type="button"
-                            aria-label="Move up"
-                            disabled={props.n === 0}
-                            onClick={() => props.onMove(-1)}
-                        >
-                            ↑
-                        </button>
-                        <button
-                            type="button"
-                            aria-label="Move down"
-                            disabled={props.last}
-                            onClick={() => props.onMove(1)}
-                        >
-                            ↓
-                        </button>
-                        <button type="button" aria-label="Delete row" onClick={props.onDelete}>
-                            ×
-                        </button>
-                    </span>
-                )}
-            </div>
-            <div className="bl-why">{trace ? whyText(trace) : " "}</div>
-        </li>
-    );
-}
-
-const capital = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
-
-function WarnIcon() {
-    return (
-        <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
-            <path d="M8 1.5 L15 14 H1 Z" fill="var(--ov-warn)" />
-            <rect x="7.2" y="5.5" width="1.6" height="4.5" fill="#1b1405" />
-            <rect x="7.2" y="11" width="1.6" height="1.6" fill="#1b1405" />
-        </svg>
-    );
-}
-
-function Progress({p}: {p: {frac?: number; text: string}}) {
-    return (
-        <span className="bl-progress">
-            {p.frac != null && (
-                <span className="bl-meter">
-                    <i style={{width: `${Math.round(Math.min(1, p.frac) * 100)}%`}} />
-                </span>
-            )}
-            {p.text}
-        </span>
-    );
-}
-
-function whyText(t: RowTrace): string {
-    if (t.verdict === "fires") return `${t.cond} · ${t.waiting ? "waiting: " : ""}${t.why}`;
-    if (t.verdict === "done") return `${t.cond} · done`;
-    return t.cond;
-}
-
-function CondEdit({ctx, c, lead, onChange}: {ctx: Ctx; c: Cond; lead?: boolean; onChange: (c: Cond) => void}) {
-    return (
-        <span className="bl-cond">
-            {lead && c.k !== "otherwise" && <span className="bl-kw">When</span>}
-            {c.k !== "otherwise" && (
-                <button
-                    type="button"
-                    className={`bl-not${c.not ? " on" : ""}`}
-                    aria-pressed={c.not ?? false}
-                    onClick={() => onChange({...c, not: !c.not})}
-                >
-                    not
-                </button>
-            )}
-            <select
-                aria-label="Condition"
-                value={c.k}
-                onChange={(e) => onChange({...defaultCond(e.target.value as Cond["k"]), not: c.not})}
-            >
-                {COND_KINDS.map((k) => (
-                    <option key={k} value={k}>
-                        {COND_LABEL[k]}
-                    </option>
-                ))}
-            </select>
-            {(c.k === "hpBelow" || c.k === "hpAtLeast") && (
-                <Num value={c.pct} unit="%" label="Percent" onChange={(pct) => onChange({...c, pct})} />
-            )}
-            {c.k === "noProgress" && (
-                <Num value={c.min} unit="min" label="Minutes" onChange={(min) => onChange({...c, min})} />
-            )}
-            {c.k === "inView" && <ResPick value={c.res} onChange={(res) => onChange({...c, res})} />}
-            {c.k === "has" && (
-                <>
-                    <NumVal ctx={ctx} v={c.n} onChange={(n) => onChange({...c, n})} />
-                    <ValPick ctx={ctx} kind="list" v={c.items} onChange={(items) => onChange({...c, items})} />
-                </>
-            )}
-            {c.k === "outOf" && (
-                <ValPick ctx={ctx} kind="list" v={c.items} onChange={(items) => onChange({...c, items})} />
-            )}
-            {c.k === "at" && (
-                <ValPick ctx={ctx} kind="place" v={c.place} onChange={(place) => onChange({...c, place})} />
-            )}
-        </span>
-    );
-}
-
-function Num(props: {value: number; unit: string; label: string; onChange: (n: number) => void}) {
-    return (
-        <span className="bl-num">
-            <input
-                aria-label={props.label}
-                type="number"
-                min={0}
-                value={props.value}
-                onChange={(e) => props.onChange(Math.max(0, Number(e.target.value)))}
-            />
-            {props.unit}
-        </span>
-    );
-}
-
-function NumVal({ctx, v, onChange}: {ctx: Ctx; v: Val; onChange: (v: Val) => void}) {
-    if ("num" in v) return <Num value={v.num} unit="" label="Number" onChange={(num) => onChange({num})} />;
-    return <ValPick ctx={ctx} kind="number" v={v} onChange={onChange} />;
-}
-
-/** The Then a row runs: one of the actions, or a workflow; workflows that would make a cycle are not offered. */
-function ThenEdit({ctx, t, onChange}: {ctx: Ctx; t: Then; onChange: (t: Then) => void}) {
-    const {program, flow} = ctx;
-    const value = "call" in t ? `call:${t.call}` : t.act.k === "gather" ? `act:${verbOf(t.act.res)}` : `act:${t.act.k}`;
-    const flows = [...Object.keys(program.flows), ...Object.keys(SHIPPED)].filter((f) => f !== program.main);
-    const acts = ACT_KINDS.flatMap((k) => (k === "gather" ? ["Cut", "Mine"] : [k]));
-    const hidden = "act" in t && !ACT_KINDS.includes(t.act.k);
-    return (
-        <>
-            <select
-                aria-label="Then"
-                value={value}
-                onChange={(e) => {
-                    const [kind, name] = e.target.value.split(":") as [string, string];
-                    if (kind === "call") {
-                        const callee = flowOf(program, name);
-                        const args = Object.fromEntries(
-                            (callee?.params ?? []).map((p) => [p.name, defaultArg(p.kind)]),
-                        );
-                        onChange({call: name, args});
-                    } else if (name === "Cut" || name === "Mine") {
-                        onChange({act: {k: "gather", res: RESOURCES.find((r) => r.verb === name)?.name ?? "Willow"}});
-                    } else {
-                        onChange({act: defaultAct(name as Act["k"])});
-                    }
-                }}
-            >
-                <optgroup label="Do">
-                    {hidden && "act" in t && <option value={value}>{ACT_LABEL[t.act.k]}</option>}
-                    {acts.map((k) => (
-                        <option key={k} value={`act:${k}`}>
-                            {k === "Cut" || k === "Mine" ? k : ACT_LABEL[k as Act["k"]]}
-                        </option>
-                    ))}
-                </optgroup>
-                <optgroup label="Workflows">
-                    {flows.map((f) => {
-                        const cycle = wouldCycle(program, flow.name, f);
-                        return (
-                            <option key={f} value={`call:${f}`} disabled={cycle}>
-                                {cycle ? `${f} (calls this one)` : f}
-                            </option>
-                        );
-                    })}
-                </optgroup>
-            </select>
-            {"act" in t && <ActArgs ctx={ctx} a={t.act} onChange={(act) => onChange({act})} />}
-            {"call" in t &&
-                (flowOf(program, t.call)?.params ?? []).map((p) => {
-                    const v = t.args[p.name] ?? defaultArg(p.kind);
-                    const set = (x: Val) => onChange({...t, args: {...t.args, [p.name]: x}});
-                    return p.kind === "number" ? (
-                        <NumVal key={p.name} ctx={ctx} v={v} onChange={set} />
-                    ) : (
-                        <ValPick key={p.name} ctx={ctx} kind={p.kind} v={v} onChange={set} />
-                    );
-                })}
-        </>
-    );
-}
-
-const verbOf = (res: string) => RESOURCES.find((r) => r.name === res)?.verb ?? "Cut";
-
-function ActArgs({ctx, a, onChange}: {ctx: Ctx; a: Act; onChange: (a: Act) => void}) {
-    switch (a.k) {
-        case "gather":
-            return <ResPick value={a.res} verb={verbOf(a.res)} onChange={(res) => onChange({...a, res})} />;
-        case "eat":
-        case "deposit":
-            return <ValPick ctx={ctx} kind="list" v={a.items} onChange={(items) => onChange({...a, items})} />;
-        case "withdraw":
-            return (
-                <>
-                    <NumVal ctx={ctx} v={a.n} onChange={(n) => onChange({...a, n})} />
-                    <ValPick ctx={ctx} kind="list" v={a.items} onChange={(items) => onChange({...a, items})} />
-                </>
-            );
-        case "walk":
-            return <ValPick ctx={ctx} kind="place" v={a.to} onChange={(to) => onChange({...a, to})} />;
-        default:
-            return null;
-    }
-}
-
-function ResPick({value, verb, onChange}: {value: string; verb?: string; onChange: (r: string) => void}) {
-    return (
-        <select aria-label="Resource" value={value} onChange={(e) => onChange(e.target.value)}>
-            {RESOURCES.filter((r) => !verb || r.verb === verb).map((r) => (
-                <option key={r.name}>{r.name}</option>
-            ))}
-        </select>
-    );
-}
-
-const valKey = (v: Val) => JSON.stringify(v);
-
-/** A list, place or number slot: the program's named ones, this workflow's parameters of that kind, or a tile. */
-function ValPick({ctx, kind, v, onChange}: {ctx: Ctx; kind: ParamKind; v: Val; onChange: (v: Val) => void}) {
-    const {program, flow} = ctx;
-    const named: Val[] =
-        kind === "list"
-            ? Object.keys(program.lists).map((list) => ({list}))
-            : kind === "place"
-              ? Object.keys(program.places).map((place) => ({place}))
-              : [];
-    const params: Val[] = flow.params.filter((p) => p.kind === kind).map((p) => ({param: p.name}));
-    const options = [...named, ...params];
-    if (!options.some((o) => valKey(o) === valKey(v))) options.push(v);
-    const firstList = kind === "list" && "list" in v ? get(program.lists, v.list)?.[0] : undefined;
-    return (
-        <span className="bl-val">
-            {firstList && <ItemGlyph item={firstList} size={18} />}
-            <select
-                aria-label={kind}
-                value={valKey(v)}
-                onChange={(e) => {
-                    if (e.target.value === "pick")
-                        ctx.setPick(() => (p: Place) => onChange("spot" in p ? {place: p.spot} : {tile: p}));
-                    else onChange(JSON.parse(e.target.value) as Val);
-                }}
-            >
-                {options.map((o) => (
-                    <option key={valKey(o)} value={valKey(o)}>
-                        {valText(o)}
-                    </option>
-                ))}
-                {kind === "place" && <option value="pick">Pick on map…</option>}
-            </select>
-        </span>
-    );
-}
-
-/** A named place's spot or tile. */
-function SpotPick({
-    value,
-    onChange,
-    setPick,
-}: {
-    value: Place;
-    onChange: (p: Place) => void;
-    setPick: (p: Pick) => void;
-}) {
-    const custom = !("spot" in value);
-    return (
-        <select
-            aria-label="Place"
-            value={custom ? "tile" : value.spot}
-            onChange={(e) => {
-                const v = e.target.value;
-                if (v === "pick") setPick(() => onChange);
-                else if (v !== "tile") onChange({spot: v});
-            }}
-        >
-            {SPOTS.map((s) => (
-                <option key={s.name}>{s.name}</option>
-            ))}
-            {custom && <option value="tile">{`(${value.x}, ${value.y})`}</option>}
-            <option value="pick">Pick on map…</option>
-        </select>
-    );
-}
-
 function ItemPick({items, onPick}: {items: string[]; onPick: (i: string) => void}) {
     const [open, setOpen] = useState(false);
     return (
-        <span className="bl-item">
-            <button type="button" className="bl-then" aria-label="Add item" onClick={() => setOpen(!open)}>
+        <span className="bl-anchor">
+            <button type="button" className="bl-plus" aria-label="Add item" onClick={() => setOpen(!open)}>
                 +
             </button>
             {open && (
@@ -754,7 +873,7 @@ function ItemPick({items, onPick}: {items: string[]; onPick: (i: string) => void
                                     setOpen(false);
                                 }}
                             >
-                                <ItemGlyph item={i} size={28} />
+                                <ItemGlyph item={i} size={26} />
                             </button>
                         ))}
                     </div>

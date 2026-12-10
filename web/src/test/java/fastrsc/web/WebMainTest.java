@@ -171,13 +171,13 @@ class WebMainTest {
      * of the worlds' addresses it took before refuses to start, naming what took its place.
      */
     @Test
-    void theLauncherNeedsTheLinkOriginAndItsAddressesFileIsGone() throws Exception {
+    void theLinkOriginIsRequiredAndTheLaunchersAddressesFileIsGone() throws Exception {
         f = new WebFixture(dir);
         Path props = f.webProperties;
-        String base = Files.readString(props);
+        String base = Files.readString(props).replace("map.link_origin = ws://127.0.0.1:9\n", "");
         Files.writeString(props, base + "site.launcher = true\n");
-        assertEquals("site.launcher needs map.link_origin, where the worlds' JVM endpoints are reached",
-                assertThrows(IllegalArgumentException.class, () -> WebSettings.load(props)).getMessage());
+        assertTrue(assertThrows(IllegalArgumentException.class, () -> WebSettings.load(props)).getMessage()
+                .contains("link_origin is required"), "the map reads every world over its JVM's link");
         Files.writeString(props, base + "site.launcher = true\nmap.link_origin = wss://fastrsc.example\n");
         assertTrue(WebSettings.load(props).site().launcher().enabled());
         Files.writeString(props, base + "site.launcher = true\nmap.link_origin = wss://fastrsc.example\n"

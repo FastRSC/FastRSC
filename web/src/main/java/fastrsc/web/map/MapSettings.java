@@ -20,31 +20,28 @@ import org.jspecify.annotations.Nullable;
 /**
  * The map service's settings, the website's {@code map.} keys ({@code fastrsc.web.WebSettings}): where it listens, and
  * the realms it maps (each one's bake, made ahead of time by the map's bake tool, {@code openrsc.mapbake.MapBakeMain},
- * and each of its worlds' feed). The website logs its viewers in itself ({@link StaffLogins}).
+ * and its worlds). The website logs its viewers in itself ({@link StaffLogins}).
  *
  * <pre>
  * listen = 127.0.0.1:43620                         (default)
  * bake_dir = /var/lib/fastrsc-map/radium            (required: the realm's bake)
  * name = Radium                                    (default: the realm's key)
- * feed_token_file = /etc/fastrsc/world-feed-token   (required)
- * worlds = 1=127.0.0.1:44001, 2=127.0.0.1:44002    (required: each world's number and feed address)
+ * worlds = 1, 2                                    (required: the realm's worlds, each read over its JVM's link)
  * cookie_secure = auto                             (default: Secure for a request that came over https; or true, false)
  * client_address_header = CF-Connecting-IP X-Forwarded-For  (default none: the connection's own address; tried in order)
  * trusted_proxies = 127.0.0.1, ::1                  (default; addresses and CIDR blocks whose headers are believed)
  * public_clients_only = true                       (default false: a request naming no public client makes no user and
  *                                                   no character, and its address is recorded as 0.0.0.0)
  * play_client = /opt/fastrsc-map/client             (default none: the browser game client's built folder)
- * link_origin = wss://fastrsc.example.org          (default none: where the worlds' JVM endpoints are reached, each
- *                                                   world's link {@code <origin>/ws/<the JVM's name>}; required with
- *                                                   play_client and with the website's launcher routes)
- * public_ids_file = /var/lib/fastrsc-map/ids.json  (default none: where a stopping service leaves its public ids)
+ * link_origin = wss://fastrsc.example.org          (required: where the worlds' JVM endpoints are reached, each
+ *                                                   world's link {@code <origin>/ws/<the JVM's name>})
  * session_cookie = worldmap_session                (default: the session cookie's name)
  * session_cookie_former = old_session              (default none: names it had before, still read, then dropped)
  * </pre>
  *
  * That is one realm, keyed by its bake's key. Several are {@code realms = <key>, <key>, …}, in the order the world
  * picker lists them, each with {@code realm.<key>.bake_dir} and {@code .worlds} of its own and
- * {@code realm.<key>.name} and {@code .feed_token_file} defaulting to the keys above; then {@code bake_dir},
+ * {@code realm.<key>.name} defaulting to the key above; then {@code bake_dir},
  * {@code worlds} and {@code name} are not set outside a realm. A key is lowercase letters, digits and {@code -}. Paths
  * are relative to the settings file's folder unless said otherwise.
  *
@@ -55,9 +52,7 @@ import org.jspecify.annotations.Nullable;
  * @param realms in the order the world picker lists them, at least one, no world in two
  * @param play the game client the service serves at {@code /play/web}; null for none
  * @param linkOrigin the {@code ws://} or {@code wss://} origin the worlds' JVM endpoints are reached at ({@link
- *     WorldLinks}); null for none, when no world has a link
- * @param publicIdsFile where a stopping service leaves each login's public id for the next ({@link KeptIds}); null
- *     for none, when a restart gives every login a new one
+ *     WorldLinks}), which the map's viewers and the website itself read the worlds over ({@link SiteWorlds})
  */
 public record MapSettings(
         InetSocketAddress listen,
@@ -65,8 +60,7 @@ public record MapSettings(
         CookieSecure secureCookie,
         ClientAddress clientAddress,
         @Nullable Play play,
-        @Nullable URI linkOrigin,
-        @Nullable Path publicIdsFile,
+        URI linkOrigin,
         SessionCookie sessionCookie) {
 
     /**
@@ -107,11 +101,8 @@ public record MapSettings(
         AUTO
     }
 
-    /** A world's number and where its feed listens. */
-    public record FeedAddress(int world, InetSocketAddress address) {}
-
     /**
-     * A realm the map shows: its bake and its worlds' feeds.
+     * A realm the map shows: its bake and its worlds.
      *
      * @param key the realm's id in the map's URLs
      * @param name what the world picker heads its worlds with
@@ -119,7 +110,7 @@ public record MapSettings(
      * @param worlds in the order the world picker lists them
      */
     public record Realm(
-            String key, String name, Path bakeDir, BakeInputs bake, String feedToken, List<FeedAddress> worlds) {
+            String key, String name, Path bakeDir, BakeInputs bake, List<Integer> worlds) {
 
         public Realm {
             worlds = List.copyOf(worlds);
@@ -148,16 +139,13 @@ public record MapSettings(
      */
     public record Play(Path client) {}
 
-    /** The shortest token or secret either file may hold, as fastrsc requires of both. */
-    static final int MIN_SECRET = 32;
-
     public MapSettings {
         realms = List.copyOf(realms);
     }
 
     /** Every realm's worlds, realm by realm. */
-    public List<FeedAddress> worlds() {
-        List<FeedAddress> out = new ArrayList<>();
+    public List<Integer> worlds() {
+        List<Integer> out = new ArrayList<>();
         for (Realm r : realms) {
             out.addAll(r.worlds());
         }
@@ -175,6 +163,12 @@ public record MapSettings(
             throw new IllegalArgumentException("play_addresses is gone: each world's link is its JVM's endpoint, which the world"
                     + " publishes; set link_origin, the origin those endpoints are reached at");
         }
+        for (String gone : List.of("feed_token_file", "public_ids_file")) {
+            if (p.stringPropertyNames().stream().anyMatch(k -> k.equals(gone) || k.endsWith("." + gone))) {
+                throw new IllegalArgumentException(gone + " is gone: the map reads each world over its JVM's link"
+                        + " (link_origin); remove it");
+            }
+        }
         return new MapSettings(
                 address(p.getProperty("listen", "127.0.0.1:43620").trim(), "listen"),
                 realms,
@@ -185,7 +179,6 @@ public record MapSettings(
                         flag(p.getProperty("public_clients_only", "false").trim(), "public_clients_only")),
                 play(p, base),
                 linkOrigin(p),
-                optionalPath(p, base, "public_ids_file"),
                 new SessionCookie(
                         p.getProperty("session_cookie", StaffAuth.COOKIE).trim(),
                         java.util.Arrays.stream(p.getProperty("session_cookie_former", "")
@@ -210,11 +203,6 @@ public record MapSettings(
             case "auto" -> CookieSecure.AUTO;
             default -> throw new IllegalArgumentException("cookie_secure is true, false or auto, not " + v);
         };
-    }
-
-    private static @Nullable Path optionalPath(Properties p, Path base, String key) {
-        String v = p.getProperty(key, "").trim();
-        return v.isEmpty() ? null : base.resolve(v);
     }
 
     /** The keys a realm of several sets for itself alone. */
@@ -252,11 +240,11 @@ public record MapSettings(
         Map<Integer, String> worldRealm = new LinkedHashMap<>();
         Map<Path, String> bakes = new LinkedHashMap<>();
         for (Realm r : out) {
-            for (FeedAddress a : r.worlds()) {
-                String was = worldRealm.put(a.world(), r.key());
+            for (int a : r.worlds()) {
+                String was = worldRealm.put(a, r.key());
                 if (was != null) {
                     throw new IllegalArgumentException(
-                            "world " + a.world() + " is " + was + "'s and " + r.key() + "'s");
+                            "world " + a + " is " + was + "'s and " + r.key() + "'s");
                 }
             }
             String was = bakes.put(r.bakeDir().normalize(), r.key());
@@ -275,7 +263,6 @@ public record MapSettings(
                 name.isEmpty() ? key : name,
                 base.resolve(required(p, prefix + "bake_dir")),
                 bakeInputs(p, base, prefix),
-                secret(p, base, orShared(p, prefix, "feed_token_file")),
                 worlds(required(p, prefix + "worlds"), prefix + "worlds"));
     }
 
@@ -316,9 +303,6 @@ public record MapSettings(
         if (client.isEmpty()) {
             return null;
         }
-        if (p.getProperty("link_origin", "").isBlank()) {
-            throw new IllegalArgumentException("play_client needs link_origin, where the worlds' JVM endpoints are reached");
-        }
         Path dir = base.resolve(client);
         if (!Files.isRegularFile(dir.resolve("teavm/classes.js"))) {
             throw new IllegalArgumentException("play_client " + dir + " holds no teavm/classes.js");
@@ -326,12 +310,9 @@ public record MapSettings(
         return new Play(dir);
     }
 
-    /** {@code link_origin}: a {@code ws://} or {@code wss://} origin, a host and maybe a port, no path; null unset. */
-    static @Nullable URI linkOrigin(Properties p) {
-        String v = p.getProperty("link_origin", "").trim();
-        if (v.isEmpty()) {
-            return null;
-        }
+    /** {@code link_origin}: a {@code ws://} or {@code wss://} origin, a host and maybe a port, no path. */
+    static URI linkOrigin(Properties p) {
+        String v = required(p, "link_origin");
         URI u;
         try {
             u = new URI(v);
@@ -354,44 +335,24 @@ public record MapSettings(
         return v;
     }
 
-    /** The first line of the file {@code key} names, of {@link #MIN_SECRET} characters or more. */
-    private static String secret(Properties p, Path base, String key) throws IOException {
-        Path f = base.resolve(required(p, key));
-        if (!Files.isReadable(f)) {
-            throw new IllegalArgumentException(key + " " + f + " cannot be read");
-        }
-        String s = Files.readString(f).lines().findFirst().orElse("").strip();
-        if (s.length() < MIN_SECRET) {
-            throw new IllegalArgumentException(
-                    key + " " + f + " holds " + s.length() + " characters, under " + MIN_SECRET);
-        }
-        return s;
-    }
-
-    static List<FeedAddress> worlds(String spec) {
+    static List<Integer> worlds(String spec) {
         return worlds(spec, "worlds");
     }
 
-    private static List<FeedAddress> worlds(String spec, String key) {
-        List<FeedAddress> out = new ArrayList<>();
+    private static List<Integer> worlds(String spec, String key) {
+        List<Integer> out = new ArrayList<>();
         for (String part : spec.split(",")) {
             String s = part.trim();
-            int eq = s.indexOf('=');
-            if (eq <= 0) {
-                throw new IllegalArgumentException(key + " lists <world>=<host>:<port>, not " + s);
-            }
             int world;
             try {
-                world = Integer.parseInt(s.substring(0, eq).trim());
+                world = Integer.parseInt(s);
             } catch (NumberFormatException e) {
-                throw new IllegalArgumentException(key + " lists <world>=<host>:<port>, not " + s);
+                throw new IllegalArgumentException(key + " lists world numbers, not " + s);
             }
-            for (FeedAddress a : out) {
-                if (a.world() == world) {
-                    throw new IllegalArgumentException(key + " lists world " + world + " twice");
-                }
+            if (out.contains(world)) {
+                throw new IllegalArgumentException(key + " lists world " + world + " twice");
             }
-            out.add(new FeedAddress(world, address(s.substring(eq + 1).trim(), key)));
+            out.add(world);
         }
         return out;
     }

@@ -51,9 +51,9 @@ class MapServiceExtensionsTest {
 
         private final Greeting greeting;
         private final StaffAuth auth;
-        private final WorldHub hub;
+        private final SiteWorlds hub;
 
-        Hello(Greeting greeting, StaffAuth auth, WorldHub hub) {
+        Hello(Greeting greeting, StaffAuth auth, SiteWorlds hub) {
             this.greeting = greeting;
             this.auth = auth;
             this.hub = hub;
@@ -67,21 +67,20 @@ class MapServiceExtensionsTest {
 
     private MapService start(MapService.Extensions extensions) throws Exception {
         if (!Files.exists(dir.resolve("bake"))) {
-            Files.writeString(dir.resolve("token"), "t".repeat(40) + "\n");
             MapRealmsTest.bake(dir.resolve("bake"), "radium", false);
         }
         Properties p = new Properties();
         p.setProperty("listen", "127.0.0.1:0");
-        p.setProperty("feed_token_file", "token");
         p.setProperty("bake_dir", "bake");
-        p.setProperty("worlds", "1=127.0.0.1:9");
+        p.setProperty("worlds", "1");
+        p.setProperty("link_origin", "ws://127.0.0.1:9");
         MapSettings settings = MapSettings.of(p, dir);
         MapSettings.Realm r = settings.realms().getFirst();
         service = MapService.start(
                 settings,
                 List.of(new MapService.RealmData(r, BakedTree.open(r.bakeDir()))),
                 new FakeSessions(),
-                ViewScope.PUBLIC,
+                TestLinks.none(),
                 extensions);
         return service;
     }
@@ -109,7 +108,7 @@ class MapServiceExtensionsTest {
         assertTrue(r.body().contains("\"hub\":true"), r.body());
         assertEquals("no-store", cache(r), "an answer under /api is never kept");
         assertSame(greeting, s.context().getBean(Greeting.class));
-        assertSame(s.hub(), s.context().getBean(WorldHub.class));
+        assertSame(s.worlds(), s.context().getBean(SiteWorlds.class));
         assertSame(s.auth(), s.context().getBean(StaffAuth.class));
         assertEquals(200, get("/api/realms").statusCode(), "the map's own routes beside it");
         assertEquals(200, get("/api/auth/status").statusCode());

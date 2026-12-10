@@ -123,11 +123,10 @@ import {
     WorldMap,
     type WorldPools,
     type LiveTransport,
-    applyWorldFrame,
-    emptyPoolMaps,
-    inflateFrame,
 } from "@livemap";
-import {type LayerCodec, NO_LAYER, type OwnLayerSink, ownLayerTransport, withOwnLayer} from "./ownLayer";
+import {type OwnCharacter, ownCharactersOf} from "./ownCharacters";
+import {OwnStreams} from "./own/streams";
+import {type DrawnView, drawnWorld, interestSlots} from "./ownWorld";
 import {type Realm, realmOf} from "./realms";
 import {type GameTile, gameTile, gameTileText} from "./gameTile";
 import {readThing, writeThing} from "./thingParam";
@@ -220,7 +219,13 @@ const TERRAIN_ROWS: SwitchRow<keyof Layers>[] = [
 ];
 
 const EMPTY_WORLD: WorldPools = {npcs: [], players: [], objects: [], wallObjects: [], groundItems: []};
-const LAYER_CODEC: LayerCodec = {empty: emptyPoolMaps, inflate: inflateFrame, apply: applyWorldFrame};
+// The INTEREST's reach past the camera's height, tiles; how often it is looked at again, and how long a stream that
+// failed to read is left out of it, ms.
+const OWN_NEAR_TILES = 32;
+const OWN_ASK_MS = 1_000;
+const OWN_RESEED_MS = 2_000;
+// A floor's rows: a tile's z less its floor's.
+const FLOOR_ROWS = 944;
 const NO_PLAYERS: WorldPools["players"] = [];
 const BY_NAME = new Intl.Collator();
 const NO_SPAWNS: NpcSpawnInfo[] = [];
@@ -382,6 +387,14 @@ export default function App({
     // Staff see through the fog, but over it while they tune it.
     const fogShown = !isStaff || fogTuneShown;
     const ownNames = useMemo(() => new Set((staff?.characters ?? []).map((n) => n.toLowerCase())), [staff?.characters]);
+    // The login's characters online in the world watched, as its `own` event names them: an owner's page alone.
+    const [ownOnline, setOwnOnline] = useState<readonly OwnCharacter[]>([]);
+    // The streams of the characters the page asked for (§7.5), by INTEREST slot: what each one's game client holds.
+    const ownStreams = useMemo(() => new OwnStreams(), []);
+    const [ownLanded, setOwnLanded] = useState(0);
+    // By slot, when a stream last failed to read: its name is left out of the INTEREST a while, so it is seeded anew.
+    const ownBrokenRef = useRef(new Map<number, number>());
+    const liveTickRef = useRef<number | null>(null);
     // Staff hear every world's chat, marked where none of their characters heard a line; an owner the lines that reach
     // its characters.
     const chatShown = staff != null;
@@ -553,6 +566,24 @@ export default function App({
                     putHoldings(data as Holdings);
                     break;
                 }
+                case "own": {
+                    const own = ownCharactersOf(data, watchingRef.current);
+                    if (own) setOwnOnline(own);
+                    break;
+                }
+                case "ownStream": {
+                    if (!(data instanceof Uint8Array)) break;
+                    const {slot, landed} = ownStreams.frame(data, liveTickRef.current);
+                    if (landed === "ignored") break;
+                    if (landed === "failed") ownBrokenRef.current.set(slot, Date.now());
+                    setOwnLanded((n) => n + 1);
+                    break;
+                }
+                case "ownReset": {
+                    ownStreams.clear();
+                    setOwnLanded((n) => n + 1);
+                    break;
+                }
                 case "chat-history": {
                     const f = data as WorldChatFrame;
                     if (watchingRef.current == null) {
@@ -564,7 +595,7 @@ export default function App({
                 }
             }
         },
-        [chat],
+        [chat, ownStreams],
     );
     const onWorldChat = useCallback(
         (n: number, tick: number, lines: WireChat[]) => {
@@ -616,7 +647,10 @@ export default function App({
         teleportBubbles.clear();
         projectiles.clear();
         tickTimes.clear();
-    }, [chat, teleportBubbles, projectiles, tickTimes]);
+        setOwnOnline([]);
+        ownStreams.clear();
+        setOwnLanded((n) => n + 1);
+    }, [chat, teleportBubbles, projectiles, tickTimes, ownStreams]);
     // A new feed starts on the world picked, so a reconnect never shows another first.
     const feedArgs = useCallback(
         (): Record<string, string> => (watchingRef.current != null ? {world: String(watchingRef.current)} : {}),
@@ -640,29 +674,11 @@ export default function App({
     // The epoch a switch of world waits past: until the new world's seed, the views are handed nothing of the old.
     const [seedAfter, setSeedAfter] = useState(0);
     const seeded = epoch > seedAfter;
-    // A login's own layer: what its characters' game clients hold, over the public map.
-    const [ownWorld, setOwnWorld] = useState<WorldPools>(NO_LAYER);
-    const ownSink = useMemo(
-        (): OwnLayerSink => ({
-            world: setOwnWorld,
-            chat: (tick, lines) => {
-                if (watchingRef.current != null) onWorldChat(watchingRef.current, tick, lines);
-            },
-            bubbles: (tick, bubbles) => {
-                if (watchingRef.current != null) onWorldBubbles(watchingRef.current, tick, bubbles);
-            },
-            projectiles: (tick, shots) => {
-                if (watchingRef.current != null) onWorldProjectiles(watchingRef.current, tick, shots);
-            },
-        }),
-        [onWorldChat, onWorldBubbles, onWorldProjectiles],
-    );
-    const layered = useMemo(() => ownLayerTransport(transport, LAYER_CODEC, () => ownSink), [transport, ownSink]);
     const {
         connection,
         world: liveWorld,
         send,
-    } = useLiveStream(layered, undefined, {
+    } = useLiveStream(transport, undefined, {
         onEvent,
         onDisconnect,
         onWorldChat,
@@ -687,8 +703,16 @@ export default function App({
             alive = false;
         };
     }, [realm.root]);
+    useEffect(() => {
+        liveTickRef.current = liveWorld.tick ?? null;
+    }, [liveWorld.tick]);
     const world = useMemo(() => {
-        const w = seeded ? withOwnLayer(liveWorld, ownWorld) : EMPTY_WORLD;
+        const views: DrawnView[] = [];
+        for (const {view, tickOffset} of ownStreams.all().values()) {
+            views.push({view, tickOffset});
+        }
+        // ownLanded: the views changed in place.
+        const w = seeded && ownLanded >= 0 ? drawnWorld(liveWorld, views) : EMPTY_WORLD;
         // The session's own characters see: both views draw their view of the world round them.
         const own = ownNames.size > 0 && w.players.some((p) => p.name != null && ownNames.has(p.name.toLowerCase()));
         const players = own
@@ -701,12 +725,15 @@ export default function App({
             players,
             groundItems: named ? nameGroundItems(w.groundItems, itemNames) : w.groundItems,
         };
-    }, [seeded, liveWorld, ownWorld, itemNames, ownNames]);
+    }, [seeded, liveWorld, itemNames, ownNames, ownStreams, ownLanded]);
     // Where the own characters stand, absolute tiles: the fog of war is cleared over what they see.
-    const ownKey = world.players
-        .filter((p) => p.sees)
-        .map((p) => `${p.x},${p.z}`)
-        .join(";");
+    // A character the public is not shown is still where its `own` event puts it.
+    const ownKey = [
+        ...world.players.filter((p) => p.sees).map((p) => `${p.x},${p.z}`),
+        ...ownOnline
+            .filter((c) => !world.players.some((p) => p.sees && p.name?.toLowerCase() === c.name.toLowerCase()))
+            .map((c) => `${c.x},${c.z}`),
+    ].join(";");
     const ownAt = useMemo(
         () =>
             ownKey === ""
@@ -717,6 +744,52 @@ export default function App({
                   }),
         [ownKey],
     );
+    // The INTEREST: the login's characters on or near the camera's view, and the one followed, if it is one of them; a
+    // stream that failed to read is left out a while, so it comes back seeded.
+    const ownSlotsRef = useRef<string[]>([]);
+    const followedName = (() => {
+        const key = following ? selectedPlayerKey(selection) : null;
+        const name = key == null ? null : world.players.find((p) => p.serverIndex === key)?.name;
+        return name != null && ownNames.has(name.toLowerCase()) ? name : null;
+    })();
+    const ownCandidates = useMemo(() => {
+        const at = new Map<string, {name: string; x: number; z: number}>();
+        for (const c of ownOnline) at.set(c.name.toLowerCase(), c);
+        for (const p of liveWorld.players) {
+            if (p.name != null && ownNames.has(p.name.toLowerCase()))
+                at.set(p.name.toLowerCase(), {name: p.name, x: p.x, z: p.z});
+        }
+        return [...at.values()];
+    }, [ownOnline, liveWorld.players, ownNames]);
+    useEffect(() => {
+        if (ownCandidates.length === 0 && ownSlotsRef.current.length === 0) return;
+        const ask = () => {
+            const cam = sharedViewRef.current;
+            const reach = (cam?.zoom ?? 0) + OWN_NEAR_TILES;
+            const now = Date.now();
+            const broken = new Set<string>();
+            for (const [slot, at] of ownBrokenRef.current) {
+                if (now - at < OWN_RESEED_MS) broken.add((ownSlotsRef.current[slot] ?? "").toLowerCase());
+                else ownBrokenRef.current.delete(slot);
+            }
+            const near = ownCandidates.filter(
+                (c) =>
+                    cam != null &&
+                    Math.abs(c.x - cam.x) <= reach &&
+                    Math.abs((c.z % FLOOR_ROWS) - (cam.z % FLOOR_ROWS)) <= reach,
+            );
+            const wanted = [...(followedName ? [followedName] : []), ...near.map((c) => c.name)].filter(
+                (n) => !broken.has(n.toLowerCase()),
+            );
+            const slots = interestSlots(ownSlotsRef.current, wanted);
+            if (slots.join("\n") === ownSlotsRef.current.join("\n")) return;
+            ownSlotsRef.current = slots;
+            send({op: "interest", names: slots});
+        };
+        ask();
+        const timer = setInterval(ask, OWN_ASK_MS);
+        return () => clearInterval(timer);
+    }, [ownCandidates, followedName, send, ownLanded]);
     // Where the world's players and ground items are, for a headless check to find them.
     useEffect(() => {
         window.__mapPlaces = () => ({
@@ -777,6 +850,7 @@ export default function App({
         projectiles.clear();
         setSelection(null);
         setHoverText("");
+        setOwnOnline([]);
         setSeedAfter(epoch);
         send({op: "world", world: n});
     };

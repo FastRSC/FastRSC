@@ -15,6 +15,8 @@ java {
 
 dependencies {
     implementation(project(":backbone"))
+    // The worlds' rows and the public's scope, read over the worlds' map links (SiteWorlds), and map tokens.
+    implementation(project(":map"))
     // The realm conf's client flags, as the server reads them, for the cards' client definitions (CardRender).
     implementation(project(":world"))
     // The map's libraries, without the BOM they enforce on themselves: here the BOM only recommends, so that it moves
@@ -29,6 +31,8 @@ dependencies {
     runtimeOnly(map.logback.classic)
 
     testImplementation(testFixtures(project(":backbone")))
+    // MapEndpoint: the worlds' JVM endpoints the website and its pages read the map from.
+    testImplementation(testFixtures(project(":server")))
     testImplementation(project(":test-inputs"))
     // The live map's stream client on a fake socket, a viewer of the map's tests.
     testImplementation((testFixtures("openrsc.bot:live-map") as ModuleDependency).apply {
@@ -50,6 +54,7 @@ dependencies {
             "org.xerial:sqlite-jdbc:3.34.0",
             "com.mysql:mysql-connector-j:9.4.0",
             "org.bouncycastle:bcpg-jdk18on:1.80.2",
+            "org.apache.commons:commons-lang3:3.18.0",
         )) {
             implementation(pin.substringBeforeLast(':')) { version { strictly(pin.substringAfterLast(':')) } }
         }
@@ -172,23 +177,6 @@ tasks.test {
         + if (System.getProperty("os.name").startsWith("Windows")) ".exe" else "")
     inputs.file(nativeCli).withPropertyName("nativeCli").withPathSensitivity(PathSensitivity.NONE)
     systemProperty("fastrsc.nativeCli", nativeCli.absolutePath)
-    // A *Bench is a measurement run by hand (mapBench), not a check.
-    exclude("**/*Bench.class")
-}
-
-// The map's benches (WorldMapCostBench, WorldMapSocketBench) over a recorded feed: each -Pfastrsc.map.<key> is the
-// bench's -Dfastrsc.map.<key>, recording=<file> and from, to, viewers and dump as their Javadoc says.
-tasks.register<Test>("mapBench") {
-    description = "The world map's benches over a recorded feed (-Pfastrsc.map.recording)."
-    group = "verification"
-    testClassesDirs = sourceSets.test.get().output.classesDirs
-    classpath = sourceSets.test.get().runtimeClasspath
-    useJUnitPlatform()
-    include("**/*Bench.class")
-    for (key in listOf("recording", "from", "to", "viewers", "dump")) {
-        providers.gradleProperty("fastrsc.map.$key").orNull?.let { systemProperty("fastrsc.map.$key", it) }
-    }
-    outputs.upToDateWhen { false }
 }
 
 // The realm cards by hand (fastrsc.web.map.card3d.CardTool): --args="bench|frame|cards …"; -PcardTool.jfr=<file>

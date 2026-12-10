@@ -2,7 +2,7 @@ package fastrsc.server.login;
 
 import fastrsc.server.model.player.Player;
 import fastrsc.server.persist.CharacterRow;
-import fastrsc.server.model.LongMap;
+import fastrsc.world.LongMap;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;

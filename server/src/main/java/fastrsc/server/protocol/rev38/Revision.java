@@ -61,9 +61,9 @@ public final class Revision {
         }
     }
 
-    static final int REMOVE_WORLD_NPC = Out.SEND_REMOVE_WORLD_NPC.wire;
-    static final int REMOVE_WORLD_PLAYER = Out.SEND_REMOVE_WORLD_PLAYER.wire;
-    static final int UPDATE_PLAYERS_RETRO = Out.SEND_UPDATE_PLAYERS_RETRO.wire;
+    public static final int REMOVE_WORLD_NPC = Out.SEND_REMOVE_WORLD_NPC.wire;
+    public static final int REMOVE_WORLD_PLAYER = Out.SEND_REMOVE_WORLD_PLAYER.wire;
+    public static final int UPDATE_PLAYERS_RETRO = Out.SEND_UPDATE_PLAYERS_RETRO.wire;
 
     private static final int[] OUT = new int[256];
 
@@ -87,7 +87,7 @@ public final class Revision {
      * 46 or ground item past 306 (Payload38Generator.java:303-345); the location clears. The rest of the layout is never
      * read: 38's own {@code ViewGenerator} writes the mobs and the player updates.
      */
-    static ViewGenerator.Layout layout() {
+    public static ViewGenerator.Layout layout() {
         return new ViewGenerator.Layout(wireOf(191), wireOf(79), wireOf(234), wireOf(104), wireOf(48), wireOf(91), wireOf(99),
                 wireOf(211), 10, 12, 10, null, true, 179, 46, 306);
     }

@@ -48,8 +48,7 @@ class LauncherEndpointsTest {
         }
         f = new WebFixture(dir, all.toArray(String[]::new));
         f.start();
-        f.query("INSERT INTO worlds (number, realm, name, instance, up, heartbeat, booted_at, link) SELECT 1, id, 'Authentic 1', 0,"
-                + " false, now(), now(), 'radium-1' FROM realms WHERE name = 'radium' RETURNING number");
+        f.linked(1, "radium", "radium-1");
     }
 
     /** A device code of kind {@code kind} called {@code label}: its device code and its user code. */

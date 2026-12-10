@@ -690,6 +690,18 @@ public final class PgCharacterStore implements WorldStore {
         return login("token", () -> loginLine.autoCommit(c -> SessionTokenRows.kind(c, token)));
     }
 
+    @Override
+    public CompletableFuture<byte[]> mapTokenKey(long id) {
+        return login("map key", () -> loginLine.autoCommit(c -> {
+            try (java.sql.PreparedStatement p = c.prepareStatement("SELECT secret FROM map_token_keys WHERE id = ?")) {
+                p.setLong(1, id);
+                try (java.sql.ResultSet rs = p.executeQuery()) {
+                    return rs.next() ? rs.getBytes(1) : null;
+                }
+            }
+        }));
+    }
+
     /**
      * An account as one read sees it: the account, its character's session in this realm (epoch -1 without a row), its
      * socials, and its character in this realm, null without one.

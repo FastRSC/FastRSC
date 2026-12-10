@@ -46,15 +46,14 @@ class StaffFloorPathsTest {
 
     @BeforeAll
     static void start() throws Exception {
-        Files.writeString(dir.resolve("token"), "t".repeat(40) + "\n");
         hash = MapRealmsTest.bake(dir.resolve("bake-uranium"), "uranium", true).hash();
         Properties p = new Properties();
         p.setProperty("listen", "127.0.0.1:0");
-        p.setProperty("feed_token_file", "token");
+        p.setProperty("link_origin", "ws://127.0.0.1:9");
         p.setProperty("realms", "uranium");
         p.setProperty("realm.uranium.name", "Uranium");
         p.setProperty("realm.uranium.bake_dir", "bake-uranium");
-        p.setProperty("realm.uranium.worlds", "1=127.0.0.1:9");
+        p.setProperty("realm.uranium.worlds", "1");
         MapSettings settings = MapSettings.of(p, dir);
         List<MapService.RealmData> realms = new ArrayList<>();
         for (MapSettings.Realm r : settings.realms()) {
@@ -64,7 +63,7 @@ class StaffFloorPathsTest {
                 settings,
                 realms,
                 SESSIONS,
-                ViewScope.PUBLIC);
+                TestLinks.none());
     }
 
     @AfterAll

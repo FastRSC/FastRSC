@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import fastrsc.web.map.MapSettings;
-import java.net.InetSocketAddress;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -40,11 +39,8 @@ class LinkTagsTest {
     }
 
     private static MapSettings.Realm realm(String key, String name, int... worlds) {
-        List<MapSettings.FeedAddress> feeds = new java.util.ArrayList<>();
-        for (int w : worlds) {
-            feeds.add(new MapSettings.FeedAddress(w, new InetSocketAddress("127.0.0.1", 9)));
-        }
-        return new MapSettings.Realm(key, name, Path.of("bake-" + key), new MapSettings.BakeInputs(null, null, null), "t", feeds);
+        return new MapSettings.Realm(key, name, Path.of("bake-" + key), new MapSettings.BakeInputs(null, null, null),
+                java.util.Arrays.stream(worlds).boxed().toList());
     }
 
     private static Map<String, Object> world(int number, String realm, @Nullable Integer players) {

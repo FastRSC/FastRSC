@@ -5,19 +5,15 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import fastrsc.server.protocol.ChatCipher;
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
-import java.net.HttpURLConnection;
-import java.net.URI;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.TimeUnit;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.junit.jupiter.api.Test;
@@ -31,7 +27,6 @@ import org.junit.jupiter.api.io.TempDir;
  */
 class MapDialogueLiveTest {
 
-    private static final String TOKEN = "map-dialogue-live-test-token-0123456789";
     /** {@code NpcId.MORGAN}. */
     private static final int MORGAN = 97;
     /** {@code Quests.VAMPIRE_SLAYER}. */
@@ -48,9 +43,8 @@ class MapDialogueLiveTest {
 
     @Test
     void theFeedMarksDialogueAndCarriesOnlyTypedLinesAsChat(@TempDir Path dir) throws Exception {
-        Path token = Files.writeString(dir.resolve("token"), TOKEN + "\n");
-        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", Map.of("world_feed", "127.0.0.1:0", "world_feed_token_file",
-                token.toString()), new ContentLiveWorld.Character("hunter", 10, 120, 648),
+        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", Map.of("world_feed", "on"),
+                new ContentLiveWorld.Character("hunter", 10, 120, 648),
                 new ContentLiveWorld.Character("seller", 10, 122, 648))) {
             try (ContentLiveWorld.Client hunter = live.logIn("hunter"); ContentLiveWorld.Client seller = live.logIn("seller")) {
                 live.of("hunter", p -> {
@@ -62,11 +56,8 @@ class MapDialogueLiveTest {
                 live.ticks(3);
                 List<Line> lines = new CopyOnWriteArrayList<>();
                 List<JSONObject> chat = new CopyOnWriteArrayList<>();
-                HttpURLConnection c = (HttpURLConnection) URI.create("http://127.0.0.1:" + live.worldFeedPort() + "/v1/feed?format=ndjson")
-                        .toURL().openConnection();
-                c.setRequestProperty("Authorization", "Bearer " + TOKEN);
-                c.setReadTimeout(15_000);
-                Thread reader = Thread.ofVirtual().start(() -> read(c, lines, chat));
+                fastrsc.server.feed.WorldFeed.Reader r = live.worldFeed().subscribeJson();
+                Thread reader = Thread.ofVirtual().start(() -> read(r, lines, chat));
                 try {
                     live.ticks(2);
                     hunter.send(153, ByteBuffer.allocate(2).putShort((short) npc[0]).array());
@@ -76,8 +67,8 @@ class MapDialogueLiveTest {
                     live.ticks(3);
                     ContentLiveWorld.waitFor(() -> lines.stream().anyMatch(l -> l.text().startsWith("We need someone")), "the feed's line");
                 } finally {
-                    c.disconnect();
                     reader.interrupt();
+                    live.worldFeed().unsubscribe(r);
                 }
                 Map<String, Integer> flags = new HashMap<>();
                 for (Line l : lines) {
@@ -99,11 +90,15 @@ class MapDialogueLiveTest {
     }
 
     /** Reads the feed's JSON frames, keeping each row as it stands, and records each line over a head when it comes. */
-    private static void read(HttpURLConnection c, List<Line> lines, List<JSONObject> chat) {
+    private static void read(fastrsc.server.feed.WorldFeed.Reader r, List<Line> lines, List<JSONObject> chat) {
         Map<String, Map<Long, JSONArray>> rows = new HashMap<>();
-        try (BufferedReader in = new BufferedReader(new InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8))) {
-            for (String f; (f = in.readLine()) != null; ) {
-                JSONObject frame = new JSONObject(f);
+        try {
+            while (!r.closed()) {
+                byte[] f = r.poll(1, TimeUnit.SECONDS);
+                if (f == null) {
+                    continue;
+                }
+                JSONObject frame = new JSONObject(new String(f, StandardCharsets.UTF_8));
                 if (!frame.getString("e").equals("tick")) {
                     continue;
                 }
@@ -147,7 +142,7 @@ class MapDialogueLiveTest {
                     chat.add(said.getJSONObject(i));
                 }
             }
-        } catch (java.io.IOException e) {
+        } catch (InterruptedException e) {
             // The test is done with the feed.
         }
     }

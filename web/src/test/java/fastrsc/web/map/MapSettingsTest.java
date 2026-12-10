@@ -22,14 +22,13 @@ class MapSettingsTest {
     Path dir;
 
     private Properties minimal() throws Exception {
-        Files.writeString(dir.resolve("token"), "t".repeat(40) + "\n");
         Properties p = new Properties();
         p.setProperty("data_root", "root");
         p.setProperty("realm_conf", "radium.conf");
         p.setProperty("client_cache", "cache");
         p.setProperty("bake_dir", "bake");
-        p.setProperty("feed_token_file", "token");
-        p.setProperty("worlds", "1=127.0.0.1:44001, 2 = 127.0.0.1:44002");
+        p.setProperty("worlds", "1, 2 ");
+        p.setProperty("link_origin", "wss://game.example.org");
         return p;
     }
 
@@ -48,12 +47,8 @@ class MapSettingsTest {
                 r.bake(),
                 "what the bake is made from: the conf relative to the data root");
         assertEquals(dir.resolve("bake"), r.bakeDir());
-        assertEquals("t".repeat(40), r.feedToken());
         assertEquals(r.worlds(), s.worlds());
-        assertEquals(
-                List.of(1, 2),
-                s.worlds().stream().map(MapSettings.FeedAddress::world).toList());
-        assertEquals(44002, s.worlds().get(1).address().getPort());
+        assertEquals(List.of(1, 2), s.worlds());
         assertEquals(MapSettings.CookieSecure.AUTO, s.secureCookie(), "Secure for a request over https");
         assertNull(s.play(), "no game client unless one is named");
     }
@@ -63,7 +58,6 @@ class MapSettingsTest {
         Files.writeString(dir.resolve("client/teavm/classes.js"), "");
         Properties p = minimal();
         p.setProperty("play_client", "client");
-        p.setProperty("link_origin", "wss://game.example.org");
         return p;
     }
 
@@ -85,7 +79,26 @@ class MapSettingsTest {
             assertTrue(assertThrows(IllegalArgumentException.class, () -> MapSettings.of(p, dir)).getMessage()
                     .startsWith("link_origin is"), bad);
         }
-        assertEquals(null, MapSettings.of(minimal(), dir).linkOrigin(), "none unless set");
+        Properties none = minimal();
+        none.remove("link_origin");
+        assertEquals("link_origin is required",
+                assertThrows(IllegalArgumentException.class, () -> MapSettings.of(none, dir)).getMessage(),
+                "the worlds are read over their links alone");
+    }
+
+    /** The worlds' feed addresses and their token are gone: a settings file naming them refuses to start. */
+    @Test
+    void theFeedsKeysAreRefusedNamingWhatTookTheirPlace() throws Exception {
+        for (String key : List.of("feed_token_file", "realm.coleslaw.feed_token_file", "public_ids_file")) {
+            Properties p = key.startsWith("realm.") ? twoRealms() : minimal();
+            p.setProperty(key, "x");
+            String e = assertThrows(IllegalArgumentException.class, () -> MapSettings.of(p, dir)).getMessage();
+            assertTrue(e.contains("is gone") && e.contains("link_origin"), key + ": " + e);
+        }
+        Properties addresses = minimal();
+        addresses.setProperty("worlds", "1=127.0.0.1:44001");
+        assertEquals("worlds lists world numbers, not 1=127.0.0.1:44001",
+                assertThrows(IllegalArgumentException.class, () -> MapSettings.of(addresses, dir)).getMessage());
     }
 
     /** The file of each world's address the clients took is gone: a settings file naming it refuses to start. */
@@ -99,12 +112,6 @@ class MapSettingsTest {
 
     @Test
     void aWrongPlaySettingIsNamed() throws Exception {
-        Properties alone = minimal();
-        alone.setProperty("play_client", "client");
-        assertEquals(
-                "play_client needs link_origin, where the worlds' JVM endpoints are reached",
-                assertThrows(IllegalArgumentException.class, () -> MapSettings.of(alone, dir))
-                        .getMessage());
         Properties noClient = withPlay();
         noClient.setProperty("play_client", "nowhere");
         assertTrue(assertThrows(IllegalArgumentException.class, () -> MapSettings.of(noClient, dir))
@@ -127,7 +134,7 @@ class MapSettingsTest {
 
     @Test
     void aSettingMissingOrWrongIsNamed() throws Exception {
-        for (String key : List.of("bake_dir", "feed_token_file", "worlds")) {
+        for (String key : List.of("bake_dir", "worlds", "link_origin")) {
             Properties p = minimal();
             p.remove(key);
             assertEquals(
@@ -135,14 +142,8 @@ class MapSettingsTest {
                     assertThrows(IllegalArgumentException.class, () -> MapSettings.of(p, dir))
                             .getMessage());
         }
-        Properties p = minimal();
-        Files.writeString(dir.resolve("short"), "too short\n");
-        p.setProperty("feed_token_file", "short");
-        assertTrue(assertThrows(IllegalArgumentException.class, () -> MapSettings.of(p, dir))
-                .getMessage()
-                .contains("under 32"));
         Properties twice = minimal();
-        twice.setProperty("worlds", "1=127.0.0.1:44001,1=127.0.0.1:44002");
+        twice.setProperty("worlds", "1,1");
         assertEquals(
                 "worlds lists world 1 twice",
                 assertThrows(IllegalArgumentException.class, () -> MapSettings.of(twice, dir))
@@ -181,18 +182,16 @@ class MapSettingsTest {
         for (String own : List.of("realm_conf", "bake_dir", "worlds")) {
             p.remove(own);
         }
-        Files.writeString(dir.resolve("coleslaw-token"), "c".repeat(40) + "\n");
         p.setProperty("realms", "uranium, coleslaw");
         p.setProperty("realm.uranium.name", "Uranium");
         p.setProperty("realm.uranium.conf", "radium.conf");
         p.setProperty("realm.uranium.bake_dir", "bake-uranium");
-        p.setProperty("realm.uranium.worlds", "1=127.0.0.1:44001, 2=127.0.0.1:44002");
+        p.setProperty("realm.uranium.worlds", "1, 2");
         p.setProperty("realm.coleslaw.name", "Coleslaw");
         p.setProperty("realm.coleslaw.conf", "coleslaw.conf");
         p.setProperty("realm.coleslaw.bake_dir", "bake-coleslaw");
-        p.setProperty("realm.coleslaw.worlds", "1001=127.0.0.1:44011");
+        p.setProperty("realm.coleslaw.worlds", "1001");
         p.setProperty("realm.coleslaw.data_root", "coleslaw-root");
-        p.setProperty("realm.coleslaw.feed_token_file", "coleslaw-token");
         return p;
     }
 
@@ -210,12 +209,7 @@ class MapSettingsTest {
         assertEquals(dir.resolve("coleslaw-root/coleslaw.conf"), coleslaw.bake().realmConf(), "a data root of its own");
         assertEquals(dir.resolve("cache"), coleslaw.bake().clientCache(), "the shared client cache");
         assertEquals(dir.resolve("bake-coleslaw"), coleslaw.bakeDir());
-        assertEquals("t".repeat(40), uranium.feedToken());
-        assertEquals("c".repeat(40), coleslaw.feedToken(), "a token of its own");
-        assertEquals(
-                List.of(1, 2, 1001),
-                s.worlds().stream().map(MapSettings.FeedAddress::world).toList(),
-                "realm by realm");
+        assertEquals(List.of(1, 2, 1001), s.worlds(), "realm by realm");
     }
 
     @Test
@@ -227,12 +221,12 @@ class MapSettingsTest {
                 assertThrows(IllegalArgumentException.class, () -> MapSettings.of(missing, dir))
                         .getMessage());
         Properties shared = twoRealms();
-        shared.setProperty("worlds", "3=127.0.0.1:44003");
+        shared.setProperty("worlds", "3");
         assertTrue(assertThrows(IllegalArgumentException.class, () -> MapSettings.of(shared, dir))
                 .getMessage()
                 .startsWith("worlds is set per realm"));
         Properties sameWorld = twoRealms();
-        sameWorld.setProperty("realm.coleslaw.worlds", "2=127.0.0.1:44012");
+        sameWorld.setProperty("realm.coleslaw.worlds", "2");
         assertEquals(
                 "world 2 is uranium's and coleslaw's",
                 assertThrows(IllegalArgumentException.class, () -> MapSettings.of(sameWorld, dir))

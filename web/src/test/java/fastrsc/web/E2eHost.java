@@ -5,6 +5,7 @@ import fastrsc.backbone.Database;
 import fastrsc.backbone.admin.Accounts;
 import fastrsc.backbone.admin.Operator;
 import fastrsc.backbone.admin.Users;
+import fastrsc.server.net.MapEndpoint;
 import fastrsc.backbone.testing.TestPostgres;
 import fastrsc.web.map.MapService;
 import fastrsc.web.map.MapSettings;
@@ -23,7 +24,8 @@ import openrsc.mapbake.BakedTree;
  * What web/frontend's browser checks ({@code e2e/}) run the website over: a scratch database behind a link they can cut
  * ({@link WebFixture.Link}), its staff account and a player's, each user's Discord login linked, a Discord ({@link
  * FakeProvider}) whose authorization page grants as either, a realm of a real bake with one world fed by {@code
- * e2e/fakes.py}, the website's settings for it in {@code <dir>/web.properties}, and a control port taking the fakes'
+ * e2e/fakes.py} (listening on {@code --feed}) and served on a JVM endpoint of map links ({@link MapEndpoint}), the
+ * website's settings for it in {@code <dir>/web.properties}, and a control port taking the fakes'
  * {@code /fake/down}, {@code /fake/up} and {@code /fake/revoke} posts: the database cut and mended, and every session
  * ended by unlinking each Discord login and linking it again. With {@code --serve} it runs the website too, in process;
  * without, a check runs {@code fastrsc-web.jar} on the settings itself. Runs until stopped.
@@ -57,15 +59,20 @@ final class E2eHost {
         Path root = Files.createDirectories(dir.resolve("root"));
         Files.writeString(root.resolve("connections.conf"), "");
         Files.writeString(root.resolve("empty.conf"), "");
-        Files.writeString(dir.resolve("feed-token"), "t".repeat(40) + "\n");
+        java.util.concurrent.atomic.AtomicReference<Operator> keys = new java.util.concurrent.atomic.AtomicReference<>();
+        MapEndpoint endpoint = new MapEndpoint(realm, "e2e", id -> keys.get().deployment().mapTokenSecret(id),
+                System.err::println);
+        endpoint.read(world, java.net.URI.create("http://127.0.0.1:" + feed + "/"));
         String deployment = String.join("\n",
                 "database.user = " + TestPostgres.USER,
                 "database.pool = 2",
-                "realms = radium",
+                "realms = radium" + (realm.equals("radium") ? "" : ", " + realm),
                 "world.1.name = Authentic 1",
                 "world.1.realm = radium",
                 "world.1.data_root = root",
                 "world.1.conf = empty.conf",
+                world == 1 ? "" : "world." + world + ".name = " + world + "\nworld." + world + ".realm = " + realm
+                        + "\nworld." + world + ".data_root = root\nworld." + world + ".conf = empty.conf",
                 "admin.scratch = scratch",
                 "");
         Path operatorProperties = dir.resolve("operator.properties");
@@ -79,13 +86,23 @@ final class E2eHost {
                 "database.url = jdbc:postgresql://127.0.0.1:" + link.port() + "/" + name,
                 deployment,
                 "map.listen = 127.0.0.1:" + listen,
-                "map.feed_token_file = feed-token",
+                "map.link_origin = ws://127.0.0.1:" + endpoint.port(),
                 "map.realms = " + realm,
                 "map.realm." + realm + ".bake_dir = " + bake,
-                "map.realm." + realm + ".worlds = " + world + "=127.0.0.1:" + feed,
+                "map.realm." + realm + ".worlds = " + world,
                 "map.session_cookie = " + WebFixture.COOKIE,
                 ""));
         Operator operator = Operator.open(operatorProperties, Files.createDirectories(dir.resolve("operator-scratch")));
+        keys.set(operator);
+        try (java.sql.Connection c = operator.deployment().db().connection()) {
+            int realmId = (int) HomeDemoHost.one(c, "SELECT id FROM realms WHERE name = '" + realm + "'");
+            try (java.sql.Statement s = c.createStatement()) {
+                s.execute("INSERT INTO worlds (number, realm, name, instance, up, heartbeat, booted_at, link) VALUES (" + world
+                        + ", " + realmId + ", '" + world + "', 1, true, now() + interval '1 day', now(), 'e2e') ON CONFLICT"
+                        + " (number) DO UPDATE SET up = true, instance = 1, heartbeat = excluded.heartbeat, link = excluded.link");
+            }
+            c.commit();
+        }
         Accounts accounts = operator.accounts();
         accounts.create(STAFF, WebFixture.PASSWORD, "0.0.0.0");
         accounts.setGroup(STAFF, "Moderator", false);
@@ -128,6 +145,7 @@ final class E2eHost {
         open.add(operator);
         open.add(link);
         open.add(provider);
+        open.add(endpoint);
         if (o.containsKey("--serve")) {
             WebSettings s = WebSettings.load(webProperties);
             List<MapService.RealmData> realms = new ArrayList<>();

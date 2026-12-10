@@ -69,7 +69,7 @@ public final class SharedBackbone implements Backbone {
     /** Whether each marked boundary is checked against a comparison of every player: the test capability. */
     private boolean checkMarks;
     /** The players marked since the last boundary, by hash. Game thread. */
-    private final fastrsc.server.model.LongMap<Boolean> changed = new fastrsc.server.model.LongMap<>();
+    private final fastrsc.world.LongMap<Boolean> changed = new fastrsc.world.LongMap<>();
     private long[] changedOrder = new long[16];
     private int changedCount;
     /** Hashes whose session epoch moved, from the store's threads. */
