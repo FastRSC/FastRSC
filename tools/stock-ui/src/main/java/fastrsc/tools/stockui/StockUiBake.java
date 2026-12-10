@@ -37,7 +37,9 @@ import orsc.graphics.two.HeadlessSurface;
  *       {@code .jf} file's bytes;
  *   <li>{@code defs.json}: the client's spells (with and without {@code S_WANT_EQUIPMENT_TAB}, which renames the
  *       enchantments), prayers and item descriptions (which its trade and duel screens show), as its {@code
- *       EntityHandler} defines them.
+ *       EntityHandler} defines them;
+ *   <li>{@code minimap-<landscape>-<plane>.png}, {@code minimap.json}: the client's own minimap of each landscape's
+ *       floors, region by region, and the tests' captures of its minimap tab ({@link Minimap}).
  * </ul>
  *
  * <pre>StockUiBake --cache &lt;Client_Base/Cache&gt; --client &lt;the client's classpath&gt; --out &lt;dir&gt;</pre>
@@ -132,6 +134,8 @@ public final class StockUiBake {
             fontBytes.add(DataOperations.loadData(f + ".jf", 0, library));
         }
         capture(client, all, defs, fontBytes, out.resolve("capture.png"));
+
+        Minimap.bake(client, cache, out);
     }
 
     /**

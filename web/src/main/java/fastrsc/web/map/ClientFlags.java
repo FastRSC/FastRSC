@@ -56,6 +56,7 @@ final class ClientFlags {
         o.put("bankNotes", c.bank().wantBankNotes());
         o.put("customBanks", c.bank().wantCustomBanks());
         o.put("membersWorld", c.game().memberWorld());
+        o.put("customLandscape", c.custom().wantCustomLandscape());
         return o;
     }
 }

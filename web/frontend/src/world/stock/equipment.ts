@@ -12,8 +12,8 @@ const INVENTORY_SLOTS = 30;
 /** S_PLAYER_SLOT_COUNT (orsc/Config.java:70). */
 export const EQUIPMENT_SLOTS = 11;
 /** Where each equipment slot is drawn in the paper doll (:87-88). */
-const SLOT_X = [98, 98, 98, 153, 43, 43, 98, 98, 43, 153, 153];
-const SLOT_Y = [5, 85, 125, 85, 85, 165, 165, 45, 45, 45, 165];
+export const SLOT_X = [98, 98, 98, 153, 43, 43, 98, 98, 43, 153, 153];
+export const SLOT_Y = [5, 85, 125, 85, 85, 165, 165, 45, 45, 45, 165];
 /** equipmentStatNames (:89). */
 export const EQUIPMENT_STAT_NAMES = ["Armour", "WeaponAim", "WeaponPower", "Magic", "Prayer"];
 /** clearBox and selectedBox (:334-335). */

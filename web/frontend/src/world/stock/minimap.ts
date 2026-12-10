@@ -144,7 +144,9 @@ export class MinimapTab {
         for (const o of view.objects ?? []) dot(o.x, o.z, 0x00ffff);
         for (const i of view.items) dot(i.x, i.z, 0xff0000);
         for (const n of view.npcs) dot(n.x, n.z, 0xffff00);
-        // A friend online green (:9240-9247); clan and party members' circles are the custom client's.
+        // The character first, as the client creates its own player first (PacketHandler.java:1380); a friend online
+        // green (:9240-9247); clan and party members' circles are the custom client's.
+        dot(view.self.x, view.self.z, 0xffffff);
         for (const p of view.players) dot(p.x, p.z, p.friend ? 0x00ff00 : 0xffffff);
         s.drawCircle(x + WIDTH / 2, HEIGHT / 2 + y, 2, 0xffffff, 255);
         s.drawMinimapSprite(a.gui("GUI:21"), y + 19, x + 19, 128, 255 & (rotation + 128));
@@ -163,12 +165,11 @@ export class MinimapTab {
         f.click = 0;
     }
 
-    /** The region's terrain, turned with the camera round the character (:9191-9202). */
+    /** The region's minimap sprite, turned with the camera round the character (:9191-9202). */
     private drawTerrain(f: Frame, view: MinimapView, region: Region, rotation: number): void {
         const terrain = f.model.terrain;
         if (terrain === null) return;
-        // The region's 95 tiles from its base, the tile 47 the sprite's middle.
-        const pixels = terrain(region.baseX + 47, region.baseZ + 47, TERRAIN, TERRAIN);
+        const pixels = terrain(region.plane, region.baseX, region.baseZ);
         if (pixels === null) return;
         const sprite: Sprite = {
             width: TERRAIN,

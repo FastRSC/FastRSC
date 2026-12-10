@@ -53,12 +53,12 @@ public final class ViewSeed {
      * The packets the page's client state reads, by the custom client's opcode: logout, quests, duel items, trade accept,
      * trade confirm, duel rules, experience, bank, privacy, inventory, friend list, death, woken, small box, inventory
      * slot, trade window, trade items, shop, ignores, fatigue, sleep, inventory slot removed, trade closed, combat style,
-     * message, shop closed, friend, equipment stats, stats, stat, trade's other accept, duel confirm, duel window, no
-     * logout, wrong sleep word, bank closed, prayers, duel accept, big box, duel closed, game settings,
+     * message, shop closed, friend, bank preset, equipment stats, stats, stat, trade's other accept, duel confirm, duel
+     * window, no logout, wrong sleep word, bank closed, prayers, duel accept, big box, duel closed, game settings,
      * sleep fatigue, option menu, bank slot, option menu closed, duel's other accept, equipment, equipment slot.
      */
     static final int[] STATE = {4, 5, 6, 15, 20, 30, 33, 42, 51, 53, 71, 83, 84, 89, 90, 92, 97, 101, 109, 114, 117, 123, 128,
-        129, 131, 137, 149, 153, 156, 159, 162, 172, 176, 183, 194, 203, 206, 210, 222, 225, 240, 244, 245, 249, 252,
+        129, 131, 137, 149, 150, 153, 156, 159, 162, 172, 176, 183, 194, 203, 206, 210, 222, 225, 240, 244, 245, 249, 252,
         253, 254, 255};
 
     private static final byte[] NONE = new byte[0];

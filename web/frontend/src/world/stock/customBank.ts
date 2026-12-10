@@ -4,17 +4,27 @@
 // unless a comment names another file.
 import type {StockAssets, ItemArt} from "./assets.ts";
 import {bankValue, matches, type BankHost, type BankUi} from "./bank.ts";
-import {drawSpriteTransform, equipSlotSprite, EQUIPMENT_SLOTS, EQUIPMENT_STAT_NAMES} from "./equipment.ts";
+import {
+    drawSpriteTransform,
+    equipSlotSprite,
+    EQUIPMENT_SLOTS,
+    EQUIPMENT_STAT_NAMES,
+    SLOT_X,
+    SLOT_Y,
+} from "./equipment.ts";
 import {itemName} from "./items.ts";
 import {AMOUNT_X, inventoryCount, type Bank, type BankItem, type GuiModel, type InvSlot} from "./model.ts";
 import {drawScrollingList, type ListScroll, type Pointer} from "./panel.ts";
-import type {Surface} from "./surface.ts";
+import {rgb, type Surface} from "./surface.ts";
 
 const WIDTH = 509;
 const HEIGHT = 331;
 /** fontSize (:21), off Android. */
 const FONT = 1;
+/** presetCount (:24). */
 const PRESETS = 2;
+/** S_PLAYER_INVENTORY_SLOTS (orsc/Config.java). */
+const INVENTORY_SLOTS = 30;
 /** equipmentViewOrder (:23). */
 const EQUIPMENT_VIEW_ORDER = [0, 1, 2, 7, 4, 3, 8, 9, 5, 6, 10];
 /** bankItemSelector (:46): the first item of each tab. */
@@ -50,6 +60,16 @@ interface CustomState {
     equipmentMode: boolean;
     swapNoteMode: boolean;
     lastSearch: string;
+    /** The preset editor is open in place of the bank (:74-78). */
+    presetMode: boolean;
+    /** The editor's preset slot, kept while it is closed (:28). */
+    selectedPresetSlot: number;
+    /** The bank index being dragged, or -1 (:42). */
+    draggingBankSlot: number;
+    /** The inventory slot being dragged, or -1 (draggingInventoryID, :41). */
+    draggingInventorySlot: number;
+    /** Frames the button has been held, as mouseButtonDownTime counts it with a bank open (orsc/mudclient.java:12317-12322). */
+    downTime: number;
 }
 
 const states = new WeakMap<BankUi, CustomState>();
@@ -70,6 +90,11 @@ function stateOf(ui: BankUi): CustomState {
             equipmentMode: false,
             swapNoteMode: false,
             lastSearch: ui.bankSearch,
+            presetMode: false,
+            selectedPresetSlot: 0,
+            draggingBankSlot: -1,
+            draggingInventorySlot: -1,
+            downTime: 0,
         };
         states.set(ui, st);
     }
@@ -109,18 +134,29 @@ export function drawCustomBankScreen(
     const items = bank.items;
     const memory = bank.memory;
     const equipmentTab = model.flags.equipmentTab;
+    const {x: mx, y: my} = ui.pointer;
+    const pointer: Pointer = {x: mx, y: my, down: (ui.pointer as Partial<Pointer>).down ?? 0};
+    st.downTime = pointer.down !== 0 ? st.downTime + 1 : 0;
     if (memory) {
         st.equipmentMode = false;
         st.rightClickMenu = false;
+        st.presetMode = false;
+        st.draggingBankSlot = -1;
+        st.draggingInventorySlot = -1;
     }
+    if (st.draggingBankSlot >= items.length) st.draggingBankSlot = -1;
+    if (st.draggingInventorySlot >= model.inventory.length) st.draggingInventorySlot = -1;
     if (ui.bankSearch !== st.lastSearch) {
         // Typing in the search shows the first tab (keyDown, :1231-1233).
         if (ui.bankSearch !== "") ui.bankPage = 0;
         st.lastSearch = ui.bankSearch;
     }
     const {x, y} = customBankOrigin(s);
-    const {x: mx, y: my} = ui.pointer;
-    const pointer: Pointer = {x: mx, y: my, down: (ui.pointer as Partial<Pointer>).down ?? 0};
+    if (st.presetMode) {
+        drawPresetEditor(s, a, model, ui, st, host, x, y);
+        ui.click = 0;
+        return;
+    }
     const fsh = s.fontHeight(FONT);
     const resetVar = (): void => {
         ui.bankSearch = "";
@@ -184,23 +220,47 @@ export function drawCustomBankScreen(
             s.drawBoxAlpha(dx, dy, 49, 34, !st.equipmentMode || (item !== null && wieldable) ? BOX : BOX_GREYED, 160);
             s.drawBoxBorder(dx, 50, dy, 35, 0);
             if (item === null) continue;
-            const greyed = st.equipmentMode && !wieldable;
-            const art = a.item(item.id);
-            if (art !== null) {
-                // Drawn twice, as the client does for an item that is not a note (:376, :390).
-                drawArt(s, art, dx, dy, greyed);
-                drawArt(s, art, dx, dy, greyed);
+            // The dragged item under the pointer, drawn again over each slot that holds an item (:347-370).
+            if (st.draggingBankSlot !== -1 && ui.bankSearch === "") {
+                const dragged = items[st.draggingBankSlot];
+                const draggedArt = a.item(dragged.id);
+                if (draggedArt !== null) {
+                    const {sprite, mask, blueMask} = draggedArt;
+                    s.drawSpriteClipping(sprite, mx, my, 48, 32, mask, blueMask);
+                }
+                s.drawString(formatStackAmount(dragged.amount), mx, my, 0x00ff00, 1);
             }
-            if (mx >= dx && mx <= dx + 48 && my >= dy && my <= dy + 32) {
-                s.drawString(String(item.amount), dx + 1, dy + 10, 0x00ff00, 1);
-            } else {
-                s.drawString(formatStackAmount(item.amount), dx + 1, dy + 10, greyed ? 0x404040 : 0x00ff00, 1);
+            const greyed = st.equipmentMode && !wieldable;
+            // The dragged item's own slot is left empty (:375).
+            if (st.draggingBankSlot !== start) {
+                const art = a.item(item.id);
+                if (art !== null) {
+                    // Drawn twice, as the client does for an item that is not a note (:376, :390).
+                    drawArt(s, art, dx, dy, greyed);
+                    drawArt(s, art, dx, dy, greyed);
+                }
+                if (mx >= dx && mx <= dx + 48 && my >= dy && my <= dy + 32) {
+                    s.drawString(String(item.amount), dx + 1, dy + 10, 0x00ff00, 1);
+                } else {
+                    s.drawString(formatStackAmount(item.amount), dx + 1, dy + 10, greyed ? 0x404040 : 0x00ff00, 1);
+                }
             }
             if (!matches(info, ui.bankSearch)) s.drawBoxAlpha(dx, dy, 49, 34, 0, 160);
             const over = mx > dx && mx < dx + 49 && my > dy && my < dy + 34;
-            // Rearranging drags instead, but not while searching (:407).
+            // Rearranging drags instead, but not while searching (:405-418).
             const rearranging = st.organizeMode > 0 && ui.bankSearch === "";
-            if (over && !st.rightClickMenu && !memory && !rearranging && ui.click === 1) {
+            if (over && !st.rightClickMenu && !memory && rearranging) {
+                // A drag starts on the frame the left button goes down, and drops on whichever slot with an item is
+                // under the pointer once it is up, however far from the bank it was let go.
+                if (st.downTime > 0 && pointer.down === 1) {
+                    if (st.downTime < 2) st.draggingBankSlot = start;
+                } else if (st.draggingBankSlot > -1) {
+                    const insert = st.organizeMode === 2;
+                    host.command({kind: "bank_rearrange", from: st.draggingBankSlot, to: start, insert});
+                    st.draggingBankSlot = -1;
+                    ui.click = 0;
+                }
+            } else if (over && !st.rightClickMenu && !memory && ui.click === 1) {
                 st.selectedBankSlot = start;
                 if (st.equipmentMode && wieldable) {
                     host.command({kind: "bank_wield", index: start});
@@ -253,7 +313,7 @@ export function drawCustomBankScreen(
     if (equipmentTab && st.equipmentMode) {
         drawBankEquipment(s, a, model, ui, st, host, x, y, settingsY);
     } else {
-        const held = drawInventory(s, a, model, ui, st, host, memory, x, y);
+        const held = drawInventory(s, a, model, ui, st, host, memory, pointer.down, x, y);
         if (held !== null) hovered = held;
     }
 
@@ -271,7 +331,7 @@ function drawArt(s: Surface, art: ItemArt, x: number, y: number, greyed: boolean
     else s.drawSpriteClipping(art.sprite, x, y, 48, 32, art.mask, art.blueMask);
 }
 
-/** The preset buttons and their gear (:118-142); the gear's preset editor (:127-129, :1315) is not ported. */
+/** The preset buttons and their gear (:118-142), whose click opens the preset editor (:126-129). */
 function drawPresets(
     s: Surface,
     a: StockAssets,
@@ -291,7 +351,9 @@ function drawPresets(
             host.command({kind: "bank_preset_load", preset: st.selectedPresetTab});
             ui.click = 0;
         }
-    } else if (!(ui.click === 1 && mx > x + 380 && mx < x + 420 && my >= y && my < y + 12 + 9)) {
+    } else if (ui.click === 1 && mx > x + 380 && mx < x + 420 && my >= y && my < y + 12 + 9) {
+        st.presetMode = true;
+    } else {
         st.selectedPresetTab = -1;
     }
     for (let p = 0; p < PRESETS; p++) {
@@ -300,6 +362,99 @@ function drawPresets(
         s.drawString(String(p + 1), px + 17 * p + 6, py + s.fontHeight(FONT), 0xffffff, 1);
     }
     drawSpriteTransform(s, a.gui("GUI:42"), x + 390, y + 3, 0, 0, 0xcc);
+}
+
+/**
+ * renderPresetEdit (:1315-1460), drawn in the bank's place: the selected preset's inventory and equipment, the preset
+ * slots to pick from, and under them the line whose click saves the inventory and equipment to the selected slot.
+ */
+function drawPresetEditor(
+    s: Surface,
+    a: StockAssets,
+    model: GuiModel,
+    ui: BankUi,
+    st: CustomState,
+    host: BankHost,
+    x: number,
+    y: number,
+): void {
+    const {x: mx, y: my} = ui.pointer;
+    const columns = 5;
+    const rows = INVENTORY_SLOTS / columns;
+    const invX = x + WIDTH - columns * 49 - 2;
+    const invY = y + 21;
+    const buttonWidth = Math.trunc(WIDTH / PRESETS);
+    const buttonsY = invY + rows * 34;
+    s.drawBox(x, y, WIDTH, 21, 192);
+    s.drawBoxAlpha(x, y + 21, WIDTH, 309, 0x989898, 160);
+    s.drawBoxBorder(x, WIDTH, y, 331, 0);
+    s.drawString("Assign Presets", x + 208, y + 15, 0xffffff, FONT);
+    let colour = 0xffffff;
+    if (mx > x + WIDTH || mx < x || my > y + HEIGHT || my < y) {
+        if (ui.click !== 0) st.presetMode = false;
+    } else if (mx >= x + 420 && mx <= x + 420 + s.stringWidth(FONT, "Close Window") && my >= y && my < y + 15) {
+        if (ui.click !== 0) st.presetMode = false;
+        else colour = 0xff0000;
+    } else if (my >= buttonsY + 1 && my < buttonsY + 35) {
+        // The frame's last two columns give slot 2, which the client's next frame fails on (presets[2], :1365): ignored.
+        const slot = Math.trunc((mx - x) / buttonWidth);
+        if (ui.click !== 0 && slot < PRESETS) st.selectedPresetSlot = slot;
+    } else if (my >= buttonsY + 35) {
+        if (ui.click !== 0) host.command({kind: "bank_preset_save", preset: st.selectedPresetSlot});
+    }
+    s.drawString("Close Window", x + 420, y + 15, colour, FONT);
+    const labelWidth = s.stringWidth(FONT, "Preset Slot 1");
+    for (let i = 0; i < PRESETS; i++) {
+        const bx = x + i * buttonWidth;
+        s.drawBoxAlpha(bx, buttonsY + 1, buttonWidth, 33, st.selectedPresetSlot === i ? BUTTON_ON : 0x989898, 160);
+        s.drawBoxBorder(bx, buttonWidth, buttonsY, 34, 0);
+        const lx = x + Math.trunc(buttonWidth / 2) + buttonWidth * i - Math.trunc(labelWidth / 2);
+        s.drawString(`Preset Slot ${i + 1}`, lx, buttonsY + 21, 0xffffff, FONT);
+    }
+    const save = "Click here to save your inventory and equipment to the currently selected preset slot";
+    s.drawString(save, x + 10, buttonsY + 75, 0, FONT);
+    for (let i = 0; i < columns; i++) s.drawLineVert(invX + i * 49, invY, 0, rows * 34);
+    for (let i = 0; i < rows + 1; i++) s.drawLineHoriz(invX, invY + i * 34, columns * 49, 0);
+    const preset = model.bankPresets?.[st.selectedPresetSlot] ?? null;
+    const fsh = s.fontHeight(FONT);
+    for (let i = 0; i < INVENTORY_SLOTS; i++) {
+        const cx = invX + (i % columns) * 49 + 1;
+        const cy = invY + Math.trunc(i / columns) * 34 + 1;
+        s.drawBoxAlpha(cx, cy, 48, 33, rgb(181, 181, 181), 128);
+        const item = preset?.inventory[i] ?? null;
+        if (item === null) continue;
+        const art = a.item(item.id);
+        if (item.noted) {
+            if (model.flags.certAsNotes) {
+                s.drawSpriteClipping(a.note.sprite, cx, cy, 48, 32, a.note.mask, a.note.blueMask);
+                if (art !== null) s.drawSpriteClipping(art.sprite, cx + 6, cy + 6, 33, 23, art.mask, art.blueMask);
+            } else {
+                const cert = a.certificate;
+                s.drawSpriteClipping(cert.sprite, cx, cy, 48, 32, cert.mask, cert.blueMask);
+            }
+        } else if (art !== null) {
+            s.drawSpriteClipping(art.sprite, cx, cy, 48, 32, art.mask, art.blueMask);
+        }
+        if (model.item(item.id)?.stackable === true || item.noted) {
+            s.drawString(String(item.amount), cx, cy - 4 + fsh, 0xffff00, 1);
+        }
+    }
+    for (let i = 0; i < EQUIPMENT_SLOTS; i++) {
+        const ex = x + SLOT_X[i];
+        const ey = y + 21 + SLOT_Y[i];
+        const item = preset?.equipment[i] ?? null;
+        if (item === null) {
+            drawSpriteTransform(s, equipSlotSprite(a, i), ex, ey, 0, 0, 0x80);
+            continue;
+        }
+        drawSpriteTransform(s, a.gui("GUI:39"), ex, ey, 0, 0, 0xc0);
+        const art = a.item(item.id);
+        if (art !== null) {
+            const {boxWidth, boxHeight} = art.sprite;
+            s.drawSpriteClipping(art.sprite, ex, ey, boxWidth, boxHeight, art.mask, art.blueMask);
+        }
+        if (model.item(item.id)?.stackable === true) s.drawString(String(item.amount), ex + 2, ey + 11, 0xffff00, 1);
+    }
 }
 
 /** The tabs: ALL, then one for each 40 items with its first item's picture (:146-212). */
@@ -447,6 +602,22 @@ function drawSettings(
     else s.drawString("Certificate", x + 26 + 406, settingsY + 11, 0xffffff, 1);
 }
 
+/** An inventory item's picture at `x`, `y`: a note's or certificate's under it where it is noted (:651-674). */
+function drawHeld(s: Surface, a: StockAssets, model: GuiModel, slot: InvSlot, x: number, y: number): void {
+    const art = a.item(slot.id);
+    if (slot.noted) {
+        if (model.flags.certAsNotes) {
+            s.drawSpriteClipping(a.note.sprite, x, y, 48, 32, a.note.mask, a.note.blueMask);
+            if (art !== null) s.drawSpriteClipping(art.sprite, x + 7, y + 8, 29, 19, art.mask, art.blueMask);
+        } else {
+            const cert = a.certificate;
+            s.drawSpriteClipping(cert.sprite, x, y, 48, 32, cert.mask, cert.blueMask);
+        }
+    } else if (art !== null) {
+        s.drawSpriteClipping(art.sprite, x, y, 48, 32, art.mask, art.blueMask);
+    }
+}
+
 /** The inventory under the bank, 10 by 3 (:616-735). Answers the slot under the pointer, for its value. */
 function drawInventory(
     s: Surface,
@@ -456,6 +627,7 @@ function drawInventory(
     st: CustomState,
     host: BankHost,
     memory: boolean,
+    down: number,
     x: number,
     y: number,
 ): InvSlot | null {
@@ -468,21 +640,12 @@ function drawInventory(
             const dy = y + 190 + 35 + row * 34;
             s.drawBoxAlpha(dx, dy, 49, 34, BOX, 160);
             s.drawBoxBorder(dx, 50, dy, 35, 0);
+            // The dragged item under the pointer, drawn again over each slot, without its amount (:625-648).
+            if (st.draggingInventorySlot !== -1)
+                drawHeld(s, a, model, model.inventory[st.draggingInventorySlot], mx, my);
             const slot = model.inventory[index] as InvSlot | undefined;
             if (slot !== undefined) {
-                const art = a.item(slot.id);
-                if (slot.noted) {
-                    if (model.flags.certAsNotes) {
-                        s.drawSpriteClipping(a.note.sprite, dx, dy, 48, 32, a.note.mask, a.note.blueMask);
-                        if (art !== null)
-                            s.drawSpriteClipping(art.sprite, dx + 7, dy + 8, 29, 19, art.mask, art.blueMask);
-                    } else {
-                        const cert = a.certificate;
-                        s.drawSpriteClipping(cert.sprite, dx, dy, 48, 32, cert.mask, cert.blueMask);
-                    }
-                } else if (art !== null) {
-                    s.drawSpriteClipping(art.sprite, dx, dy, 48, 32, art.mask, art.blueMask);
-                }
+                drawHeld(s, a, model, slot, dx, dy);
                 if (slot.noted || model.item(slot.id)?.stackable === true) {
                     if (mx >= dx && mx <= dx + 48 && my >= dy && my <= dy + 32) {
                         s.drawString(String(slot.amount), dx + 1, dy + 10, 0x00ff00, 1);
@@ -501,7 +664,21 @@ function drawInventory(
                         st.rightClickMenu = true;
                         ui.click = 0;
                     }
-                } else if (st.organizeMode === 0 && ui.click === 1 && slot !== undefined) {
+                } else if (st.organizeMode > 0) {
+                    // As the bank's drag (:703-716), but any slot under the released button ends it, sending only on one
+                    // with an item.
+                    if (st.downTime > 0 && down === 1) {
+                        if (st.downTime < 2 && slot !== undefined) st.draggingInventorySlot = index;
+                    } else {
+                        if (st.draggingInventorySlot > -1 && slot !== undefined) {
+                            const insert = st.organizeMode === 2;
+                            const from = st.draggingInventorySlot;
+                            host.command({kind: "bank_inventory_rearrange", from, to: index, insert});
+                            ui.click = 0;
+                        }
+                        st.draggingInventorySlot = -1;
+                    }
+                } else if (ui.click === 1 && slot !== undefined) {
                     st.selectedInventorySlot = index;
                     deposit(model, st, ui, host, 1, false);
                 }

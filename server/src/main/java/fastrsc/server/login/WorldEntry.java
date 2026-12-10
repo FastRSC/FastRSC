@@ -596,7 +596,7 @@ public final class WorldEntry {
     }
 
     /** {@code sendBankPreset} (ActionSender.java:1014-1050). */
-    private Outbound.BankPreset bankPreset(Player p, int slot) {
+    public Outbound.BankPreset bankPreset(Player p, int slot) {
         return new Outbound.BankPreset(slot, presetSlots(p.presetInventory[slot]), presetSlots(p.presetEquipment[slot]));
     }
 

@@ -34,6 +34,8 @@ export interface ClientFlags {
     /** The custom bank (CustomBankInterface) in place of the stock one. */
     customBanks: boolean;
     membersWorld: boolean;
+    /** The client's Custom_Landscape.orsc in place of Authentic_Landscape.orsc: the minimap's terrain. */
+    customLandscape: boolean;
 }
 
 /** The authentic client's: Client_Base's defaults (orsc/Config.java) on a members' world. */
@@ -51,6 +53,7 @@ export const AUTHENTIC_FLAGS: ClientFlags = {
     bankNotes: false,
     customBanks: false,
     membersWorld: true,
+    customLandscape: false,
 };
 
 export interface Stats {
@@ -74,6 +77,15 @@ export interface Bank {
     items: BankItem[];
     /** What the character last banked, the bank closed (§13.5): read-only, without the quantity rows. */
     memory: boolean;
+}
+
+/**
+ * A custom bank preset as the client holds it (CustomBankInterface.Preset, :1463-1476, from packet 150,
+ * PacketHandler.java:2895-2950): by inventory slot and by equipment slot, null where it is empty.
+ */
+export interface BankPreset {
+    inventory: (Offer | null)[];
+    equipment: ({id: number; amount: number} | null)[];
 }
 
 export interface Friend {
@@ -124,8 +136,11 @@ export interface MinimapView {
     objects?: {x: number; z: number}[];
 }
 
-/** The minimap's terrain: draws the tiles round `x`, `z` at 3 px a tile into a sprite of `width` by `height`. */
-export type MinimapTerrain = (x: number, z: number, width: number, height: number) => Int32Array | null;
+/**
+ * The minimap's terrain: the sprite the client draws for the region it loads with its base at `baseX`, `baseZ` (tiles,
+ * absolute) on `plane`, 285 × 285 (World.java:891); null until it is loaded, and for a region its landscape has none of.
+ */
+export type MinimapTerrain = (plane: number, baseX: number, baseZ: number) => Int32Array | null;
 
 /** What the character's client holds, as far as the stock GUI draws it. */
 export interface GuiModel {
@@ -150,6 +165,11 @@ export interface GuiModel {
     /** Block chat, private, trade, duel: 1 blocked. */
     privacy: {chat: number; private: number; trade: number; duel: number | null} | null;
     bank: Bank | null;
+    /**
+     * The custom bank's presets, by number; null for none held, which the editor draws empty as the client does before
+     * packet 150 (initPresets, CustomBankInterface.java:1254-1258).
+     */
+    bankPresets: BankPreset[] | null;
     shop: Shop | null;
     trade: Exchange | null;
     duel: Exchange | null;
@@ -180,6 +200,7 @@ export function emptyModel(item: (id: number) => ItemInfo | null, flags: ClientF
         settings: null,
         privacy: null,
         bank: null,
+        bankPresets: null,
         shop: null,
         trade: null,
         duel: null,
@@ -235,8 +256,21 @@ export type Command =
     | {kind: "bank_unequip"; slot: number}
     /** Packet 28 (CustomBankInterface.java:1307-1313). */
     | {kind: "bank_preset_load"; preset: number}
-    /** Packet 27 (CustomBankInterface.java:1285-1305), sent from the preset editor, which the page has not. */
+    /**
+     * Packet 27 (saveSetup, CustomBankInterface.java:1285-1305), from the preset editor's lower part (:1341-1345); the
+     * client also copies its inventory and equipment into its own copy of the preset (:1301).
+     */
     | {kind: "bank_preset_save"; preset: number}
+    /**
+     * Packet 199 with 2 (swap) or 3 (insert), the dragged bank index, the index it was dropped on (sendItemSwap,
+     * CustomBankInterface.java:1144-1155).
+     */
+    | {kind: "bank_rearrange"; from: number; to: number; insert: boolean}
+    /**
+     * Packet 199 with 4 (swap) or 5 (insert), from and to inventory slots (sendInventoryOrganize,
+     * CustomBankInterface.java:1135-1142).
+     */
+    | {kind: "bank_inventory_rearrange"; from: number; to: number; insert: boolean}
     | {kind: "bank_close"}
     | {kind: "shop_buy"; id: number; amount: number}
     | {kind: "shop_sell"; id: number; amount: number}
@@ -278,10 +312,13 @@ export type Command =
     | {kind: "equipment_drop"; slot: number}
     | {kind: "walk_minimap"; x: number; z: number};
 
-/** A menu entry as the client builds one: its label and actor, drawn "label actor", and its priority. */
+/**
+ * A menu entry as the client builds one: its label and actor, drawn "label actor", and its priority; `command` null for
+ * an entry whose action the client sends nothing for.
+ */
 export interface MenuEntry {
     label: string;
     actor: string;
     priority: number;
-    command: Command;
+    command: Command | null;
 }

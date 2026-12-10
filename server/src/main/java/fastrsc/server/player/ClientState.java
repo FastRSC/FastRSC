@@ -12,10 +12,10 @@ import java.util.function.Function;
 /**
  * What a player's client holds for its panels and screens, as the packets that told it: the login's (WorldEntry.send's
  * order: privacy, game settings, quests, inventory, stats, equipment stats, the equipment tab's slots, prayers, fatigue,
- * combat style, friends, ignores), then those of each screen open now: the bank, the shop, the trade and the duel with
- * their offers and accepts, at the confirm screen its packet after them, the option menu, the sleep screen. A map link's
- * seed carries them (docs/2026-11-24-world-map.md §7.5). It reads the player and changes nothing, nor sends anything. A
- * deliberate deviation (design §2, D-map-link).
+ * combat style, the bank presets where the realm has them, friends, ignores), then those of each screen open now: the
+ * bank, the shop, the trade and the duel with their offers and accepts, at the confirm screen its packet after them, the
+ * option menu, the sleep screen. A map link's seed carries them (docs/2026-11-24-world-map.md §7.5). It reads the player
+ * and changes nothing, nor sends anything. A deliberate deviation (design §2, D-map-link).
  */
 public final class ClientState implements Function<Player, List<Outbound>> {
 
@@ -49,6 +49,11 @@ public final class ClientState implements Function<Player, List<Outbound>> {
         out.add(new Outbound.PrayersActive(p.prayers.clone()));
         out.add(new Outbound.Fatigue(p.fatigue));
         out.add(new Outbound.CombatStyle(p.combatStyle));
+        if (world.config.custom().wantBankPresets()) {
+            for (int i = 0; i < Player.BANK_PRESETS; i++) {
+                out.add(entry.bankPreset(p, i));
+            }
+        }
         out.add(friends.friendList(p));
         out.add(friends.ignoreList(p));
         if (p.accessingBank) {

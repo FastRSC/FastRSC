@@ -21,6 +21,9 @@ export interface Frame {
     pointer: Pointer;
     /** mouseButtonClick this frame: 0 none, 1 the left, 2 the right. Set it to 0 once a click is used. */
     click: number;
-    /** A right-click menu entry for what is under the pointer (the client's menuCommon.addCharacterItem…). */
-    menu(label: string, actor: string, priority: number, command: Command): void;
+    /**
+     * A right-click menu entry for what is under the pointer (the client's menuCommon.addCharacterItem…); `command` null
+     * for one whose action sends nothing.
+     */
+    menu(label: string, actor: string, priority: number, command: Command | null): void;
 }

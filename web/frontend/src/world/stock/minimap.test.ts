@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
 import {test} from "node:test";
 import {dotAt, MinimapTab, regionAt} from "./minimap.ts";
 import {emptyModel, type Command, type GuiModel, type MinimapView} from "./model.ts";
 import type {Frame} from "./screen.ts";
+import {coloursOf, type FloorRead, layoutOf, type MinimapJson, minimapTerrain, regionSprite} from "./minimapTerrain.ts";
 import {Surface} from "./surface.ts";
-import {minimapTerrain, tileColours} from "./terrain.ts";
-import {stockAssets} from "./testAssets.ts";
+import {readPng, STOCK_DIR, stockAssets} from "./testAssets.ts";
 
 const W = 765;
 const H = 503;
@@ -32,9 +33,11 @@ function frame(
     x = -1,
     y = -1,
     click = 0,
+    width = W,
+    height = H,
 ): {s: Surface; sent: Command[]; click: number} {
     const sent: Command[] = [];
-    const s = new Surface(W, H, stockAssets().fonts);
+    const s = new Surface(width, height, stockAssets().fonts);
     const f: Frame = {
         s,
         a: stockAssets(),
@@ -85,8 +88,7 @@ void test("the tab draws its dots, the character's circle and the compass, with 
     assert.equal(empty.s.cover[(36 + 76) * W + W - 159 + 78], 256, "the black box");
     assert.equal(empty.s.pixels[(36 + 76) * W + W - 159 + 78], 0);
 
-    const black = new Int32Array(1008 * 944);
-    const terrain = minimapTerrain(() => black.fill(0x204020), 1008, 944);
+    const terrain = () => new Int32Array(285 * 285).fill(0x204020);
     const v = view();
     for (const m of [model({minimap: v}), model({minimap: v, terrain}), model({minimap: v, terrain: () => null})]) {
         const {s} = frame(new MinimapTab(), m);
@@ -96,8 +98,8 @@ void test("the tab draws its dots, the character's circle and the compass, with 
         assert.equal(s.pixels[friend.y * W + friend.x], 0x00ff00, "a friend green");
         const object = dotAt(W, v.rotation, -5 * 128, 0);
         assert.equal(s.pixels[object.y * W + object.x], 0x00ffff, "an object cyan");
-        // drawCircle at 255 of 256 over the opaque terrain or box.
-        assert.equal(s.pixels[(36 + 76) * W + W - 159 + 78], 0xfefefe, "the character");
+        // drawCircle at 255 of 256 over the character's own white dot.
+        assert.equal(s.pixels[(36 + 76) * W + W - 159 + 78], 0xffffff, "the character");
     }
     const {s} = frame(new MinimapTab(), model({minimap: v, terrain}));
     assert.equal(s.pixels[(36 + 140) * W + W - 159 + 10], 0x204020, "the terrain");
@@ -125,40 +127,90 @@ void test("the region is the client's: kept until the character leaves its bound
     assert.equal(upstairs.baseZ, 624 + 944);
 });
 
-void test("the terrain: the client's colours, x mirrored in the floor image, laid out as the client's minimap sprite", () => {
-    const worldWidth = 4;
-    const floorHeight = 3;
-    const rgba = new Uint8ClampedArray(worldWidth * 3 * floorHeight * 3 * 4);
-    const put = (x: number, z: number, rgb: number, alpha = 255) => {
-        for (let dy = 0; dy < 3; dy++) {
-            for (let dx = 0; dx < 3; dx++) {
-                const o = ((z * 3 + dy) * worldWidth * 3 + (worldWidth - 1 - x) * 3 + dx) * 4;
-                rgba.set([(rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255, alpha], o);
-            }
-        }
-    };
-    put(0, 0, 0xffffff);
-    put(1, 0, 0x2a4b79);
-    put(2, 1, 0x009000);
-    put(3, 2, 0x5091ff, 0);
-    const img = {width: worldWidth * 3, height: floorHeight * 3, rgba};
-    const ground = tileColours(img, 0, worldWidth, floorHeight);
-    assert.equal(ground[0], 0x7c7c7c, "white ground, 5 bits a channel, halved");
-    assert.equal(ground[1], 0x14243c);
-    assert.equal(ground[1 * worldWidth + 2], 0x004800);
-    assert.equal(ground[2 * worldWidth + 3], 0, "nothing drawn");
-    const upstairs = tileColours(img, 1, worldWidth, floorHeight);
-    assert.equal(upstairs[0], 0, "ground transparent on floor 1");
-    assert.equal(upstairs[1], 0x14243c, "an overlay kept");
+const minimapJson = (): MinimapJson =>
+    JSON.parse(readFileSync(new URL("minimap.json", STOCK_DIR), "utf8")) as MinimapJson;
 
-    const terrain = minimapTerrain((f) => (f === 0 ? ground : null), worldWidth, floorHeight);
-    const sprite = terrain(1, 0, 9, 9);
+const floors = new Map<string, FloorRead>();
+
+/** A baked floor image, read as the page reads it. */
+function floorOf(landscape: string, plane: number): FloorRead {
+    const key = `${landscape}-${plane}`;
+    const hit = floors.get(key);
+    if (hit) return hit;
+    const png = readPng(new URL(`minimap-${key}.png`, STOCK_DIR));
+    const read: FloorRead = (x, y, w, h) => {
+        const out = new Uint8ClampedArray(w * h * 4);
+        for (let r = 0; r < h; r++) {
+            const o = ((y + r) * png.width + x) * 4;
+            out.set(png.rgba.subarray(o, o + w * 4), r * w * 4);
+        }
+        return coloursOf(out);
+    };
+    floors.set(key, read);
+    return read;
+}
+
+/** The pixels of `got` (the client's colours) that are not the PNG's, the first few. */
+function differences(got: Int32Array, file: string, width: number): string[] {
+    const want = coloursOf(readPng(new URL(file, STOCK_DIR)).rgba);
+    assert.equal(want.length, got.length, file);
+    const wrong: string[] = [];
+    for (let i = 0; i < want.length && wrong.length < 10; i++) {
+        if (got[i] !== want[i]) {
+            const hex = (n: number) => n.toString(16).padStart(6, "0");
+            wrong.push(`${file} (${i % width}, ${Math.trunc(i / width)}): ${hex(got[i])}, the client ${hex(want[i])}`);
+        }
+    }
+    return wrong;
+}
+
+void test("a region's sprite cut from its floor's image is the client's, its x-0 and z-0 tiles included", () => {
+    const json = minimapJson();
+    assert.ok(json.regions.length > 0);
+    for (const r of json.regions) {
+        const layout = layoutOf(json, r.landscape);
+        const got = regionSprite(layout, floorOf(r.landscape, r.plane), r.plane, r.baseX, r.baseZ);
+        assert.ok(got);
+        assert.deepEqual(differences(got, r.file, 285), []);
+    }
+    const layout = layoutOf(json, "custom");
+    const read = floorOf("custom", 0);
+    assert.equal(regionSprite(layout, read, 0, layout.baseX - 48, layout.baseZ), null, "before the first");
+    assert.equal(regionSprite(layout, read, 0, layout.baseX + layout.nx * 48, layout.baseZ), null, "past the last");
+    assert.equal(regionSprite(layout, read, 0, layout.baseX + 1, layout.baseZ), null, "not a region's base");
+    assert.ok(regionSprite(layout, read, 1, layout.baseX, layout.baseZ + 944), "upstairs, z with its floor's 944");
+});
+
+void test("the terrain is cut once its floor is in, and the last sprites are kept", () => {
+    const layout = layoutOf(minimapJson(), "authentic");
+    let loaded = false;
+    const terrain = minimapTerrain(layout, (plane) => (loaded ? floorOf("authentic", plane) : null));
+    assert.equal(terrain(0, 96, 576), null, "not loaded");
+    loaded = true;
+    const sprite = terrain(0, 96, 576);
     assert.ok(sprite);
-    // The tile 1, 0 in rows and columns 3 to 5; the rows go along x, a row along z.
-    assert.equal(sprite[4 * 9 + 4], 0x14243c);
-    assert.equal(sprite[1 * 9 + 4], 0x7c7c7c, "x 0 above");
-    assert.equal(sprite[7 * 9 + 7], 0x004800, "x 2, z 1 below right");
-    assert.equal(sprite[4 * 9 + 1], 0, "z -1, off the floor");
-    assert.equal(terrain(1, 0, 9, 9), sprite, "kept");
-    assert.equal(terrain(1, 3, 9, 9), null, "floor 1 not loaded");
+    assert.equal(terrain(0, 96, 576), sprite, "kept");
+    assert.notEqual(terrain(0, 144, 576), sprite);
+});
+
+void test("the tab is the client's own drawUiTabMinimap, pixel for pixel: terrain, walls, dots, circle and compass", () => {
+    const json = minimapJson();
+    assert.ok(json.tabs.length > 0);
+    const at = ([x, z]: [number, number]) => ({x, z});
+    for (const t of json.tabs) {
+        const terrain = minimapTerrain(layoutOf(json, t.landscape), (plane) => floorOf(t.landscape, plane));
+        const v: MinimapView = {
+            self: at(t.self),
+            rotation: t.rotation,
+            npcs: t.npcs.map(at),
+            players: t.players.map(([x, z, friend]) => ({x, z, friend: friend === 1})),
+            items: t.items.map(at),
+            objects: t.objects.map(at),
+        };
+        const tab = new MinimapTab();
+        // The region loaded where the client loaded it, then kept while the character is in its bounds.
+        frame(tab, model({minimap: {...v, self: at(t.loadAt)}, terrain}), -1, -1, 0, 512, 346);
+        const {s} = frame(tab, model({minimap: v, terrain}), -1, -1, 0, 512, 346);
+        assert.deepEqual(differences(s.pixels, t.file, 512), []);
+    }
 });

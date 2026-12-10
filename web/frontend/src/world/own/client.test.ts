@@ -7,6 +7,7 @@ import {applyClient, emptyClient, hashToUsername, type ItemLookup, readUbi, read
 
 const ITEMS: Record<number, {stackable: boolean; wearable: boolean}> = {
     0: {stackable: false, wearable: true},
+    4: {stackable: false, wearable: true},
     10: {stackable: true, wearable: false},
     11: {stackable: true, wearable: false},
     14: {stackable: false, wearable: false},
@@ -85,6 +86,47 @@ void test("an unworn iron mace's slot goes as ids and amounts of 0, which the cl
     // The custom client's empty-slot form: the id, the noted byte, the rest left.
     const e = read(0, 90, [0, 0, 0, 0, 0, 0, 0, 0, 0]);
     assert.deepEqual(e.inventory, [{id: 0, amount: 1, wielded: false, noted: false}]);
+});
+
+void test("a bank preset's empty slots are a byte of 255, and its equipment folds into the client's eleven slots", () => {
+    const inventory = [
+        [0, 10, 0, 0, 0, 3, 0xe8], // coins 1000: id, noted byte, amount
+        [0, 14, 0],
+        [0, 14, 1, 0, 0, 0, 4], // noted logs 4
+        ...Array.from({length: 27}, () => [0xff]),
+    ].flat();
+    const equipment = [
+        [0, 0], // server slot 0: the mace
+        ...Array.from({length: 5}, () => [0xff]),
+        [0, 4], // server slot 6, onto the client's 1
+        [0xff],
+        [0, 11, 0, 0, 0, 150], // server slot 8, onto the client's 5: arrows 150
+        ...Array.from({length: 5}, () => [0xff]),
+    ].flat();
+    const c = read(0, 150, [0, 1, ...inventory, ...equipment]);
+    assert.equal(c.presets?.length, 2);
+    assert.deepEqual(c.presets[0], {inventory: [], equipment: []});
+    const p = c.presets[1];
+    assert.deepEqual(p.inventory.slice(0, 4), [
+        {id: 10, amount: 1000, noted: false},
+        {id: 14, amount: 1, noted: false},
+        {id: 14, amount: 4, noted: true},
+        null,
+    ]);
+    assert.equal(p.inventory.length, 30);
+    assert.deepEqual(p.equipment, [
+        {id: 0, amount: 1},
+        {id: 4, amount: 1},
+        null,
+        null,
+        null,
+        {id: 11, amount: 150},
+        null,
+        null,
+        null,
+        null,
+        null,
+    ]);
 });
 
 void test("a name hash reads as the server's hashToUsername", () => {

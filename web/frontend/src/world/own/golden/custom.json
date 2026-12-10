@@ -1,7 +1,7 @@
 {
   "version" : 10010,
   "family" : "CUSTOM",
-  "seed" : "A5pOAAIAAAC/T+poMFtj0////yQLDAoAAAF4iAUABU93bmVyFAAKCgwAAAAAAAAAAAAAAAACCA4AAgIEAgABA1BhbAMACgoMAAAAAAAAAAAAAAAAAggOAAMDBAABBFdyZW4DAAoKDAAAAAAAAAAAAAAAAAIIDgABBQgAAAsCAgIKAAEBFAACBgQBAAoFAwICAggCAAUCAQEwBAQFBQYGDw8UFB4eISEqKjMzNTVHR1NTVFRZWVpaXFxhYWVlbW1ycnV1e3uAgIGBg4OJiZWVmZmcnJ+foqKsrLCwt7fCwsvLzs7S0t7e4eHw8PT09fX5+fz8/f3+/v//vg8ABzMBAAEAACjwAQEAAgEBAAEBBQMBAX0AAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAW9BQAyAAAAAP////9CbGFjayBrbmlnaHQncyBmb3J0cmVzcwoAAAABAAAAAkNvb2sncyBhc3Npc3RhbnQKAAAAAgAAAABEZW1vbiBzbGF5ZXIKAAAAAwAAAABEb3JpYydzIHF1ZXN0CgAAABAAAAAARHJhZ29uIHNsYXllcgoAAAAGAAAAAEVybmVzdCB0aGUgY2hpY2tlbgoAAAAFAAAAAEdvYmxpbiBkaXBsb21hY3kKAAAABwAAAABJbXAgY2F0Y2hlcgoAAAANAAAAAFRoZSBLbmlnaHQncyBzd29yZAoAAAAIAAAAAFBpcmF0ZSdzIHRyZWFzdXJlCgAAAAkAAAAAUHJpbmNlIEFsaSByZXNjdWUKAAAACgAAAABSb21lbyAmIEp1bGlldAoAAAALAAAAAFNoZWVwIHNoZWFyZXIKAAAADAAAAABTaGllbGQgb2YgQXJyYXYKAAAABAAAAABUaGUgcmVzdGxlc3MgZ2hvc3QKAAAADgAAAABWYW1waXJlIHNsYXllcgoAAAAPAAAAAFdpdGNoJ3MgcG90aW9uCgAAACUAAAAAQmlvaGF6YXJkIChtZW1iZXJzKQoAAAAcAAAAAENsb2NrIHRvd2VyIChtZW1iZXJzKQoAAAAUAAAAAERydWlkaWMgcml0dWFsIChtZW1iZXJzKQoAAAAtAAAAAER3YXJmIENhbm5vbiAobWVtYmVycykKAAAAFwAAAABGYW1pbHkgY3Jlc3QgKG1lbWJlcnMpCgAAAB4AAAAARmlnaHQgQXJlbmEgKG1lbWJlcnMpCgAAABkAAAAARmlzaGluZyBjb250ZXN0IChtZW1iZXJzKQoAAAAwAAAAAEdlcnRydWRlJ3MgQ2F0IChtZW1iZXJzKQoAAAAgAAAAAFRoZSBIYXplZWwgQ3VsdCAobWVtYmVycykKAAAAEwAAAABIZXJvJ3MgcXVlc3QgKG1lbWJlcnMpCgAAACYAAAAASnVuZ2xlIHBvdGlvbiAobWVtYmVycykKAAAAEgAAAABMb3N0IENpdHkgKG1lbWJlcnMpCgAAABUAAAAATWVybGluJ3MgY3J5c3RhbCAobWVtYmVycykKAAAAGgAAAABNb25rJ3MgZnJpZW5kIChtZW1iZXJzKQoAAAAuAAAAAE11cmRlciBNeXN0ZXJ5IChtZW1iZXJzKQoAAAAqAAAAAE9ic2VydmF0b3J5IHF1ZXN0IChtZW1iZXJzKQoAAAAiAAAAAFBsYWd1ZSBDaXR5IChtZW1iZXJzKQoAAAAWAAAAAFNjb3JwaW9uIGNhdGNoZXIgKG1lbWJlcnMpCgAAACMAAAAAU2VhIFNsdWcgKG1lbWJlcnMpCgAAACEAAAAAU2hlZXAgSGVyZGVyIChtZW1iZXJzKQoAAAAbAAAAAFRlbXBsZSBvZiBJa292IChtZW1iZXJzKQoAAAAdAAAAAFRoZSBIb2x5IEdyYWlsIChtZW1iZXJzKQoAAAAfAAAAAFRyZWUgR25vbWUgVmlsbGFnZSAobWVtYmVycykKAAAAGAAAAABUcmliYWwgdG90ZW0gKG1lbWJlcnMpCgAAACQAAAAAV2F0ZXJmYWxsIFF1ZXN0IChtZW1iZXJzKQoAAAARAAAAAFdpdGNoJ3MgaG91c2UgKG1lbWJlcnMpCgAAAC8AAAAARGlnc2l0ZSAobWVtYmVycykKAAAAJwAAAABHcmFuZCB0cmVlIChtZW1iZXJzKQoAAAAxAAAAAExlZ2VuZCdzIFF1ZXN0IChtZW1iZXJzKQoAAAAoAAAAAFNoaWxvIHZpbGxhZ2UgKG1lbWJlcnMpCgAAACsAAAAAVG91cmlzdCB0cmFwIChtZW1iZXJzKQoAAAApAAAAAFVuZGVyZ3JvdW5kIHBhc3MgKG1lbWJlcnMpCgAAACwAAAAAV2F0Y2h0b3dlciAobWVtYmVycykKACQ1BQAKAAAAARFwAAABAAALAAAAAADIAXUAAQAAAAUADgAAAHCcLQEBCgEeAQEBAQEBAQEBAQEBMgEBCgEoAQEBAQEBAQEBAQEBAAYvVAAAAAAAAAAAAAAAAAAAAAAAAkWgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwAcmQEJBwEBAAAAAQAAAAkAAAAHAAAAAQAAAAEAEc4AAAEAAAAAAAAAAAAAAAAHcgAoASwABIECABWVUGFsCgoGUlNDIFVyYW5pdW0KABSVRmFyYXdheQoKBFNlY29uZAoAD5VHb25lIEF3YXkKCgAAEG0BUGVzdApQZXN0CgoKABkqAAMAwAAKAAATiAAOAAAAFAALAACcQAAaZQMBKIICAA4ACgAKAAwAAgACAAsBLAEsAAVcAAMAF2ECAA4AAAABAAsAARFwAQAKAAAAZAAEDwEABKIBABwUV3JlbgoCAA4AAAABAAsAARFwAQAKAAAAZAAFsAADAAoGAQF1AAAAAwAHHgABAAAABNIAAAT9AQAj9QZZZXMKTm8KTWF5YmUKTGF0ZXIKTmV2ZXIKU2l4dGgKAAN1AAf0ACgBLA==",
+  "seed" : "A5pOAAIAAAC/T+poMFtj0////yQLDAoAAAF4iAUABU93bmVyFAAKCgwAAAAAAAAAAAAAAAACCA4AAgIEAgABA1BhbAMACgoMAAAAAAAAAAAAAAAAAggOAAMDBAABBFdyZW4DAAoKDAAAAAAAAAAAAAAAAAIIDgABBQgAAAsCAgIKAAEBFAACBgQBAAoFAwICAggCAAUCAQExBAQFBQYGDw8UFB4eISEqKjMzNTVHR1NTVFRZWVpaXFxhYWVlbW1ycnV1e3uAgIGBg4OJiZWVlpaZmZycn5+ioqyssLC3t8LCy8vOztLS3t7h4fDw9PT19fn5/Pz9/f7+//++DwAHMwEAAQAAKPABAQACAQEAAQEFAwEBfQAAAAAAAAAAAQAAAAAAAAAAAAAAAAAABb0FADIAAAAA/////0JsYWNrIGtuaWdodCdzIGZvcnRyZXNzCgAAAAEAAAACQ29vaydzIGFzc2lzdGFudAoAAAACAAAAAERlbW9uIHNsYXllcgoAAAADAAAAAERvcmljJ3MgcXVlc3QKAAAAEAAAAABEcmFnb24gc2xheWVyCgAAAAYAAAAARXJuZXN0IHRoZSBjaGlja2VuCgAAAAUAAAAAR29ibGluIGRpcGxvbWFjeQoAAAAHAAAAAEltcCBjYXRjaGVyCgAAAA0AAAAAVGhlIEtuaWdodCdzIHN3b3JkCgAAAAgAAAAAUGlyYXRlJ3MgdHJlYXN1cmUKAAAACQAAAABQcmluY2UgQWxpIHJlc2N1ZQoAAAAKAAAAAFJvbWVvICYgSnVsaWV0CgAAAAsAAAAAU2hlZXAgc2hlYXJlcgoAAAAMAAAAAFNoaWVsZCBvZiBBcnJhdgoAAAAEAAAAAFRoZSByZXN0bGVzcyBnaG9zdAoAAAAOAAAAAFZhbXBpcmUgc2xheWVyCgAAAA8AAAAAV2l0Y2gncyBwb3Rpb24KAAAAJQAAAABCaW9oYXphcmQgKG1lbWJlcnMpCgAAABwAAAAAQ2xvY2sgdG93ZXIgKG1lbWJlcnMpCgAAABQAAAAARHJ1aWRpYyByaXR1YWwgKG1lbWJlcnMpCgAAAC0AAAAARHdhcmYgQ2Fubm9uIChtZW1iZXJzKQoAAAAXAAAAAEZhbWlseSBjcmVzdCAobWVtYmVycykKAAAAHgAAAABGaWdodCBBcmVuYSAobWVtYmVycykKAAAAGQAAAABGaXNoaW5nIGNvbnRlc3QgKG1lbWJlcnMpCgAAADAAAAAAR2VydHJ1ZGUncyBDYXQgKG1lbWJlcnMpCgAAACAAAAAAVGhlIEhhemVlbCBDdWx0IChtZW1iZXJzKQoAAAATAAAAAEhlcm8ncyBxdWVzdCAobWVtYmVycykKAAAAJgAAAABKdW5nbGUgcG90aW9uIChtZW1iZXJzKQoAAAASAAAAAExvc3QgQ2l0eSAobWVtYmVycykKAAAAFQAAAABNZXJsaW4ncyBjcnlzdGFsIChtZW1iZXJzKQoAAAAaAAAAAE1vbmsncyBmcmllbmQgKG1lbWJlcnMpCgAAAC4AAAAATXVyZGVyIE15c3RlcnkgKG1lbWJlcnMpCgAAACoAAAAAT2JzZXJ2YXRvcnkgcXVlc3QgKG1lbWJlcnMpCgAAACIAAAAAUGxhZ3VlIENpdHkgKG1lbWJlcnMpCgAAABYAAAAAU2NvcnBpb24gY2F0Y2hlciAobWVtYmVycykKAAAAIwAAAABTZWEgU2x1ZyAobWVtYmVycykKAAAAIQAAAABTaGVlcCBIZXJkZXIgKG1lbWJlcnMpCgAAABsAAAAAVGVtcGxlIG9mIElrb3YgKG1lbWJlcnMpCgAAAB0AAAAAVGhlIEhvbHkgR3JhaWwgKG1lbWJlcnMpCgAAAB8AAAAAVHJlZSBHbm9tZSBWaWxsYWdlIChtZW1iZXJzKQoAAAAYAAAAAFRyaWJhbCB0b3RlbSAobWVtYmVycykKAAAAJAAAAABXYXRlcmZhbGwgUXVlc3QgKG1lbWJlcnMpCgAAABEAAAAAV2l0Y2gncyBob3VzZSAobWVtYmVycykKAAAALwAAAABEaWdzaXRlIChtZW1iZXJzKQoAAAAnAAAAAEdyYW5kIHRyZWUgKG1lbWJlcnMpCgAAADEAAAAATGVnZW5kJ3MgUXVlc3QgKG1lbWJlcnMpCgAAACgAAAAAU2hpbG8gdmlsbGFnZSAobWVtYmVycykKAAAAKwAAAABUb3VyaXN0IHRyYXAgKG1lbWJlcnMpCgAAACkAAAAAVW5kZXJncm91bmQgcGFzcyAobWVtYmVycykKAAAALAAAAABXYXRjaHRvd2VyIChtZW1iZXJzKQoAJDUFAAoAAAABEXAAAAEAAAsAAAAAAMgBdQABAAAABQAOAAAAcJwtAQEKAR4BAQEBAQEBAQEBAQEyAQEKASgBAQEBAQEBAQEBAQEABi9UAAAAAAAAAAAAAAAAAAAAAAACRaAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADAByZAQkHAQEAAAABAAAACQAAAAcAAAABAAAAAQARzgAAAQAAAAAAAAAAAAAAAAdyACgBLAAEgQIAFZVQYWwKCgZSU0MgVXJhbml1bQoAFJVGYXJhd2F5CgoEU2Vjb25kCgAPlUdvbmUgQXdheQoKAAAQbQFQZXN0ClBlc3QKCgoAGSoAAwDAAAoAABOIAA4AAAAUAAsAAJxAABplAwEoggIADgAKAAoADAACAAIACwEsASwABVwAAwAXYQIADgAAAAEACwABEXABAAoAAABkAAQPAQAEogEAHBRXcmVuCgIADgAAAAEACwABEXABAAoAAABkAAWwAAMACgYBAXUAAAADAAceAAEAAAAE0gAABP0BACP1BlllcwpObwpNYXliZQpMYXRlcgpOZXZlcgpTaXh0aAoAA3UAB/QAKAEs",
   "seedView" : {
     "self" : [ 1, 120, 648, 0 ],
     "players" : [ {
@@ -39,6 +39,7 @@
       "max" : 192,
       "items" : [ [ 10, 5000 ], [ 14, 20 ], [ 11, 40000 ] ]
     },
+    "presets" : null,
     "shop" : {
       "open" : true,
       "general" : true,
@@ -130,6 +131,7 @@
         "max" : 192,
         "items" : [ [ 10, 5000 ], [ 14, 20 ], [ 11, 40000 ] ]
       },
+      "presets" : null,
       "shop" : {
         "open" : true,
         "general" : true,
@@ -209,6 +211,7 @@
         "max" : 192,
         "items" : [ [ 10, 5000 ], [ 14, 20 ], [ 11, 40000 ] ]
       },
+      "presets" : null,
       "shop" : {
         "open" : true,
         "general" : true,
@@ -291,6 +294,7 @@
         "max" : 192,
         "items" : [ [ 10, 5000 ], [ 14, 20 ], [ 11, 40000 ] ]
       },
+      "presets" : null,
       "shop" : {
         "open" : true,
         "general" : true,
@@ -373,6 +377,7 @@
         "max" : 192,
         "items" : [ [ 10, 5000 ], [ 14, 20 ], [ 11, 40000 ] ]
       },
+      "presets" : null,
       "shop" : {
         "open" : true,
         "general" : true,
@@ -452,6 +457,7 @@
         "max" : 192,
         "items" : [ [ 10, 5000 ], [ 14, 20 ], [ 11, 40000 ] ]
       },
+      "presets" : null,
       "shop" : {
         "open" : true,
         "general" : true,
@@ -525,6 +531,7 @@
         "max" : 192,
         "items" : [ [ 10, 5000 ], [ 14, 20 ], [ 11, 40000 ] ]
       },
+      "presets" : null,
       "shop" : {
         "open" : true,
         "general" : true,
@@ -604,6 +611,7 @@
         "max" : 192,
         "items" : [ [ 10, 5000 ], [ 14, 20 ], [ 11, 40000 ] ]
       },
+      "presets" : null,
       "shop" : {
         "open" : true,
         "general" : true,
@@ -681,6 +689,7 @@
       "bank" : {
         "open" : false
       },
+      "presets" : null,
       "shop" : {
         "open" : false
       },
@@ -736,6 +745,7 @@
       "bank" : {
         "open" : false
       },
+      "presets" : null,
       "shop" : {
         "open" : false
       },
@@ -791,6 +801,7 @@
       "bank" : {
         "open" : false
       },
+      "presets" : null,
       "shop" : {
         "open" : false
       },
@@ -848,6 +859,7 @@
         "max" : 192,
         "items" : [ [ 10, 4000 ], [ 11, 40000 ], [ 20, 3 ] ]
       },
+      "presets" : null,
       "shop" : {
         "open" : true,
         "general" : true,
@@ -908,6 +920,7 @@
       "bank" : {
         "open" : false
       },
+      "presets" : null,
       "shop" : {
         "open" : true,
         "general" : true,
@@ -968,6 +981,7 @@
       "bank" : {
         "open" : false
       },
+      "presets" : null,
       "shop" : {
         "open" : false
       },
@@ -1031,6 +1045,7 @@
       "bank" : {
         "open" : false
       },
+      "presets" : null,
       "shop" : {
         "open" : false
       },
@@ -1094,6 +1109,7 @@
       "bank" : {
         "open" : false
       },
+      "presets" : null,
       "shop" : {
         "open" : false
       },
@@ -1158,6 +1174,7 @@
       "bank" : {
         "open" : false
       },
+      "presets" : null,
       "shop" : {
         "open" : false
       },
@@ -1222,6 +1239,7 @@
       "bank" : {
         "open" : false
       },
+      "presets" : null,
       "shop" : {
         "open" : false
       },
@@ -1277,6 +1295,7 @@
       "bank" : {
         "open" : false
       },
+      "presets" : null,
       "shop" : {
         "open" : false
       },
@@ -1332,6 +1351,7 @@
       "bank" : {
         "open" : false
       },
+      "presets" : null,
       "shop" : {
         "open" : false
       },

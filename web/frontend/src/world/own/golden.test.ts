@@ -85,6 +85,12 @@ function clientJson(c: ClientState): Record<string, unknown> {
         bank: c.bank.open
             ? {open: true, max: c.bank.max, items: c.bank.items.map((i) => [i.id, i.amount])}
             : {open: false},
+        presets: c.presets
+            ? c.presets.map((p) => ({
+                  inventory: p.inventory.flatMap((i, slot) => (i ? [[slot, i.id, i.amount, flag(i.noted)]] : [])),
+                  equipment: p.equipment.flatMap((w, slot) => (w ? [[slot, w.id, w.amount]] : [])),
+              }))
+            : null,
         shop: c.shop.open
             ? {
                   open: true,

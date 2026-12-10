@@ -147,6 +147,7 @@ export function modelFromClient(c: Common, client: ClientState, family: number, 
             : c.bankMemory && held?.bank
               ? {items: bankOf(held), memory: true}
               : null,
+        bankPresets: client.presets,
         shop: client.shop.open
             ? {
                   general: client.shop.general,

@@ -2082,8 +2082,6 @@ export default function App({
                                 subject={stockSubject}
                                 camera={shownView === "world" ? sharedViewRef : NORTH_UP}
                                 flags={realmOf(realms, watching).client}
-                                realm={realm.root}
-                                staff={isStaff}
                                 scale={stockScale}
                             />
                         )}

@@ -124,6 +124,23 @@ function itemMenu(
     for (const [label, amount] of entries) f.menu(`${verb} ${label}`, actor, priority, command(first, amount));
 }
 
+/** The worn items in slot order, as getEquipmentItems lists them (:18339-18357). */
+function wornItems(model: GuiModel): {id: number; amount: number}[] {
+    const slots = [...model.equipment.keys()].sort((p, q) => p - q);
+    return slots.map((slot) => model.equipment.get(slot)).filter((i) => i !== undefined);
+}
+
+/**
+ * What the equipment grid's "Stake" sends (:3014-3071): the client finds the item's first unnoted copy in the
+ * inventory, and stakes the worn item at that inventory index (duelStakeItem, :11405-11411), which sends nothing
+ * where no copy is held or the index is past the worn items.
+ */
+function equipmentStake(model: GuiModel, id: number): Command | null {
+    const index = model.inventory.findIndex((i) => i.id === id && !i.noted);
+    if (index < 0 || index >= model.equipment.size) return null;
+    return {kind: "duel_offer_equipment", index, amount: 1};
+}
+
 /** The item under the pointer's line at the foot of the offer screens (:4528-4533), its description the client's. */
 function describe(a: StockAssets, model: GuiModel, o: Offer): string {
     const name = itemName(model.item(o.id), o.noted, model.flags.certAsNotes);
@@ -408,9 +425,17 @@ export class DuelScreen {
             }
             if (f.click === 2) {
                 let menu = false;
-                if (mx > 216 && my > 30 && mx < 462 && my < 235 && !this.equipMode) {
+                if (mx > 216 && my > 30 && mx < 462 && my < 235) {
                     const slot = Math.trunc((mx - 217) / 49) + Math.trunc((my - 31) / 34) * 5;
-                    if (slot < model.inventory.length) {
+                    if (this.equipMode) {
+                        const worn = wornItems(model);
+                        if (slot < worn.length) {
+                            const id = worn[slot].id;
+                            const actor = "@lre@" + itemName(model.item(id), false, model.flags.certAsNotes);
+                            f.menu("Stake", actor, DUEL_STAKE, equipmentStake(model, id));
+                            menu = true;
+                        }
+                    } else if (slot < model.inventory.length) {
                         const inv = model.inventory.map((i) => ({id: i.id, amount: i.amount, noted: i.noted}));
                         itemMenu(f, inv, slot, "Stake", DUEL_STAKE, (i, amount) => ({
                             kind: "duel_offer",
@@ -506,10 +531,7 @@ export class DuelScreen {
 
     /** The equipment in the right-hand grid (:3376-3393), each stack's amount the inventory slot's of its place. */
     private drawEquipment(f: Frame, xr: number, yr: number): void {
-        const slots = [...f.model.equipment.keys()].sort((p, q) => p - q);
-        slots.forEach((slot, i) => {
-            const item = f.model.equipment.get(slot);
-            if (item === undefined) return;
+        wornItems(f.model).forEach((item, i) => {
             const x = xr + 217 + (i % 5) * 49;
             const y = yr + 31 + Math.trunc(i / 5) * 34;
             drawItem(f.s, f.a, f.model, item.id, false, x, y, f.model.inventory.at(i)?.amount ?? 0, 0xffff00);

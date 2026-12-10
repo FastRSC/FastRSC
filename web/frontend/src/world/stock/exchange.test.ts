@@ -56,7 +56,7 @@ function model(over: Partial<GuiModel> = {}): GuiModel {
 
 interface Result {
     sent: Command[];
-    menu: {label: string; actor: string; priority: number; command: Command}[];
+    menu: {label: string; actor: string; priority: number; command: Command | null}[];
     click: number;
 }
 
@@ -185,6 +185,38 @@ void test("with the equipment tab the duel's toggles switch the grid, whose clic
     assert.deepEqual(run(d, m, 22 + 330, 36 + 245, 1).sent, []);
     assert.equal(d.equipMode, false);
     assert.deepEqual(run(d, m, ...inv(0), 1).sent, [{kind: "duel_offer", slot: 0, amount: 1}]);
+});
+
+void test("a right click on a worn item stakes the worn item at its first unworn copy's inventory index", () => {
+    const d = new DuelScreen();
+    d.equipMode = true;
+    const equipment = new Map([
+        [4, {id: 81, amount: 1}],
+        [7, {id: 20, amount: 1}],
+    ]);
+    const held = (id: number, noted = false) => ({id, amount: 1, noted, wielded: false});
+    const flags = {...AUTHENTIC_FLAGS, equipmentTab: true};
+    const at = (inventory: GuiModel["inventory"], worn: number): Result =>
+        run(d, model({duel: exchange(), flags, equipment, inventory}), ...inv(worn), 2);
+
+    let r = at([held(10), held(20)], 0);
+    assert.equal(r.click, 2, "the right click is left for the menu");
+    assert.deepEqual(r.menu, [{label: "Stake", actor: "@lre@Rune 2-handed Sword", priority: 3, command: null}]);
+    r = at([held(20), held(10)], 1);
+    assert.deepEqual(
+        r.menu.map((e) => e.command),
+        [{kind: "duel_offer_equipment", index: 0, amount: 1}],
+        "the Bones' copy is at index 0, which is the sword's place among the worn items",
+    );
+    assert.deepEqual(at([held(10), held(20)], 1).menu[0].command, {kind: "duel_offer_equipment", index: 1, amount: 1});
+    assert.equal(
+        at([held(10), held(33), held(20)], 1).menu[0].command,
+        null,
+        "the copy's index is past the worn items",
+    );
+    assert.equal(at([held(20, true)], 1).menu[0].command, null, "a noted copy is not looked up");
+    assert.deepEqual(at([held(20)], 2).menu, [], "past the worn items");
+    assert.deepEqual(at([held(20)], 2).click, 0);
 });
 
 void test("the duel's confirm accepts and declines, and a click outside sends the trade's decline", () => {

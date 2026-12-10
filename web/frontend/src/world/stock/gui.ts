@@ -244,7 +244,8 @@ export class StockGui {
             const chosen = untitledLineAt(open, this.pointer, lineHeight);
             if (chosen >= 0) {
                 this.screenMenu = null;
-                f.host.command(open.entries[chosen].command);
+                const command = open.entries[chosen].command;
+                if (command !== null) f.host.command(command);
                 this.click = 0;
             }
         }
@@ -306,7 +307,7 @@ export class StockGui {
         if (this.showUiTab === OPTIONS_TAB && (w - 199 > x || y > 325)) this.showUiTab = 0;
     }
 
-    private add(label: string, actor: string, priority: number, command: Command): void {
+    private add(label: string, actor: string, priority: number, command: Command | null): void {
         this.entries.push({label, actor, priority, command});
     }
 
@@ -579,7 +580,8 @@ export class StockGui {
         if (entries.length > 2 && line !== null) line += `@whi@ / ${entries.length - 1} more options`;
         if (line !== null) s.drawString(line, 6, 14, 0xffff00, 1);
         if (this.click === 1) {
-            host.command(entries[0].command);
+            const command = entries[0].command;
+            if (command !== null) host.command(command);
         } else if (this.click === 2) {
             const width = menuWidth(s, entries, this.menuFont);
             const height = (entries.length + 1) * (s.fontHeight(this.menuFont) + 1);
@@ -603,7 +605,8 @@ export class StockGui {
         const height = (menu.entries.length + 1) * lineHeight;
         if (this.click !== 0) {
             const chosen = this.menuLineAt(menu, width, lineHeight);
-            if (chosen >= 0) host.command(menu.entries[chosen].command);
+            const command = chosen >= 0 ? menu.entries[chosen].command : null;
+            if (command !== null) host.command(command);
             this.menu = null;
             return;
         }

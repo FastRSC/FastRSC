@@ -1,7 +1,7 @@
 // The stock game GUI's assets for the world map's pages (docs/2026-12-09-map-client.md §13.3), from the client's own
 // cache in the checkout: its GUI and item sprites through rsc-map-renderer's client reader (client-render), its fonts,
-// and its spells and prayers from the OpenRSC client itself (:clients:desktop), loaded apart from client-render's
-// classes of the same names. web/frontend bundles what `stockUi` writes.
+// and its spells, prayers and minimap from the OpenRSC client itself (:clients:desktop), loaded apart from
+// client-render's classes of the same names. web/frontend bundles what `stockUi` writes.
 plugins {
     java
 }

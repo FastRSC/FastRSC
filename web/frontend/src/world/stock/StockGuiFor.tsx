@@ -1,12 +1,12 @@
 import type {WorldPools} from "@livemap";
-import {fetchFloors, getItemDefsFull, type ItemDefFull, terrainPngUrl} from "@livemap/api";
+import {getItemDefsFull, type ItemDefFull} from "@livemap/api";
 import {type HoldingsSource, useCardHoldings} from "@livemap/holdings";
 import {useEffect, useMemo, useState} from "react";
 import type {ClientState} from "../own/client.ts";
 import {itemsOf, modelFromClient, modelFromRecords} from "./guiModel.ts";
 import type {ClientFlags, Command, MinimapTerrain, MinimapView} from "./model.ts";
 import type {StockScale} from "./scale.ts";
-import {floorTiles, minimapTerrain} from "./terrain.ts";
+import {type Landscape, loadMinimapTerrain} from "./minimapLoad.ts";
 import {StockGuiLayer} from "./StockGuiLayer.tsx";
 
 /** Who the GUI is of: where they stand and what the map's world shows round them. */
@@ -63,17 +63,12 @@ export function StockGuiFor({
     subject,
     camera,
     flags,
-    realm,
-    staff,
     scale,
 }: {
     subject: StockSubject;
     /** The 3D view's camera, whose yaw in degrees turns the minimap, which turns without the page drawing; null north up. */
     camera: {readonly current: {yaw?: number} | null};
     flags?: ClientFlags;
-    /** The realm whose floors the minimap's terrain is read from, and whether its staff images are the viewer's. */
-    realm: string;
-    staff: boolean;
     scale: StockScale;
 }) {
     const {held} = useCardHoldings(subject.source);
@@ -89,35 +84,28 @@ export function StockGuiFor({
         };
     }, []);
     const item = useMemo(() => itemsOf(defs ?? {}), [defs]);
-    // The minimap's terrain, from the 2D map's floor images, the public's where the viewer is served those.
+    // The minimap's terrain, the client's own for the realm's landscape.
+    const landscape: Landscape = flags?.customLandscape === true ? "custom" : "authentic";
     const [terrain, setTerrain] = useState<MinimapTerrain | null>(null);
     useEffect(() => {
         let alive = true;
-        fetchFloors().then(
-            (fl) => {
-                if (!alive) return;
-                const set = !staff && fl.imageSets?.includes("public") === true ? "public" : undefined;
-                const tiles = floorTiles(
-                    (f) => terrainPngUrl(f, set),
-                    fl.width,
-                    fl.floorHeight,
-                    () => {
-                        // A floor in: the terrain anew, so the model is drawn again.
-                        if (alive)
-                            setTerrain((t: MinimapTerrain | null) =>
-                                t === null ? null : (x: number, z: number, w: number, h: number) => t(x, z, w, h),
-                            );
-                    },
+        loadMinimapTerrain(landscape, () => {
+            // A floor in: the terrain anew, so the model is drawn again.
+            if (alive)
+                setTerrain((t: MinimapTerrain | null) =>
+                    t === null ? null : (plane: number, x: number, z: number) => t(plane, x, z),
                 );
-                setTerrain(() => minimapTerrain(tiles, fl.width, fl.floorHeight));
+        }).then(
+            (t) => {
+                if (alive) setTerrain(() => t);
             },
-            () => undefined,
+            (e: unknown) => console.warn("minimap terrain", e),
         );
         return () => {
             alive = false;
             setTerrain(null);
         };
-    }, [realm, staff]);
+    }, [landscape]);
     const bankMemory = memoryOf === subject.id;
     const {client, family, landed, world, at, serverIndex, combatLevel} = subject;
     // The yaw read each frame, taken when the client's rotation changes.

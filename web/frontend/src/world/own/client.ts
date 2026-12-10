@@ -1,11 +1,12 @@
 /**
  * What a character's game client holds for its panels and screens (docs/2026-12-09-map-client.md §13.7): the inventory,
- * equipment and stats, quests, prayers, fatigue, settings, friends and ignores, the bank, shop, trade, duel, option menu,
- * boxes, server messages, the sleep screen, deaths and logout. The seed's packets fill it and each tick's keep it, read
- * by the payload layout of the character's family; each packet is named by the custom client's opcode, which the seed
- * maps the family's to. Read against the server's generators (`server/src/main/java/fastrsc/server/protocol/*`
- * `/Generator.java`): an amount is on the wire only for an item that stacks or is noted, so the inventory's readers take
- * the realm's item definitions. A field the family is never sent stays null.
+ * equipment and stats, quests, prayers, fatigue, settings, friends and ignores, the bank and its presets, shop, trade,
+ * duel, option menu, boxes, server messages, the sleep screen, deaths and logout. The seed's packets fill it and each
+ * tick's keep it, read by the payload layout of the character's family; each packet is named by the custom client's
+ * opcode, which the seed maps the family's to. Read against the server's generators
+ * (`server/src/main/java/fastrsc/server/protocol/*` `/Generator.java`): an amount is on the wire only for an item that
+ * stacks or is noted, so the inventory's readers take the realm's item definitions. A field the family is never sent
+ * stays null.
  */
 
 import {Bits, type Bytes} from "./bytes.ts";
@@ -81,6 +82,15 @@ export interface Exchange {
     otherAccepted: boolean;
 }
 
+/**
+ * A custom bank preset as the client holds it from packet 150 (PacketHandler.java:2896-2950): by inventory slot and by
+ * the client's equipment slot, null where it is empty.
+ */
+export interface Preset {
+    inventory: (Offered | null)[];
+    equipment: ({id: number; amount: number} | null)[];
+}
+
 export interface ClientState {
     inventory: HeldItem[];
     /** The custom client's equipment tab, by slot. */
@@ -99,6 +109,11 @@ export interface ClientState {
     friends: Friend[];
     ignores: string[];
     bank: {open: boolean; max: number | null; items: {id: number; amount: number}[]};
+    /**
+     * The custom bank's presets, by number; null until the first is sent, which only the custom client is, at login. A
+     * save changes the client's own copy and sends nothing back, so it shows here only from the next seed.
+     */
+    presets: Preset[] | null;
     shop: {
         open: boolean;
         general: boolean;
@@ -137,6 +152,7 @@ export function emptyClient(): ClientState {
         friends: [],
         ignores: [],
         bank: {open: false, max: null, items: []},
+        presets: null,
         shop: {open: false, general: false, sellModifier: 0, buyModifier: 0, sensitivity: null, items: []},
         trade: null,
         duel: null,
@@ -417,6 +433,9 @@ export function applyClient(c: ClientState, at: Reading, op: number, r: Bytes): 
         case 203:
             c.bank.open = false;
             return true;
+        case 150:
+            preset(c, r, items);
+            return true;
         case 101: {
             const count = r.u8();
             const general = r.u8() !== 0;
@@ -516,6 +535,44 @@ export function applyClient(c: ClientState, at: Reading, op: number, r: Bytes): 
         default:
             return false;
     }
+}
+
+/** The client's inventory slots and its eleven equipment slots, which the server's fourteen fold into. */
+const PRESET_INVENTORY = 30;
+const PRESET_EQUIPMENT = 11;
+
+/**
+ * Packet 150, the custom client's alone (the custom Generator's BankPreset): the preset's number, then each of the
+ * server's thirty inventory slots and fourteen equipment slots as a byte of 255 where it is empty, else the id, the
+ * inventory's noted byte, and the amount for an item that stacks or (in the inventory) is noted. The client folds the
+ * server's equipment slots 5 to 7 onto 0 to 2 and those past 7 down three, a later slot over an earlier
+ * (PacketHandler.java:2922-2943).
+ */
+function preset(c: ClientState, r: Bytes, items: ItemLookup): void {
+    const slot = r.u16();
+    const inventory: (Offered | null)[] = Array.from({length: PRESET_INVENTORY}, () => null);
+    for (let i = 0; i < PRESET_INVENTORY; i++) {
+        if (r.peek() === 0xff) {
+            r.skip(1);
+            continue;
+        }
+        const id = r.u16();
+        const noted = r.u8() === 1;
+        inventory[i] = {id, amount: def(items, id).stackable || noted ? r.i32() : 1, noted};
+    }
+    const equipment: ({id: number; amount: number} | null)[] = Array.from({length: PRESET_EQUIPMENT}, () => null);
+    for (let i = 0; i < PRESET_EQUIPMENT + 3; i++) {
+        if (r.peek() === 0xff) {
+            r.skip(1);
+            continue;
+        }
+        const id = r.u16();
+        const amount = def(items, id).stackable ? r.i32() : 1;
+        equipment[i >= 5 && i <= 7 ? i - 5 : i > 7 ? i - 3 : i] = {id, amount};
+    }
+    c.presets ??= [];
+    while (c.presets.length <= slot) c.presets.push({inventory: [], equipment: []});
+    c.presets[slot] = {inventory, equipment};
 }
 
 function inventory(r: Bytes, g: Group, items: ItemLookup, held: (noted: boolean) => HeldItem): HeldItem[] {

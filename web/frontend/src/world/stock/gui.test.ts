@@ -91,6 +91,35 @@ void test("a right click opens the menu, whose line chosen sends its option", ()
     assert.deepEqual(frame(gui, m, x, y - 7 + 2 * 15 + 3, 1), [{kind: "inv_drop", slot: 0}]);
 });
 
+void test("a duel menu's entry that the client sends nothing for closes the menu and sends nothing", () => {
+    const gui = new StockGui();
+    const duel = {
+        stage: "offer" as const,
+        withName: "Zezima",
+        theirs: [],
+        mine: [],
+        rules: [false, false, false, false],
+        accepted: false,
+        otherAccepted: false,
+    };
+    const worn = (inventory: GuiModel["inventory"]): GuiModel =>
+        model({
+            flags: {...emptyModel(() => null).flags, equipmentTab: true},
+            equipment: new Map([[4, {id: 1277, amount: 1}]]),
+            inventory,
+            duel,
+        });
+    // The duel's equipment toggle, then the first worn item, at the dialog's place on this screen (148, 114).
+    frame(gui, worn([]), 148 + 360, 114 + 245, 1);
+    const [x, y] = [148 + 217 + 24, 114 + 31 + 16];
+    assert.deepEqual(frame(gui, worn([]), x, y, 2), []);
+    assert.deepEqual(frame(gui, worn([]), x, y, 1), [], "no unworn copy held");
+    assert.equal(gui.menuBox(new Surface(W, H, stockAssets().fonts)), null);
+    const copy = [{id: 1277, amount: 1, noted: false, wielded: false}];
+    frame(gui, worn(copy), x, y, 2);
+    assert.deepEqual(frame(gui, worn(copy), x, y, 1), [{kind: "duel_offer_equipment", index: 0, amount: 1}]);
+});
+
 void test("the bank's search matches every word in an item's name, and its value sums base prices", () => {
     assert.equal(matches(ITEMS[33], "rune"), true);
     assert.equal(matches(ITEMS[33], "air  RUNE"), true);

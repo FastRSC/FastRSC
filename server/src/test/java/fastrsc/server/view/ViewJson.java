@@ -21,6 +21,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 
 /**
  * A player's {@link PlayerView} as the owner streams' golden files hold it (docs/2026-11-24-world-map.md §7.5): itself,
@@ -102,6 +103,7 @@ public final class ViewJson {
      * its order, 69's and 115's sixteen, no experience for 38 and 69), quest points, quests (the custom client's list, an
      * authentic client's fifty completed flags), prayers, fatigue in 750ths, combat style, game and privacy settings,
      * friends (name, online) and ignores by name, the bank and the shop (whether open, and while open what they show),
+     * the bank presets (as the server holds them, which it sends only at login),
      * the trade and the duel (their stage, the other player, the offers as sent, the accepts as told), the option menu
      * and the sleep screen. {@code tracked} is what only the packets carry, which the test keeps: messages, the last box,
      * deaths, logout, the wrong sleep word. A family's field it is never sent is null, or an empty list.
@@ -224,6 +226,7 @@ public final class ViewJson {
             bank.put("items", items);
         }
         out.put("bank", bank);
+        out.put("presets", sent(world, p, 150) && world.config.custom().wantBankPresets() ? presets(world, p) : null);
 
         Map<String, Object> shop = new LinkedHashMap<>();
         boolean shopOpen = p.shop != null && sent(world, p, 101);
@@ -298,6 +301,40 @@ public final class ViewJson {
             if (!t.getKey().equals("wrongWord")) {
                 out.put(t.getKey(), t.getValue() instanceof List<?> l ? new ArrayList<>(l) : t.getValue());
             }
+        }
+        return out;
+    }
+
+    /**
+     * The bank presets as the custom client holds them from packet 150 (PacketHandler.java:2896-2950): each preset's
+     * inventory slots (slot, id, amount, noted) and equipment slots (slot, id, amount), the amount 1 where it is not sent;
+     * the server's fourteen equipment slots folded into the client's eleven, 5 to 7 onto 0 to 2 and the rest past 7 down
+     * three, a later slot over an earlier.
+     */
+    private static List<Object> presets(GameWorld world, Player p) {
+        List<Object> out = new ArrayList<>();
+        for (int s = 0; s < Player.BANK_PRESETS; s++) {
+            List<List<Integer>> inventory = new ArrayList<>();
+            Item[] inv = p.presetInventory[s];
+            for (int k = 0; k < inv.length; k++) {
+                Item i = inv[k];
+                if (i != null && i.id != -1) {
+                    inventory.add(List.of(k, i.id, def(world, i.id).isStackable() || i.noted ? i.amount : 1, i.noted ? 1 : 0));
+                }
+            }
+            Map<Integer, List<Integer>> worn = new TreeMap<>();
+            Item[] eq = p.presetEquipment[s];
+            for (int k = 0; k < eq.length; k++) {
+                Item i = eq[k];
+                if (i != null && i.id != -1) {
+                    int slot = k >= 5 && k <= 7 ? k - 5 : k > 7 ? k - 3 : k;
+                    worn.put(slot, List.of(slot, i.id, def(world, i.id).isStackable() ? i.amount : 1));
+                }
+            }
+            Map<String, Object> preset = new LinkedHashMap<>();
+            preset.put("inventory", inventory);
+            preset.put("equipment", new ArrayList<>(worn.values()));
+            out.add(preset);
         }
         return out;
     }

@@ -278,8 +278,9 @@ class OwnStreamGoldenTest {
     }
 
     /**
-     * The owner's panels and screens: at the seed every panel filled and every screen open (the bank, a shop, a trade at
-     * its confirm screen, a duel with its rules and one accept, a six-option menu, the sleep screen), then a tick at a time
+     * The owner's panels and screens: at the seed every panel filled (two bank presets held, which only a world with them
+     * sends) and every screen open (the bank, a shop, a trade at its confirm screen, a duel with its rules and one accept,
+     * a six-option menu, the sleep screen), then a tick at a time
      * each closed, changed and opened again, each change sent as the server sends it. {@link #tracked} is what the client
      * is told and the server does not hold: the messages, the last box, deaths, logout and the wrong sleep word.
      */
@@ -373,6 +374,14 @@ class OwnStreamGoldenTest {
             w.account("Gone Away");
             w.elsewhere.put(Logins.usernameToHash("Faraway"), new Elsewhere("Faraway", new Backbone.World(2, "Second")));
             ignore("Pest");
+
+            o.presetInventory[0][0] = new Item(COINS, 1_000, false, false);
+            o.presetInventory[0][1] = new Item(IRON_MACE, 1, false, false);
+            o.presetInventory[0][2] = new Item(LOBSTER, 4, true, false);
+            o.presetInventory[0][4] = new Item(LOGS, 1, false, false);
+            o.presetEquipment[0][slotOf(IRON_MACE)] = new Item(IRON_MACE, 1, false, false);
+            o.presetEquipment[0][slotOf(WOODEN_SHIELD)] = new Item(WOODEN_SHIELD, 1, false, false);
+            o.presetInventory[1][29] = new Item(BONES, 1, false, false);
 
             o.bank.add(new Item(COINS, 5_000, false, false));
             o.bank.add(new Item(LOGS, 20, false, false));
