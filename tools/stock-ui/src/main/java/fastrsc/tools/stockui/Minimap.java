@@ -1,5 +1,6 @@
 package fastrsc.tools.stockui;
 
+import com.openrsc.client.model.Sprite;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.lang.reflect.Field;
@@ -14,6 +15,9 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -348,14 +352,50 @@ final class Minimap {
             world = loader.loadClass("orsc.graphics.three.World").getConstructor(sceneClass, gc).newInstance(scene, surface);
             set(mudclient, "world", world);
             if (customSprites) {
-                // loadSprites' sprite tree without the sprite packs it then lays over it (mudclient.java:14824-14853,
-                // the cache's config.txt turning on Menus, GUI:0 to :6): the tree ui.png is baked from. No pack holds
-                // a texture.
-                gc.getMethod("fillSpriteTree").invoke(surface);
+                // The sprite tree with the packs the cache's config.txt turns on laid over it (mudclient.java:14816-14856).
+                invoke(mudclient, "loadSprites");
                 invoke(mudclient, "loadTextures");
             } else {
                 invoke(mudclient, "loadTexturesAuthentic");
             }
+        }
+
+        /** The ids of the sprite tree's set {@code set}; null when it has none. */
+        Set<String> spriteIds(String set) throws Exception {
+            Map<?, ?> entries = (Map<?, ?>) ((Map<?, ?>) get(surface, "spriteTree")).get(set);
+            if (entries == null) {
+                return null;
+            }
+            Set<String> ids = new TreeSet<>();
+            for (Object id : entries.keySet()) {
+                ids.add((String) id);
+            }
+            return ids;
+        }
+
+        /**
+         * The first frame at {@code location} ({@code GUI:3}) in the client's sprite tree, as the client selects it
+         * (GraphicsController.java:311-323), copied into client-render's {@link Sprite}; null when it has none.
+         */
+        Sprite sprite(String location) throws Exception {
+            String[] at = location.split(":", 2);
+            Map<?, ?> entries = (Map<?, ?>) ((Map<?, ?>) get(surface, "spriteTree")).get(at[0]);
+            Object entry = entries == null || at.length < 2 ? null : entries.get(at[1]);
+            if (entry == null) {
+                return null;
+            }
+            Object[] frames = (Object[]) entry.getClass().getMethod("getFrames").invoke(entry);
+            if (frames.length < 1 || frames[0] == null) {
+                return null;
+            }
+            Object s = frames[0].getClass().getMethod("getSprite").invoke(frames[0]);
+            Class<?> c = s.getClass();
+            Sprite copy = new Sprite(((int[]) c.getMethod("getPixels").invoke(s)).clone(),
+                    (int) c.getMethod("getWidth").invoke(s), (int) c.getMethod("getHeight").invoke(s));
+            copy.setRequiresShift((boolean) c.getMethod("requiresShift").invoke(s));
+            copy.setShift((int) c.getMethod("getXShift").invoke(s), (int) c.getMethod("getYShift").invoke(s));
+            copy.setSomething((int) c.getMethod("getSomething1").invoke(s), (int) c.getMethod("getSomething2").invoke(s));
+            return copy;
         }
 
         /** Each texture's colour on the minimap ({@code Scene.resourceToColor}, Scene.java:393-407). */

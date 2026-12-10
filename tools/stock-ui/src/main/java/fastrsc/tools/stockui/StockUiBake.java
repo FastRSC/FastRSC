@@ -23,14 +23,14 @@ import java.util.Map;
 import java.util.TreeMap;
 import javax.imageio.ImageIO;
 import openrsc.bot.render.WorldRenderer;
-import orsc.graphics.two.HeadlessSurface;
 
 /**
  * Bakes the stock game GUI's assets (docs/2026-12-09-map-client.md §13.3) from the client's cache:
  *
  * <ul>
  *   <li>{@code ui.png}, {@code ui.json}: every sprite of the cache's {@code GUI} and {@code GUIutil} sets, its pixels as
- *       the client holds them (a pixel of 0 is transparent), its shifts and its draw box;
+ *       the client holds them once its {@code loadSprites} has laid the sprite packs its {@code config.txt} turns on
+ *       over them (mudclient.java:14816-14856; a pixel of 0 is transparent), its shifts and its draw box;
  *   <li>{@code items.png}, {@code items.json}: each item's sprite the same way, and each item's sprite, picture mask and
  *       blue mask by id, with the bank note's and the certificate's;
  *   <li>{@code fonts.json}: the eight fonts the client loads, in its order ({@code mudclient.java:911-918}), each the
@@ -68,48 +68,46 @@ public final class StockUiBake {
         }
 
         EntityHandler defs = WorldRenderer.defs(cache);
-        HeadlessSurface surface = new HeadlessSurface(defs.config, 512, 346, 4501);
-        if (!surface.fillSpriteTree()) {
-            throw new IllegalStateException("no video/Custom_Sprites.osar under " + cache);
-        }
-
         Map<String, Sprite> gui = new TreeMap<>(StockUiBake::byLocation);
-        for (String set : GUI_SETS) {
-            var entries = surface.spriteTree.get(set);
-            if (entries == null) {
-                throw new IllegalStateException("the sprite archive has no " + set + " set");
-            }
-            for (String id : entries.keySet()) {
-                Sprite s = surface.spriteSelectCustomLoc(set + ":" + id);
-                if (s != null) {
-                    gui.put(set + ":" + id, s);
+        Map<String, Sprite> itemSprites = new TreeMap<>(StockUiBake::byLocation);
+        StringBuilder items = new StringBuilder();
+        // The client's own sprite tree, with the sprite packs its config.txt turns on, as players' clients load it.
+        try (Minimap.Client sprites = new Minimap.Client(client, cache, false, true)) {
+            for (String set : GUI_SETS) {
+                var ids = sprites.spriteIds(set);
+                if (ids == null) {
+                    throw new IllegalStateException("the sprite archive has no " + set + " set");
                 }
+                for (String id : ids) {
+                    Sprite s = sprites.sprite(set + ":" + id);
+                    if (s != null) {
+                        gui.put(set + ":" + id, s);
+                    }
+                }
+            }
+            for (int id = 0; id < defs.itemCount(); id++) {
+                ItemDef def = defs.getItemDef(id);
+                if (id > 0) {
+                    items.append(',');
+                }
+                Sprite s = def == null ? null : sprites.sprite(def.getSpriteLocation());
+                if (s == null) {
+                    items.append("null");
+                    continue;
+                }
+                itemSprites.put(def.getSpriteLocation(), s);
+                items.append('[').append(quote(def.getSpriteLocation())).append(',').append(def.getPictureMask())
+                        .append(',').append(def.getBlueMask()).append(']');
+            }
+            for (String loc : List.of(NOTE, CERTIFICATE)) {
+                Sprite s = sprites.sprite(loc);
+                if (s == null) {
+                    throw new IllegalStateException("the sprite archive has no " + loc);
+                }
+                itemSprites.put(loc, s);
             }
         }
         writeAtlas(gui, out, "ui", "");
-
-        Map<String, Sprite> itemSprites = new TreeMap<>(StockUiBake::byLocation);
-        StringBuilder items = new StringBuilder();
-        for (int id = 0; id < defs.itemCount(); id++) {
-            ItemDef def = defs.getItemDef(id);
-            if (id > 0) {
-                items.append(',');
-            }
-            if (def == null || surface.spriteSelectCustomItem(def) == null) {
-                items.append("null");
-                continue;
-            }
-            itemSprites.put(def.getSpriteLocation(), surface.spriteSelectCustomItem(def));
-            items.append('[').append(quote(def.getSpriteLocation())).append(',').append(def.getPictureMask())
-                    .append(',').append(def.getBlueMask()).append(']');
-        }
-        for (String loc : List.of(NOTE, CERTIFICATE)) {
-            Sprite s = surface.spriteSelectCustomLoc(loc);
-            if (s == null) {
-                throw new IllegalStateException("the sprite archive has no " + loc);
-            }
-            itemSprites.put(loc, s);
-        }
         writeAtlas(itemSprites, out, "items", ",\"note\":" + quote(NOTE) + ",\"certificate\":" + quote(CERTIFICATE)
                 + ",\"items\":[" + items + "]");
 
