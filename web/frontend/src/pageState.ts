@@ -1,6 +1,7 @@
 import {useSyncExternalStore} from "react";
 import {sameLogin} from "./world/loginState.ts";
 import {type StaffStatus, statusOf} from "./world/worldApi.ts";
+import {isViewAsTab} from "./viewAs.ts";
 
 /**
  * What a page knows of the website while it is open: the login it is served as and whether a newer build of it is
@@ -13,7 +14,10 @@ export const BUILD_HEADER = "Fastrsc-Build";
 
 let bootRead: Record<string, unknown> | null | undefined;
 
-/** The page's boot block, read once; null for a page sent without one. */
+/**
+ * The page's boot block, read once; null for a page sent without one. A View as tab's leaves out the login and `me`,
+ * which are the cookie's: the tab asks for its own.
+ */
 export function bootBlock(): Record<string, unknown> | null {
     if (bootRead === undefined) {
         try {
@@ -21,6 +25,12 @@ export function bootBlock(): Record<string, unknown> | null {
             bootRead = text ? (JSON.parse(text) as Record<string, unknown>) : null;
         } catch {
             bootRead = null;
+        }
+        if (bootRead != null && isViewAsTab()) {
+            const rest = {...bootRead};
+            delete rest.session;
+            delete rest.me;
+            bootRead = rest;
         }
     }
     return bootRead;

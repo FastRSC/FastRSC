@@ -46,6 +46,8 @@ export interface StaffStatus {
     characters?: string[];
     /** Logged out only because the service cannot check the login now: it is served the public's view meanwhile. */
     unchecked?: boolean;
+    /** When a View as session ends, epoch ms (`viewAs.ts`); absent for any other. */
+    viewAsUntil?: number;
 }
 
 /**
@@ -58,6 +60,7 @@ export function statusOf(body: {
     staff?: boolean;
     characters?: string[];
     unchecked?: boolean;
+    viewAsUntil?: number | null;
 }): StaffStatus {
     // A service that does not say logs in staff alone.
     return {
@@ -66,6 +69,7 @@ export function statusOf(body: {
         staff: body.authed && body.staff !== false,
         characters: body.characters ?? (body.username ? [body.username] : []),
         ...(!body.authed && body.unchecked === true ? {unchecked: true} : {}),
+        ...(body.authed && body.viewAsUntil != null ? {viewAsUntil: body.viewAsUntil} : {}),
     };
 }
 

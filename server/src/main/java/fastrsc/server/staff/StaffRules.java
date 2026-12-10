@@ -69,6 +69,11 @@ public final class StaffRules {
          */
         USERS(ADMIN),
         /**
+         * The website as a user below the staff member signs in to it, in a tab of its own (View as): the website's
+         * alone, as no game command does it.
+         */
+        VIEW_AS(ADMIN),
+        /**
          * A user's rank changed on the website, as {@code ::setgroup} changes a player's, which is Admin's
          * (Event.java:1004-1007).
          */

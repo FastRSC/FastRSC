@@ -17,7 +17,8 @@ public interface StaffLogins {
     /**
      * A session the API started, and the account it is of: whether it is sent the staff's view ({@link fastrsc.map.StaffScope}, and
      * then what of it its group's capabilities let it read, {@code reads}), and the names of the characters it owns,
-     * which a session that is not staff's is sent in full.
+     * which a session that is not staff's is sent in full; and whether it is a View as session, which a staff member
+     * started to use the website as this account, in a tab of their own ({@link StaffAuth#HEADER}).
      */
     record Login(
             String session,
@@ -26,10 +27,16 @@ public interface StaffLogins {
             String groupName,
             boolean staff,
             List<String> characters,
-            Reads reads) {
+            Reads reads,
+            boolean viewAs) {
 
         public Login {
             reads = staff ? reads : Reads.NONE;
+        }
+
+        /** A session a sign-in started. */
+        public Login(String session, String username, int group, String groupName, boolean staff, List<String> characters, Reads reads) {
+            this(session, username, group, groupName, staff, characters, reads, false);
         }
     }
 

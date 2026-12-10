@@ -28,7 +28,9 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * A headless Chromium driven over the DevTools protocol, one tab of it: as rsc-map-renderer's {@code
  * live-map-web/e2e/cdp.mjs} drives the map's page. {@code CHROMIUM} names the browser ({@code chromium} by default),
- * {@code CHROMIUM_FLAGS} adds flags to it ({@code --no-sandbox} in a container).
+ * {@code CHROMIUM_FLAGS} adds flags to it ({@code --no-sandbox} in a container). Another tab of the same browser is
+ * driven by a tab of its own ({@link #tab}, {@link #attach}), which shares the browser's cookies and leaves it running
+ * when closed.
  */
 final class Chromium implements AutoCloseable {
 
@@ -37,14 +39,19 @@ final class Chromium implements AutoCloseable {
 
     private final Process process;
     private final HttpClient http;
-    private final WebSocket socket;
+    private final int port;
+    private final String target;
+    private final boolean owner;
+    private @org.jspecify.annotations.Nullable WebSocket socket;
     private final AtomicInteger ids = new AtomicInteger();
     private final Map<Integer, CompletableFuture<JsonNode>> pending = new ConcurrentHashMap<>();
 
-    private Chromium(Process process, HttpClient http, WebSocket socket) {
+    private Chromium(Process process, HttpClient http, int port, String target, boolean owner) {
         this.process = process;
         this.http = http;
-        this.socket = socket;
+        this.port = port;
+        this.target = target;
+        this.owner = owner;
     }
 
     /** A browser with its profile in {@code profile}, and a tab of it at {@code about:blank}. */
@@ -74,51 +81,89 @@ final class Chromium implements AutoCloseable {
                 Thread.sleep(100);
             }
             int port = Integer.parseInt(Files.readAllLines(portFile).getFirst().trim());
-            HttpResponse<String> tab = http.send(
-                    HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/json/new?about:blank"))
-                            .PUT(HttpRequest.BodyPublishers.noBody())
-                            .build(),
-                    HttpResponse.BodyHandlers.ofString());
-            String url = MAPPER.readTree(tab.body()).path("webSocketDebuggerUrl").asString();
-            Chromium[] made = new Chromium[1];
-            WebSocket ws = http.newWebSocketBuilder()
-                    .buildAsync(URI.create(url), new WebSocket.Listener() {
-                        private final StringBuilder text = new StringBuilder();
-
-                        @Override
-                        public CompletionStage<?> onText(WebSocket w, CharSequence data, boolean last) {
-                            text.append(data);
-                            if (last) {
-                                made[0].answer(MAPPER.readTree(text.toString()));
-                                text.setLength(0);
-                            }
-                            w.request(1);
-                            return null;
-                        }
-
-                        @Override
-                        public CompletionStage<?> onClose(WebSocket w, int code, String reason) {
-                            if (made[0] != null) {
-                                made[0].fail(new IllegalStateException("the tab closed: " + code + " " + reason));
-                            }
-                            return null;
-                        }
-
-                        @Override
-                        public void onError(WebSocket w, Throwable error) {
-                            if (made[0] != null) {
-                                made[0].fail(error);
-                            }
-                        }
-                    })
-                    .get(WAIT.toSeconds(), TimeUnit.SECONDS);
-            made[0] = new Chromium(p, http, ws);
-            return made[0];
+            JsonNode tab = newTab(http, port, "about:blank");
+            return connect(new Chromium(p, http, port, tab.path("id").asString(), true), tab.path("webSocketDebuggerUrl").asString());
         } catch (Exception e) {
             p.destroyForcibly();
             http.close();
             throw e;
         }
+    }
+
+    private static JsonNode newTab(HttpClient http, int port, String url) throws Exception {
+        HttpResponse<String> tab = http.send(
+                HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/json/new?" + url))
+                        .PUT(HttpRequest.BodyPublishers.noBody())
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        return MAPPER.readTree(tab.body());
+    }
+
+    private static Chromium connect(Chromium c, String url) throws Exception {
+        c.socket = c.http.newWebSocketBuilder()
+                .buildAsync(URI.create(url), new WebSocket.Listener() {
+                    private final StringBuilder text = new StringBuilder();
+
+                    @Override
+                    public CompletionStage<?> onText(WebSocket w, CharSequence data, boolean last) {
+                        text.append(data);
+                        if (last) {
+                            c.answer(MAPPER.readTree(text.toString()));
+                            text.setLength(0);
+                        }
+                        w.request(1);
+                        return null;
+                    }
+
+                    @Override
+                    public CompletionStage<?> onClose(WebSocket w, int code, String reason) {
+                        c.fail(new IllegalStateException("the tab closed: " + code + " " + reason));
+                        return null;
+                    }
+
+                    @Override
+                    public void onError(WebSocket w, Throwable error) {
+                        c.fail(error);
+                    }
+                })
+                .get(WAIT.toSeconds(), TimeUnit.SECONDS);
+        return c;
+    }
+
+    /** A new tab of this browser at {@code url}, driven on its own. */
+    Chromium tab(String url) throws Exception {
+        JsonNode t = newTab(http, port, url);
+        return connect(new Chromium(process, http, port, t.path("id").asString(), false), t.path("webSocketDebuggerUrl").asString());
+    }
+
+    /** The ids of the browser's page tabs, in no order. */
+    List<String> tabs() throws Exception {
+        HttpResponse<String> r = http.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/json/list")).build(),
+                HttpResponse.BodyHandlers.ofString());
+        List<String> out = new ArrayList<>();
+        for (JsonNode t : MAPPER.readTree(r.body())) {
+            if (t.path("type").asString().equals("page")) {
+                out.add(t.path("id").asString());
+            }
+        }
+        return out;
+    }
+
+    /** The tab whose id is {@code id}, a page opened, driven on its own. */
+    Chromium attach(String id) throws Exception {
+        HttpResponse<String> r = http.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/json/list")).build(),
+                HttpResponse.BodyHandlers.ofString());
+        for (JsonNode t : MAPPER.readTree(r.body())) {
+            if (t.path("id").asString().equals(id)) {
+                return connect(new Chromium(process, http, port, id, false), t.path("webSocketDebuggerUrl").asString());
+            }
+        }
+        throw new IllegalStateException("no tab " + id);
+    }
+
+    /** This tab's id, as {@link #tabs} lists it. */
+    String id() {
+        return target;
     }
 
     private void answer(JsonNode message) {
@@ -144,7 +189,7 @@ final class Chromium implements AutoCloseable {
         int id = ids.incrementAndGet();
         CompletableFuture<JsonNode> f = new CompletableFuture<>();
         pending.put(id, f);
-        socket.sendText(MAPPER.writeValueAsString(Map.of("id", id, "method", method, "params", params)), true)
+        java.util.Objects.requireNonNull(socket).sendText(MAPPER.writeValueAsString(Map.of("id", id, "method", method, "params", params)), true)
                 .get(WAIT.toSeconds(), TimeUnit.SECONDS);
         JsonNode m = f.get(WAIT.toSeconds(), TimeUnit.SECONDS);
         if (m.has("error")) {
@@ -156,6 +201,16 @@ final class Chromium implements AutoCloseable {
     /** The value of {@code expression} in the page, awaited when it is a promise. */
     JsonNode eval(String expression) throws Exception {
         JsonNode r = send("Runtime.evaluate", Map.of("expression", expression, "awaitPromise", true, "returnByValue", true));
+        if (r.has("exceptionDetails")) {
+            throw new IllegalStateException(expression + ": " + r.path("exceptionDetails"));
+        }
+        return r.path("result").path("value");
+    }
+
+    /** {@link #eval} as a person's click runs it: the page may open a tab. */
+    JsonNode click(String expression) throws Exception {
+        JsonNode r = send("Runtime.evaluate", Map.of("expression", expression, "awaitPromise", true, "returnByValue", true,
+                "userGesture", true));
         if (r.has("exceptionDetails")) {
             throw new IllegalStateException(expression + ": " + r.path("exceptionDetails"));
         }
@@ -210,7 +265,12 @@ final class Chromium implements AutoCloseable {
      */
     @Override
     public void close() {
-        socket.abort();
+        if (socket != null) {
+            socket.abort();
+        }
+        if (!owner) {
+            return;
+        }
         http.close();
         List<ProcessHandle> all = new ArrayList<>(process.descendants().toList());
         all.add(process.toHandle());

@@ -296,6 +296,25 @@ final class WebFixture implements AutoCloseable {
 
     private static final Pattern BOOT = Pattern.compile("<script id=\"boot\" type=\"application/json\">(.*?)</script>");
 
+    /**
+     * A world of radium booted once: its store writes the realm's new character (Uranium's skills), which each new account
+     * is made with.
+     */
+    void realmBooted() {
+        int[] level = new int[18];
+        int[] xp = new int[18];
+        java.util.Arrays.fill(level, 1);
+        level[3] = 10;
+        xp[3] = 4000;
+        fastrsc.backbone.WorldNode node = operator.deployment().register(1, "Authentic 1", "radium", false);
+        try (fastrsc.backbone.store.PgCharacterStore _ = new fastrsc.backbone.store.PgCharacterStore(node,
+                new fastrsc.backbone.store.PgCharacterStore.RealmDefaults(216, 451, level, xp), 1)) {
+            // Its boot is the whole of it.
+        } finally {
+            node.close();
+        }
+    }
+
     static String cookie(String token) {
         return COOKIE + "=" + token;
     }

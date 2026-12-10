@@ -1,3 +1,4 @@
+import {installViewAs} from "../viewAs";
 import {createRoot} from "react-dom/client";
 import {setAssetRoot} from "@world3d/api";
 import "@world3d/ui/tokens.css";
@@ -7,6 +8,9 @@ import "./home.css";
 import {fetchRealms} from "./api";
 import {App} from "./App";
 import {ReloadNotice} from "../ReloadNotice";
+import {ViewAsBanner} from "../ViewAsBanner";
+
+installViewAs();
 
 const rootElement = document.getElementById("root");
 if (!rootElement) throw new Error("root element missing from index.html");
@@ -21,6 +25,7 @@ fetchRealms().then(
             <>
                 <App realms={realms} />
                 <ReloadNotice />
+                <ViewAsBanner />
             </>,
         );
     },

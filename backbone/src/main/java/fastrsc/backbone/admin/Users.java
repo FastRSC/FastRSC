@@ -93,14 +93,16 @@ public final class Users {
     /**
      * A user as its page and staff see it: its handle, label, rank, ban and mute ends (0 none, -1 for good, else epoch ms), its
      * online limit, when it may make its next account on the website (epoch ms, 0 now), its
-     * logins and its accounts; the reason the ban in force was given on the website, null for none.
+     * logins and its accounts; the reason the ban in force was given on the website, null for none; and whether it is a
+     * test login ({@link #createTest}).
      */
     public record User(long id, String handle, String label, int rank, String groupName, long bannedUntil, long muteExpires, long globalMute,
             long createdMs, OnlineLimit onlineLimit, long nextCreateMs, List<Login> logins,
-            List<OwnedAccount> accounts, String banReason) {}
+            List<OwnedAccount> accounts, String banReason, boolean test) {}
 
     /** A user found by staff: enough to tell them apart. */
-    public record Found(long id, String handle, String label, int rank, String groupName, List<Login> logins, List<String> accounts) {}
+    public record Found(long id, String handle, String label, int rank, String groupName, List<Login> logins, List<String> accounts,
+            boolean test) {}
 
     /**
      * The sign-up rules ({@code signup_policy}): the online limit of a user with none set, whether making an account on
@@ -298,14 +300,16 @@ public final class Users {
         long muteExpires;
         long globalMute;
         String handle;
+        boolean test;
         try (PreparedStatement p = c.prepareStatement("SELECT label, rank, banned_until_ms, created_ms, online_limit, mute_until_ms,"
-                + " global_mute_until_ms, create_bucket_full_ms, handle FROM users WHERE id = ?")) {
+                + " global_mute_until_ms, create_bucket_full_ms, handle, test FROM users WHERE id = ?")) {
             p.setLong(1, id);
             try (ResultSet rs = p.executeQuery()) {
                 if (!rs.next()) {
                     throw new Accounts.Refused(Accounts.Refusal.NOT_FOUND, "no such user");
                 }
                 handle = rs.getString(9);
+                test = rs.getBoolean(10);
                 label = rs.getString(1);
                 rank = rs.getInt(2);
                 banned = rs.getLong(3);
@@ -328,7 +332,7 @@ public final class Users {
         return new User(id, handle, label, rank, group(rank), banned, muteExpires, globalMute,
                 created, new OnlineLimit(Collections.unmodifiableMap(online), override != null ? override : policy.defaultOnlineLimit(), override),
                 next > clock.getAsLong() ? next : 0, logins(c, id), owned,
-                banned == -1 || banned > clock.getAsLong() ? banReason(c, id, banned) : null);
+                banned == -1 || banned > clock.getAsLong() ? banReason(c, id, banned) : null, test);
     }
 
     /** The reason the ban that set {@code banned} was given on the website ({@link #ban}); null for none or for a ban in game. */
@@ -957,7 +961,7 @@ public final class Users {
      * A new account of the user's, named {@code name}, which claims the name in every realm; each realm makes its
      * character at its first login there, as today. Refused when the name is not free ({@link #nameCheck}; {@link
      * Accounts.Refusal#TAKEN} or {@link Accounts.Refusal#RULES}), while the user's creation bucket is empty ({@link
-     * TooSoon}), and, while the policy says so, when the user has no provider login. The bucket holds the policy's burst
+     * TooSoon}), and, while the policy says so, when the user has no provider login and is no test login. The bucket holds the policy's burst
      * and gains one back each refill; it is read and moved on under the user's row lock, so two creates at once never
      * take its last together, and kept in the user's row, so a restart leaves it as it was. How many accounts a user owns
      * is not limited. The website's alone: the operator's tools make accounts outside it ({@link Accounts#create}). Every
@@ -980,7 +984,8 @@ public final class Users {
             after.clear();
             int rank;
             long bucketFull;
-            try (PreparedStatement p = c.prepareStatement("SELECT rank, create_bucket_full_ms FROM users WHERE id = ? FOR UPDATE")) {
+            boolean test;
+            try (PreparedStatement p = c.prepareStatement("SELECT rank, create_bucket_full_ms, test FROM users WHERE id = ? FOR UPDATE")) {
                 p.setLong(1, user);
                 try (ResultSet rs = p.executeQuery()) {
                     if (!rs.next()) {
@@ -988,10 +993,12 @@ public final class Users {
                     }
                     rank = rs.getInt(1);
                     bucketFull = rs.getLong(2);
+                    test = rs.getBoolean(3);
                 }
             }
             Policy policy = policy(c);
-            if (policy.accountsNeedLogin() && logins(c, user).isEmpty()) {
+            // A test login never has one: View as is its only way in.
+            if (policy.accountsNeedLogin() && !test && logins(c, user).isEmpty()) {
                 throw new Accounts.Refused(Accounts.Refusal.FORBIDDEN, "link a login (Discord) before making an account");
             }
             long full = Math.max(bucketFull, now);
@@ -1142,7 +1149,7 @@ public final class Users {
             };
             List<Found> out = new ArrayList<>();
             try (PreparedStatement p = c.prepareStatement("SELECT u.id, u.label, u.rank, ARRAY(SELECT username FROM accounts WHERE"
-                    + " user_id = u.id ORDER BY lower(username)), u.handle FROM users u WHERE " + where + " ORDER BY u.id LIMIT " + MAX_FOUND)) {
+                    + " user_id = u.id ORDER BY lower(username)), u.handle, u.test FROM users u WHERE " + where + " ORDER BY u.id LIMIT " + MAX_FOUND)) {
                 switch (by) {
                     case SUBJECT -> p.setString(1, query);
                     case LOGIN -> {
@@ -1161,7 +1168,7 @@ public final class Users {
                 try (ResultSet rs = p.executeQuery()) {
                     while (rs.next()) {
                         out.add(new Found(rs.getLong(1), rs.getString(5), rs.getString(2), rs.getInt(3), group(rs.getInt(3)), logins(c, rs.getLong(1)),
-                                List.of((String[]) rs.getArray(4).getArray())));
+                                List.of((String[]) rs.getArray(4).getArray()), rs.getBoolean(6)));
                     }
                 }
             }
@@ -1254,6 +1261,9 @@ public final class Users {
             if (staff != null) {
                 outranks(c, staff, user);
             }
+            if (test(c, user)) {
+                throw new Accounts.Refused(Accounts.Refusal.FORBIDDEN, "user " + handleOf(c, user) + " is a test login: View as is its only way in");
+            }
             if (other != null && other == user) {
                 return null;
             }
@@ -1319,6 +1329,54 @@ public final class Users {
             audit(c, staff, user, "user_online_limit", Map.of("online_limit", limit == null ? "default" : String.valueOf(limit)));
             return null;
         });
+    }
+
+    /**
+     * A test login (docs/staff-pages.md, New login) labelled {@code label}, made by a staff member holding {@link
+     * StaffRules.Capability#USERS}: a user with no login, whom no login may ever be linked to ({@link #link}), so the only
+     * way in is View as ({@link Accounts#viewAs}); otherwise an ordinary user, of a player's group, with the policy's
+     * limits. A staff row ({@code user_made}, {@code test}). Its handle.
+     */
+    public String createTest(StaffActor staff, String label) {
+        String l = field("name", label == null ? null : label.strip(), MAX_LABEL);
+        long now = clock.getAsLong();
+        return db.tx(c -> {
+            require(c, staff);
+            try (PreparedStatement p = c.prepareStatement("INSERT INTO users (label, created_ms, test) VALUES (?, ?, true) RETURNING id, handle")) {
+                p.setString(1, label(l));
+                p.setLong(2, now);
+                try (ResultSet rs = p.executeQuery()) {
+                    rs.next();
+                    audit(c, staff, rs.getLong(1), "user_made", Map.of("label", label(l), "test", "true"));
+                    return rs.getString(2);
+                }
+            }
+        });
+    }
+
+    /**
+     * The test login {@code user} deleted by a staff member holding {@link StaffRules.Capability#USERS}, as the operator's
+     * {@link #delete} deletes a user: refused while it owns an account, and for a user who is not a test login.
+     */
+    public void deleteTest(StaffActor staff, long user) {
+        db.tx(c -> {
+            require(c, staff);
+            lockUser(c, user);
+            if (!test(c, user)) {
+                throw new Accounts.Refused(Accounts.Refusal.FORBIDDEN, "user " + handleOf(c, user) + " is not a test login");
+            }
+            delete(c, user, staff);
+            return null;
+        });
+    }
+
+    private static boolean test(Connection c, long user) throws SQLException {
+        try (PreparedStatement p = c.prepareStatement("SELECT test FROM users WHERE id = ?")) {
+            p.setLong(1, user);
+            try (ResultSet rs = p.executeQuery()) {
+                return rs.next() && rs.getBoolean(1);
+            }
+        }
     }
 
     private static void lockUser(Connection c, long user) throws SQLException {
@@ -2063,9 +2121,12 @@ public final class Users {
         steppedUp(staff, clock.getAsLong());
     }
 
-    /** Refuses {@code staff} unless their session was started by a provider's sign-in within {@link #STEP_UP_MS} of {@code now}. */
+    /**
+     * Refuses {@code staff} unless their session was started by a provider's sign-in within {@link #STEP_UP_MS} of {@code
+     * now}: a View as session ({@link Accounts#viewAs}) never was.
+     */
     static void steppedUp(StaffActor staff, long now) {
-        if (staff.provider() == null || now - staff.signedInMs() > STEP_UP_MS) {
+        if (staff.provider() == null || Accounts.VIEW_AS_VIA.equals(staff.provider()) || now - staff.signedInMs() > STEP_UP_MS) {
             throw new Accounts.Refused(Accounts.Refusal.STEP_UP, "sign in again to do this");
         }
     }
@@ -2179,33 +2240,39 @@ public final class Users {
     public void delete(long user) {
         db.tx(c -> {
             lockUser(c, user);
-            Long owned = one(c, "SELECT count(*) FROM accounts WHERE user_id = ?", user);
-            if (owned != null && owned > 0) {
-                throw new Accounts.Refused(Accounts.Refusal.RULES, "user #" + user + " owns " + owned + " account" + (owned == 1 ? "" : "s")
-                        + ": give each away first, the last with give --last");
-            }
-            if (rank(c, user) <= StaffRules.OWNER) {
-                Long owners = one(c, "SELECT count(*) FROM users WHERE rank <= " + StaffRules.OWNER + " AND id <> ?", user);
-                if (owners == null || owners == 0) {
-                    throw new Accounts.Refused(Accounts.Refusal.RULES, "user #" + user + " is the last Owner: make another first");
-                }
-            }
-            Map<String, Object> d = new LinkedHashMap<>();
-            try (PreparedStatement p = c.prepareStatement("SELECT handle, label FROM users WHERE id = ?")) {
-                p.setLong(1, user);
-                try (ResultSet rs = p.executeQuery()) {
-                    rs.next();
-                    d.put("handle", rs.getString(1));
-                    d.put("label", rs.getString(2));
-                }
-            }
-            AccountRows.staffRow(c, 0, null, "operator", null, null, user, "user_deleted", Json.write(d));
-            try (PreparedStatement p = c.prepareStatement("DELETE FROM users WHERE id = ?")) {
-                p.setLong(1, user);
-                p.executeUpdate();
-            }
+            delete(c, user, null);
             return null;
         });
+    }
+
+    /** {@link #delete} in {@code c}'s transaction, the user's row locked; by the staff member, or the operator for null. */
+    private static void delete(Connection c, long user, StaffActor staff) throws SQLException {
+        Long owned = one(c, "SELECT count(*) FROM accounts WHERE user_id = ?", user);
+        if (owned != null && owned > 0) {
+            String who = staff == null ? "user #" + user : "user " + handleOf(c, user);
+            throw new Accounts.Refused(Accounts.Refusal.RULES, who + " owns " + owned + " account" + (owned == 1 ? "" : "s")
+                    + (staff == null ? ": give each away first, the last with give --last" : ": the operator gives each away first"));
+        }
+        if (rank(c, user) <= StaffRules.OWNER) {
+            Long owners = one(c, "SELECT count(*) FROM users WHERE rank <= " + StaffRules.OWNER + " AND id <> ?", user);
+            if (owners == null || owners == 0) {
+                throw new Accounts.Refused(Accounts.Refusal.RULES, "user #" + user + " is the last Owner: make another first");
+            }
+        }
+        Map<String, String> d = new LinkedHashMap<>();
+        try (PreparedStatement p = c.prepareStatement("SELECT handle, label FROM users WHERE id = ?")) {
+            p.setLong(1, user);
+            try (ResultSet rs = p.executeQuery()) {
+                rs.next();
+                d.put("handle", rs.getString(1));
+                d.put("label", rs.getString(2));
+            }
+        }
+        audit(c, staff, user, "user_deleted", d);
+        try (PreparedStatement p = c.prepareStatement("DELETE FROM users WHERE id = ?")) {
+            p.setLong(1, user);
+            p.executeUpdate();
+        }
     }
 
     /** Whether the user owns an account: none until their first is made, and never none again once it is. */

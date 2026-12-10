@@ -114,10 +114,10 @@ public final class StaffReads {
 
     /**
      * A user as the player page shows it: its handle, rank, ban and mute ends (0 none, -1 for good, else epoch ms),
-     * creation, online limit, logins and accounts.
+     * creation, online limit, logins and accounts, and whether it is a test login.
      */
     public record Player(String handle, String label, int rank, String groupName, long bannedUntil, long muteExpires, long globalMute,
-            long createdMs, Users.OnlineLimit onlineLimit, List<LoginView> logins, List<PlayerAccount> accounts) {}
+            long createdMs, Users.OnlineLimit onlineLimit, List<LoginView> logins, List<PlayerAccount> accounts, boolean test) {}
 
     public record CharacterView(String realm, long id, long lastLoginWs, String lastIp) {}
 
@@ -204,9 +204,12 @@ public final class StaffReads {
     public record ListedCharacter(String account, String user, String label, int rank, String groupName, int combatLevel, long createdMs,
             long lastLoginMs, Online online, Integer lastWorld, String lastIp, String formerName) {}
 
-    /** A provider login of the logins' list: its provider and names, its user by handle and label, when linked and last used. */
+    /**
+     * A row of the logins' list: a provider login, its provider and names, its user by handle and label, when linked and
+     * last used; or a test login, which has none of those, its provider and names empty, made for linked and never used.
+     */
     public record ListedLogin(String provider, String username, String displayName, String user, String label, long linkedMs,
-            long lastUsedMs) {}
+            long lastUsedMs, boolean test) {}
 
     /** Upstream's report row, with the two characters' accounts' names now. */
     public record Report(long id, long atWs, int world, Long reporter, String reporterName, String reporterAccount, Long reported,
@@ -310,7 +313,7 @@ public final class StaffReads {
             }
             audit.rows(1).put("accounts", owned.size());
             return new Player(u.handle(), u.label(), u.rank(), u.groupName(), u.bannedUntil(), u.muteExpires(), u.globalMute(),
-                    u.createdMs(), u.onlineLimit(), logins(c, v, id), List.copyOf(owned));
+                    u.createdMs(), u.onlineLimit(), logins(c, v, id), List.copyOf(owned), u.test());
         });
     }
 
@@ -1065,8 +1068,9 @@ public final class StaffReads {
     }
 
     /**
-     * Every provider login of every user, newest linked first, those whose username or display name, or whose user's
-     * label, starts with {@code name} where one is given; no provider's subject.
+     * Every provider login of every user and every test login, newest linked (a test login: made) first, those whose
+     * username or display name, or whose user's label, starts with {@code name} where one is given; no provider's
+     * subject. A test login's row is keyed by its user's id negated, so the logins' keys stay its order's tiebreak.
      */
     public Page<ListedLogin> userLogins(StaffActor a, String name, String sort, Boolean desc, String cursor, int limit) {
         int n = Math.clamp(limit, 1, MAX_PAGE);
@@ -1079,7 +1083,9 @@ public final class StaffReads {
             Object[] last = null;
             boolean more = false;
             try (PreparedStatement p = c.prepareStatement("SELECT l.id, l.linked_ms, l.provider, l.username, l.display_name, l.last_used_ms,"
-                    + " u.handle, u.label" + order.select() + " FROM user_logins l JOIN users u ON u.id = l.user_id WHERE true"
+                    + " u.handle, u.label, u.test" + order.select() + " FROM (SELECT id, user_id, provider, username, display_name,"
+                    + " linked_ms, last_used_ms FROM user_logins UNION ALL SELECT -id, id, '', '', '', created_ms, 0 FROM users WHERE test) l"
+                    + " JOIN users u ON u.id = l.user_id WHERE true"
                     + (starts == null ? "" : " AND (lower(l.username) LIKE ? ESCAPE '\\' OR lower(l.display_name) LIKE ? ESCAPE '\\'"
                             + " OR lower(u.label) LIKE ? ESCAPE '\\')")
                     + (after == null ? "" : " AND " + order.after())
@@ -1100,9 +1106,9 @@ public final class StaffReads {
                             more = true;
                             break;
                         }
-                        last = order.read(rs, 9);
+                        last = order.read(rs, 10);
                         rows.add(new ListedLogin(rs.getString(3), rs.getString(4), rs.getString(5), rs.getString(7), rs.getString(8), rs.getLong(2),
-                                rs.getLong(6)));
+                                rs.getLong(6), rs.getBoolean(9)));
                     }
                 }
             }

@@ -1,3 +1,4 @@
+import {installViewAs} from "../viewAs";
 import {useState} from "react";
 import {createRoot} from "react-dom/client";
 import App from "./App";
@@ -13,6 +14,9 @@ import type {Realm} from "./realms";
 import {MAP_LINK} from "../live/mapLink";
 import {pageSession, setPageSession, usePageSession} from "../pageState";
 import {ReloadNotice} from "../ReloadNotice";
+import {ViewAsBanner} from "../ViewAsBanner";
+
+installViewAs();
 
 const rootElement = document.getElementById("root");
 if (!rootElement) throw new Error("root element missing from index.html");
@@ -47,6 +51,7 @@ fetchRealms().then(
                     initialStaff={staff}
                 />
                 <ReloadNotice />
+                <ViewAsBanner />
             </>,
         );
     },

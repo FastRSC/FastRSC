@@ -159,6 +159,9 @@ class SiteEndpoints {
         o.put("logins", u.logins().stream().map(SiteEndpoints::ownLogin).toList());
         o.put("accounts", u.accounts().stream().map(SiteEndpoints::ownAccount).toList());
         o.put("banReason", u.banReason());
+        if (handle) {
+            o.put("test", u.test());
+        }
         return o;
     }
 
@@ -207,7 +210,7 @@ class SiteEndpoints {
      */
     @PostMapping("/api/me/sessions/{id}/revoke")
     ResponseEntity<Map<String, Object>> revokeSession(@PathVariable String id, HttpServletRequest request) {
-        Accounts.MapSession s = session(request);
+        Accounts.MapSession s = notViewAs(session(request));
         if (!backend.call(op -> op.accounts().endSessionOf(s.userId(), id, "revoked by its user"))) {
             throw new Accounts.Refused(Accounts.Refusal.NOT_FOUND, "no such session of yours");
         }
@@ -231,7 +234,7 @@ class SiteEndpoints {
     /** Every website session of the user ended, this one too, its cookie dropped. */
     @PostMapping("/api/me/logout-everywhere")
     ResponseEntity<Map<String, Object>> logoutEverywhere(HttpServletRequest request) {
-        Accounts.MapSession s = session(request);
+        Accounts.MapSession s = notViewAs(session(request));
         int n = backend.call(op -> op.accounts().logoutUser(s.userId(), "logout everywhere"));
         auth.logout(auth.token(request));
         ResponseEntity.BodyBuilder b = ResponseEntity.ok().header(HttpHeaders.CACHE_CONTROL, "no-store");
@@ -489,6 +492,17 @@ class SiteEndpoints {
         Accounts.MapSession s = session(request);
         if (!backend.call(op -> op.accounts().users().hasAccount(s.userId()))) {
             throw new Accounts.Refused(Accounts.Refusal.FIRST_CHARACTER, "make your first character first");
+        }
+        return s;
+    }
+
+    /**
+     * {@code s}, refused ({@link Accounts.Refusal#FORBIDDEN}) for a View as session ({@link Accounts#viewAs}): the user's
+     * account security (their sessions, their launchers and runners) is theirs alone, never changed under View as.
+     */
+    static Accounts.MapSession notViewAs(Accounts.MapSession s) {
+        if (Accounts.VIEW_AS_VIA.equals(s.via())) {
+            throw new Accounts.Refused(Accounts.Refusal.FORBIDDEN, "not under View as");
         }
         return s;
     }

@@ -33,8 +33,8 @@ import org.slf4j.LoggerFactory;
  * failure (as fresh as an answer is ever believed: every session with a map token live is) is held to that answer for as
  * long as the logins say ({@link StaffLogins#heldWhileUnreachable}), and a session not held is neither logged out nor
  * served. A token reaches it
- * only from the cookie, never from a URL or another header, and a token it did not hand out is no session. A logout the
- * API could not take is offered again at each {@link #sweep}. Thread-safe.
+ * from the cookie, or in a tab of its own from {@link #HEADER} alone, never from a URL, and a token it did not hand out
+ * is no session. A logout the API could not take is offered again at each {@link #sweep}. Thread-safe.
  */
 public final class StaffAuth {
 
@@ -42,6 +42,14 @@ public final class StaffAuth {
 
     /** The session cookie's name unless the settings name another ({@code session_cookie}). */
     public static final String COOKIE = "worldmap_session";
+
+    /**
+     * The header a tab of its own sends its session's token in, in place of the cookie: a View as tab
+     * (docs/staff-pages.md, View as), which keeps the token in its {@code sessionStorage}. A request carrying it is that
+     * tab's, its session the header's alone, none for a value that is no token (the tab's session ended), and its answers
+     * never set or drop the cookie.
+     */
+    public static final String HEADER = "Fastrsc-View-As";
 
     /** How long an answer of the API's for a token is believed before the API is asked again. */
     static final long CHECKED_MS = Duration.ofSeconds(30).toMillis();
@@ -373,10 +381,28 @@ public final class StaffAuth {
     }
 
     /**
-     * The session token of the request's cookie, else of a cookie of a former name; null for none. Nothing else of the
-     * request names a session.
+     * The session token of the request's {@link #HEADER}, for a request that carries it (null when its value is no
+     * token: never the cookie's then), else of its cookie, else of a cookie of a former name; null for none. Nothing else
+     * of the request names a session.
      */
     public @Nullable String token(HttpServletRequest request) {
+        String tab = request.getHeader(HEADER);
+        if (tab != null) {
+            return TOKEN.matcher(tab).matches() ? tab : null;
+        }
+        return cookieToken(request);
+    }
+
+    /** Whether the request is a tab's of its own, its session named by {@link #HEADER}, whatever the cookie holds. */
+    public static boolean tabScoped(HttpServletRequest request) {
+        return request.getHeader(HEADER) != null;
+    }
+
+    /**
+     * The session token of the request's cookie, else of a cookie of a former name, whatever {@link #HEADER} says; null
+     * for none: the browser's sign-in, which a provider's sign-in replaces.
+     */
+    public @Nullable String cookieToken(HttpServletRequest request) {
         String t = cookie(request, cookie);
         for (int i = 0; t == null && i < formerCookies.size(); i++) {
             t = cookie(request, formerCookies.get(i));
@@ -389,7 +415,7 @@ public final class StaffAuth {
      * reads. One holding another token is another service's of that name, and is left as it is.
      */
     public List<String> formerCookiesToDrop(HttpServletRequest request) {
-        String t = token(request);
+        String t = cookieToken(request);
         if (t == null) {
             return List.of();
         }

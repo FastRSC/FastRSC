@@ -204,26 +204,10 @@ class SignUpTest {
         assertEquals("/account?tab=1", OAuthEndpoints.safe("/account?tab=1"));
     }
 
-    /** A world of the realm booted once: its store writes the realm's new character, a registration's (Uranium's skills). */
-    private void realmBooted() {
-        int[] level = new int[18];
-        int[] xp = new int[18];
-        java.util.Arrays.fill(level, 1);
-        level[3] = 10;
-        xp[3] = 4000;
-        fastrsc.backbone.WorldNode node = f.operator.deployment().register(1, "Authentic 1", "radium", false);
-        try (fastrsc.backbone.store.PgCharacterStore _ = new fastrsc.backbone.store.PgCharacterStore(node,
-                new fastrsc.backbone.store.PgCharacterStore.RealmDefaults(216, 451, level, xp), 1)) {
-            // Its boot is the whole of it.
-        } finally {
-            node.close();
-        }
-    }
-
     @Test
     void the_user_makes_accounts_sets_the_game_password_and_signs_out_everywhere() throws Exception {
         start();
-        realmBooted();
+        f.realmBooted();
         String token = signIn("2001", "maker");
         HttpResponse<String> free = f.get("/api/names/Maker%20One", "Cookie", WebFixture.cookie(token));
         assertTrue(WebFixture.MAPPER.readTree(free.body()).path("available").asBoolean(), free.body());

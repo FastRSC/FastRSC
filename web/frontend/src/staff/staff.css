@@ -60,6 +60,35 @@
     flex: 1;
     min-width: 0;
 }
+/* A test login's tag. */
+.ov .st-test {
+    padding: 1px 6px;
+    border: 1px solid var(--ov-line);
+    border-radius: 4px;
+    color: var(--ov-warn);
+    font-size: var(--ov-fs-meta);
+    font-weight: 600;
+}
+/* New login, at the end of the logins' tools. */
+.st-new {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+}
+.ov .st-new .field {
+    width: 160px;
+    height: 28px;
+    background: var(--ov-surface-solid);
+}
+.st-new input {
+    width: 100%;
+    min-width: 0;
+    border: 0;
+    background: none;
+    color: var(--ov-text);
+    font: inherit;
+}
 
 /* A table: its head, then its rows, each one grid. */
 .st-thead,

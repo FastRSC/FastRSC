@@ -1067,6 +1067,102 @@ public final class Accounts {
                 s.capabilities(), s.userId(), s.via());
     }
 
+    /** The provider a View as session shows as ({@link #viewAs}): {@code via} on {@code /api/me}. */
+    public static final String VIEW_AS_VIA = "view_as";
+    /** How long a View as session holds. */
+    public static final java.time.Duration VIEW_AS = java.time.Duration.ofHours(1);
+    /** The staff row's action of a View as session's start and end. */
+    static final String VIEW_AS_ACTION = "view_as";
+
+    /**
+     * A website session of user {@code user} for the staff member {@code staff} to use the website as that user signs in
+     * to it (docs/staff-pages.md, View as): an ordinary session of the user's in all but three things. No login of the
+     * user's signs it in; it holds for {@link #VIEW_AS} whatever its use, and ends sooner when the staff member's user no
+     * longer may start one (its group, a ban, the user's group at or above theirs) or is deleted; and it is no proof of a
+     * sign-in ({@link Users#STEP_UP_MS}), so nothing that needs one is done under it. A staff row ({@link #VIEW_AS_ACTION})
+     * names the staff member, the user, the session, until when and the staff member's address; its end another. Its
+     * token is in the answer alone. Refused ({@link Refusal#FORBIDDEN}) below {@link StaffRules.Capability#VIEW_AS}, under
+     * a View as session, for the staff member's own user, a user whose group is not below theirs (a player's always is),
+     * and a user who is not staff while the policy takes staff's logins alone.
+     */
+    public MapSession viewAs(StaffActor staff, long user, String userAgent, MapPolicy policy) {
+        String where = mapField("peer", staff.peer());
+        String agent = agent(userAgent);
+        if (VIEW_AS_VIA.equals(staff.provider())) {
+            throw new Refused(Refusal.FORBIDDEN, "not under View as");
+        }
+        String id = sessionId(16);
+        String token = token();
+        long now = clock.getAsLong();
+        long until = now + VIEW_AS.toMillis();
+        db.tx(c -> {
+            StaffRules rules = StaffRuleRows.read(c);
+            if (!rules.allows(staff.group(), StaffRules.Capability.VIEW_AS)) {
+                throw new Refused(Refusal.FORBIDDEN, staff.name() + "'s group (" + staff.group() + ") may not "
+                        + StaffRules.Capability.VIEW_AS.key());
+            }
+            int rank;
+            String handle;
+            try (PreparedStatement p = c.prepareStatement("SELECT rank, handle FROM users WHERE id = ? FOR UPDATE")) {
+                p.setLong(1, user);
+                try (ResultSet rs = p.executeQuery()) {
+                    if (!rs.next()) {
+                        throw new Refused(Refusal.NOT_FOUND, "no such user");
+                    }
+                    rank = rs.getInt(1);
+                    handle = rs.getString(2);
+                }
+            }
+            if (user == staff.userId()) {
+                throw new Refused(Refusal.FORBIDDEN, "not as yourself");
+            }
+            if (!viewable(staff.group(), rank)) {
+                throw new Refused(Refusal.FORBIDDEN, "user " + handle + "'s group (" + rank + ") is not below " + staff.name() + "'s ("
+                        + staff.group() + ")");
+            }
+            boolean groupStaff = rules.staff(rank);
+            if (!groupStaff && !policy.players()) {
+                throw new Refused(Refusal.FORBIDDEN, "the website takes staff's logins alone");
+            }
+            try (PreparedStatement p = c.prepareStatement("INSERT INTO website_sessions (id, token_sha256, user_id, login_id, staff,"
+                    + " created_ms, last_seen_ms, expires_ms, peer, user_agent, operator_until_ms, viewed_by)"
+                    + " VALUES (?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?)")) {
+                p.setString(1, id);
+                p.setBytes(2, sha256(token));
+                p.setLong(3, user);
+                p.setBoolean(4, groupStaff);
+                p.setLong(5, now);
+                p.setLong(6, now);
+                p.setLong(7, until);
+                p.setString(8, where);
+                p.setString(9, agent);
+                p.setLong(10, until);
+                p.setLong(11, staff.userId());
+                p.executeUpdate();
+            }
+            Map<String, Object> d = new java.util.LinkedHashMap<>();
+            d.put("event", "start");
+            d.put("session", id);
+            d.put("as", handle);
+            d.put("until_ms", until);
+            d.put("by_session", staff.session());
+            d.put("peer", where);
+            AccountRows.staffRow(c, 0, null, staff.name(), null, staff.userId(), user, VIEW_AS_ACTION, Json.write(d));
+            return null;
+        });
+        MapSession s = db.snapshot(c -> session(mapRow(c, "s.id = ?", p -> p.setString(1, id), false), null, until, now));
+        return new MapSession(s.id(), token, s.expiresMs(), s.username(), s.group(), s.groupName(), s.staff(), s.characters(),
+                s.capabilities(), s.userId(), s.via());
+    }
+
+    /**
+     * Whether a staff member of group {@code staff} may view as a user of group {@code rank}: a player always, else a
+     * group below their own, as a staff command refuses its target (Moderator.java:1240-1245, Event.java:1037).
+     */
+    static boolean viewable(int staff, int rank) {
+        return rank == StaffRules.USER || staff < rank;
+    }
+
     private MapSession start(long user, long login, boolean groupStaff, String where, String agent, MapPolicy policy) {
         String id = sessionId(16);
         String token = token();
@@ -1309,7 +1405,8 @@ public final class Accounts {
 
     /**
      * The website session {@code session} of user {@code user} ended, as {@link #mapLogout} ends one, and the characters
-     * the browser tokens it minted logged in logged out where they play ({@link #logOut}); false for none of theirs.
+     * the browser tokens it minted logged in logged out where they play ({@link #logOut}); false for none of theirs, a
+     * View as session among them (staff's).
      */
     public boolean endSessionOf(long user, String session, String reason) {
         String why = mapField("reason", reason);
@@ -1319,7 +1416,7 @@ public final class Accounts {
             kicked.clear();
             after.clear();
             MapRow r = mapRow(c, "s.id = ?", p -> p.setString(1, session), true);
-            if (r == null || r.user() != user) {
+            if (r == null || r.user() != user || r.viewer() != null) {
                 return false;
             }
             kicked.addAll(SessionTokenRows.openedBy(c, "t.website_session = ?", p -> p.setString(1, session)));
@@ -1378,12 +1475,12 @@ public final class Accounts {
     /** A user's live website session, as its own page lists it. */
     public record UserSession(String id, long createdMs, long lastSeenMs, long expiresMs, String peer, String userAgent, String via) {}
 
-    /** The user's website sessions that hold now, newest first. */
+    /** The user's website sessions that hold now, newest first; a View as session is staff's, and not among them. */
     public List<UserSession> sessionsOf(long user, MapPolicy policy) {
         long now = clock.getAsLong();
         return db.snapshot(c -> {
             List<UserSession> out = new ArrayList<>();
-            for (MapRow r : mapRows(c, "s.user_id = ?", p -> p.setLong(1, user), false)) {
+            for (MapRow r : mapRows(c, "s.user_id = ? AND s.viewed_by IS NULL", p -> p.setLong(1, user), false)) {
                 if (r.ended(now, policy) == null) {
                     out.add(new UserSession(r.id(), r.createdMs(), r.lastSeenMs(), r.expiresMs(), r.peer(), r.userAgent(),
                             r.provider()));
@@ -1402,7 +1499,7 @@ public final class Accounts {
      */
     private record MapRow(String id, long user, String provider, boolean staffAtLogin, long createdMs, long lastSeenMs,
             long expiresMs, String username, int rank, long banned, String peer, String userAgent, List<String> characters,
-            boolean groupStaff, java.util.Set<StaffRules.Capability> capabilities, long operatorUntil) {
+            boolean groupStaff, java.util.Set<StaffRules.Capability> capabilities, long operatorUntil, Viewer viewer) {
 
         /** Whether the session is staff's at {@code now}: its rank's, and no ban holding the user. */
         boolean staff(long now) {
@@ -1413,6 +1510,9 @@ public final class Accounts {
         String ended(long now, MapPolicy policy) {
             if (now >= expiresMs || now >= createdMs + policy.max().toMillis() || operatorUntil != 0 && now >= operatorUntil) {
                 return "expired";
+            }
+            if (viewer != null && (!viewer.holds() || until(viewer.banned(), now) || !viewable(viewer.rank(), rank))) {
+                return "revoked: View as no longer allowed";
             }
             if (groupStaff != staffAtLogin) {
                 return "revoked: group changed";
@@ -1434,14 +1534,24 @@ public final class Accounts {
         return rows.isEmpty() ? null : rows.getFirst();
     }
 
+    /**
+     * The staff member who started a View as session ({@link #viewAs}): their user, the name the audit shows them by,
+     * their group, their ban, and whether their group holds {@link StaffRules.Capability#VIEW_AS} now.
+     */
+    private record Viewer(long user, String name, int rank, long banned, boolean holds) {}
+
     private static List<MapRow> mapRows(Connection c, String where, Bind bind, boolean lock) throws SQLException {
         List<MapRow> out = new ArrayList<>();
-        try (PreparedStatement p = c.prepareStatement("SELECT s.id, s.user_id, coalesce(l.provider, '" + OPERATOR_VIA + "'), s.staff,"
+        try (PreparedStatement p = c.prepareStatement("SELECT s.id, s.user_id, CASE WHEN s.viewed_by IS NOT NULL THEN '" + VIEW_AS_VIA
+                + "' ELSE coalesce(l.provider, '" + OPERATOR_VIA + "') END, s.staff,"
                 + " s.created_ms, s.last_seen_ms,"
                 + " s.expires_ms, coalesce(nullif(l.display_name, ''), nullif(l.username, ''), u.label), u.rank, u.banned_until_ms,"
                 + " s.peer, s.user_agent, ARRAY(SELECT o.username FROM accounts o WHERE o.user_id = s.user_id ORDER BY lower(o.username)),"
-                + " coalesce(s.operator_until_ms, 0)"
+                + " coalesce(s.operator_until_ms, 0), s.viewed_by,"
+                + " coalesce((SELECT coalesce(nullif(x.display_name, ''), nullif(x.username, '')) FROM user_logins x WHERE x.user_id = v.id"
+                + " ORDER BY x.provider LIMIT 1), v.label), v.rank, v.banned_until_ms"
                 + " FROM website_sessions s JOIN users u ON u.id = s.user_id LEFT JOIN user_logins l ON l.id = s.login_id"
+                + " LEFT JOIN users v ON v.id = s.viewed_by"
                 + " WHERE " + where + " ORDER BY s.id" + (lock ? " FOR UPDATE OF s" : ""))) {
             bind.on(p);
             try (ResultSet rs = p.executeQuery()) {
@@ -1451,9 +1561,12 @@ public final class Accounts {
                         rules = StaffRuleRows.read(c);
                     }
                     int rank = rs.getInt(9);
+                    long viewedBy = rs.getLong(15);
+                    Viewer viewer = rs.wasNull() ? null : new Viewer(viewedBy, rs.getString(16), rs.getInt(17), rs.getLong(18),
+                            rules.allows(rs.getInt(17), StaffRules.Capability.VIEW_AS));
                     out.add(new MapRow(rs.getString(1), rs.getLong(2), rs.getString(3), rs.getBoolean(4), rs.getLong(5), rs.getLong(6),
                             rs.getLong(7), rs.getString(8), rank, rs.getLong(10), rs.getString(11), rs.getString(12),
-                            List.of((String[]) rs.getArray(13).getArray()), rules.staff(rank), rules.held(rank), rs.getLong(14)));
+                            List.of((String[]) rs.getArray(13).getArray()), rules.staff(rank), rules.held(rank), rs.getLong(14), viewer));
                 }
             }
         }
@@ -1470,7 +1583,17 @@ public final class Accounts {
             p.setString(1, r.id());
             p.executeUpdate();
         }
-        sessionRow(c, r, mapDetail("end", r.id(), "reason", reason));
+        if (r.viewer() != null) {
+            // A View as session's end is the staff member's, as its start is.
+            Map<String, Object> d = new java.util.LinkedHashMap<>();
+            d.put("event", "end");
+            d.put("session", r.id());
+            d.put("reason", reason);
+            d.put("peer", r.peer());
+            AccountRows.staffRow(c, 0, null, r.viewer().name(), null, r.viewer().user(), r.user(), VIEW_AS_ACTION, Json.write(d));
+        } else {
+            sessionRow(c, r, mapDetail("end", r.id(), "reason", reason));
+        }
         within(c, after, Wire.mapSession(new fastrsc.server.social.MapSession(fastrsc.server.social.MapSession.key(r.id()),
                 true, clock.getAsLong())));
     }

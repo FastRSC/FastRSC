@@ -548,7 +548,7 @@ class HomePageBrowserTest {
         // made.
         browser.navigate(site + "/play/web?world=1");
         browser.waitFor("location.pathname === '/worlds/radium' && document.querySelector('a.pl-big.primary') != null");
-        realmBooted();
+        f.realmBooted();
         // A boot registers the world afresh, its link cleared until its JVM's endpoint publishes it again.
         f.linked(1, "radium", "radium-1");
         browser.navigate(site + "/play/web?world=1");
@@ -673,7 +673,7 @@ class HomePageBrowserTest {
     void aNewUserMakesTheirFirstCharacterBeforeAnythingElse() throws Exception {
         f = new WebFixture(dir);
         f.start();
-        realmBooted();
+        f.realmBooted();
         String site = "http://127.0.0.1:" + Objects.requireNonNull(f.web).port();
         browser = Chromium.launch(Files.createDirectories(dir.resolve("profile")));
         browser.viewport(1440, 900, false);
@@ -725,7 +725,7 @@ class HomePageBrowserTest {
         Files.writeString(dir.resolve("client/teavm/classes.js"), "function main() {}\n");
         f = new WebFixture(dir, "map.play_client = client", "map.link_origin = wss://game.example.org");
         f.start();
-        realmBooted();
+        f.realmBooted();
         f.linked(1, "radium", "radium-1");
         String site = "http://127.0.0.1:" + Objects.requireNonNull(f.web).port();
         browser = Chromium.launch(Files.createDirectories(dir.resolve("profile")));
@@ -847,7 +847,7 @@ class HomePageBrowserTest {
         settings.add("site.invite_codes = open-sesame");
         f = new WebFixture(dir, settings.toArray(String[]::new));
         f.start();
-        realmBooted();
+        f.realmBooted();
         String site = "http://127.0.0.1:" + Objects.requireNonNull(f.web).port();
         browser = Chromium.launch(Files.createDirectories(dir.resolve("profile")));
         browser.viewport(1440, 900, false);
@@ -872,22 +872,6 @@ class HomePageBrowserTest {
         assertEquals(java.util.List.of("1"), f.query("SELECT count(*) FROM user_logins WHERE subject = '4201'"));
     }
 
-    /** A world of the realm booted once: its store writes the realm's new character, which each new account is made with. */
-    private void realmBooted() {
-        int[] level = new int[18];
-        int[] xp = new int[18];
-        java.util.Arrays.fill(level, 1);
-        level[3] = 10;
-        xp[3] = 4000;
-        fastrsc.backbone.WorldNode node = f.operator.deployment().register(1, "Authentic 1", "radium", false);
-        try (fastrsc.backbone.store.PgCharacterStore _ = new fastrsc.backbone.store.PgCharacterStore(node,
-                new fastrsc.backbone.store.PgCharacterStore.RealmDefaults(216, 451, level, xp), 1)) {
-            // Its boot is the whole of it.
-        } finally {
-            node.close();
-        }
-    }
-
     @Test
     void signedOutPlayInBrowserSignsInMakesTheFirstCharacterThenOpensTheClientAsIt() throws Exception {
         Files.createDirectories(dir.resolve("client/teavm"));
@@ -896,7 +880,7 @@ class HomePageBrowserTest {
         settings.addAll(java.util.List.of("map.play_client = client", "map.link_origin = wss://game.example.org"));
         f = new WebFixture(dir, settings.toArray(String[]::new));
         f.start();
-        realmBooted();
+        f.realmBooted();
         f.linked(1, "radium", "radium-1");
         String site = "http://127.0.0.1:" + Objects.requireNonNull(f.web).port();
         browser = Chromium.launch(Files.createDirectories(dir.resolve("profile")));

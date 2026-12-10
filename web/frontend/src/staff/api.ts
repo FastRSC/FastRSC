@@ -68,6 +68,8 @@ export interface Player {
     onlineLimit: {online: Record<string, number>; limit: number; override: number | null};
     logins: LoginView[];
     accounts: PlayerAccount[];
+    /** A test login: no sign-in method, used by View as alone. */
+    test: boolean;
 }
 
 /**
@@ -216,6 +218,30 @@ export const setIp = (kind: "ban" | "mute", target: string, minutes: number, rea
         body: JSON.stringify({target, minutes, reason}),
     });
 
+/** A View as session of the user (`view_as`), for a tab of its own; the token is in this answer alone. */
+export const viewAs = (user: string) =>
+    json<{token: string; until: number}>(`/api/staff/users/${user}/view-as`, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: "{}",
+    });
+
+/** A test login named `name` (`users`): its handle. */
+export const newLogin = (name: string) =>
+    json<{user: string}>("/api/staff/users", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({name}),
+    });
+
+/** A test login deleted (`users`); refused while it owns a character. */
+export const deleteLogin = (user: string) =>
+    json<{user: string; deleted: boolean}>(`/api/staff/users/${user}`, {
+        method: "DELETE",
+        headers: {"Content-Type": "application/json"},
+        body: "{}",
+    });
+
 /** Every character of the user's online kicked (`kick`). */
 export const kick = (user: string) =>
     json<{user: string; online: number}>(`/api/staff/users/${user}/kick`, {
@@ -327,6 +353,8 @@ export interface ListedLogin {
     linkedMs: number;
     /** 0 until its first sign-in. */
     lastUsedMs: number;
+    /** A test login's row: no provider or names, made at `linkedMs`. */
+    test: boolean;
 }
 
 /** Every user's provider logins in `sort`'s order, those whose username, display name or user's label starts with `q`. */

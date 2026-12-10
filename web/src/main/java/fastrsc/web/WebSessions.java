@@ -85,7 +85,7 @@ final class WebSessions implements StaffLogins {
                 held.contains(Capability.LOGS_CHAT), held.contains(Capability.SEE_PRIVATE), held.contains(Capability.CHARACTER));
         return new Live(
                 new Login(s.id(), s.username(), s.group(), s.groupName(), s.staff() && held.contains(Capability.WORLDS),
-                        s.characters(), reads),
+                        s.characters(), reads, Accounts.VIEW_AS_VIA.equals(s.via())),
                 s.expiresMs());
     }
 }

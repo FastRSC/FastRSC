@@ -14,6 +14,7 @@ import java.util.Map;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -71,6 +72,7 @@ class UserAdminEndpoints {
         o.put("groupName", f.groupName());
         o.put("logins", f.logins().stream().map(SiteEndpoints::ownLogin).toList());
         o.put("accounts", f.accounts());
+        o.put("test", f.test());
         return o;
     }
 
@@ -316,6 +318,43 @@ class UserAdminEndpoints {
             op.accounts().users().setOnlineLimit(a, id, body == null ? null : body.limit());
             return op.accounts().users().user(id);
         }), true));
+    }
+
+    public record NewLogin(@Nullable String name) {}
+
+    /**
+     * A test login named {@code name} ({@link Users#createTest}): a user no sign-in method opens, used by View as alone; 201
+     * with its handle.
+     */
+    @PostMapping("/api/staff/users")
+    ResponseEntity<Map<String, Object>> create(@RequestBody(required = false) @Nullable NewLogin body, HttpServletRequest request) {
+        StaffActor a = actor(request);
+        String handle = backend.call(op -> op.accounts().users().createTest(a, body == null ? null : body.name()));
+        return ResponseEntity.status(201).header(HttpHeaders.CACHE_CONTROL, "no-store").body(Map.of("user", handle));
+    }
+
+    /** A test login deleted ({@link Users#deleteTest}): refused while it owns an account. */
+    @DeleteMapping("/api/staff/users/{user}")
+    ResponseEntity<Map<String, Object>> delete(@PathVariable String user, HttpServletRequest request) {
+        StaffActor a = actor(request);
+        backend.call(op -> {
+            op.accounts().users().deleteTest(a, op.accounts().users().userOf(a, Capability.USERS, "delete", user));
+            return null;
+        });
+        return ok(Map.of("user", user, "deleted", true));
+    }
+
+    /**
+     * A View as session of the user ({@link Accounts#viewAs}), for a tab of its own to send in {@link StaffAuth#HEADER}:
+     * {@code {"token", "until"}}, when it ends (epoch ms). The token is in this answer alone.
+     */
+    @PostMapping("/api/staff/users/{user}/view-as")
+    ResponseEntity<Map<String, Object>> viewAs(@PathVariable String user, HttpServletRequest request) {
+        StaffActor a = actor(request);
+        String agent = request.getHeader(HttpHeaders.USER_AGENT);
+        Accounts.MapSession s = backend.call(op -> op.accounts().viewAs(a, op.accounts().users().userOf(a, Capability.VIEW_AS, "view_as", user),
+                agent, policy));
+        return ok(Map.of("token", s.token(), "until", s.expiresMs()));
     }
 
     private StaffActor actor(HttpServletRequest request) {

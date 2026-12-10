@@ -86,7 +86,7 @@ class LauncherEndpoints {
     @PostMapping("/api/launcher/link")
     ResponseEntity<Map<String, Object>> link(@RequestBody(required = false) @Nullable LinkBody body, HttpServletRequest request) {
         on();
-        Accounts.MapSession s = session(request);
+        Accounts.MapSession s = SiteEndpoints.notViewAs(session(request));
         String code = body == null ? null : body.userCode();
         boolean approve = body != null && Boolean.TRUE.equals(body.approve());
         Launchers.Pending p = backend.call(op -> op.accounts().launchers().link(s.userId(), code, approve));
@@ -102,7 +102,7 @@ class LauncherEndpoints {
     @PostMapping("/api/launcher/deny")
     ResponseEntity<Map<String, Object>> deny(@RequestBody(required = false) @Nullable DenyBody body, HttpServletRequest request) {
         on();
-        Accounts.MapSession s = session(request);
+        Accounts.MapSession s = SiteEndpoints.notViewAs(session(request));
         String code = body == null ? null : body.userCode();
         backend.call(op -> {
             op.accounts().launchers().deny(s.userId(), code);
@@ -235,7 +235,7 @@ class LauncherEndpoints {
     @PostMapping("/api/me/launchers/{id}/revoke")
     ResponseEntity<Map<String, Object>> revoke(@PathVariable String id, HttpServletRequest request) {
         on();
-        Accounts.MapSession s = session(request);
+        Accounts.MapSession s = SiteEndpoints.notViewAs(session(request));
         if (!backend.call(op -> op.accounts().launchers().revoke(s.userId(), id))) {
             throw new Accounts.Refused(Accounts.Refusal.NOT_FOUND, "no such session of yours");
         }

@@ -145,6 +145,17 @@ class AuditLinesTest {
                 e("found", List.of("a", "b")))));
         assertEquals("::kick wren", line("staff_command", map(e("command", "::kick"), e("arguments", "wren"), e("result", "ran"))));
         assertEquals("::spawn (off)", line("staff_command", map(e("command", "::spawn"), e("arguments", ""), e("result", "off"))));
+        assertEquals("viewing as @test1234 for 1 h", AuditLines.line(row("view_as", "Heron", 2L, 0, null, "test1234",
+                map(e("event", "start"), e("as", "test1234"), e("until_ms", AT + HOUR)))));
+        assertEquals("ended viewing as @test1234", AuditLines.line(row("view_as", "Heron", 2L, 0, null, "test1234",
+                map(e("event", "end"), e("reason", "logout")))));
+        assertEquals("viewing as @test1234 expired", AuditLines.line(row("view_as", "Heron", 2L, 0, null, "test1234",
+                map(e("event", "end"), e("reason", "expired")))));
+        assertEquals("viewing as @test1234 ended: View as no longer allowed", AuditLines.line(row("view_as", "Heron", 2L, 0, null,
+                "test1234", map(e("event", "end"), e("reason", "revoked: View as no longer allowed")))));
+        assertEquals("made test login Tester", line("user_made", map(e("label", "Tester"), e("test", "true"))));
+        assertEquals("View as", AuditLines.label("view_as"));
+        assertFalse(AuditLines.routine("view_as"));
     }
 
     @Test

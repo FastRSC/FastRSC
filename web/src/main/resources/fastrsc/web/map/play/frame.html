@@ -59,12 +59,21 @@
                     location.replace("/play/web?world=" + encodeURIComponent(String(wanted)));
                     return;
                 }
+                // A View as tab's session, which the page's own calls send in place of the cookie (web/frontend's
+                // viewAs.ts): the frame's are the tab's too.
+                var headers = {"Content-Type": "application/json"};
+                try {
+                    var tab = sessionStorage.getItem("fastrsc.viewAs");
+                    if (tab !== null) headers["Fastrsc-View-As"] = tab;
+                } catch (e) {
+                    // No storage: no View as tab either.
+                }
                 // {account, token}; null when none is minted, "out" when the website has no session.
                 function login() {
                     if (character === "") return Promise.resolve(null);
                     return fetch("/api/play/token", {
                         method: "POST",
-                        headers: {"Content-Type": "application/json"},
+                        headers: headers,
                         body: JSON.stringify({world: wanted, character: character}),
                         cache: "no-store",
                     })

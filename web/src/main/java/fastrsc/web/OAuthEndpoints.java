@@ -174,6 +174,10 @@ class OAuthEndpoints {
             LOG.info("sign-up from {}: refused, {}", peer, why);
             return json(403, Map.of("error", StaffErrors.ADDRESS, "message", StaffErrors.ADDRESS_MESSAGE), drop);
         }
+        if (StaffAuth.tabScoped(request)) {
+            // A View as tab's session is never the browser's sign-in, which this one would be.
+            return json(403, Map.of("error", "forbidden", "message", "not in a View as tab"), List.of());
+        }
         if (!site.invites().admit(code)) {
             if (oauth.wrongCode(binding)) {
                 LOG.info("sign-up from {}: a wrong invite code", peer);
@@ -221,7 +225,7 @@ class OAuthEndpoints {
             return "unavailable";
         }
         LOG.info("{} sign-in from {}: user #{}{}", provider, peer, in.user(), in.made() ? ", made by it" : "");
-        String before = auth.token(request);
+        String before = auth.cookieToken(request);
         if (before != null && !before.equals(s.token())) {
             auth.logout(before);
         }

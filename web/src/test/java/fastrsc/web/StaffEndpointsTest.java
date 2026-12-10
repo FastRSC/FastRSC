@@ -271,9 +271,12 @@ class StaffEndpointsTest {
                 new String[] {"POST", "/api/staff/users/{h}/logins", "{\"provider\":\"discord\",\"subject\":\"9001\"}"},
                 new String[] {"POST", "/api/staff/users/{h}/logins/discord/unlink", "{}"},
                 new String[] {"PUT", "/api/staff/users/{h}/rank", "{\"rank\":3}"},
-                new String[] {"PUT", "/api/staff/users/{h}/online-limit", "{\"limit\":2}"});
+                new String[] {"PUT", "/api/staff/users/{h}/online-limit", "{\"limit\":2}"},
+                new String[] {"POST", "/api/staff/users/{h}/view-as", "{}"},
+                new String[] {"DELETE", "/api/staff/users/{h}", "{}"});
         java.util.Set<String> adminOnly = java.util.Set.of("/api/staff/users/{h}", "/api/staff/users/{h}/logins",
-                "/api/staff/users/{h}/logins/discord/unlink", "/api/staff/users/{h}/rank", "/api/staff/users/{h}/online-limit");
+                "/api/staff/users/{h}/logins/discord/unlink", "/api/staff/users/{h}/rank", "/api/staff/users/{h}/online-limit",
+                "/api/staff/users/{h}/view-as");
         for (String[] r : routes) {
             List<String> below = adminOnly.contains(r[1]) ? List.of(player, mod) : List.of(player);
             for (String caller : below) {

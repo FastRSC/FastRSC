@@ -314,7 +314,7 @@ paths:
       operationId: logins
       x-rank: player_moderator
       x-capability: search
-      summary: Every user's provider logins (user_logins), newest linked first; no search needed.
+      summary: Every user's provider logins (user_logins) and every test login, newest linked (made) first; no search needed.
       parameters:
         - {name: q, in: query, description: "The start of a login's username or display name, or of its user's label; every login when absent.", schema: {type: string, maxLength: 64}}
         - name: sort
@@ -654,9 +654,10 @@ components:
         lastUsedMs: {type: integer}
     Player:
       type: object
-      required: [handle, label, rank, groupName, bannedUntil, muteExpires, globalMute, createdMs, onlineLimit, logins, accounts]
+      required: [handle, label, rank, groupName, bannedUntil, muteExpires, globalMute, createdMs, onlineLimit, logins, accounts, test]
       properties:
         handle: {$ref: "#/components/schemas/Handle"}
+        test: {type: boolean, description: "a test login: no sign-in method, used by View as alone"}
         label: {type: string}
         rank: {type: integer}
         groupName: {type: string}
@@ -717,8 +718,9 @@ components:
         formerName: {type: [string, "null"], description: "The former name q matched, where the account's name does not start with q."}
     ListedLogin:
       type: object
-      required: [provider, username, displayName, user, label, linkedMs, lastUsedMs]
+      required: [provider, username, displayName, user, label, linkedMs, lastUsedMs, test]
       properties:
+        test: {type: boolean, description: "a test login's row: provider and names empty, linkedMs when it was made"}
         provider: {type: string}
         username: {type: string}
         displayName: {type: string}

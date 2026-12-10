@@ -93,7 +93,7 @@ export default function StaffPage({
             page = <Characters realms={realms} search={search} capabilities={capabilities} />;
             break;
         case "logins":
-            page = <Logins search={search} />;
+            page = <Logins search={search} capabilities={capabilities} />;
             break;
         case "audit":
             page = <Audit search={search} capabilities={capabilities} />;

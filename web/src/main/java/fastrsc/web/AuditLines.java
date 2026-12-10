@@ -33,6 +33,7 @@ final class AuditLines {
             Map.entry("user_lookup", "User lookup"),
             Map.entry("map_session", "Website session"),
             Map.entry("operator_session", "Operator session"),
+            Map.entry("view_as", "View as"),
             Map.entry("staff_edit", "Character edit"),
             Map.entry("setgroup", "Group change"),
             Map.entry("ban", "Ban"),
@@ -136,7 +137,8 @@ final class AuditLines {
             case "user_online_limit" -> "default".equals(d.get("online_limit")) ? "online limit back to the default"
                     : "online limit " + text(d.get("online_limit"));
             case "user_made" -> d.get("provider") != null ? "signed up with " + login(d)
-                    : "made user" + (text(d.get("label")) == null ? "" : " " + text(d.get("label")));
+                    : "made " + ("true".equals(text(d.get("test"))) ? "test login" : "user")
+                            + (text(d.get("label")) == null ? "" : " " + text(d.get("label")));
             case "account_made" -> "made account" + (text(d.get("name")) == null ? "" : " " + text(d.get("name")));
             case "user_deleted" -> "deleted user" + (text(d.get("handle")) == null ? "" : " @" + text(d.get("handle")))
                     + (text(d.get("label")) == null ? "" : " (" + text(d.get("label")) + ")");
@@ -145,6 +147,7 @@ final class AuditLines {
             case "staff_read" -> read(r, d);
             case "map_session" -> session(d);
             case "operator_session" -> operatorSession(r, d);
+            case "view_as" -> viewAs(r, d);
             case "ipban", "ipmute" -> ipSanction(action, r.atMs(), d);
             case "filter_words" -> words(d);
             case "auction_delete" -> auction(d);
@@ -407,6 +410,27 @@ final class AuditLines {
         Long until = number(d.get("until_ms"));
         String target = r.user() == null ? "" : " for " + user(r.user());
         return "opened a website session" + target + (until == null || until <= r.atMs() ? "" : " lasting " + span(until - r.atMs()));
+    }
+
+    /** A View as session's start, for how long, or its end and why. */
+    private static String viewAs(StaffReads.StaffRow r, Map<String, Object> d) {
+        String as = " " + (r.user() == null ? user(d.get("as")) : user(r.user()));
+        String event = text(d.get("event"));
+        if ("start".equals(event)) {
+            Long until = number(d.get("until_ms"));
+            return "viewing as" + as + (until == null || until <= r.atMs() ? "" : " for " + span(until - r.atMs()));
+        }
+        if (!"end".equals(event)) {
+            return "";
+        }
+        String reason = text(d.get("reason"));
+        if (reason == null || reason.equals("logout")) {
+            return "ended viewing as" + as;
+        }
+        if (reason.equals("expired")) {
+            return "viewing as" + as + " expired";
+        }
+        return "viewing as" + as + " ended: " + (reason.startsWith("revoked: ") ? reason.substring("revoked: ".length()) : reason);
     }
 
     // ---- the rest ----

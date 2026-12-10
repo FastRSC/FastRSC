@@ -6,8 +6,9 @@ import {sortClick} from "../home/logic";
 import {RealmSwitch} from "../home/RealmSwitch";
 import {follow, navigate} from "../home/router";
 import {PhoneSort, SortHead} from "../home/SortHead";
-import {fetchCharacters, fetchLogins, type ListedCharacter, type ListedLogin} from "./api";
+import {fetchCharacters, fetchLogins, newLogin, type ListedCharacter, type ListedLogin} from "./api";
 import {Failed, firstToCome, More, usePages, when} from "./common";
+import {Problem} from "./Player";
 import {
     characterColumns,
     characterHref,
@@ -165,7 +166,7 @@ function LoginRow({l}: {l: ListedLogin}) {
         <div className="st-row st-llist">
             <UserCell handle={l.user} label={l.label} />
             <span className="grow">
-                {l.displayName || l.username}
+                {l.test ? <span className="st-test">test</span> : l.displayName || l.username}
                 {l.displayName && l.username && <span className="muted"> {l.username}</span>}
             </span>
             <span className="muted">{l.provider}</span>
@@ -175,11 +176,47 @@ function LoginRow({l}: {l: ListedLogin}) {
     );
 }
 
+/** New login: a test login named as typed, its page shown once made. */
+function NewLogin() {
+    const [name, setName] = useState("");
+    const [state, setState] = useState<{busy: boolean; error: unknown}>({busy: false, error: null});
+    return (
+        <form
+            className="st-new"
+            onSubmit={(e) => {
+                e.preventDefault();
+                setState({busy: true, error: null});
+                newLogin(name.trim()).then(
+                    (made) => navigate(`/staff/u/${made.user}`),
+                    (err: unknown) => setState({busy: false, error: err}),
+                );
+            }}
+        >
+            <label className="field">
+                <input
+                    name="name"
+                    value={name}
+                    aria-label="Name"
+                    maxLength={64}
+                    spellCheck={false}
+                    autoComplete="off"
+                    onChange={(e) => setName(e.target.value)}
+                />
+            </label>
+            <button type="submit" className="btn sm" disabled={state.busy || name.trim() === ""}>
+                New login
+            </button>
+            <Problem error={state.error} />
+        </form>
+    );
+}
+
 /**
- * Every user's provider logins, newest linked first until a heading sorts them (`?sort=`, `?desc=`), with no search
- * needed; the start of a login's name or its user's label narrowing them.
+ * Every user's provider logins and every test login, newest linked or made first until a heading sorts them (`?sort=`,
+ * `?desc=`), with no search needed; the start of a login's name or its user's label narrowing them. New login for those
+ * who manage users.
  */
-export function Logins({search}: {search: string}) {
+export function Logins({search, capabilities}: {search: string; capabilities: readonly string[]}) {
     const q = new URLSearchParams(search).get("q")?.trim() ?? "";
     const sort = readSort(search, LOGIN_COLUMNS, LOGINS_FIRST);
     const sortTo = (next: typeof sort) => navigate(loginsHref(q, next), true);
@@ -192,6 +229,7 @@ export function Logins({search}: {search: string}) {
             <div className="st-tools">
                 <NameFilter applied={q} label="Login" go={(next) => navigate(loginsHref(next, sort), true)} />
                 <PhoneSort columns={LOGIN_COLUMNS} sort={sort} onSort={sortTo} />
+                {capabilities.includes("users") && <NewLogin />}
             </div>
             {pages.error != null && <Failed error={pages.error} />}
             <SortHead

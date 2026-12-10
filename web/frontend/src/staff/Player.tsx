@@ -9,11 +9,13 @@ import {boot} from "../home/boot";
 import {useNow, useOnce} from "../home/useData";
 import {ApiError, type Realm} from "../home/api";
 import {RealmSwitch} from "../home/RealmSwitch";
-import {follow} from "../home/router";
+import {follow, navigate} from "../home/router";
 import {LOG_IN_WITH} from "../home/content";
+import {startViewAsTab} from "../viewAs";
 import {
     ban,
     banRelated,
+    deleteLogin,
     fetchActivity,
     fetchPlayer,
     fetchSessions,
@@ -21,6 +23,7 @@ import {
     mute,
     muteRelated,
     setRank,
+    viewAs,
     type Player as PlayerData,
     type PlayerAccount,
     type SessionPage,
@@ -48,13 +51,92 @@ import {
     type SessionSort,
 } from "./logic";
 
-/** What the viewer may do to the user: ban, mute, lift a ban, kick their characters online, and ban those related. */
+/**
+ * What the viewer may do to the user: ban, mute, lift a ban, kick their characters online, ban those related, view the
+ * website as them, and delete them, a test login.
+ */
 interface Powers {
     ban: boolean;
     banRelated: boolean;
     mute: boolean;
     unban: boolean;
     kick: boolean;
+    viewAs: boolean;
+    remove: boolean;
+}
+
+/**
+ * View as: a new tab signed in as the user, its session that tab's alone. The tab is opened at the click, while the
+ * browser lets a page open one, and sent home once the session is made.
+ */
+function ViewAs({p}: {p: PlayerData}) {
+    const [state, setState] = useState<{busy: boolean; error: unknown}>({busy: false, error: null});
+    return (
+        <>
+            <Problem error={state.error} />
+            <button
+                type="button"
+                className="btn sm"
+                disabled={state.busy}
+                onClick={() => {
+                    const tab = window.open("about:blank", "_blank");
+                    if (tab == null) {
+                        setState({busy: false, error: new ApiError(0, "blocked", "the browser blocked the new tab")});
+                        return;
+                    }
+                    setState({busy: true, error: null});
+                    viewAs(p.handle).then(
+                        (s) => {
+                            startViewAsTab(tab, s.token);
+                            setState({busy: false, error: null});
+                        },
+                        (err: unknown) => {
+                            tab.close();
+                            setState({busy: false, error: err});
+                        },
+                    );
+                }}
+            >
+                View as
+            </button>
+        </>
+    );
+}
+
+/** Delete, for a test login: clicked, it turns into Confirm in its place; confirmed, the logins' list. */
+function Delete({p}: {p: PlayerData}) {
+    const [state, setState] = useState<{asked: boolean; busy: boolean; error: unknown}>({
+        asked: false,
+        busy: false,
+        error: null,
+    });
+    return (
+        <>
+            <Problem error={state.error} />
+            <button
+                type="button"
+                className={state.asked ? "btn sm danger" : "btn sm"}
+                disabled={state.busy}
+                onBlur={() => setState((s) => (s.busy ? s : {...s, asked: false}))}
+                onKeyDown={(e) => {
+                    if (e.key === "Escape") setState((s) => ({...s, asked: false}));
+                }}
+                onClick={() => {
+                    if (!state.asked) {
+                        setState({asked: true, busy: false, error: null});
+                        return;
+                    }
+                    setState({asked: true, busy: true, error: null});
+                    deleteLogin(p.handle).then(
+                        () => navigate("/staff/logins"),
+                        (err: unknown) => setState({asked: false, busy: false, error: err}),
+                    );
+                }}
+            >
+                {state.asked ? "Confirm" : "Delete"}
+            </button>
+        </>
+    );
 }
 
 /** Kick, for a user with characters online: each of them kicked where it plays. */
@@ -417,14 +499,13 @@ function Header({
             <div className="st-who">
                 <span className="avatar">{(p.label.slice(0, 1) || "?").toUpperCase()}</span>
                 <h1>{p.label}</h1>
+                {p.test && <span className="st-test">test</span>}
                 <Rank key={p.rank} p={p} viewer={rankViewer} onSet={onSet} />
                 <span className="muted num">{p.handle}</span>
-                {powers.kick && Object.values(p.onlineLimit.online).some((n) => n > 0) && (
-                    <>
-                        <span className="spacer" />
-                        <Kick p={p} onSet={onSet} />
-                    </>
-                )}
+                <span className="spacer" />
+                {powers.kick && Object.values(p.onlineLimit.online).some((n) => n > 0) && <Kick p={p} onSet={onSet} />}
+                {powers.viewAs && <ViewAs p={p} />}
+                {powers.remove && p.test && <Delete p={p} />}
             </div>
             <Sanctions p={p} now={now} powers={powers} onSet={onSet} />
             {(powers.ban || powers.mute || powers.banRelated) && (
@@ -696,6 +777,8 @@ export function Player({
             unban: may && capabilities.includes("ban") && isMod(viewerRank),
             kick: capabilities.includes("kick"),
             banRelated: may && capabilities.includes("ban_related"),
+            viewAs: may && capabilities.includes("view_as"),
+            remove: capabilities.includes("users"),
         };
     };
     return (
