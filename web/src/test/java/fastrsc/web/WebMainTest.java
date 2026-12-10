@@ -222,6 +222,40 @@ class WebMainTest {
         assertFalse(f.get("/").body().contains("/lab/"), "nothing links to it");
     }
 
+    /**
+     * Each page's boot block names the login it is served as, in the status's shape, and the build it is, the one every
+     * answer under {@code /api/} names.
+     */
+    @Test
+    void aPagesBootBlockNamesTheLoginAndTheBuildItIsServedAs() throws Exception {
+        f = new WebFixture(dir);
+        f.start();
+        String build = f.get("/api/realms").headers().firstValue(fastrsc.web.map.PageBuild.HEADER).orElse("");
+        assertTrue(build.matches("[0-9a-f]{16} \\d+"), "the jar's pages have a build: " + build);
+        String wren = cookie(token(f.login("Wren")));
+        String kestrel = cookie(token(f.login("Kestrel")));
+        for (String path : List.of("/", "/map")) {
+            JsonNode anonymous = f.boot(path, null);
+            assertEquals(build, anonymous.path("build").asString(), path);
+            assertFalse(anonymous.path("session").path("authed").asBoolean(), path + ": " + anonymous.path("session"));
+            assertFalse(anonymous.path("session").path("unchecked").asBoolean(), path);
+
+            JsonNode owner = f.boot(path, wren);
+            assertEquals(build, owner.path("build").asString(), path);
+            assertEquals("Wren", owner.path("session").path("username").asString(), path + ": " + owner.path("session"));
+            assertFalse(owner.path("session").path("staff").asBoolean(), path);
+            assertEquals("[\"Wren\"]", owner.path("session").path("characters").toString(), path);
+
+            JsonNode staff = f.boot(path, kestrel);
+            assertEquals("Kestrel", staff.path("session").path("username").asString(), path + ": " + staff.path("session"));
+            assertTrue(staff.path("session").path("staff").asBoolean(), path);
+            assertTrue(staff.path("me").path("session").path("staff").asBoolean(), path + ": and its user's facts");
+        }
+        JsonNode staffPage = f.boot("/staff/characters", kestrel);
+        assertEquals(build, staffPage.path("build").asString());
+        assertTrue(staffPage.path("session").path("staff").asBoolean(), staffPage.path("session").toString());
+    }
+
     @Test
     void itServesItsPagesAtTheirPathsAndEachRouteBelowThem() throws Exception {
         f = new WebFixture(dir);
@@ -259,7 +293,7 @@ class WebMainTest {
         JsonNode s = f.status(token);
         assertTrue(s.path("staff").asBoolean(), s.toString());
         assertEquals("Kestrel", s.path("username").asString());
-        assertTrue(f.hello(cookie(token)).path("staff").asBoolean(), "its socket is staff's");
+        assertTrue(f.pageSession(cookie(token)).path("staff").asBoolean(), "its page is served as staff's");
 
         HttpResponse<String> out = f.send("POST", "/api/auth/logout", "{}", "Cookie", cookie(token));
         assertEquals(200, out.statusCode());
@@ -291,8 +325,8 @@ class WebMainTest {
         assertTrue(after.path("authed").asBoolean(), "a ban leaves the website's session: " + after);
         assertFalse(after.path("staff").asBoolean(), "and takes its staff view");
         assertEquals("[\"Kestrel\"]", after.path("characters").toString(), "its own characters stay its");
-        JsonNode socket = f.hello(cookie(before));
-        assertTrue(socket.path("authed").asBoolean() && !socket.path("staff").asBoolean(), "its socket is its own: " + socket);
+        JsonNode page = f.pageSession(cookie(before));
+        assertTrue(page.path("authed").asBoolean() && !page.path("staff").asBoolean(), "its page is served as its own: " + page);
 
         JsonNode fresh = f.status(token(f.login("Kestrel")));
         assertTrue(fresh.path("authed").asBoolean(), "a banned account logs in: " + fresh);
@@ -373,7 +407,7 @@ class WebMainTest {
         List<String> set = old.headers().allValues("Set-Cookie");
         assertTrue(set.get(0).startsWith(WebFixture.COOKIE + "=" + token + ";"), "moved to the website's: " + set);
         assertTrue(set.stream().anyMatch(c -> c.startsWith(WebFixture.FORMER_COOKIE + "=;")), "the map's dropped: " + set);
-        assertTrue(f.hello(WebFixture.FORMER_COOKIE + "=" + token).path("staff").asBoolean(), "its socket too");
+        assertTrue(f.pageSession(WebFixture.FORMER_COOKIE + "=" + token).path("staff").asBoolean(), "and so is its page");
     }
 
     @Test

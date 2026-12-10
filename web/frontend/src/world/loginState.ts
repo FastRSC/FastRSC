@@ -17,8 +17,8 @@ export function sameLogin(a: StaffStatus, b: StaffStatus): boolean {
 }
 
 /**
- * The page's login once a socket's `session` event, `data`, names the login it is served as: that login, or `prev` itself
- * when it is the same one, so nothing that depends on it changes.
+ * The page's login once `data` names the login it is served as: that login, or `prev` itself when it is the same one,
+ * so nothing that depends on it changes.
  */
 export function loginFromSession(prev: StaffStatus, data: unknown): StaffStatus {
     const next = statusOf(data as Parameters<typeof statusOf>[0]);

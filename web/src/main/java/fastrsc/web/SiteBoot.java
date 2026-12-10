@@ -1,6 +1,8 @@
 package fastrsc.web;
 
+import fastrsc.web.map.AuthEndpoints;
 import fastrsc.web.map.MapSettings;
+import fastrsc.web.map.PageBuild;
 import fastrsc.web.map.RealmCard3d;
 import fastrsc.web.map.WorldsEndpoint;
 import jakarta.servlet.FilterChain;
@@ -31,14 +33,16 @@ import tools.jackson.databind.ObjectMapper;
 /**
  * What a page knows at its first paint: the home page and its routes ({@link Home#ROUTES}), the browser client's page
  * ({@link #CLIENT}, a route of the home page's while the settings name a client) and the map's page are sent from here,
- * their {@code index.html} with {@code <script id="boot" type="application/json">{"me", "site", "worlds",
- * "activity", "realmPlayers"}</script>} before its {@code </head>}: {@code me} the {@code /api/me} answer for the
- * request's session (null signed out), {@code site}, {@code worlds} and {@code activity} the {@code /api/site}, {@code
- * /api/worlds} and {@code /api/activity} ones, and {@code realmPlayers} the {@code /api/realms/players}
- * one. So the page draws who is signed in, and each realm's facts, figures and card's shot, without asking
- * first. Beside it go the page's link-preview tags ({@link LinkTags}: its title, the online counts, the absolute URL of
- * the page and of a realm's 3D card image, {@code RealmCard3d}'s), for the readers of a shared link
- * that run no script. The
+ * their {@code index.html} with {@code <script id="boot" type="application/json">{"session", "build", "me", "site",
+ * "worlds", "activity", "realmPlayers"}</script>} before its {@code </head>}: {@code session} the login the page is
+ * served as, in {@code /api/auth/status}'s shape ({@link AuthEndpoints#sessionOf}), {@code build} the build it is
+ * ({@link PageBuild}; absent for a dev build), {@code me} the {@code /api/me} answer for the request's session (null
+ * signed out), {@code site}, {@code worlds} and {@code activity} the {@code /api/site}, {@code /api/worlds} and {@code
+ * /api/activity} ones, and {@code realmPlayers} the {@code /api/realms/players} one. So the page draws who is signed
+ * in, and each realm's facts, figures and card's shot, without asking first; {@code me} and the facts after it are left
+ * out while they cannot be read, and the page asks for them itself. Beside it go the page's link-preview tags ({@link
+ * LinkTags}: its title, the online counts, the absolute URL of the page and of a realm's 3D card image, {@code
+ * RealmCard3d}'s), for the readers of a shared link that run no script. The
  * page is never kept ({@code no-store}), so one sent to a session is not another's; its assets are the same for all and
  * kept as ever. A page whose {@code index.html} the jar does not hold is left to the host pages ({@code HostPages}).
  */
@@ -58,6 +62,8 @@ class SiteBoot extends OncePerRequestFilter {
     static final String LINK = "/link";
 
     private final SiteEndpoints endpoints;
+    private final AuthEndpoints auth;
+    private final PageBuild build;
     private final WorldsEndpoint worlds;
     private final ObjectProvider<RealmCard3d> cards3d;
     private final ObjectMapper mapper;
@@ -67,8 +73,10 @@ class SiteBoot extends OncePerRequestFilter {
     private final boolean launcher;
     private final Map<String, String> pages = new ConcurrentHashMap<>();
 
-    SiteBoot(SiteEndpoints endpoints, WorldsEndpoint worlds, ObjectMapper mapper, MapSettings settings, SiteSettings site,
-            ObjectProvider<RealmCard3d> cards3d) {
+    SiteBoot(SiteEndpoints endpoints, AuthEndpoints auth, PageBuild build, WorldsEndpoint worlds, ObjectMapper mapper,
+            MapSettings settings, SiteSettings site, ObjectProvider<RealmCard3d> cards3d) {
+        this.auth = auth;
+        this.build = build;
         this.cards3d = cards3d;
         this.endpoints = endpoints;
         this.worlds = worlds;
@@ -180,24 +188,28 @@ class SiteBoot extends OncePerRequestFilter {
         return tags + script(request, listing);
     }
 
-    /** The boot script; a page whose facts cannot be read now is sent without one, and asks for them itself. */
+    /** The boot script. */
     private String script(HttpServletRequest request, @Nullable List<Map<String, Object>> listing) {
-        if (listing == null) {
-            return "";
+        Map<String, Object> boot = new LinkedHashMap<>();
+        boot.put("session", auth.sessionOf(request));
+        if (build.value() != null) {
+            boot.put("build", build.value());
         }
-        try {
-            Map<String, Object> boot = new LinkedHashMap<>();
-            boot.put("me", endpoints.meOrNull(request));
-            boot.put("site", endpoints.siteFacts());
-            boot.put("worlds", listing);
-            boot.put("activity", endpoints.activityFacts());
-            boot.put("realmPlayers", worlds.realmPlayers());
-            // In a script element only "</" could end it early; < escaped everywhere keeps any name from doing so.
-            String json = mapper.writeValueAsString(boot).replace("<", "\\u003c");
-            return "<script id=\"boot\" type=\"application/json\">" + json + "</script>";
-        } catch (RuntimeException e) {
-            LOG.warn("a page sent without its boot facts: {}", e.toString());
-            return "";
+        if (listing != null) {
+            try {
+                Map<String, Object> facts = new LinkedHashMap<>();
+                facts.put("me", endpoints.meOrNull(request));
+                facts.put("site", endpoints.siteFacts());
+                facts.put("worlds", listing);
+                facts.put("activity", endpoints.activityFacts());
+                facts.put("realmPlayers", worlds.realmPlayers());
+                boot.putAll(facts);
+            } catch (RuntimeException e) {
+                LOG.warn("a page sent without its boot facts: {}", e.toString());
+            }
         }
+        // In a script element only "</" could end it early; < escaped everywhere keeps any name from doing so.
+        String json = mapper.writeValueAsString(boot).replace("<", "\\u003c");
+        return "<script id=\"boot\" type=\"application/json\">" + json + "</script>";
     }
 }

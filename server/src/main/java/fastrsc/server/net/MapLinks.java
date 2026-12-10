@@ -3,7 +3,9 @@ package fastrsc.server.net;
 import fastrsc.map.FeedWorld;
 import fastrsc.map.MapHub;
 import fastrsc.map.MapToken;
+import fastrsc.server.social.MapSession;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -24,9 +26,9 @@ import tools.jackson.databind.json.JsonMapper;
  */
 public final class MapLinks {
 
-    /** A host's map links at once: the page socket's cap of a host's anonymous sockets. */
+    /** A host's map links at once: a few tabs of one household. */
     static final int PER_HOST = 8;
-    /** A login's map links at once, every host's: the page socket's cap of an account's. */
+    /** A login's map links at once, every host's. */
     static final int PER_LOGIN = 16;
     /** The JVM's map links at once. */
     static final int MAX_LINKS = 8_192;
@@ -34,6 +36,18 @@ public final class MapLinks {
     static final int TOKEN_SECONDS = MapToken.LIFETIME_S;
     /** The shortest wait before a key id not found is looked up again. */
     private static final long KEY_RETRY_NANOS = TimeUnit.SECONDS.toNanos(1);
+    /**
+     * How long a session's news ({@link #session}) is kept to refuse its tokens by: past the website's longest belief in
+     * an answer (30 s) and a token's lifetime and skew, every token it would refuse has lapsed.
+     */
+    static final long NEWS_KEPT_MS = TimeUnit.MINUTES.toMillis(5);
+    /** The most sessions' news kept; the oldest goes first. */
+    static final int NEWS_KEPT = 65_536;
+    /**
+     * How long before the news a token of a session whose scope changed may have been answered for and still be taken:
+     * the website's and the writer's clocks, and the answer read as the change commits.
+     */
+    static final long NEWS_SKEW_MS = 2_000;
 
     final BotTransport transport;
     final MapHub hub;
@@ -48,6 +62,8 @@ public final class MapLinks {
 
     private final Map<String, Integer> perLogin = new HashMap<>();
     private int total;
+    /** Each website session's latest news, by its key, oldest first. Guarded by itself. */
+    private final LinkedHashMap<String, MapSession> news = new LinkedHashMap<>();
 
     MapLinks(BotTransport transport) {
         this.transport = transport;
@@ -84,20 +100,72 @@ public final class MapLinks {
         return taps.get(world);
     }
 
-    /** A map link upgraded from {@code host}, over TLS or a trusted proxy's or from loopback when {@code secure}. */
-    void take(BotLink.Pipe pipe, String host, boolean secure) {
+    /** A map link upgraded from {@code host}, a trusted proxy's or from loopback when {@code secure}. */
+    MapLink take(ChannelLink pipe, String host, boolean secure) {
         MapLink l = new MapLink(this, pipe, host);
         if (!place(l)) {
             l.start();
             l.fail(BotWire.TOO_MANY, "too many map links");
-            return;
+            return l;
         }
         l.placed = true;
         links.add(l);
         l.start();
         if (!secure) {
-            l.fail(BotWire.TLS_REQUIRED, "TLS required: connect with wss://");
+            l.fail(BotWire.TLS_REQUIRED, "a map link is taken from a trusted proxy or from loopback alone");
         }
+        return l;
+    }
+
+    /**
+     * A website session's news (§7.2), from the bus at a world's tick boundary: its tokens are refused from now on, an
+     * ended session's all, a changed one's those the website answered for before the change ({@link #refusal}), and the
+     * links they signed in end at once, ERROR 11. A link signed in by a token answered for since the change goes on: the
+     * website tells of a change it finds as it answers, after the change's own news. Never blocks.
+     * A deliberate deviation (design §2, D-map-link).
+     */
+    public void session(MapSession s) {
+        synchronized (news) {
+            MapSession had = news.remove(s.key());
+            news.put(s.key(), had == null || s.ended() || !had.ended() && s.atMs() >= had.atMs() ? s : had);
+            long now = System.currentTimeMillis();
+            var oldest = news.values().iterator();
+            while (oldest.hasNext()) {
+                MapSession o = oldest.next();
+                if (news.size() <= NEWS_KEPT && now - o.atMs() <= NEWS_KEPT_MS) {
+                    break;
+                }
+                oldest.remove();
+            }
+        }
+        for (MapLink l : links) {
+            MapToken t = l.token;
+            if (t != null && s.key().equals(t.session()) && refusal(t) != null) {
+                l.fail(BotWire.SESSION_REJECTED, s.ended() ? "signed out: ask the website for another token"
+                        : "your sign-in changed: ask the website for another token");
+            }
+        }
+    }
+
+    /**
+     * Why {@code t} is refused for its session's news; null when it is not. A link asks again once its token is set, so
+     * news that came as it was verified is not missed.
+     */
+    @Nullable String refusal(MapToken t) {
+        if (t.session() == null) {
+            return null;
+        }
+        MapSession s;
+        synchronized (news) {
+            s = news.get(t.session());
+        }
+        if (s == null) {
+            return null;
+        }
+        if (s.ended()) {
+            return "the token's sign-in has ended: ask the website for another";
+        }
+        return t.checkedMs() < s.atMs() - NEWS_SKEW_MS ? "the token's sign-in has changed: ask the website for another" : null;
     }
 
     /**
@@ -217,6 +285,11 @@ public final class MapLinks {
             }
         }
         missed.values().removeIf(at -> now - at > TimeUnit.MINUTES.toNanos(1));
+    }
+
+    /** The map links up; for a test. */
+    java.util.List<MapLink> up() {
+        return java.util.List.copyOf(links);
     }
 
     /** How many map links are up, for the metrics. */

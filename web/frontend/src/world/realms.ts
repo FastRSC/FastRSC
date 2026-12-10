@@ -1,3 +1,5 @@
+import {noteAnswer} from "../pageState";
+
 /** A realm the map shows: its worlds, and the root its map's assets are served under. */
 export interface Realm {
     key: string;
@@ -13,6 +15,7 @@ export interface Realm {
 
 export async function fetchRealms(): Promise<Realm[]> {
     const r = await fetch("/api/realms");
+    noteAnswer(r);
     if (!r.ok) throw new Error(`/api/realms → ${r.status}`);
     return (await r.json()) as Realm[];
 }

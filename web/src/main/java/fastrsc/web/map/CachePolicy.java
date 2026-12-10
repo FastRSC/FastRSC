@@ -32,7 +32,7 @@ import org.springframework.web.util.pattern.PathPatternParser;
  *       revalidated each time ({@link #STAFF}), so a browser whose session ended is refused them, as anyone else is,
  *       403; under a root the service does not serve, 404; both
  *       {@link #NEVER};
- *   <li>{@code /api/…}, the stream, the logins and every other answer of the moment: {@link #NEVER}, but where an
+ *   <li>{@code /api/…}, the logins and every other answer of the moment: {@link #NEVER}, but where an
  *       endpoint says otherwise ({@code /api/realms}, which names the roots, is revalidated each time);
  *   <li>a host's page ({@link MapService.HostPage}), the world map's among them: its {@code assets/}, named by their
  *       content, for good, and everything else of it {@link #NEVER}, so a reload always loads the build the service

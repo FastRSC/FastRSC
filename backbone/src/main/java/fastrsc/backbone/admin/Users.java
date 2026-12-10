@@ -1194,7 +1194,9 @@ public final class Users {
      */
     public void unlink(StaffActor staff, long user, String provider) {
         String pr = field("provider", provider, 32);
+        List<Message> after = new ArrayList<>();
         db.tx(c -> {
+            after.clear();
             if (staff != null) {
                 require(c, staff);
                 steppedUp(staff);
@@ -1207,7 +1209,7 @@ public final class Users {
             if (l == null) {
                 throw new Accounts.Refused(Accounts.Refusal.NOT_FOUND, "user " + handleOf(c, user) + " has no " + pr + " login");
             }
-            Accounts.endLoginSessions(c, user, l.id(), "revoked: login unlinked");
+            accounts.endLoginSessions(c, user, l.id(), "revoked: login unlinked", after);
             try (PreparedStatement p = c.prepareStatement("DELETE FROM user_logins WHERE id = ?")) {
                 p.setLong(1, l.id());
                 p.executeUpdate();
@@ -1215,6 +1217,7 @@ public final class Users {
             audit(c, staff, user, "user_login_unlinked", login(pr, l.subject(), l.username()));
             return null;
         });
+        accounts.flush(after);
     }
 
     /**
@@ -1229,7 +1232,9 @@ public final class Users {
         String pr = field("provider", provider, 32);
         String sub = field("subject", subject, MAX_FIELD).strip();
         long now = clock.getAsLong();
+        List<Message> after = new ArrayList<>();
         db.tx(c -> {
+            after.clear();
             if (staff != null) {
                 require(c, staff);
                 steppedUp(staff);
@@ -1264,7 +1269,7 @@ public final class Users {
                             + "'s login, a user with accounts, another login or a rank: unlink it from them first");
                 }
                 Login l = logins(c, other).getFirst();
-                Accounts.endLoginSessions(c, other, l.id(), "revoked: login moved");
+                accounts.endLoginSessions(c, other, l.id(), "revoked: login moved", after);
                 try (PreparedStatement p = c.prepareStatement("UPDATE user_logins SET user_id = ?, linked_ms = ? WHERE id = ?")) {
                     p.setLong(1, user);
                     p.setLong(2, now);
@@ -1290,6 +1295,7 @@ public final class Users {
             audit(c, staff, user, "user_login_linked", Map.of("provider", pr, "subject", sub));
             return null;
         });
+        accounts.flush(after);
     }
 
     /**

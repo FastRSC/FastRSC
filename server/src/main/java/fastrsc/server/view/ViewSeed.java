@@ -19,9 +19,9 @@ import java.util.Arrays;
  * past the viewer's own are offsets from it.
  *
  * <pre>
- * u8 format (1), uv version, u8 family (ClientProfile.Family's ordinal), u8 view distance, u8 flags (1: a custom
+ * u8 format (2), uv version, u8 family (ClientProfile.Family's ordinal), u8 view distance, u8 flags (1: a custom
  * client's ground items carry a noted byte)
- * the layout (Codecs.StreamLayout): u8 framing, u8 view, u8 × 11 opcodes, u8 own x bits, u8 NPC index bits,
+ * the layout (Codecs.StreamLayout): u8 framing, u8 view, u8 × 12 opcodes, u8 own x bits, u8 NPC index bits,
  *   u8 NPC id bits, u8 player chat code, u8 NPC chat code
  * self: uv index, uv x, uv y, u8 sprite, look
  * uv players, each: uv index, zz dx, zz dy, u8 sprite, u8 known (1 when the client was sent its appearance), look if known
@@ -35,7 +35,7 @@ import java.util.Arrays;
  */
 public final class ViewSeed {
 
-    public static final int FORMAT = 1;
+    public static final int FORMAT = 2;
 
     private byte[] b = new byte[1024];
     private int n;

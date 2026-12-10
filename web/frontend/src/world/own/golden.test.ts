@@ -3,11 +3,13 @@ import assert from "node:assert/strict";
 import {readdirSync, readFileSync} from "node:fs";
 import {decoderOf} from "./streams.ts";
 import {readSeed} from "./seed.ts";
-import {CHAT_WORDS, type OwnView, VIEW_CUSTOM} from "./view.ts";
+import {type OwnView, VIEW_CUSTOM} from "./view.ts";
 
 /**
  * Each family's golden stream (the server's `OwnStreamGoldenTest` writes them): the seed read is the view the server
- * held, and each tick's bytes decoded leave the view it held after that tick, and say what its updates said.
+ * held, and each tick's bytes decoded leave the view it held after that tick, and say what its updates said: every
+ * line in its words (115's in its word list), whose side of a dialogue it is and whom an NPC speaks to, bubbles, damage,
+ * projectiles and teleport bubbles, and nothing more.
  */
 
 const GOLDEN = new URL("./golden/", import.meta.url);
@@ -84,11 +86,31 @@ function said(v: OwnView, e: (string | number)[], where: string): void {
         case "npcChat": {
             const line = v.lines.find((l) => l.npc === npc && l.index === index);
             assert.ok(line, `${where}: ${kind} of ${index}`);
-            const words = (npc ? v.layout.npcChat : v.layout.playerChat) === CHAT_WORDS;
-            assert.equal(line.text, words ? null : e[2], `${where}: ${kind} of ${index}`);
+            assert.equal(line.text, e[2], `${where}: ${kind} of ${index}`);
+            if (npc) assert.equal(line.to, e[3], `${where}: whom NPC ${index} speaks to`);
+            else assert.equal(line.kind, e[3], `${where}: ${kind} of ${index}'s kind`);
             assert.equal(marks?.chat?.tick, v.tick);
             break;
         }
+        case "shot":
+            assert.ok(
+                v.shots.some(
+                    (s) =>
+                        s.fromNpc === (e[1] === 1) &&
+                        s.from === e[2] &&
+                        s.toNpc === (e[3] === 1) &&
+                        s.to === e[4] &&
+                        s.sprite === e[5],
+                ),
+                `${where}: ${JSON.stringify(e)} among ${JSON.stringify(v.shots)}`,
+            );
+            break;
+        case "teleport":
+            assert.ok(
+                v.teleports.some((b) => b.grab === (e[1] === 1) && b.x === e[2] && b.y === e[3]),
+                `${where}: ${JSON.stringify(e)} among ${JSON.stringify(v.teleports)}`,
+            );
+            break;
         case "bubble":
             assert.deepEqual(marks?.bubble, {id: e[2], tick: v.tick}, `${where}: bubble of ${index}`);
             break;
@@ -104,13 +126,14 @@ function said(v: OwnView, e: (string | number)[], where: string): void {
 
 const files = readdirSync(GOLDEN).filter((f) => f.endsWith(".json"));
 
-void test("there is a golden stream for each view encoding", () => {
-    const views = new Set(
-        files.map(
-            (f) => readSeed(bytes((JSON.parse(readFileSync(new URL(f, GOLDEN), "utf8")) as Golden).seed)).layout.view,
-        ),
+const seeds = files.map((f) => readSeed(bytes((JSON.parse(readFileSync(new URL(f, GOLDEN), "utf8")) as Golden).seed)));
+
+void test("there is a golden stream for each view encoding and each family", () => {
+    assert.deepEqual([...new Set(seeds.map((v) => v.layout.view))].sort(), [0, 1, 2, 3]);
+    assert.deepEqual(
+        seeds.map((v) => v.family).sort((a, b) => a - b),
+        Array.from({length: 13}, (_, i) => i),
     );
-    assert.deepEqual([...views].sort(), [0, 1, 2, 3]);
 });
 
 for (const file of files) {
@@ -124,6 +147,10 @@ for (const file of files) {
             v.apply(bytes(t.bytes), decoder);
             check(v, t.view, `tick ${i + 1}`);
             for (const e of t.events) said(v, e, `tick ${i + 1}`);
+            const count = (k: string) => t.events.filter((e) => e[0] === k).length;
+            assert.equal(v.shots.length, count("shot"), `tick ${i + 1}: the projectiles`);
+            assert.equal(v.teleports.length, count("teleport"), `tick ${i + 1}: the teleport bubbles`);
+            assert.equal(v.lines.length, count("chat") + count("npcChat"), `tick ${i + 1}: the lines`);
         });
     });
 }

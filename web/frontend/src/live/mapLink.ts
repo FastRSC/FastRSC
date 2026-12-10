@@ -20,6 +20,7 @@ import {
     WELCOME,
     type Welcome,
 } from "./mapWire.ts";
+import {noteAnswer, refreshSession} from "../pageState.ts";
 
 /** Where a world is shown from: its number, its JVM's link URL, and its realm's key, whose token the link takes. */
 export interface MapRoute {
@@ -44,8 +45,11 @@ export class TokenRefused extends Error {
     }
 }
 
-/** A fresh token, asked of the website at each call. */
-export type TokenSource = () => Promise<MapToken>;
+/**
+ * A token, asked of the website at each call; `fresh` has the website ask the logins first, as after a world ended the
+ * link for its session's news (§7.2).
+ */
+export type TokenSource = (fresh?: boolean) => Promise<MapToken>;
 
 /** The socket a link runs on: a browser's WebSocket, or a test's. */
 export interface LinkSocket {
@@ -73,10 +77,10 @@ const REFUSALS_APART_MS = 10_000;
 
 /** What a {@link Link} tells its owner. */
 interface LinkHandler {
-    /** WELCOME came: the world to WATCH, null for none (the link is then lost). */
-    welcome(w: Welcome): number | null;
-    /** The first WATCH went: the MSGs held follow it. */
-    watching?(): void;
+    /** WELCOME came: the world to WATCH, `"none"` to watch none (a follow's), null for none to be had (the link is then lost). */
+    welcome(w: Welcome): number | "none" | null;
+    /** WELCOME came and the first WATCH, if any, went: the MSGs held follow it. */
+    ready?(): void;
     map(m: MapMessage): void;
     /** An OWN frame's payload: a stream of one of the token's characters (§7.5). */
     own?(payload: Uint8Array): void;
@@ -99,7 +103,8 @@ export class Link {
     private readonly fresh: TokenSource;
     private readonly reader = new FrameReader();
     private done = false;
-    private watched = false;
+    /** WELCOME came: the page's frames go at once from then. */
+    private ready = false;
     private held: Uint8Array[] = [];
     /** The last INTEREST, sent as the link starts watching: the JVM keeps it across WATCHes. */
     private interestFrame: Uint8Array | null = null;
@@ -142,14 +147,14 @@ export class Link {
 
     /** Watches world `n` instead, seeded afresh; before WELCOME, the world WELCOME's handler names is watched. */
     watch(n: number): void {
-        if (!this.done && this.watched && this.ws.readyState === OPEN) this.ws.send(watch(n));
+        if (!this.done && this.ready && this.ws.readyState === OPEN) this.ws.send(watch(n));
     }
 
-    /** A page's ask, sent once the link watches a world. */
+    /** A page's ask, sent once WELCOME came and the link's first WATCH, if any, went. */
     msg(m: object): void {
         if (this.done) return;
         const f = msg(m);
-        if (this.watched && this.ws.readyState === OPEN) this.ws.send(f);
+        if (this.ready && this.ws.readyState === OPEN) this.ws.send(f);
         else this.held.push(f);
     }
 
@@ -157,7 +162,7 @@ export class Link {
     interest(names: readonly string[]): void {
         if (this.done) return;
         this.interestFrame = interest(names);
-        if (this.watched && this.ws.readyState === OPEN) this.ws.send(this.interestFrame);
+        if (this.ready && this.ws.readyState === OPEN) this.ws.send(this.interestFrame);
     }
 
     /** Closes the link, its owner told nothing. */
@@ -199,9 +204,9 @@ export class Link {
                     return;
                 }
                 this.timers(w.heartbeatS, w.renewS);
-                this.ws.send(watch(world));
-                this.watched = true;
-                this.handler.watching?.();
+                if (world !== "none") this.ws.send(watch(world));
+                this.ready = true;
+                this.handler.ready?.();
                 for (const f of this.held) this.ws.send(f);
                 this.held = [];
                 if (this.interestFrame) this.ws.send(this.interestFrame);
@@ -276,6 +281,8 @@ abstract class Reconnecting {
     private retryTimer: ReturnType<typeof setTimeout> | undefined;
     private parkTimer: ReturnType<typeof setTimeout> | undefined;
     private refusedAt = -Infinity;
+    /** A link's token was refused: the next open asks the website for a fresh one. */
+    private freshNext = false;
     private unlisten: () => void = () => undefined;
 
     /** Opens its links, the first time and again. */
@@ -308,9 +315,14 @@ abstract class Reconnecting {
         this.retry();
     }
 
-    /** A link's token was refused: opened again at once with a fresh one, unless that keeps happening. */
+    /**
+     * A link's token was refused: opened again at once with a fresh one, unless that keeps happening. The page asks who
+     * it is, as a logout or a change of rights elsewhere ends its links.
+     */
     protected rejected(upAt: number | null): void {
         if (!this.active) return;
+        void refreshSession(true);
+        this.freshNext = true;
         const now = Date.now();
         const soon = now - this.refusedAt < REFUSALS_APART_MS;
         this.refusedAt = now;
@@ -320,6 +332,13 @@ abstract class Reconnecting {
         }
         this.shut();
         this.open();
+    }
+
+    /** Whether this open's token is to be asked of the website fresh; asked once an open. */
+    protected fresh(): boolean {
+        const f = this.freshNext;
+        this.freshNext = false;
+        return f;
     }
 
     /** Ends it for good. */
@@ -422,8 +441,8 @@ abstract class Reconnecting {
 export interface MapLinkOptions {
     /** World `world`'s route, the first world's for null; null for none, asked again after a drop's wait. */
     route(world: number | null): Promise<MapRoute | null>;
-    /** A fresh token of `realm`. */
-    token(realm: string): Promise<MapToken>;
+    /** A token of `realm`; `fresh` as {@link TokenSource}'s. */
+    token(realm: string, fresh?: boolean): Promise<MapToken>;
     open?: OpenSocket;
 }
 
@@ -521,12 +540,12 @@ class MapFeed extends Reconnecting {
     }
 
     private start(gen: number, route: MapRoute): void {
-        const fresh = () => this.options.token(route.realm);
-        fresh().then(
+        const renewal: TokenSource = () => this.options.token(route.realm);
+        this.options.token(route.realm, this.fresh()).then(
             (t) => {
                 if (gen !== this.gen) return;
                 this.route = route;
-                const link: Link = new Link(this.openSocket, route.link, t.token, fresh, {
+                const link: Link = new Link(this.openSocket, route.link, t.token, renewal, {
                     welcome: () => this.wanted() ?? route.world,
                     map: (m) => {
                         if (m.kind === "frame") this.handler.binary(m.bytes.slice().buffer);
@@ -584,15 +603,15 @@ export type FollowState =
 export interface FollowOptions {
     /** The routes of the realm's worlds. */
     routes(): Promise<readonly MapRoute[]>;
-    /** A fresh token of the realm that may follow the character. */
-    token(): Promise<MapToken>;
+    /** A token of the realm that may follow the character; `fresh` as {@link TokenSource}'s. */
+    token(fresh?: boolean): Promise<MapToken>;
     open?: OpenSocket;
 }
 
 /**
  * A staff page's live view of character `name` (docs/2026-11-24-world-map.md §7.6): a link to each JVM of the realm,
- * each watching its first world and following the name; the character is the one link's that shows it. `listen` hears
- * each change. Returns what ends it.
+ * each following the name and watching no world; the character is the one link's that shows it. `listen` hears each
+ * change. Returns what ends it.
  */
 export function followCharacter(
     name: string,
@@ -634,7 +653,7 @@ class Follow extends Reconnecting {
 
     protected override open(): void {
         const gen = ++this.gen;
-        Promise.all([this.options.routes(), this.options.token()]).then(
+        Promise.all([this.options.routes(), this.options.token(this.fresh())]).then(
             ([routes, t]) => {
                 if (gen !== this.gen) return;
                 const urls = [...new Set(routes.map((r) => r.link))];
@@ -642,8 +661,8 @@ class Follow extends Reconnecting {
                     this.lost(null);
                     return;
                 }
-                const fresh = () => this.options.token();
-                this.links = urls.map((url) => this.follow(url, t.token, fresh));
+                const renewal: TokenSource = () => this.options.token();
+                this.links = urls.map((url) => this.follow(url, t.token, renewal));
             },
             (e: unknown) => {
                 if (gen === this.gen) this.failed(e);
@@ -651,12 +670,12 @@ class Follow extends Reconnecting {
         );
     }
 
-    private follow(url: string, token: string, fresh: TokenSource): Followed {
+    private follow(url: string, token: string, renewal: TokenSource): Followed {
         const f: Followed = {link: null, heard: false, records: null};
         const mine = () => this.links.includes(f);
-        f.link = new Link(this.openSocket, url, token, fresh, {
-            welcome: (w) => w.worlds.at(0) ?? null,
-            watching: () => f.link?.msg({op: "follow", name: this.name}),
+        f.link = new Link(this.openSocket, url, token, renewal, {
+            welcome: () => "none",
+            ready: () => f.link?.msg({op: "follow", name: this.name}),
             map: (m) => {
                 if (m.kind === "event" && m.e === "character") this.heard(f, m.d);
             },
@@ -732,14 +751,18 @@ class Follow extends Reconnecting {
     }
 }
 
-/** A fresh map token from the website, the page's login's (a public one for none); `follow` names the character a staff page follows. */
-export async function fetchMapToken(realm: string, follow?: string): Promise<MapToken> {
+/**
+ * A map token from the website, the page's login's (a public one for none); `follow` names the character a staff page
+ * follows; `fresh` as {@link TokenSource}'s.
+ */
+export async function fetchMapToken(realm: string, follow?: string, fresh?: boolean): Promise<MapToken> {
     const r = await fetch("/api/map/token", {
         method: "POST",
         credentials: "same-origin",
         headers: {"Content-Type": "application/json", Accept: "application/json"},
-        body: JSON.stringify(follow == null ? {realm} : {realm, follow}),
+        body: JSON.stringify({realm, ...(follow == null ? {} : {follow}), ...(fresh ? {fresh: true} : {})}),
     });
+    noteAnswer(r);
     if (r.status === 403 || r.status === 404) throw new TokenRefused(r.status);
     if (!r.ok) throw new Error(`/api/map/token → ${r.status}`);
     return (await r.json()) as MapToken;
@@ -755,6 +778,7 @@ export function worldRoutes(): Promise<readonly MapRoute[]> {
     if (routesRead && now - routesRead.at < ROUTES_FRESH_MS) return routesRead.routes;
     const routes = fetch("/api/worlds", {headers: {Accept: "application/json"}})
         .then((r) => {
+            noteAnswer(r);
             if (!r.ok) throw new Error(`/api/worlds → ${r.status}`);
             return r.json() as Promise<{world: number; realm: string; link: string | null}[]>;
         })
@@ -774,7 +798,10 @@ export async function worldRoute(world: number | null): Promise<MapRoute | null>
 }
 
 /** The map's feed on the worlds' own links, as the website lists them and mints their tokens. */
-export const MAP_LINK: LiveTransport = mapLinkTransport({route: worldRoute, token: (realm) => fetchMapToken(realm)});
+export const MAP_LINK: LiveTransport = mapLinkTransport({
+    route: worldRoute,
+    token: (realm, fresh) => fetchMapToken(realm, undefined, fresh),
+});
 
 /** A staff page's follow of `name` of realm `realm`, its token asked with the follow named each time. */
 export function followOnSite(realm: string, name: string, listen: (state: FollowState) => void): () => void {
@@ -782,7 +809,7 @@ export function followOnSite(realm: string, name: string, listen: (state: Follow
         name,
         {
             routes: async () => (await worldRoutes()).filter((r) => r.realm === realm),
-            token: () => fetchMapToken(realm, name),
+            token: (fresh) => fetchMapToken(realm, name, fresh),
         },
         listen,
     );

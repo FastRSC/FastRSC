@@ -75,7 +75,7 @@ void test("a failing status is asked again after each wait, and the first answer
     assert.deepEqual(slept, [10, 20]);
 });
 
-void test("a socket's session event names the login the page shows, whichever it showed before", () => {
+void test("the login the page is served as is the login it shows, whichever it showed before", () => {
     const staff = loginFromSession(LOGGED_OUT, {
         authed: true,
         username: "Kestrel",

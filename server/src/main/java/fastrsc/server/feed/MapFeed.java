@@ -53,7 +53,13 @@ public final class MapFeed implements AutoCloseable {
                     throw new FeedWorld.BadFrame("a frame of " + (f.length - at[0]) + " bytes says " + len);
                 }
                 WorldWire.Frame frame = decoder.decode(f, at[0], (int) len);
-                hub.publish(world, world.apply(frame, System.currentTimeMillis()));
+                // Each link's frame wakes its shard once every few links, as the game thread's flush does.
+                fastrsc.server.net.SocketTransport.holdWakes();
+                try {
+                    hub.publish(world, world.apply(frame, System.currentTimeMillis()));
+                } finally {
+                    fastrsc.server.net.SocketTransport.wakeHeld();
+                }
             } catch (RuntimeException e) {
                 log.accept("world map: a feed frame failed; reading the feed afresh: " + e);
                 hub.publish(world, world.lost());

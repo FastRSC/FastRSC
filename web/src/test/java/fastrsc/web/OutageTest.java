@@ -47,23 +47,23 @@ class OutageTest {
         f = new WebFixture(dir);
         f.start(Probe.class);
         String token = token(f.login("Kestrel"));
-        assertTrue(f.hello(cookie(token)).path("staff").asBoolean());
+        assertTrue(f.pageSession(cookie(token)).path("staff").asBoolean());
         HttpResponse<String> probe = f.get("/api/staff/probe", "Cookie", cookie(token));
         assertEquals(200, probe.statusCode(), probe.body());
 
         f.link.cut();
         HttpResponse<String> page = f.get("/map");
         assertEquals(200, page.statusCode(), "the map needs no database");
-        JsonNode held = f.hello(cookie(token));
+        JsonNode held = f.pageSession(cookie(token));
         assertTrue(held.path("staff").asBoolean(), "answered for before the outage: still staff: " + held);
         assertFalse(held.path("unchecked").asBoolean());
         assertTrue(f.status(token).path("staff").asBoolean(), "and so its status says");
 
-        JsonNode stranger = f.hello(cookie(STRANGER));
+        JsonNode stranger = f.pageSession(cookie(STRANGER));
         assertFalse(stranger.path("authed").asBoolean(), "a cookie never answered for: the public's map: " + stranger);
         assertTrue(stranger.path("unchecked").asBoolean(), "with the notice, not as logged out: " + stranger);
         assertEquals(503, f.get("/api/auth/status", "Cookie", cookie(STRANGER)).statusCode());
-        JsonNode none = f.hello(null);
+        JsonNode none = f.pageSession(null);
         assertFalse(none.path("unchecked").asBoolean(), "no cookie: the public's map as ever");
 
         unavailable(f.get("/api/staff/probe", "Cookie", cookie(token)));
@@ -91,7 +91,7 @@ class OutageTest {
         f.link.cut();
         f.start(Probe.class);
         assertEquals(200, f.get("/map").statusCode(), "the map is served from the start");
-        JsonNode unknown = f.hello(cookie(token));
+        JsonNode unknown = f.pageSession(cookie(token));
         assertFalse(unknown.path("authed").asBoolean(), "a session this JVM never answered for: the public's map");
         assertTrue(unknown.path("unchecked").asBoolean(), "with the notice: " + unknown);
         unavailable(f.get("/api/staff/probe", "Cookie", cookie(token)));
@@ -104,7 +104,7 @@ class OutageTest {
                 return false;
             }
         }, 20_000, "opened once the database answers");
-        JsonNode back = f.hello(cookie(token));
+        JsonNode back = f.pageSession(cookie(token));
         assertTrue(back.path("staff").asBoolean(), "the session served again: " + back);
         assertFalse(back.path("unchecked").asBoolean());
     }

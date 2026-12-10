@@ -26,8 +26,8 @@ import java.util.function.Consumer;
 
 /**
  * The game port's plain TCP connections on non-blocking channels, each read and written by one of a few platform threads
- * shared by every transport in the JVM ({@link Shard}); the other ports' connections on blocking sockets, each with a
- * reader and a writer on virtual threads. One thread accepts per port. A connection's reader decodes frames and hands
+ * shared by every transport in the JVM ({@link Shard}), as a map link's WebSocket is written ({@link ChannelLink}); the
+ * other ports' connections on blocking sockets, each with a reader and a writer on virtual threads. One thread accepts per port. A connection's reader decodes frames and hands
  * them to the sink before it counts their bytes handled, so a host that waits for the count knows the frames are queued.
  * Only a test host looks connections up by client port; without one, a connection is let go once it has ended.
  *
@@ -172,27 +172,28 @@ public final class SocketTransport implements Transport {
         return bind(port, wire, null).getLocalPort();
     }
 
+    /**
+     * The game port, and a WebSocket port whose links are the bot transport's ({@link #botLinks}), on a channel, so that
+     * its map links have one ({@link ChannelLink}); every port holds the shards, which write those too. Another
+     * WebSocket port's sockets are plain ones, upstream's wire.
+     */
     private ServerSocket bind(int port, Wire wire, Opener opener) throws IOException {
-        if (wire == Wire.TCP) {
-            ServerSocketChannel ssc = ServerSocketChannel.open();
-            ServerSocket ss = ssc.socket();
-            ss.setReuseAddress(true);
-            ss.bind(new InetSocketAddress(bindAddress, port));
-            synchronized (this) {
-                if (!holdsShards) {
-                    Shard.hold();
-                    holdsShards = true;
-                }
-            }
-            servers.add(ss);
-            Thread.ofVirtual().name("accept-" + ss.getLocalPort()).start(() -> acceptTcp(ssc, opener));
-            return ss;
-        }
-        ServerSocket ss = new ServerSocket();
+        ServerSocketChannel ssc = wire == Wire.TCP || botLinks != null ? ServerSocketChannel.open() : null;
+        ServerSocket ss = ssc != null ? ssc.socket() : new ServerSocket();
         ss.setReuseAddress(true);
         ss.bind(new InetSocketAddress(bindAddress, port));
+        synchronized (this) {
+            if (!holdsShards) {
+                Shard.hold();
+                holdsShards = true;
+            }
+        }
         servers.add(ss);
-        Thread.ofVirtual().name("accept-" + ss.getLocalPort()).start(() -> acceptLoop(ss, wire));
+        if (wire == Wire.TCP) {
+            Thread.ofVirtual().name("accept-" + ss.getLocalPort()).start(() -> acceptTcp(ssc, opener));
+        } else {
+            Thread.ofVirtual().name("accept-" + ss.getLocalPort()).start(() -> acceptLoop(ss, wire));
+        }
         return ss;
     }
 
@@ -615,6 +616,25 @@ public final class SocketTransport implements Transport {
     /** A buffer lent to the writer: its first {@code length} bytes to send, then given back to {@code sent}. */
     private record Lent(byte[] buf, int length, java.util.function.Consumer<byte[]> sent) {}
 
+    /**
+     * What a shard reads and writes: a non-blocking channel registered with its selector, its key's attachment. Each
+     * method but {@link #listed} is the shard's alone.
+     */
+    interface Member {
+        /** Whether it waits in its shard's list of members to see to. Any thread. */
+        AtomicBoolean listed();
+
+        void register(Selector selector);
+
+        /** Writes what waits as far as the kernel takes it, or ends it. */
+        void serve();
+
+        /** Its channel is readable: {@code b} the shard's buffer. */
+        void read(ByteBuffer b);
+
+        void end();
+    }
+
     /** A connection the transport ends at its close. */
     private interface Live extends Connection {
         void abort();
@@ -944,7 +964,7 @@ public final class SocketTransport implements Transport {
      * in {@link #out}, in order; the shard writes each item as far as the kernel takes it, and the item it is writing
      * stays at the head until the kernel has taken all of it, so a later one never goes ahead of it.
      */
-    private final class TcpConnection implements Live {
+    private final class TcpConnection implements Live, Member {
         final int ordinal;
         final SocketChannel channel;
         final int clientPort;
@@ -985,6 +1005,11 @@ public final class SocketTransport implements Transport {
         final long acceptedNanos;
         /** Whether it waits in its shard's queue of connections to see to. */
         final AtomicBoolean listed = new AtomicBoolean();
+
+        @Override
+        public AtomicBoolean listed() {
+            return listed;
+        }
         // The shard's own: its registration, the item it is writing and that item's bytes not yet taken.
         SelectionKey key;
         Object head;
@@ -1158,7 +1183,8 @@ public final class SocketTransport implements Transport {
 
         // ---- the shard's ----
 
-        void register(Selector selector) {
+        @Override
+        public void register(Selector selector) {
             try {
                 key = channel.register(selector, SelectionKey.OP_READ, this);
             } catch (IOException | RuntimeException e) {
@@ -1172,7 +1198,8 @@ public final class SocketTransport implements Transport {
          * Writes what is handed over as far as the kernel takes it; ends it once aborted, once it reaches a close, or once
          * the kernel takes no more after a {@link #close}.
          */
-        void serve() {
+        @Override
+        public void serve() {
             if (aborted.get()) {
                 end();
                 return;
@@ -1222,7 +1249,8 @@ public final class SocketTransport implements Transport {
         }
 
         /** What the peer sent, as SocketConnection.readLoop takes it: frames to the sink, then their bytes counted. */
-        void read(ByteBuffer b) {
+        @Override
+        public void read(ByteBuffer b) {
             try {
                 // Read whenever the peer sends, the game's inbox having no bound, as Netty reads on; up to 8 buffers a
                 // turn, so a flood takes turns with the shard's other connections.
@@ -1259,7 +1287,8 @@ public final class SocketTransport implements Transport {
          * channel at the peer's end of stream and fails what was still to be written (Server.java:508-511 sets no
          * ALLOW_HALF_CLOSURE): so does this.
          */
-        void end() {
+        @Override
+        public void end() {
             if (!ended.compareAndSet(false, true)) {
                 return;
             }
@@ -1281,14 +1310,14 @@ public final class SocketTransport implements Transport {
     }
 
     /**
-     * A platform thread with a selector, which reads and writes the plain TCP connections it was given, every
-     * transport's in the JVM, the connections dealt out among a few of them in turn. A shard is woken at most once while
+     * A platform thread with a selector, which reads and writes the plain TCP connections and map links it was given
+     * ({@link Member}), every transport's in the JVM, dealt out among a few of them in turn. A shard is woken at most once while
      * it is not yet awake; the game thread hands a tick's bytes over under {@link #holdWakes}, so a tick of frames costs
      * each shard a wakeup every {@link #WAKE_EVERY} connections, not one a connection. The shards run while a transport
      * holds them: once the last lets go they end what they still have and stop, so a class loader that held a world is
      * let go too.
      */
-    private static final class Shard {
+    static final class Shard {
         private static final int COUNT = Math.max(1, Math.min(4, Runtime.getRuntime().availableProcessors()));
         private static Shard[] all;
         private static int holders;
@@ -1331,10 +1360,16 @@ public final class SocketTransport implements Transport {
         final int index;
         private volatile boolean stopping;
         private final Selector selector;
-        private final ConcurrentLinkedQueue<TcpConnection> joining = new ConcurrentLinkedQueue<>();
-        private final ConcurrentLinkedQueue<TcpConnection> listed = new ConcurrentLinkedQueue<>();
+        private final ConcurrentLinkedQueue<Member> joining = new ConcurrentLinkedQueue<>();
+        private final ConcurrentLinkedQueue<Member> listed = new ConcurrentLinkedQueue<>();
         private final AtomicBoolean woken = new AtomicBoolean();
         private final ByteBuffer readBuffer = ByteBuffer.allocate(8192);
+        /** Members to see to at a time ({@link #later}), in the order asked, which is their times' at one delay. */
+        private final ConcurrentLinkedQueue<Later> later = new ConcurrentLinkedQueue<>();
+        /** How many wait in {@link #later}: the first of an empty list wakes the shard to time its select by it. */
+        private final AtomicInteger laters = new AtomicInteger();
+
+        private record Later(Member member, long at) {}
 
         private Shard(int i) throws IOException {
             index = i;
@@ -1347,7 +1382,7 @@ public final class SocketTransport implements Transport {
          * caller's to end. Under the lock {@link #release} stops them under, so a join that comes first is in that pass.
          */
         @CheckResult
-        boolean join(TcpConnection c) {
+        boolean join(Member c) {
             synchronized (Shard.class) {
                 if (stopping) {
                     return false;
@@ -1359,8 +1394,8 @@ public final class SocketTransport implements Transport {
         }
 
         /** {@code c} has bytes handed over, a close asked for, or has been aborted. Any thread. */
-        void see(TcpConnection c) {
-            if (c.listed.compareAndSet(false, true)) {
+        void see(Member c) {
+            if (c.listed().compareAndSet(false, true)) {
                 listed.add(c);
                 Held h = HELD.get();
                 if (!h.on) {
@@ -1380,6 +1415,17 @@ public final class SocketTransport implements Transport {
             }
         }
 
+        /**
+         * {@code c} to be seen to at {@code at} ({@link System#nanoTime}), unless it is sooner; each asks at the same delay
+         * from its asking, so the list is in time order. Any thread.
+         */
+        void later(Member c, long at) {
+            later.add(new Later(c, at));
+            if (laters.getAndIncrement() == 0) {
+                wake();
+            }
+        }
+
         private void wake() {
             if (woken.compareAndSet(false, true)) {
                 selector.wakeup();
@@ -1395,21 +1441,31 @@ public final class SocketTransport implements Transport {
             while (!stopping) {
                 try {
                     woken.set(false);
-                    if (joining.isEmpty() && listed.isEmpty()) {
-                        selector.select();
-                    } else {
+                    Later next = later.peek();
+                    long wait = next == null ? 0 : next.at - System.nanoTime();
+                    if (!joining.isEmpty() || !listed.isEmpty() || next != null && wait <= 0) {
                         selector.selectNow();
+                    } else if (next != null) {
+                        selector.select(Math.max(1, TimeUnit.NANOSECONDS.toMillis(wait + 999_999)));
+                    } else {
+                        selector.select();
                     }
-                    TcpConnection c;
+                    Member c;
                     while ((c = joining.poll()) != null) {
                         c.register(selector);
                     }
                     while ((c = listed.poll()) != null) {
-                        c.listed.set(false);
+                        c.listed().set(false);
                         c.serve();
                     }
+                    long now = System.nanoTime();
+                    for (Later l; (l = later.peek()) != null && l.at - now <= 0; ) {
+                        later.poll();
+                        laters.decrementAndGet();
+                        l.member.serve();
+                    }
                     for (SelectionKey k : selector.selectedKeys()) {
-                        TcpConnection t = (TcpConnection) k.attachment();
+                        Member t = (Member) k.attachment();
                         if (!k.isValid()) {
                             t.end();
                             continue;
@@ -1429,15 +1485,16 @@ public final class SocketTransport implements Transport {
                 }
             }
             // Every transport has closed, and aborted what it had open: those still to be seen to end here.
-            TcpConnection c;
+            Member c;
             while ((c = joining.poll()) != null) {
                 c.end();
             }
+            later.clear();
             while ((c = listed.poll()) != null) {
                 c.end();
             }
             for (SelectionKey k : java.util.List.copyOf(selector.keys())) {
-                ((TcpConnection) k.attachment()).end();
+                ((Member) k.attachment()).end();
             }
             try {
                 selector.close();

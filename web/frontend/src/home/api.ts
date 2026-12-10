@@ -1,4 +1,5 @@
 import type {FloorsResponse} from "@livemap/api";
+import {noteAnswer} from "../pageState";
 
 /** The website's routes the home page reads and writes (docs/2026-11-27-users-and-accounts.md, docs/web-frontend.md). */
 
@@ -235,6 +236,7 @@ export async function json<T>(path: string, init?: RequestInit): Promise<T> {
     } catch (e) {
         throw new ApiError(0, "unreachable", String(e));
     }
+    noteAnswer(r);
     if (!r.ok) {
         let code = "";
         let message = `${path} → ${r.status}`;

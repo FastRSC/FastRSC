@@ -238,7 +238,7 @@ public final class AccountRows {
         int rank = change.rank() != null ? change.rank() : a.rank();
         long banned = change.banned() != null ? change.banned() : a.banned();
         CharacterStore.UserFlags flags = applied(a.flags(), change.flags());
-        Map<Long, Long> versions = write(c, user, rank, banned, flags);
+        Map<Long, Long> versions = write(c, user, rank, banned, flags, post);
         String detail = detail(change, a.rank(), h.world());
         CharacterStore.AccountState state = null;
         for (CharacterRows.Account x : all) {
@@ -293,7 +293,7 @@ public final class AccountRows {
             return;
         }
         boolean kicks = holds(banned, nowMs) && !holds(t.banned(), nowMs);
-        Map<Long, Long> versions = write(c, to, t.rank(), banned, flags);
+        Map<Long, Long> versions = write(c, to, t.rank(), banned, flags, post);
         String detail = "{\"from_user\": " + from + ", \"account\": " + moving + ", \"banned_until_ms\": " + banned + "}";
         if (versions.isEmpty()) {
             userRow(c, null, to, issuer, issuerUser, "user_sanctions_merged", detail);
@@ -407,7 +407,7 @@ public final class AccountRows {
             Sanction s = sanctioning.choose(found);
             long banned = s.banned() != null ? s.banned() : found.banned();
             CharacterStore.UserFlags flags = applied(found.flags(), s.flags());
-            Map<Long, Long> versions = write(c, user, found.rank(), banned, flags);
+            Map<Long, Long> versions = write(c, user, found.rank(), banned, flags, post);
             if (all.isEmpty()) {
                 userRow(c, null, user, issuer, issuerUser, action, s.detail());
             }
@@ -491,7 +491,7 @@ public final class AccountRows {
                 flags = CharacterRows.flags(rs, 3);
             }
         }
-        Map<Long, Long> versions = write(c, user, newRank, banned, flags);
+        Map<Long, Long> versions = write(c, user, newRank, banned, flags, post);
         if (all.isEmpty()) {
             userRow(c, null, user, issuer, issuerUser, action, detail);
         }
@@ -596,9 +596,18 @@ public final class AccountRows {
 
     /**
      * The user's state written, and every one of its accounts' versions moved on by one; the new versions by account id.
+     * A change of its rank or its ban is news for each of its website sessions' map links ({@link #mapSessionsChanged}).
      */
-    private static Map<Long, Long> write(Connection c, long user, int rank, long banned, CharacterStore.UserFlags flags)
-            throws SQLException {
+    private static Map<Long, Long> write(Connection c, long user, int rank, long banned, CharacterStore.UserFlags flags,
+            Consumer<Message> post) throws SQLException {
+        try (PreparedStatement p = c.prepareStatement("SELECT rank, banned_until_ms FROM users WHERE id = ?")) {
+            p.setLong(1, user);
+            try (ResultSet rs = p.executeQuery()) {
+                if (rs.next() && (rs.getInt(1) != rank || rs.getLong(2) != banned)) {
+                    mapSessionsChanged(c, user, post);
+                }
+            }
+        }
         try (PreparedStatement p = c.prepareStatement("UPDATE users SET rank = ?, banned_until_ms = ?, mute_until_ms = ?,"
                 + " global_mute_until_ms = ?, shadow_mute = ?, map_hidden = ? WHERE id = ?")) {
             p.setInt(1, rank);
@@ -620,6 +629,26 @@ public final class AccountRows {
             }
         }
         return out;
+    }
+
+    /**
+     * Every website session of the user {@code user} told the JVMs as changed: what their map tokens name (staff's group
+     * and reads, which a rank and a ban decide) is no longer so, and their links end at once, so their pages ask for
+     * tokens as the sessions stand (docs/2026-11-24-world-map.md §7.2). A session no longer staff's is ended by the website
+     * as it asks.
+     * A deliberate deviation (design §2, D-map-link).
+     */
+    static void mapSessionsChanged(Connection c, long user, Consumer<Message> post) throws SQLException {
+        long now = System.currentTimeMillis();
+        try (PreparedStatement p = c.prepareStatement("SELECT id FROM website_sessions WHERE user_id = ? ORDER BY id")) {
+            p.setLong(1, user);
+            try (ResultSet rs = p.executeQuery()) {
+                while (rs.next()) {
+                    post.accept(Wire.mapSession(new fastrsc.server.social.MapSession(
+                            fastrsc.server.social.MapSession.key(rs.getString(1)), false, now)));
+                }
+            }
+        }
     }
 
     /**

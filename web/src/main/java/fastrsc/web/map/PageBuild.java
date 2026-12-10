@@ -3,29 +3,65 @@ package fastrsc.web.map;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HexFormat;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The build of each page the website serves (web/frontend's {@code home} and {@code world} pages): the file name of its
- * entry script, {@code index-<hash>.js}, which the bundler names by its content. With the realms' roots, which name
- * their bakes, it is the version of everything a page loads as it opens ({@link #version}); a page of another version
- * is told this one's as its socket opens ({@link PageSocket}), and reloads.
+ * The build of the pages the website serves (web/frontend's {@code home} and {@code world} pages): each page's entry
+ * script, {@code index-<hash>.js}, which the bundler names by its content, and the realms' roots, which name their
+ * bakes. A page's boot block names the build it was served as, and every answer under {@code /api/} the build served
+ * now, in {@link #HEADER} ({@link BuildHeader}); a page that hears a newer one says it can be reloaded.
+ *
+ * <p>Its {@link #value} is {@code <digest> <started>}: a digest of the pages' versions, and when this service started,
+ * epoch ms. A shared cache may hand out an answer it kept from before a restart; the page heeds a build only when it
+ * started after its own.
  */
-final class PageBuild {
+public final class PageBuild {
 
-    private PageBuild() {}
+    /** The answers' header naming the build served now. */
+    public static final String HEADER = "Fastrsc-Build";
 
     /** The world map's page on the classpath, as {@code :web} puts it in the jar. */
     static final String PAGE = page("world");
 
-    /** The pages a socket is told the versions of, by the name a page knows itself by. */
+    /** The pages whose versions make the build, by the name a page knows itself by. */
     static final List<String> PAGES = List.of("home", "world");
+
+    private final @Nullable String value;
+
+    private PageBuild(@Nullable String value) {
+        this.value = value;
+    }
+
+    /** The build of {@code versions} ({@link #versions}) started at {@code startedMs}; none for no versions. */
+    static PageBuild of(Map<String, String> versions, long startedMs) {
+        if (versions.isEmpty()) {
+            return new PageBuild(null);
+        }
+        StringBuilder all = new StringBuilder();
+        new java.util.TreeMap<>(versions).forEach((name, v) -> all.append(name).append('=').append(v).append('\n'));
+        try {
+            byte[] d = MessageDigest.getInstance("SHA-256").digest(all.toString().getBytes(StandardCharsets.UTF_8));
+            return new PageBuild(HexFormat.of().formatHex(d, 0, 8) + " " + startedMs);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** The build served now; null where the pages have no bundled entry (a dev build), whose pages are never told. */
+    public @Nullable String value() {
+        return value;
+    }
 
     private static String page(String name) {
         return "/fastrsc/web/pages/" + name + "/index.html";
@@ -49,8 +85,8 @@ final class PageBuild {
     }
 
     /** Each of {@link #PAGES}' {@link #version}, by name, with the realms' {@code roots}; a page with none left out. */
-    static java.util.Map<String, String> versions(Collection<String> roots) {
-        java.util.Map<String, String> out = new java.util.LinkedHashMap<>();
+    static Map<String, String> versions(Collection<String> roots) {
+        Map<String, String> out = new LinkedHashMap<>();
         for (String name : PAGES) {
             String v = version(served(page(name)), roots);
             if (v != null) {
@@ -61,8 +97,8 @@ final class PageBuild {
     }
 
     /**
-     * The version a page loaded from this service is of: the page's build and every realm's root, sorted, joined by
-     * spaces, as the page writes its own; null for a page with no build, which never reloads.
+     * The version of a page loaded from this service: the page's build and every realm's root, sorted, joined by
+     * spaces; null for a page with no build.
      */
     static @Nullable String version(@Nullable String build, Collection<String> roots) {
         if (build == null) {

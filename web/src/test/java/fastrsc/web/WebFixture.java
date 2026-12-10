@@ -21,7 +21,6 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.net.http.WebSocket;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -35,8 +34,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.SequencedMap;
 import java.util.Set;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CompletionStage;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
@@ -297,6 +294,8 @@ final class WebFixture implements AutoCloseable {
         return m.group(1);
     }
 
+    private static final Pattern BOOT = Pattern.compile("<script id=\"boot\" type=\"application/json\">(.*?)</script>");
+
     static String cookie(String token) {
         return COOKIE + "=" + token;
     }
@@ -307,42 +306,18 @@ final class WebFixture implements AutoCloseable {
         return MAPPER.readTree(r.body());
     }
 
-    /** The {@code session} event a socket opened with {@code cookie} (none for null) is sent first. */
-    JsonNode hello(@Nullable String cookie) throws Exception {
-        CompletableFuture<JsonNode> first = new CompletableFuture<>();
-        WebSocket.Builder b = http.newWebSocketBuilder();
-        if (cookie != null) {
-            b.header("Cookie", cookie);
-        }
-        WebSocket ws = b.buildAsync(
-                        URI.create("ws://127.0.0.1:" + Objects.requireNonNull(web).port() + "/api/ws"),
-                        new WebSocket.Listener() {
-                            private final StringBuilder text = new StringBuilder();
+    /** The boot block of {@code path} as the website sends it to {@code cookie} (none for null). */
+    JsonNode boot(String path, @Nullable String cookie) throws Exception {
+        HttpResponse<String> page = cookie == null ? get(path) : get(path, "Cookie", cookie);
+        assertEquals(200, page.statusCode(), path);
+        Matcher m = BOOT.matcher(page.body());
+        assertTrue(m.find(), path + " sent without its boot block: " + page.body());
+        return MAPPER.readTree(m.group(1));
+    }
 
-                            @Override
-                            public CompletionStage<?> onText(WebSocket w, CharSequence data, boolean last) {
-                                text.append(data);
-                                if (last && !first.isDone()) {
-                                    first.complete(MAPPER.readTree(text.toString()));
-                                }
-                                w.request(1);
-                                return null;
-                            }
-
-                            @Override
-                            public CompletionStage<?> onClose(WebSocket w, int code, String reason) {
-                                first.completeExceptionally(new IllegalStateException("closed: " + code + " " + reason));
-                                return null;
-                            }
-                        })
-                .get(10, TimeUnit.SECONDS);
-        try {
-            JsonNode f = first.get(15, TimeUnit.SECONDS);
-            assertEquals("session", f.path("e").asString(), f.toString());
-            return f.path("d");
-        } finally {
-            ws.abort();
-        }
+    /** The login the map's page is sent to {@code cookie} (none for null) as, its boot block's {@code session}. */
+    JsonNode pageSession(@Nullable String cookie) throws Exception {
+        return boot("/map", cookie).path("session");
     }
 
     /**

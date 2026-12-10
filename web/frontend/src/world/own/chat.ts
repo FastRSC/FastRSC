@@ -1,10 +1,69 @@
 /**
- * The codes game clients are sent chat and names in, read as their clients read them: the nibble code of 140 to 204
- * (the server's `ChatCompression`), 235's prefix cipher (`ChatCipher`), and a username hash's base 37
- * (`Logins.usernameToHash`). 115's word code needs the client's word list, which the page has not.
+ * The codes game clients are sent chat and names in, read as their clients read them: 115's word code in the client's
+ * word list (data/words115.ts), the nibble code of 140 to 204 (the server's `ChatCompression`), 235's prefix cipher
+ * (`ChatCipher`), and a username hash's base 37 (`Logins.usernameToHash`).
  */
 
 import type {Bytes} from "./bytes.ts";
+import {WORDS_115} from "./data/words115.ts";
+
+/** 115's codes below 50: letters, digits and marks (the server's `Chat115.LETTERS`). */
+const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 !?.,:;()-&*\\'";
+const COLOURS = ["@red@", "@gre@", "@blu@", "@cya@", "@ran@", "@whi@", "@bla@", "@ora@", "@yel@", "@mag@"];
+
+/**
+ * 115's word code, as the server's `Chat115.decode` reads the same code (without the censor it puts a client's lines
+ * through): below 50 a letter, digit or mark; 50 to 69 and a byte a word of the list and a space, 70 to 89 and a byte a
+ * word alone, 90 to 254 one of the first 165 words and a space; 255 and a byte a colour, put first. A word past the list
+ * is "eep!". Then cut to 80, lower-cased, a capital first and after each '.', '!' or '?'.
+ */
+export function decodeWords(data: Uint8Array, words: readonly string[] = WORDS_115): string {
+    let text = "";
+    let colour = "";
+    const word = (i: number) => {
+        const w = words.at(i);
+        if (w === undefined || i < 0) throw new RangeError("a word past the list");
+        return w;
+    };
+    try {
+        for (let i = 0; i < data.length; i++) {
+            const c = data[i];
+            if (c < 50) {
+                text += LETTERS[c];
+            } else if (c < 70) {
+                i++;
+                if (i >= data.length) throw new RangeError("a word's code past the line");
+                text += word((c - 50) * 256 + data[i]) + " ";
+            } else if (c < 90) {
+                i++;
+                if (i >= data.length) throw new RangeError("a word's code past the line");
+                text += word((c - 70) * 256 + data[i]);
+            } else if (c < 255) {
+                text += word(c - 90) + " ";
+            } else {
+                i++;
+                if (i >= data.length) throw new RangeError("a colour past the line");
+                colour = COLOURS[data[i]] ?? colour;
+            }
+        }
+    } catch (e) {
+        if (e instanceof RangeError) return "eep!";
+        throw e;
+    }
+    const lower = text.slice(0, 80).toLowerCase();
+    let out = colour;
+    let capital = true;
+    for (const c of lower) {
+        if (capital && c >= "a" && c <= "z") {
+            out += c.toUpperCase();
+            capital = false;
+        } else {
+            out += c;
+        }
+        if (c === "." || c === "!" || c === "?") capital = true;
+    }
+    return out;
+}
 
 const NIBBLES = [
     " ",
@@ -227,9 +286,9 @@ const TEXT = new TextDecoder();
 
 /**
  * A chat line in code `code` (the layout's: 1 a byte's length and the text, 2 the nibbles after their length, 3 115's
- * words after theirs, 4 the cipher), the reader past it; null for words the page cannot read.
+ * words after theirs, 4 the cipher), the reader past it.
  */
-export function readChat(r: Bytes, code: number): string | null {
+export function readChat(r: Bytes, code: number): string {
     switch (code) {
         case 1:
             return TEXT.decode(r.counted());
@@ -237,8 +296,8 @@ export function readChat(r: Bytes, code: number): string | null {
             // An odd count of nibbles ends in a pad, which reads as a space.
             return decompress(r.counted()).trimEnd();
         case 3:
-            r.counted();
-            return null;
+            // A line ending in a word ends in its space.
+            return decodeWords(r.counted()).trimEnd();
         case 4:
             return decipher(r);
         default:

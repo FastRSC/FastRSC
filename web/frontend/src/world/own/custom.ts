@@ -5,7 +5,17 @@
  */
 
 import type {Bytes} from "./bytes.ts";
-import {boundaries, clearLocations, damage, groundItems, npcCoords, playerCoords, scenery} from "./places.ts";
+import {
+    boundaries,
+    clearLocations,
+    damage,
+    groundItems,
+    npcCoords,
+    playerCoords,
+    recipient,
+    scenery,
+    shot,
+} from "./places.ts";
 import {OP, type OwnView} from "./view.ts";
 
 export function decodeCustom(v: OwnView, opcode: number, r: Bytes): boolean {
@@ -60,14 +70,14 @@ function playerUpdates(v: OwnView, r: Bytes): void {
                 break;
             }
             case 6:
-                v.chat(false, index, r.line());
+                v.chat(false, index, r.line(), "quest");
                 break;
             case 2:
                 damage(v, false, index, r);
                 break;
             case 3:
             case 4:
-                r.skip(4);
+                shot(v, false, index, type, r);
                 break;
             case 5: {
                 const name = r.line();
@@ -96,16 +106,17 @@ function npcUpdates(v: OwnView, r: Bytes): void {
         const index = r.u16();
         const type = r.u8();
         switch (type) {
-            case 1:
-                r.u16();
-                v.chat(true, index, r.line());
+            case 1: {
+                const to = recipient(r);
+                v.chat(true, index, r.line(), "public", to);
                 break;
+            }
             case 2:
                 damage(v, true, index, r);
                 break;
             case 3:
             case 4:
-                r.skip(4);
+                shot(v, true, index, type, r);
                 break;
             default:
                 throw new Error(`an NPC update of type ${type}`);

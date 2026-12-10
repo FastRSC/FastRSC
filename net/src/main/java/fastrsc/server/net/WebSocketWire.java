@@ -87,7 +87,8 @@ public final class WebSocketWire implements Wire {
     /**
      * A map link's subprotocol (docs/2026-11-24-world-map.md §7.1): the bot transport's framing for a page's live map,
      * which is never a game session. Served wherever {@link #BOT_SUBPROTOCOL} is, held to its rules, with no
-     * {@code permessage-deflate}: its frames go as they were made, once for every link of an audience.
+     * {@code permessage-deflate}: its frames go as they were made, once for every link of an audience. Plain alone, its
+     * socket's channel written by the shards ({@link ChannelLink}): one that came over TLS is refused, 403.
      * A deliberate deviation (design §2, D-map-link).
      */
     public static final String MAP_SUBPROTOCOL = "fastrsc-map.1";
@@ -223,6 +224,9 @@ public final class WebSocketWire implements Wire {
         if (u == null) {
             throw new IOException("no WebSocket upgrade");
         }
+        if (MAP_SUBPROTOCOL.equals(u.subprotocol)) {
+            return ChannelLink.open(socket, u.said, u.subprotocol);
+        }
         return new WebSocketLink(socket, in, out, u.deflate, u.said, u.subprotocol);
     }
 
@@ -272,6 +276,11 @@ public final class WebSocketWire implements Wire {
         boolean map = MAP_SUBPROTOCOL.equals(transport);
         if (!bot && options.botLinksOnly()) {
             String message = "this port takes the subprotocols " + BOT_SUBPROTOCOL + " and " + MAP_SUBPROTOCOL + " alone";
+            respond(out, "HTTP/1.1 403 Forbidden\r\ncontent-length: " + message.length() + "\r\n\r\n" + message);
+            return null;
+        }
+        if (map && tls) {
+            String message = "map links are served plain: through a proxy that ends TLS, or from loopback";
             respond(out, "HTTP/1.1 403 Forbidden\r\ncontent-length: " + message.length() + "\r\n\r\n" + message);
             return null;
         }
@@ -643,6 +652,30 @@ public final class WebSocketWire implements Wire {
         return at - 10;
     }
 
+    /**
+     * One unmasked, final binary frame: {@code head}'s first {@code headLength} bytes, then {@code body}'s {@code length}
+     * from {@code offset}, whole, as the server sends a message.
+     */
+    public static byte[] binary(byte[] head, int headLength, byte[] body, int offset, int length) {
+        int n = headLength + length;
+        int h = n < 126 ? 2 : n < 65536 ? 4 : 10;
+        byte[] b = new byte[h + n];
+        header(b, h, 0x80 | BINARY, n);
+        System.arraycopy(head, 0, b, h, headLength);
+        System.arraycopy(body, offset, b, h + headLength, length);
+        return b;
+    }
+
+    /** {@link #binary(byte[], int, byte[], int, int)} of {@code b}'s first {@code length} bytes. */
+    public static byte[] binary(byte[] b, int length) {
+        return binary(b, length, b, 0, 0);
+    }
+
+    /** A link of {@code socket}'s frames read from {@code in} and written to {@code out}, uncompressed. */
+    static WebSocketLink uncompressed(Socket socket, InputStream in, OutputStream out, Handshake said, String subprotocol) {
+        return new WebSocketLink(socket, in, out, null, said, subprotocol);
+    }
+
     /** The capacity of the writer's buffer of {@code link}, a WebSocket link; for a test. */
     static int heldCapacity(Link link) {
         return ((WebSocketLink) link).held.capacity();
@@ -653,7 +686,7 @@ public final class WebSocketWire implements Wire {
      * Close has gone either way no data frame is sent, and data read is dropped (RFC 6455 §5.5.1); the socket closes once
      * both Closes have gone, or {@link #CLOSE_WAIT_MS} after this side's.
      */
-    private static final class WebSocketLink implements Link {
+    static final class WebSocketLink implements Link {
         final Socket socket;
         final InputStream in;
         final OutputStream out;
@@ -700,6 +733,10 @@ public final class WebSocketWire implements Wire {
 
         @Override
         public int read(byte[] buf) throws IOException {
+            return read(buf, 0, buf.length);
+        }
+
+        int read(byte[] buf, int off, int len) throws IOException {
             while (pendingAt >= pending.length) {
                 byte[] next;
                 try {
@@ -715,8 +752,8 @@ public final class WebSocketWire implements Wire {
                 pending = next;
                 pendingAt = 0;
             }
-            int n = Math.min(buf.length, pending.length - pendingAt);
-            System.arraycopy(pending, pendingAt, buf, 0, n);
+            int n = Math.min(len, pending.length - pendingAt);
+            System.arraycopy(pending, pendingAt, buf, off, n);
             pendingAt += n;
             return n;
         }

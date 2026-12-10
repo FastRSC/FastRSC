@@ -26,7 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
  *
  * <p>Each answer is {@code {"authed", "authEnabled", "username", "staff", "characters", "unchecked"}}, live-map's own
  * shape with the name added, whether the session is staff's, the names of the characters it owns, and, false here,
- * whether a login could not be checked ({@link PageSocket}'s first event sets it).
+ * whether a login could not be checked ({@link #sessionOf} sets it).
  */
 @RestController
 @RequestMapping("/api/auth")
@@ -61,6 +61,17 @@ public class AuthEndpoints {
             ok.header(HttpHeaders.SET_COOKIE, cookies(request, s));
         }
         return ok.body(answer(s));
+    }
+
+    /**
+     * The answer for the request's session, as the status gives it, for a page's boot block: never refused, the public's
+     * with {@code unchecked} set while the API cannot be asked about the cookie's session.
+     */
+    public Map<String, Object> sessionOf(HttpServletRequest request) {
+        String token = auth.token(request);
+        StaffAuth.Check c = auth.check(token);
+        StaffAuth.Session s = c.session();
+        return answerFor(s != null ? s.login() : null, s == null && c.unknown() && token != null);
     }
 
     /**
@@ -106,8 +117,8 @@ public class AuthEndpoints {
     }
 
     /**
-     * The answer for login {@code l}, logged out for null: the status's, and the socket's {@code session}; {@code
-     * unchecked} when there may be a login the logins could not be asked about.
+     * The answer for login {@code l}, logged out for null; {@code unchecked} when there may be a login the logins could
+     * not be asked about.
      */
     static Map<String, Object> answerFor(StaffLogins.@Nullable Login l, boolean unchecked) {
         Map<String, Object> o = new LinkedHashMap<>();

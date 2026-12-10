@@ -8,16 +8,11 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.net.http.WebSocket;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
 import java.util.Properties;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CompletionStage;
-import java.util.concurrent.TimeUnit;
-import java.util.function.BooleanSupplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import openrsc.mapbake.BakedTree;
@@ -32,8 +27,7 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * The map's sessions over HTTP, end to end through the service, over a stand-in for the admin API's session store, each
  * started as a provider's sign-in starts one: the cookie's flags, the session outliving a restart of the map, the
- * logout, revocation, a token offered anywhere but the cookie, and the login each socket names first, which is the
- * scope it is served.
+ * logout, revocation, a token offered anywhere but the cookie, and an outage of the API.
  */
 class MapLoginsTest {
 
@@ -115,124 +109,8 @@ class MapLoginsTest {
         return StaffAuth.COOKIE + "=" + token;
     }
 
-    private static void eventually(BooleanSupplier ok, String what) throws InterruptedException {
-        for (int i = 0; i < 100 && !ok.getAsBoolean(); i++) {
-            Thread.sleep(50);
-        }
-        assertTrue(ok.getAsBoolean(), what);
-    }
-
-    /** The number of sockets open under a session: staff's and owners' sockets count, the public's do not. */
-    private int sessionSockets() {
-        int n = 0;
-        for (StaffAuth.Session s : Objects.requireNonNull(service).auth().sessions()) {
-            synchronized (s) {
-                n += s.sockets;
-            }
-        }
-        return n;
-    }
-
-    private WebSocket socket(String path, String... headers) throws Exception {
-        WebSocket.Builder b = http.newWebSocketBuilder();
-        for (int i = 0; i + 1 < headers.length; i += 2) {
-            b.header(headers[i], headers[i + 1]);
-        }
-        return b.buildAsync(
-                        URI.create("ws://127.0.0.1:"
-                                + Objects.requireNonNull(service).port() + path),
-                        new WebSocket.Listener() {})
-                .get(5, TimeUnit.SECONDS);
-    }
-
-    /** A socket's first text frame, and how it closed: its code, or -1 while open. */
-    private static final class Hello implements WebSocket.Listener {
-        final CompletableFuture<JsonNode> first = new CompletableFuture<>();
-        final CompletableFuture<Integer> closed = new CompletableFuture<>();
-        private final StringBuilder text = new StringBuilder();
-
-        @Override
-        public CompletionStage<?> onText(WebSocket ws, CharSequence data, boolean last) {
-            text.append(data);
-            if (last) {
-                if (!first.isDone()) {
-                    first.complete(MAPPER.readTree(text.toString()));
-                }
-                text.setLength(0);
-            }
-            ws.request(1);
-            return null;
-        }
-
-        @Override
-        public CompletionStage<?> onClose(WebSocket ws, int statusCode, String reason) {
-            closed.complete(statusCode);
-            first.completeExceptionally(new IllegalStateException("closed first: " + statusCode + " " + reason));
-            return null;
-        }
-    }
-
-    /** The {@code session} event a socket opened with {@code cookie} (none for null) is sent first. */
-    private JsonNode hello(@Nullable String cookie) throws Exception {
-        Hello h = new Hello();
-        WebSocket.Builder b = http.newWebSocketBuilder();
-        if (cookie != null) {
-            b.header("Cookie", cookie);
-        }
-        WebSocket ws = b.buildAsync(
-                        URI.create("ws://127.0.0.1:"
-                                + Objects.requireNonNull(service).port() + "/api/ws"),
-                        h)
-                .get(5, TimeUnit.SECONDS);
-        try {
-            JsonNode first = h.first.get(5, TimeUnit.SECONDS);
-            assertEquals("session", first.path("e").asString(), first.toString());
-            return first.path("d");
-        } finally {
-            ws.abort();
-        }
-    }
-
     @Test
-    void aSocketNamesTheLoginItIsServedAsFirst() throws Exception {
-        start();
-        JsonNode anonymous = hello(null);
-        assertFalse(anonymous.path("authed").asBoolean(), anonymous.toString());
-        assertFalse(anonymous.path("staff").asBoolean());
-
-        JsonNode staff = hello(cookie(signIn("Kestrel")));
-        assertTrue(staff.path("authed").asBoolean(), staff.toString());
-        assertTrue(staff.path("staff").asBoolean());
-        assertEquals("Kestrel", staff.path("username").asString());
-
-        JsonNode owner = hello(cookie(signIn("Wren")));
-        assertTrue(owner.path("authed").asBoolean(), owner.toString());
-        assertFalse(owner.path("staff").asBoolean(), "an owner of characters is not staff");
-        assertEquals("Wren", owner.path("username").asString());
-        assertEquals("[\"Wren\"]", owner.path("characters").toString());
-    }
-
-    @Test
-    void aSocketWithoutALiveSessionsCookieIsThePublicsWhateverThePageThinks() throws Exception {
-        start();
-        String token = signIn("Kestrel");
-        assertTrue(hello(cookie(token)).path("staff").asBoolean());
-
-        api.revoke("Kestrel");
-        JsonNode revoked = hello(cookie(token));
-        assertFalse(revoked.path("authed").asBoolean(), "a revoked session reconnects as the public: " + revoked);
-        assertFalse(revoked.path("staff").asBoolean());
-
-        for (String c : List.of("garbage", "A".repeat(43), "other=" + token)) {
-            JsonNode h = hello(c.startsWith("other=") ? c : cookie(c));
-            assertFalse(h.path("authed").asBoolean(), c + ": " + h);
-        }
-        assertFalse(hello(null).path("authed").asBoolean(), "no cookie at all");
-        eventually(() -> sessionSockets() == 0, "no socket open under a session");
-    }
-
-    @Test
-    void whileTheApiCannotBeAskedASessionNotHeldIsShownThePublicsMapAsUncheckedUntilItCanBe() throws Exception {
+    void whileTheApiCannotBeAskedASessionNotHeldIsNoAnswerUntilItCanBe() throws Exception {
         start();
         String token = signIn("Kestrel");
         Objects.requireNonNull(service).close();
@@ -244,35 +122,9 @@ class MapLoginsTest {
         assertEquals(503, status.statusCode(), "no answer is not a logged-out one: " + status.body());
         assertEquals("(none)", setCookie(status), "the cookie is left as it is");
 
-        Hello h = new Hello();
-        WebSocket ws = http.newWebSocketBuilder()
-                .header("Cookie", cookie(token))
-                .buildAsync(
-                        URI.create("ws://127.0.0.1:"
-                                + Objects.requireNonNull(service).port() + "/api/ws"),
-                        h)
-                .get(5, TimeUnit.SECONDS);
-        try {
-            JsonNode first = h.first.get(5, TimeUnit.SECONDS);
-            JsonNode d = first.path("d");
-            assertEquals("session", first.path("e").asString(), first.toString());
-            assertFalse(d.path("authed").asBoolean(), "served the public's view: " + d);
-            assertTrue(d.path("unchecked").asBoolean(), "and told the login could not be checked: " + d);
-            Objects.requireNonNull(service).stream().recheck();
-            assertFalse(h.closed.isDone(), "left open while the API still cannot be asked");
-
-            api.down = false;
-            Objects.requireNonNull(service).stream().recheck();
-            assertEquals(1012, h.closed.get(5, TimeUnit.SECONDS), "closed, to open again as the answer says");
-        } finally {
-            ws.abort();
-        }
-        JsonNode none = hello(null);
-        assertFalse(none.path("authed").asBoolean(), "a viewer without a cookie is served as ever");
-        assertFalse(none.path("unchecked").asBoolean(), "and is not unchecked");
-        JsonNode back = hello(cookie(token));
-        assertTrue(back.path("staff").asBoolean(), "the API back, the session is served again: " + back);
-        assertFalse(back.path("unchecked").asBoolean());
+        api.down = false;
+        assertTrue(status("Cookie", cookie(token)).path("staff").asBoolean(), "the API back, the session is served again");
+        assertFalse(status().path("authed").asBoolean(), "a viewer without a cookie is served as ever");
     }
 
     @Test
@@ -280,18 +132,16 @@ class MapLoginsTest {
         api.held = StaffLogins.UNTIL_ITS_END;
         start();
         String token = signIn("Kestrel");
-        assertTrue(hello(cookie(token)).path("staff").asBoolean());
+        assertTrue(status("Cookie", cookie(token)).path("staff").asBoolean());
         api.down = true;
         Objects.requireNonNull(service).auth().sweep();
-        JsonNode held = hello(cookie(token));
+        JsonNode held = status("Cookie", cookie(token));
         assertTrue(held.path("staff").asBoolean(), "resolved before the outage, still staff: " + held);
         assertFalse(held.path("unchecked").asBoolean());
-        JsonNode status = MAPPER.readTree(
-                send("GET", "/api/auth/status", null, "Cookie", cookie(token)).body());
-        assertTrue(status.path("staff").asBoolean(), status.toString());
-        JsonNode stranger = hello(cookie("C".repeat(43)));
-        assertFalse(stranger.path("authed").asBoolean(), "a cookie never seen: the public's view");
-        assertTrue(stranger.path("unchecked").asBoolean(), "said to be unchecked: " + stranger);
+        assertEquals(
+                503,
+                send("GET", "/api/auth/status", null, "Cookie", cookie("C".repeat(43))).statusCode(),
+                "a cookie never seen: no answer");
     }
 
     @Test
@@ -330,8 +180,7 @@ class MapLoginsTest {
         assertTrue(
                 set.stream().anyMatch(c -> c.startsWith(StaffAuth.COOKIE + "=; Path=/; Max-Age=0;")),
                 "the former dropped: " + set);
-        assertTrue(hello(cookie(token)).path("staff").asBoolean(), "a socket of the former cookie is the session's");
-        assertTrue(hello("site_session=" + token).path("staff").asBoolean(), "and of the new");
+        assertTrue(status("Cookie", "site_session=" + token).path("staff").asBoolean(), "and of the new");
         HttpResponse<String> plain = send("GET", "/api/auth/status", null, "Cookie", "site_session=" + token);
         assertEquals(1, plain.headers().allValues("Set-Cookie").size(), "no former cookie, none dropped");
     }
@@ -369,12 +218,6 @@ class MapLoginsTest {
         assertTrue(s.path("authed").asBoolean(), s.toString());
         assertEquals("Kestrel", s.path("username").asString());
         assertTrue(s.path("staff").asBoolean());
-        WebSocket ws = socket("/api/ws", "Cookie", cookie(token));
-        try {
-            eventually(() -> sessionSockets() == 1, "the socket opens as the session's");
-        } finally {
-            ws.abort();
-        }
     }
 
     @Test
@@ -397,13 +240,6 @@ class MapLoginsTest {
         HttpResponse<String> after = send("GET", "/api/auth/status", null, "Cookie", cookie(token));
         assertFalse(MAPPER.readTree(after.body()).path("authed").asBoolean(), "a status asks the API");
         assertTrue(setCookie(after).contains("Max-Age=0"), "and drops the cookie: " + setCookie(after));
-        WebSocket ws = socket("/api/ws", "Cookie", cookie(token));
-        try {
-            Thread.sleep(300);
-            assertEquals(0, sessionSockets(), "a socket opens as the public's");
-        } finally {
-            ws.abort();
-        }
     }
 
     @Test
@@ -420,13 +256,6 @@ class MapLoginsTest {
         }
         assertFalse(status("Authorization", "Bearer " + token).path("authed").asBoolean());
         assertFalse(status("X-Session", token).path("authed").asBoolean());
-        WebSocket ws = socket("/api/ws?" + StaffAuth.COOKIE + "=" + token, "Authorization", "Bearer " + token);
-        try {
-            Thread.sleep(300);
-            assertEquals(0, sessionSockets(), "a socket with the token in its URL is the public's");
-        } finally {
-            ws.abort();
-        }
 
         HttpResponse<String> garbage = send("GET", "/api/auth/status", null, "Cookie", cookie("garbage"));
         assertFalse(MAPPER.readTree(garbage.body()).path("authed").asBoolean());

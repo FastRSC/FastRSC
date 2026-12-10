@@ -16,8 +16,10 @@ import {
     copyWithFlash,
     preloadItemAtlas,
     preloadPlayerPortraits,
+    fetchDoorData,
     fetchNpcDefs,
     fetchNpcSpawns,
+    fetchScenery,
     floorIndexForKey,
     Icon,
     NO_MARKS,
@@ -126,7 +128,17 @@ import {
 } from "@livemap";
 import {type OwnCharacter, ownCharactersOf} from "./ownCharacters";
 import {OwnStreams} from "./own/streams";
-import {type DrawnView, drawnWorld, interestSlots} from "./ownWorld";
+import {
+    BakedPlaces,
+    chatBoxLines,
+    distinctBubbles,
+    drawnBubbles,
+    drawnShots,
+    type DrawnView,
+    drawnWorld,
+    interestSlots,
+    ownCandidatesOf,
+} from "./ownWorld";
 import {type Realm, realmOf} from "./realms";
 import {type GameTile, gameTile, gameTileText} from "./gameTile";
 import {readThing, writeThing} from "./thingParam";
@@ -347,8 +359,8 @@ export default function App({
     /** Who the page opened logged in as; asked before it, so its first frame lays out what they see. */
     initialStaff?: StaffStatus;
     transport: LiveTransport;
-    /** The page socket's `session` frame, null before the first. */
-    session: unknown;
+    /** The login the page is served as (`pageState.ts`), null while unknown. */
+    session: StaffStatus | null;
     /** What the map opens on: the world, view, floor, selection and named player, as `/map`'s query names them. */
     address: URLSearchParams;
     /** The camera it opens on; absent, the address's. */
@@ -372,7 +384,7 @@ export default function App({
         },
         [embedded, pageLock],
     );
-    // Who the page shows logged in: as the socket's `session` frame names the login it is served as.
+    // Who the page shows logged in: the login the page is served as, once known.
     const [staffStatus, setStaffStatus] = useState<StaffStatus>(initialStaff);
     const [sessionSeen, setSessionSeen] = useState<unknown>(null);
     if (session != null && session !== sessionSeen) {
@@ -395,6 +407,10 @@ export default function App({
     // By slot, when a stream last failed to read: its name is left out of the INTEREST a while, so it is seeded anew.
     const ownBrokenRef = useRef(new Map<number, number>());
     const liveTickRef = useRef<number | null>(null);
+    // The public world as it last landed, and the realm's NPCs' names: what a stream's projectiles and lines are keyed and
+    // named by as they land.
+    const liveWorldRef = useRef<WorldPools>(EMPTY_WORLD);
+    const npcNameRef = useRef<(id: number) => string | null>(() => null);
     // Staff hear every world's chat, marked where none of their characters heard a line; an owner the lines that reach
     // its characters.
     const chatShown = staff != null;
@@ -541,6 +557,8 @@ export default function App({
         () => initialWorld(address) ?? initialRealm.worlds.at(0) ?? null,
     );
     const chat = useMemo(() => new ChatFeed(CHAT_CAP), []);
+    const teleportBubbles = useMemo(() => new TeleportBubbles(), []);
+    const projectiles = useMemo(() => new WorldProjectiles(), []);
     const watchingRef = useRef(watching);
     useEffect(() => {
         watchingRef.current = watching;
@@ -576,6 +594,14 @@ export default function App({
                     const {slot, landed} = ownStreams.frame(data, liveTickRef.current);
                     if (landed === "ignored") break;
                     if (landed === "failed") ownBrokenRef.current.set(slot, Date.now());
+                    const v = landed === "changed" ? ownStreams.view(slot) : null;
+                    if (v) {
+                        // What the client was sent this tick that the map flies, shows and lists as it lands.
+                        const now = performance.now();
+                        projectiles.add(drawnShots(liveWorldRef.current, v), now);
+                        teleportBubbles.add(distinctBubbles(teleportBubbles.live(now), drawnBubbles(v), now), now);
+                        chat.appendStream(liveTickRef.current ?? 0, Date.now(), chatBoxLines(v, npcNameRef.current));
+                    }
                     setOwnLanded((n) => n + 1);
                     break;
                 }
@@ -595,7 +621,7 @@ export default function App({
                 }
             }
         },
-        [chat, ownStreams],
+        [chat, ownStreams, projectiles, teleportBubbles],
     );
     const onWorldChat = useCallback(
         (n: number, tick: number, lines: WireChat[]) => {
@@ -603,14 +629,14 @@ export default function App({
         },
         [chat],
     );
-    const teleportBubbles = useMemo(() => new TeleportBubbles(), []);
     const onWorldBubbles = useCallback(
         (n: number, _tick: number, bubbles: WireBubble[]) => {
-            if (n === watchingRef.current) teleportBubbles.add(bubbles, performance.now());
+            if (n !== watchingRef.current) return;
+            const now = performance.now();
+            teleportBubbles.add(distinctBubbles(teleportBubbles.live(now), bubbles, now), now);
         },
         [teleportBubbles],
     );
-    const projectiles = useMemo(() => new WorldProjectiles(), []);
     const onWorldProjectiles = useCallback(
         (n: number, _tick: number, shots: WireProjectile[]) => {
             if (n !== watchingRef.current) return;
@@ -705,14 +731,42 @@ export default function App({
     }, [realm.root]);
     useEffect(() => {
         liveTickRef.current = liveWorld.tick ?? null;
-    }, [liveWorld.tick]);
+        liveWorldRef.current = liveWorld;
+    }, [liveWorld]);
+    // The bake's scenery and boundaries: within a character's grid a baked one its client does not hold is drawn gone.
+    const [bakedOf, setBakedOf] = useState<{root: string; places: BakedPlaces} | null>(null);
+    useEffect(() => {
+        let alive = true;
+        const root = realm.root;
+        Promise.all([fetchScenery(), fetchDoorData()]).then(
+            ([scenery, doors]) =>
+                alive &&
+                setBakedOf({
+                    root,
+                    places: new BakedPlaces(
+                        scenery.map((p) => ({id: p.id, x: p.x, z: p.floor * FLOOR_ROWS + p.z, dir: p.dir})),
+                        (doors?.boundaries ?? []).map((p) => ({
+                            id: p.id,
+                            x: p.x,
+                            z: p.floor * FLOOR_ROWS + p.z,
+                            dir: p.dir,
+                        })),
+                    ),
+                }),
+            () => undefined,
+        );
+        return () => {
+            alive = false;
+        };
+    }, [realm.root]);
+    const baked = bakedOf?.root === realm.root ? bakedOf.places : BakedPlaces.NONE;
     const world = useMemo(() => {
         const views: DrawnView[] = [];
         for (const {view, tickOffset} of ownStreams.all().values()) {
             views.push({view, tickOffset});
         }
         // ownLanded: the views changed in place.
-        const w = seeded && ownLanded >= 0 ? drawnWorld(liveWorld, views) : EMPTY_WORLD;
+        const w = seeded && ownLanded >= 0 ? drawnWorld(liveWorld, views, baked) : EMPTY_WORLD;
         // The session's own characters see: both views draw their view of the world round them.
         const own = ownNames.size > 0 && w.players.some((p) => p.name != null && ownNames.has(p.name.toLowerCase()));
         const players = own
@@ -725,7 +779,7 @@ export default function App({
             players,
             groundItems: named ? nameGroundItems(w.groundItems, itemNames) : w.groundItems,
         };
-    }, [seeded, liveWorld, itemNames, ownNames, ownStreams, ownLanded]);
+    }, [seeded, liveWorld, itemNames, ownNames, ownStreams, ownLanded, baked]);
     // Where the own characters stand, absolute tiles: the fog of war is cleared over what they see.
     // A character the public is not shown is still where its `own` event puts it.
     const ownKey = [
@@ -752,15 +806,10 @@ export default function App({
         const name = key == null ? null : world.players.find((p) => p.serverIndex === key)?.name;
         return name != null && ownNames.has(name.toLowerCase()) ? name : null;
     })();
-    const ownCandidates = useMemo(() => {
-        const at = new Map<string, {name: string; x: number; z: number}>();
-        for (const c of ownOnline) at.set(c.name.toLowerCase(), c);
-        for (const p of liveWorld.players) {
-            if (p.name != null && ownNames.has(p.name.toLowerCase()))
-                at.set(p.name.toLowerCase(), {name: p.name, x: p.x, z: p.z});
-        }
-        return [...at.values()];
-    }, [ownOnline, liveWorld.players, ownNames]);
+    const ownCandidates = useMemo(
+        () => ownCandidatesOf(ownOnline, liveWorld.players, ownNames),
+        [ownOnline, liveWorld.players, ownNames],
+    );
     useEffect(() => {
         if (ownCandidates.length === 0 && ownSlotsRef.current.length === 0) return;
         const ask = () => {
@@ -992,6 +1041,10 @@ export default function App({
         };
     }, [realm]);
     const spawns = realmData?.root === realm.root ? realmData.spawns : NO_SPAWNS;
+    useEffect(() => {
+        const defs = realmData?.root === realm.root ? realmData.defs : null;
+        npcNameRef.current = (id) => defs?.get(id)?.name ?? null;
+    }, [realmData, realm.root]);
     const hidden = hiddenOf?.root === realm.root ? hiddenOf.tiles : null;
     // Whether a tile, z absolute, lies outside the tiles drawn as hidden: none while they are unknown.
     const outsideDrawn = useCallback(

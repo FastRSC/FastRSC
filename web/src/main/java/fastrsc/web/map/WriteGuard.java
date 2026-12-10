@@ -19,7 +19,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 /**
  * Keeps other sites' pages from acting for a logged-in viewer: a write ({@code POST}, …) must carry JSON, which a page
  * of another site cannot send without the browser asking first, and, when it has an {@code Origin}, the map's own. No
- * page of another site may frame the map. The stream's handshake checks its Origin itself ({@link SameOrigin}).
+ * page of another site may frame the map.
  */
 @Order(Ordered.HIGHEST_PRECEDENCE)
 final class WriteGuard extends OncePerRequestFilter {

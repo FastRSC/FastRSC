@@ -37,6 +37,18 @@ class PageBuildTest {
     }
 
     @Test
+    void theBuildIsADigestOfThePagesVersionsAndWhenTheServiceStarted() {
+        String build = PageBuild.of(java.util.Map.of("home", "home-A.js /c/a/1", "world", "world-A.js /c/a/1"), 1234).value();
+        assertNotNull(build);
+        assertTrue(build.matches("[0-9a-f]{16} 1234"), build);
+        assertEquals(build.split(" ")[0], PageBuild.of(java.util.Map.of("home", "home-A.js /c/a/1", "world",
+                "world-A.js /c/a/1"), 99).value().split(" ")[0], "a restart of the same build has its digest");
+        assertNotEquals(build.split(" ")[0], PageBuild.of(java.util.Map.of("home", "home-A.js /c/a/1", "world",
+                "world-A.js /c/a/2"), 1234).value().split(" ")[0], "a new bake is a new build");
+        assertNull(PageBuild.of(java.util.Map.of(), 1234).value(), "a dev build has none");
+    }
+
+    @Test
     void aPageWithNoBundledEntryHasNoBuild() {
         assertNull(PageBuild.of("<script type=\"module\" src=\"/src/world/main.tsx\"></script>"));
     }

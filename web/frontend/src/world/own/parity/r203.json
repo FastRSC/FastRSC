@@ -1,0 +1,250 @@
+{
+  "version" : 203,
+  "family" : "R203",
+  "npcNames" : {
+    "11" : "Man"
+  },
+  "absent" : {
+    "npcs" : [ [ 238, 376 ] ],
+    "items" : [ [ 262, 384, 10 ] ],
+    "scenery" : [ [ 260, 381, 1 ] ]
+  },
+  "seeds" : [ "AssBCwIAAQG/T+poMFtj0////yQLDAoCAgGCAYwFAAVPd25lcgMACgoMAAAAAAAAAAAAAAAAAggOAAECBgAAAQZUb3duaWUDAAoKDAAAAAAAAAAAAAAAAAIIDgAAAAAA", "AssBCwIAAQG/T+poMFtj0////yQLDAoCAgPaAfwCAAhXaWxkbGluZwMACgoMAAAAAAAAAAAAAAAAAggOAAIGBAAAAQNTaHkDAAoKDAAAAAAAAAAAAAAAAAIIDgAEDAwAAQROZWFyAwAKCgwAAAAAAAAAAAAAAAACCA4AAQEHBwALAQgECgABAgIBAAEGBgIA" ],
+  "seedExpect" : {
+    "players" : [ {
+      "name" : "Owner",
+      "x" : 130,
+      "y" : 652,
+      "combat" : 3
+    }, {
+      "name" : "Townie",
+      "x" : 133,
+      "y" : 652,
+      "combat" : 3
+    }, {
+      "name" : "Wildling",
+      "x" : 218,
+      "y" : 380,
+      "combat" : 3
+    }, {
+      "name" : "Shy",
+      "x" : 220,
+      "y" : 380,
+      "combat" : 3
+    }, {
+      "name" : "Near",
+      "x" : 224,
+      "y" : 386,
+      "combat" : 3
+    } ],
+    "npcs" : [ [ 214, 376, 11 ] ],
+    "items" : [ [ 222, 382, 10 ] ],
+    "scenery" : [ [ 219, 381, 1 ] ],
+    "boundaries" : [ [ 221, 383, 2, 0 ] ],
+    "said" : [ ],
+    "npcSaid" : [ ],
+    "box" : [ ],
+    "bubbles" : [ ],
+    "hits" : [ ],
+    "shots" : [ ],
+    "teleports" : [ ]
+  },
+  "ticks" : [ {
+    "bytes" : [ "BhC/EEKMAAIATw==", "BAIkAAIGIL8bQXwAHAHqAAQABAAACgAEAQNhu0AABAICCgoABAMAAQADAE8BC5loAAEAAQEAAwLV" ],
+    "expect" : {
+      "players" : [ {
+        "name" : "Owner",
+        "x" : 130,
+        "y" : 652,
+        "combat" : 3
+      }, {
+        "name" : "Townie",
+        "x" : 133,
+        "y" : 652,
+        "combat" : 3
+      }, {
+        "name" : "Wildling",
+        "x" : 218,
+        "y" : 380,
+        "combat" : 3
+      }, {
+        "name" : "Shy",
+        "x" : 220,
+        "y" : 380,
+        "combat" : 3
+      }, {
+        "name" : "Near",
+        "x" : 224,
+        "y" : 386,
+        "combat" : 3
+      } ],
+      "npcs" : [ [ 214, 376, 11 ] ],
+      "items" : [ [ 222, 382, 10 ] ],
+      "scenery" : [ [ 219, 381, 1 ] ],
+      "boundaries" : [ [ 221, 383, 2, 0 ] ],
+      "said" : [ {
+        "name" : "Near",
+        "text" : "Hello"
+      } ],
+      "npcSaid" : [ {
+        "x" : 214,
+        "y" : 376,
+        "text" : "Grr"
+      } ],
+      "box" : [ {
+        "kind" : "public",
+        "from" : "Near",
+        "text" : "Hello"
+      }, {
+        "kind" : "quest",
+        "from" : "Man",
+        "text" : "Grr"
+      } ],
+      "bubbles" : [ {
+        "name" : "Near",
+        "id" : 10
+      } ],
+      "hits" : [ {
+        "name" : "Near",
+        "dmg" : 2,
+        "hp" : 10,
+        "max" : 10
+      } ],
+      "shots" : [ {
+        "from" : "Near",
+        "to" : "npc:214,376",
+        "sprite" : 1
+      } ],
+      "teleports" : [ {
+        "x" : 220,
+        "z" : 382,
+        "kind" : 0
+      } ]
+    }
+  }, {
+    "bytes" : [ "BhC/EEKMAAIATw==", "BiC/G0F8AAtU6gABAAMGBLEoDQMATwE=" ],
+    "expect" : {
+      "players" : [ {
+        "name" : "Owner",
+        "x" : 130,
+        "y" : 652,
+        "combat" : 3
+      }, {
+        "name" : "Townie",
+        "x" : 133,
+        "y" : 652,
+        "combat" : 3
+      }, {
+        "name" : "Wildling",
+        "x" : 218,
+        "y" : 380,
+        "combat" : 3
+      }, {
+        "name" : "Shy",
+        "x" : 220,
+        "y" : 380,
+        "combat" : 3
+      }, {
+        "name" : "Near",
+        "x" : 224,
+        "y" : 386,
+        "combat" : 3
+      } ],
+      "npcs" : [ [ 214, 376, 11 ] ],
+      "items" : [ [ 222, 382, 10 ] ],
+      "scenery" : [ [ 219, 381, 1 ] ],
+      "boundaries" : [ [ 221, 383, 2, 0 ] ],
+      "said" : [ {
+        "name" : "Wildling",
+        "text" : "Lets go"
+      } ],
+      "npcSaid" : [ ],
+      "box" : [ {
+        "kind" : "quest",
+        "from" : "Wildling",
+        "text" : "Lets go"
+      } ],
+      "bubbles" : [ ],
+      "hits" : [ ],
+      "shots" : [ ],
+      "teleports" : [ ]
+    }
+  }, {
+    "bytes" : [ "BhC/EEKMAAIATw==", "B4C/G0F8ACcDAE8B" ],
+    "expect" : {
+      "players" : [ {
+        "name" : "Owner",
+        "x" : 130,
+        "y" : 652,
+        "combat" : 3
+      }, {
+        "name" : "Townie",
+        "x" : 133,
+        "y" : 652,
+        "combat" : 3
+      }, {
+        "name" : "Wildling",
+        "x" : 218,
+        "y" : 380,
+        "combat" : 3
+      }, {
+        "name" : "Shy",
+        "x" : 220,
+        "y" : 380,
+        "combat" : 3
+      } ],
+      "npcs" : [ [ 214, 376, 11 ] ],
+      "items" : [ [ 222, 382, 10 ] ],
+      "scenery" : [ [ 219, 381, 1 ] ],
+      "boundaries" : [ [ 221, 383, 2, 0 ] ],
+      "said" : [ ],
+      "npcSaid" : [ ],
+      "box" : [ ],
+      "bubbles" : [ ],
+      "hits" : [ ],
+      "shots" : [ ],
+      "teleports" : [ ]
+    }
+  }, {
+    "bytes" : [ "BhC/EEKMAAIATw==", "CRi/G0F8ABAFYCMA6gABAAUFAAAAAAAAAAAgTQwAAAAAAAAAAAAAAAACCA4AAwMATwE=" ],
+    "expect" : {
+      "players" : [ {
+        "name" : "Owner",
+        "x" : 130,
+        "y" : 652,
+        "combat" : 3
+      }, {
+        "name" : "Townie",
+        "x" : 133,
+        "y" : 652,
+        "combat" : 3
+      }, {
+        "name" : "Wildling",
+        "x" : 218,
+        "y" : 380,
+        "combat" : 3
+      }, {
+        "name" : "Shy",
+        "x" : 220,
+        "y" : 380,
+        "combat" : 3
+      }, {
+        "name" : "Far",
+        "x" : 230,
+        "y" : 380,
+        "combat" : 3
+      } ],
+      "npcs" : [ [ 214, 376, 11 ] ],
+      "items" : [ [ 222, 382, 10 ] ],
+      "scenery" : [ [ 219, 381, 1 ] ],
+      "boundaries" : [ [ 221, 383, 2, 0 ] ],
+      "said" : [ ],
+      "npcSaid" : [ ],
+      "box" : [ ],
+      "bubbles" : [ ],
+      "hits" : [ ],
+      "shots" : [ ],
+      "teleports" : [ ]
+    }
+  } ]
+}

@@ -97,7 +97,7 @@ export function Problem({error}: {error: unknown}) {
         <>
             <span className="st-error">{text}</span>
             {stepUp &&
-                (boot()?.site.providers ?? []).map((p) => (
+                (boot()?.site?.providers ?? []).map((p) => (
                     <a key={p.id} className="btn sm" href={`${p.start}?return=${encodeURIComponent(back)}`}>
                         {LOG_IN_WITH(p.name)}
                     </a>

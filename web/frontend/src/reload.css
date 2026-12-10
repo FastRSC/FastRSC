@@ -1,0 +1,12 @@
+.ov.reload-note {
+    position: fixed;
+    left: 50%;
+    bottom: 16px;
+    z-index: 1000;
+    transform: translateX(-50%);
+}
+.ov.reload-note .toast {
+    color: inherit;
+    font-family: inherit;
+    cursor: pointer;
+}

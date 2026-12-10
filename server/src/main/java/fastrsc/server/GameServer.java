@@ -569,6 +569,7 @@ public final class GameServer implements AutoCloseable {
                 ? listenWebSocket(sockets, config) : -1;
         if (botTransport != null) {
             listenEndpoint(botTransport.transport());
+            backbone.mapSessionReceiver(botTransport.transport().maps()::session);
         }
         // The world on the JVM's map links (docs/2026-11-24-world-map.md §7.3): its feed read on a thread of the map's.
         if (botTransport != null && worldFeed != null) {

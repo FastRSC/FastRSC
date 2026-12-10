@@ -78,6 +78,7 @@ public final class SharedBackbone implements Backbone {
     /** What applies another world's staff orders to this world's players. */
     private fastrsc.server.social.StaffOrder.Receiver staff = o -> {};
     private java.util.function.Consumer<fastrsc.server.market.AuctionNews> auction = n -> {};
+    private java.util.function.Consumer<fastrsc.server.social.MapSession> mapSessions = s -> {};
     /** The world's log once it has one; standard error before. */
     private java.util.function.Consumer<String> log = System.err::println;
     /** The message kinds passed over as unknown, each logged once. */
@@ -229,6 +230,11 @@ public final class SharedBackbone implements Backbone {
     @Override
     public void staffReceiver(fastrsc.server.social.StaffOrder.Receiver r) {
         this.staff = r;
+    }
+
+    @Override
+    public void mapSessionReceiver(java.util.function.Consumer<fastrsc.server.social.MapSession> r) {
+        this.mapSessions = r;
     }
 
     /**
@@ -614,6 +620,16 @@ public final class SharedBackbone implements Backbone {
                 if (n.realm().equals(realm)) {
                     auction.accept(n);
                 }
+            }
+            case Wire.MAP_SESSION -> {
+                fastrsc.server.social.MapSession s;
+                try {
+                    s = Wire.mapSession(m.body());
+                } catch (java.io.UncheckedIOException e) {
+                    passOver(m);
+                    return;
+                }
+                mapSessions.accept(s);
             }
             case Wire.CLAN, Wire.CLAN_INVITE, Wire.CLAN_NOTE -> {
                 if (clans != null) {

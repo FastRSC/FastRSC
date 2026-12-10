@@ -90,7 +90,7 @@ public final class Codecs {
      * A deliberate deviation (design §2, D-map-link).
      *
      * @param opcodes player coordinates, NPC coordinates, player updates, NPC updates, scenery, boundaries, ground items,
-     *     location clears, retro player clears, retro NPC clears, retro appearances
+     *     location clears, retro player clears, retro NPC clears, retro appearances, teleport bubbles
      * @param maxScenery the highest scenery id the family's generator writes, -1 for any; and so {@code maxBoundary},
      *     {@code maxItem}
      */
@@ -116,33 +116,43 @@ public final class Codecs {
     public static final int CHAT_CIPHER = 4;
 
     public static StreamLayout streamLayout(ClientProfile.Family family) {
-        int[] modern = {191, 79, 234, 104, 48, 91, 99, 211, 255, 255, 255};
+        int bubble = bubbleOpcode(family);
+        int[] modern = {191, 79, 234, 104, 48, 91, 99, 211, 255, 255, 255, bubble};
         return switch (family) {
             case CUSTOM -> new StreamLayout(FRAMES_CUSTOM, VIEW_CUSTOM, modern, 11, 12, 10, CHAT_LINE, CHAT_LINE, -1, -1, -1);
             case R235 -> new StreamLayout(FRAMES_AUTHENTIC, VIEW_235, modern, 11, 12, 10, CHAT_CIPHER, CHAT_CIPHER, -1, -1, -1);
             case R38 -> {
                 fastrsc.server.protocol.rev203.ViewGenerator.Layout l = fastrsc.server.protocol.rev38.Revision.layout();
                 yield new StreamLayout(FRAMES_U16, VIEW_RETRO, opcodes(l, fastrsc.server.protocol.rev38.Revision.REMOVE_WORLD_PLAYER,
-                        fastrsc.server.protocol.rev38.Revision.REMOVE_WORLD_NPC, fastrsc.server.protocol.rev38.Revision.UPDATE_PLAYERS_RETRO),
-                        l.ownXBits(), l.npcIndexBits(), 8, CHAT_TEXT, CHAT_TEXT, l.maxScenery(), l.maxBoundary(), l.maxItem());
+                        fastrsc.server.protocol.rev38.Revision.REMOVE_WORLD_NPC, fastrsc.server.protocol.rev38.Revision.UPDATE_PLAYERS_RETRO,
+                        bubble), l.ownXBits(), l.npcIndexBits(), 8, CHAT_TEXT, CHAT_TEXT, l.maxScenery(), l.maxBoundary(), l.maxItem());
             }
-            case R69 -> authentic(FRAMES_U16, fastrsc.server.protocol.rev69.Revision.layout(), CHAT_TEXT);
-            case R115 -> authentic(FRAMES_AUTHENTIC, fastrsc.server.protocol.rev177.Revision.R115.layout(), CHAT_WORDS);
-            case R140, R177 -> authentic(FRAMES_AUTHENTIC, fastrsc.server.protocol.rev177.Revision.of(family).layout(), CHAT_NIBBLES);
+            case R69 -> authentic(FRAMES_U16, fastrsc.server.protocol.rev69.Revision.layout(), CHAT_TEXT, bubble);
+            case R115 -> authentic(FRAMES_AUTHENTIC, fastrsc.server.protocol.rev177.Revision.R115.layout(), CHAT_WORDS, bubble);
+            case R140, R177 -> authentic(FRAMES_AUTHENTIC, fastrsc.server.protocol.rev177.Revision.of(family).layout(), CHAT_NIBBLES,
+                    bubble);
             case R196, R198, R199, R201, R202, R203 -> authentic(FRAMES_AUTHENTIC,
-                    fastrsc.server.protocol.rev203.ViewGenerator.Layout.of(Revision.of(family)), CHAT_NIBBLES);
+                    fastrsc.server.protocol.rev203.ViewGenerator.Layout.of(Revision.of(family)), CHAT_NIBBLES, bubble);
         };
     }
 
-    private static StreamLayout authentic(int framing, fastrsc.server.protocol.rev203.ViewGenerator.Layout l, int chat) {
-        return new StreamLayout(framing, VIEW_AUTHENTIC, opcodes(l, 255, 255, 255), l.ownXBits(), l.npcIndexBits(), l.npcIdBits(),
-                chat, l.npcChatAsText() ? CHAT_TEXT : chat, l.maxScenery(), l.maxBoundary(), l.maxItem());
+    /** The opcode a teleport bubble ({@link Outbound.TeleBubble}) goes out to the family as; 255 for none sent. */
+    private static int bubbleOpcode(ClientProfile.Family family) {
+        Outbound bubble = new Outbound.TeleBubble(false, 0, 0);
+        int op = family == ClientProfile.Family.R69 ? fastrsc.server.protocol.rev69.Revision.wireOf(bubble.opcode())
+                : generator(family, null).opcode(bubble);
+        return op < 0 ? 255 : op;
+    }
+
+    private static StreamLayout authentic(int framing, fastrsc.server.protocol.rev203.ViewGenerator.Layout l, int chat, int bubble) {
+        return new StreamLayout(framing, VIEW_AUTHENTIC, opcodes(l, 255, 255, 255, bubble), l.ownXBits(), l.npcIndexBits(),
+                l.npcIdBits(), chat, l.npcChatAsText() ? CHAT_TEXT : chat, l.maxScenery(), l.maxBoundary(), l.maxItem());
     }
 
     private static int[] opcodes(fastrsc.server.protocol.rev203.ViewGenerator.Layout l, int removePlayers, int removeNpcs,
-            int retroAppearances) {
+            int retroAppearances, int bubble) {
         return new int[] {l.playerCoords(), l.npcCoords(), l.updatePlayers(), l.updateNpc(), l.scenery(), l.boundaries(),
-            l.groundItems(), l.clearLocations(), removePlayers, removeNpcs, retroAppearances};
+            l.groundItems(), l.clearLocations(), removePlayers, removeNpcs, retroAppearances, bubble};
     }
 
     /**

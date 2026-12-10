@@ -6,7 +6,18 @@
 
 import type {Bytes} from "./bytes.ts";
 import {hashName, readChat} from "./chat.ts";
-import {boundaries, clearLocations, damage, groundItems, npcCoords, playerCoords, scenery, tail} from "./places.ts";
+import {
+    boundaries,
+    clearLocations,
+    damage,
+    groundItems,
+    npcCoords,
+    playerCoords,
+    recipient,
+    scenery,
+    shot,
+    tail,
+} from "./places.ts";
 import {OP, type OwnView} from "./view.ts";
 
 export function decodeAuthentic(v: OwnView, opcode: number, r: Bytes): boolean {
@@ -47,8 +58,8 @@ function skipAppearanceId(r: Bytes): Bytes {
 }
 
 /**
- * Player updates as 69 to 235 pack them: a bubble, chat (type 6 a quest's), damage, a projectile, an appearance whose
- * head `name` reads; 235's public chat has its icon first.
+ * Player updates as 69 to 235 pack them: a bubble, chat (type 6 a player's side of a dialogue), damage, a projectile at
+ * an NPC (3) or a player (4), an appearance whose head `name` reads; 235's public chat has its icon first.
  */
 export function playerUpdates(v: OwnView, r: Bytes, name: (r: Bytes) => string, icon = false): void {
     const code = v.layout.playerChat;
@@ -64,14 +75,14 @@ export function playerUpdates(v: OwnView, r: Bytes, name: (r: Bytes) => string, 
                 v.chat(false, index, readChat(r, code));
                 break;
             case 6:
-                v.chat(false, index, readChat(r, code));
+                v.chat(false, index, readChat(r, code), "quest");
                 break;
             case 2:
                 damage(v, false, index, r);
                 break;
             case 3:
             case 4:
-                r.skip(4);
+                shot(v, false, index, type, r);
                 break;
             case 5:
                 v.look(index, tail(r, name(r), false));
@@ -82,15 +93,15 @@ export function playerUpdates(v: OwnView, r: Bytes, name: (r: Bytes) => string, 
     }
 }
 
-/** NPC updates as 69 to 235 pack them: chat after its recipient, in the layout's NPC code, and damage. */
+/** NPC updates as 69 to 235 pack them: chat after whom it speaks to, in the layout's NPC code, and damage. */
 export function npcUpdates(v: OwnView, r: Bytes): void {
     const code = v.layout.npcChat;
     for (let n = r.u16(); n > 0; n--) {
         const index = r.u16();
         const type = r.u8();
         if (type === 1) {
-            r.u16();
-            v.chat(true, index, readChat(r, code));
+            const to = recipient(r);
+            v.chat(true, index, readChat(r, code), "public", to);
         } else if (type === 2) {
             damage(v, true, index, r);
         } else {

@@ -8,10 +8,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import openrsc.mapbake.BakedTree;
-import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.config.ConfigurableListableBeanFactory;
@@ -22,8 +20,6 @@ import org.springframework.boot.web.server.context.WebServerApplicationContext;
 import org.springframework.boot.web.servlet.ServletRegistrationBean;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.annotation.Import;
-import org.springframework.web.socket.config.annotation.EnableWebSocket;
-import tools.jackson.databind.json.JsonMapper;
 
 /**
  * The world map of fastrsc's realms, served over HTTP: each realm's 2D and 3D world, baked ahead of time
@@ -49,7 +45,8 @@ public final class MapService implements AutoCloseable {
      * What a host application adds to the map's server.
      *
      * @param configurations its {@code @Configuration} and {@code @RestController} classes, set up beside the map's
-     *     own: they may inject {@link StaffAuth}, {@link SiteWorlds}, {@link MapSettings} and any bean of {@code beans}
+     *     own: they may inject {@link StaffAuth}, {@link SiteWorlds}, {@link MapSettings}, {@link PageBuild} and any
+     *     bean of {@code beans}
      * @param beans registers the host's singletons, after the map's and before any configuration is read; a servlet is
      *     one as a {@link ServletRegistrationBean}
      * @param pages pages served beside the map's, each under a path of its own
@@ -130,7 +127,6 @@ public final class MapService implements AutoCloseable {
     private final ConfigurableApplicationContext context;
     private final MapSettings settings;
     private final StaffAuth auth;
-    private final PageSocket stream;
     private final ScheduledExecutorService upkeep;
     private final RealmAddresses addresses;
     private final SiteWorlds worlds;
@@ -139,14 +135,12 @@ public final class MapService implements AutoCloseable {
             ConfigurableApplicationContext context,
             MapSettings settings,
             StaffAuth auth,
-            PageSocket stream,
             ScheduledExecutorService upkeep,
             RealmAddresses addresses,
             SiteWorlds worlds) {
         this.context = context;
         this.settings = settings;
         this.auth = auth;
-        this.stream = stream;
         this.upkeep = upkeep;
         this.addresses = addresses;
         this.worlds = worlds;
@@ -179,25 +173,15 @@ public final class MapService implements AutoCloseable {
             }
         }
         SiteWorlds worlds = new SiteWorlds(worldRealms, links.links()::url, links.tokens()::site);
-        AtomicReference<@Nullable PageSocket> stream = new AtomicReference<>();
         StaffAuth auth = new StaffAuth(
                 logins,
                 System::currentTimeMillis,
-                token -> {
-                    PageSocket s = stream.get();
-                    if (s != null) {
-                        s.close(token);
-                    }
-                },
+                token -> {},
                 settings.sessionCookie().name(),
                 settings.sessionCookie().former());
-        PageSocket mapStream = new PageSocket(
-                auth,
-                JsonMapper.builder().build(),
-                settings.clientAddress(),
-                PageBuild.versions(addresses.all().stream().map(RealmAddress::root).toList()));
-        auth.onRescope(mapStream::rescope);
-        stream.set(mapStream);
+        PageBuild build = PageBuild.of(
+                PageBuild.versions(addresses.all().stream().map(RealmAddress::root).toList()),
+                System.currentTimeMillis());
 
         // The service configures its own logging; Spring Boot would reset it.
         System.setProperty("org.springframework.boot.logging.LoggingSystem", "none");
@@ -210,7 +194,7 @@ public final class MapService implements AutoCloseable {
             var beans = ctx.getBeanFactory();
             beans.registerSingleton("mapSettings", settings);
             beans.registerSingleton("staffAuth", auth);
-            beans.registerSingleton("pageSocket", mapStream);
+            beans.registerSingleton("pageBuild", build);
             beans.registerSingleton("siteWorlds", worlds);
             beans.registerSingleton("worldLinks", links.links());
             beans.registerSingleton("mapTokens", links.tokens());
@@ -242,13 +226,12 @@ public final class MapService implements AutoCloseable {
                     auth.sweep();
                     if (beats.incrementAndGet() % 3 == 0) {
                         auth.revalidate();
-                        mapStream.recheck();
                     }
                 }),
                 5,
                 5,
                 TimeUnit.SECONDS);
-        return new MapService(context, settings, auth, mapStream, upkeep, addresses, worlds);
+        return new MapService(context, settings, auth, upkeep, addresses, worlds);
     }
 
     private static void guarded(Runnable r) {
@@ -281,11 +264,6 @@ public final class MapService implements AutoCloseable {
         return context;
     }
 
-    /** The stream socket's handler. */
-    PageSocket stream() {
-        return stream;
-    }
-
     /** The realms' content addresses. */
     RealmAddresses addresses() {
         return addresses;
@@ -301,7 +279,6 @@ public final class MapService implements AutoCloseable {
 
     @SpringBootConfiguration
     @EnableAutoConfiguration
-    @EnableWebSocket
     @Import({AuthEndpoints.class, RealmsEndpoint.class, WorldsEndpoint.class, RealmCard3d.class, MapWeb.class})
     static class App {}
 }

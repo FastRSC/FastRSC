@@ -25,12 +25,12 @@ import org.slf4j.LoggerFactory;
  * session lives in the API's database, so it outlives this service, and lasts until its logout, its expiry (the API's:
  * a while after its last use, renewed by each use, and a longest length after its login) or its revocation (a change of
  * group, an unlink of its login). This service only keeps what the API last answered for a token, for
- * {@link #CHECKED_MS}, and asks again after that, at each socket's opening, and every {@link #revalidate} while a socket
- * is open; a session the API no longer answers for ends here too, and {@code ended} hears its token, so its sockets
- * close, and a session the API answers for in another scope than before (staff's no more, another group or other reads of
- * staff's, or other characters) has its
- * sockets served in the new one ({@link #onRescope}); while the API cannot be reached, a session whose last answer came at most {@link #CHECKED_MS} before the first
- * failure (as fresh as an answer is ever believed: every session with a socket open is) is held to that answer for as
+ * {@link #CHECKED_MS}, and asks again after that, at each map token's minting, and every {@link #revalidate} while a
+ * map token minted for it may be live; a session the API no longer answers for ends here too, and {@code ended} hears its
+ * token, and a session the API answers for in another scope than before (staff's no more, another group or other reads
+ * of staff's, or other characters) is told of ({@link #onRescope}), so the worlds end its map links; while the API
+ * cannot be reached, a session whose last answer came at most {@link #CHECKED_MS} before the first
+ * failure (as fresh as an answer is ever believed: every session with a map token live is) is held to that answer for as
  * long as the logins say ({@link StaffLogins#heldWhileUnreachable}), and a session not held is neither logged out nor
  * served. A token reaches it
  * only from the cookie, never from a URL or another header, and a token it did not hand out is no session. A logout the
@@ -58,7 +58,8 @@ public final class StaffAuth {
         volatile StaffLogins.Login login;
         volatile long expiresMs;
         volatile long checkedMs;
-        int sockets;
+        /** Until when a map token minted for it may be live, epoch ms ({@link #mapped}). */
+        volatile long mappedUntilMs;
 
         Session(String token, StaffLogins.Live live, long nowMs) {
             this.token = token;
@@ -78,6 +79,11 @@ public final class StaffAuth {
         /** When the session ends unless used again, epoch ms. */
         public long expiresMs() {
             return expiresMs;
+        }
+
+        /** When the logins last answered for it, epoch ms: what is known of it is as of then. */
+        public long checkedMs() {
+            return checkedMs;
         }
     }
 
@@ -104,7 +110,7 @@ public final class StaffAuth {
 
     private final LongSupplier clock;
     private final Consumer<String> ended;
-    private volatile Consumer<String> rescoped = token -> {};
+    private final List<Consumer<String>> rescoped = new java.util.concurrent.CopyOnWriteArrayList<>();
     private final Map<String, Session> sessions = new ConcurrentHashMap<>();
     /** Tokens no session has here, by token: when the API said so, or when the session ended here. */
     private final Map<String, Long> unknown = new LinkedHashMap<>();
@@ -143,11 +149,16 @@ public final class StaffAuth {
     }
 
     /**
-     * Has {@code rescoped} hear the token of a session the logins answered for in another scope ({@link #sameScope}),
-     * whose sockets go on in it.
+     * Has {@code rescoped} hear, beside those before it, the token of a session the logins answered for in another scope
+     * ({@link #sameScope}), whose map links the worlds end, for the page to open them again in it.
      */
     public void onRescope(Consumer<String> rescoped) {
-        this.rescoped = rescoped;
+        this.rescoped.add(rescoped);
+    }
+
+    /** The session of {@code token} as last answered for, without asking; null for none held. */
+    public @Nullable Session known(String token) {
+        return sessions.get(token);
     }
 
     /** The session cookie's name. */
@@ -191,7 +202,7 @@ public final class StaffAuth {
         return ask(token).session();
     }
 
-    /** The live session of {@code token} as the API answers for it now: at a socket's opening; null for none. */
+    /** The live session of {@code token} as the API answers for it now: at a map token's minting; null for none. */
     public @Nullable Session checked(@Nullable String token) {
         return check(token).session();
     }
@@ -264,12 +275,14 @@ public final class StaffAuth {
         }
         StaffLogins.Login was = before[0];
         if (was != null && !sameScope(was, live.login())) {
-            // The session stays, sent another scope: its sockets go on in the new one.
+            // The session stays, in another scope: its map links open again in the new one.
             LOG.info(
                     "map session {} of {}: its scope changed",
                     live.login().session(),
                     live.login().username());
-            rescoped.accept(token);
+            for (Consumer<String> r : rescoped) {
+                r.accept(token);
+            }
         }
         return new Check(s, true);
     }
@@ -402,17 +415,19 @@ public final class StaffAuth {
         return null;
     }
 
-    /** A socket of the session's opened; it is asked about every {@link #revalidate} until {@link #closed}. */
-    public void opened(Session s) {
-        synchronized (s) {
-            s.sockets++;
+    /**
+     * A map token minted for {@code s} that may be live until {@code untilMs}: until then the session is asked about every
+     * {@link #revalidate}, so a change of its scope reaches its links within one.
+     */
+    public void mapped(Session s, long untilMs) {
+        if (untilMs > s.mappedUntilMs) {
+            s.mappedUntilMs = untilMs;
         }
     }
 
-    public void closed(Session s) {
-        synchronized (s) {
-            s.sockets--;
-        }
+    /** Whether a map token minted for {@code s} may be live at {@code now}. */
+    private static boolean open(Session s, long now) {
+        return s.mappedUntilMs > now;
     }
 
     /**
@@ -433,7 +448,7 @@ public final class StaffAuth {
     }
 
     /**
-     * Forgets the sessions with no socket open that the API was not asked about lately (the API keeps them), but those
+     * Forgets the sessions with no map token live that the API was not asked about lately (the API keeps them), but those
      * held while it cannot be reached, and offers the API the logouts it could not take; now and then.
      */
     public void sweep() {
@@ -441,7 +456,7 @@ public final class StaffAuth {
         boolean away = unreachableSince.get() >= 0;
         for (Session s : List.copyOf(sessions.values())) {
             synchronized (s) {
-                if (s.sockets == 0 && now - s.checkedMs >= CHECKED_MS && !(away && held(s, now))) {
+                if (!open(s, now) && now - s.checkedMs >= CHECKED_MS && !(away && held(s, now))) {
                     sessions.remove(s.token, s);
                 }
             }
@@ -460,18 +475,14 @@ public final class StaffAuth {
     }
 
     /**
-     * Asks the API about every session with a socket open, which renews it, ending here those it no longer holds (a
-     * demoted moderator's sockets close, and open again as the public's); now and then. Once the API cannot be reached,
-     * the rest are held to their last answers without asking.
+     * Asks the API about every session with a map token live ({@link #mapped}), which renews it, ending
+     * here those it no longer holds (a demoted moderator's map links end, and open again as the public's); now and then.
+     * Once the API cannot be reached, the rest are held to their last answers without asking.
      */
     public void revalidate() {
         boolean away = false;
         for (Session s : List.copyOf(sessions.values())) {
-            boolean open;
-            synchronized (s) {
-                open = s.sockets > 0;
-            }
-            if (!open) {
+            if (!open(s, clock.getAsLong())) {
                 continue;
             }
             if (away) {

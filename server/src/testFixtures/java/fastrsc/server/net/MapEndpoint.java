@@ -108,6 +108,11 @@ public final class MapEndpoint implements AutoCloseable {
         transport.maps().tap(taps);
     }
 
+    /** The endpoint's map links. */
+    MapLinks maps() {
+        return transport.maps();
+    }
+
     /** The endpoint's map hub, which its worlds' frames are published to. */
     public MapHub hub() {
         return transport.maps().hub();

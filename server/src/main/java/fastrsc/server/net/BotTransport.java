@@ -452,9 +452,9 @@ public final class BotTransport implements AutoCloseable {
     }
 
     /**
-     * A WebSocket the JVM's endpoint upgraded with the subprotocol {@code fastrsc-bot.1}, its client {@code host} as
-     * {@link ClientAddresses} names it. Over TLS, or from a trusted proxy that terminated it, or from loopback; else
-     * refused. The upgrade's thread.
+     * A WebSocket the JVM's endpoint upgraded with the subprotocol {@code fastrsc-bot.1} or {@code fastrsc-map.1}, its
+     * client {@code host} as {@link ClientAddresses} names it. Over TLS (a bot link's alone), or from a trusted proxy that
+     * terminated it, or from loopback; else refused. The upgrade's thread.
      */
     public void takeWebSocket(Socket s, Wire.Link wire, String host) {
         Wire.Handshake h = wire.handshake();
@@ -497,11 +497,14 @@ public final class BotTransport implements AutoCloseable {
             }
         };
         if (closing) {
+            if (wire instanceof ChannelLink map) {
+                map.abort();
+            }
             closeQuietly(s);
             return;
         }
-        if (WebSocketWire.MAP_SUBPROTOCOL.equals(wire.subprotocol())) {
-            maps.take(pipe, host, secure);
+        if (wire instanceof ChannelLink map) {
+            maps.take(map, host, secure);
             return;
         }
         if (!reserve(host, true)) {

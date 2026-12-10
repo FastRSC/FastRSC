@@ -29,6 +29,9 @@ import tools.jackson.databind.ObjectMapper;
  * @param pms whether a staff token reads the private lines
  * @param details whether a staff token reads each player's holdings
  * @param follows the characters a staff token may follow live ({@link MapHub#follow}): {@code "*"} for any
+ * @param session the website session it was minted for, by the key the worlds are told of its end and its changes by
+ *     ({@code fastrsc.server.social.MapSession#key}); null for the public's and the site's
+ * @param checkedMs when the website last had that session answered for, epoch ms; 0 for none
  * @param expires when it lapses, epoch seconds
  */
 public record MapToken(
@@ -41,6 +44,8 @@ public record MapToken(
         boolean pms,
         boolean details,
         List<String> follows,
+        @Nullable String session,
+        long checkedMs,
         long expires) {
 
     /** The audiences a token names. */
@@ -68,6 +73,12 @@ public record MapToken(
 
     /** A token's lifetime, seconds. */
     public static final int LIFETIME_S = 120;
+
+    /**
+     * How far a world's clock may be behind the website's: a token lapsing more than {@link #LIFETIME_S} and this from the
+     * world's now was not minted by the website, and is refused.
+     */
+    public static final int SKEW_S = 30;
 
     /** The prefix of every token of this format. */
     public static final String PREFIX = "m1.";
@@ -113,6 +124,10 @@ public record MapToken(
                 p.put("f", t.follows);
             }
         }
+        if (t.session != null) {
+            p.put("s", t.session);
+            p.put("k", t.checkedMs);
+        }
         p.put("e", t.expires);
         String head = PREFIX + keyId + "." + b64(mapper.writeValueAsBytes(p));
         return head + "." + b64(mac(key, head));
@@ -124,8 +139,8 @@ public record MapToken(
     }
 
     /**
-     * {@code token} read: signed by a key {@code keys} has, of {@code realm}, not lapsed at {@code nowS}; else {@link
-     * Refused}.
+     * {@code token} read: signed by a key {@code keys} has, of {@code realm}, not lapsed at {@code nowS}, and lapsing no
+     * later than {@link #LIFETIME_S} and {@link #SKEW_S} after it; else {@link Refused}.
      */
     public static MapToken verify(String token, String realm, long nowS, Keys keys, ObjectMapper mapper) {
         if (token.length() > MAX_LENGTH || !shaped(token)) {
@@ -173,12 +188,17 @@ public record MapToken(
                 p.path("rd").path(1).asBoolean(false),
                 p.path("rd").path(2).asBoolean(false),
                 strings(p.path("f")),
+                p.hasNonNull("s") ? p.get("s").asString() : null,
+                p.path("k").asLong(0),
                 p.path("e").asLong(0));
         if (!t.realm.equals(realm)) {
             throw new Refused("the token is another realm's");
         }
         if (t.expires < nowS) {
             throw new Refused("the token has lapsed: ask the website for another");
+        }
+        if (t.expires > nowS + LIFETIME_S + SKEW_S) {
+            throw new Refused("the token lapses too late: no token lasts more than " + LIFETIME_S + " s");
         }
         if ((t.audience == Audience.OWNER || t.audience == Audience.STAFF) == (t.login == null)) {
             throw new Refused("not a map token");

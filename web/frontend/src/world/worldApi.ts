@@ -19,7 +19,8 @@ export interface WorldChatLine {
     tick: number;
     /** When the service read it, epoch ms. */
     at: number;
-    kind: "public" | "private" | "clan" | "global";
+    /** `quest`: a line of a dialogue one of the viewer's own characters' clients show (§7.5). */
+    kind: "public" | "private" | "clan" | "global" | "quest";
     from: string;
     /** The sender's player index; -1 when unknown. */
     fromIndex: number;
@@ -48,8 +49,8 @@ export interface StaffStatus {
 }
 
 /**
- * A login's answer as the service gives it, from `/api/auth/status` or a logout, and as the socket's `session` event
- * states the scope the socket is served.
+ * A login's answer as the service gives it, from `/api/auth/status` or a logout, and as the page's boot block's
+ * `session` names the login the page is served as.
  */
 export function statusOf(body: {
     authed: boolean;

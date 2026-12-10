@@ -1,18 +1,21 @@
 /**
  * What one character's game client holds (docs/2026-11-24-world-map.md §7.5), taken up from its stream's seed and kept
- * by its bytes each tick: itself, the players and NPCs in its view in its list's order, the ground items, scenery and
- * boundaries it was sent, and what each mob said, showed or took this tick. Each view encoding's decoder (custom.ts,
- * authentic.ts, rev235.ts, retro.ts) reads its packets into it; any other packet is passed over by its length.
+ * by its bytes each tick, in one shape whatever the family: itself, the players and NPCs in its view in its list's
+ * order, the ground items, scenery and boundaries it was sent, and what each mob said, showed, fired or took this tick.
+ * It is the character's client state, not the map's: each view encoding's decoder (custom.ts, authentic.ts, rev235.ts,
+ * retro.ts) reads its packets into it, the map draws from it (ownWorld.ts), and a packet no decoder reads yet is kept
+ * by opcode in {@link OwnView.unread}.
  */
 
 import {type Bits, Bytes} from "./bytes.ts";
 import {packets} from "./frames.ts";
+import {tileDirection} from "./landscape.ts";
 
 /** The layout a stream reads by (the server's `Codecs.StreamLayout`). */
 export interface Layout {
     framing: number;
     view: number;
-    /** By {@link OP}: each view packet's opcode, 255 for none. */
+    /** By {@link OP}: each packet's opcode, 255 for none. */
     opcodes: number[];
     ownXBits: number;
     npcIndexBits: number;
@@ -45,7 +48,11 @@ export const OP = {
     removePlayers: 8,
     removeNpcs: 9,
     retroAppearances: 10,
+    teleBubble: 11,
 } as const;
+
+/** How many opcodes a layout names. */
+export const OPCODES = 12;
 
 /** A player's look as its appearance block gave it. */
 export interface Look {
@@ -74,7 +81,7 @@ export interface Thing {
     x: number;
     y: number;
     id: number;
-    /** A scenery's direction, which only the custom client is sent; a boundary's always. */
+    /** A scenery's or boundary's direction: the custom client's as sent, an authentic client's its tile's. */
     dir: number | null;
     noted?: boolean;
 }
@@ -92,11 +99,33 @@ export interface Marks {
     damage?: {amount: number; tick: number};
 }
 
-/** A tick's lines, for the chat: a mob's index, a player's or the client's NPC's, and its text, null where unread. */
+/**
+ * A tick's line, as the client was sent it: a mob's index (a player's, or the client's NPC's), its text, null where
+ * unread; a player's `public` chat or its side of a dialogue (`quest`); and whom an NPC speaks to, a player index, -1
+ * none.
+ */
 export interface Line {
     npc: boolean;
     index: number;
     text: string | null;
+    kind: "public" | "quest";
+    to: number;
+}
+
+/** A projectile a mob fired this tick: each end's index as the client was sent it, and the sprite. */
+export interface Shot {
+    fromNpc: boolean;
+    from: number;
+    toNpc: boolean;
+    to: number;
+    sprite: number;
+}
+
+/** A teleport bubble the client was sent: at a tile, a telegrab's or a teleport's. */
+export interface TeleportBubble {
+    x: number;
+    y: number;
+    grab: boolean;
 }
 
 /** `dx`, `dy` of a step in each of a mob's walking sprites, 0 north (y less one) round clockwise. */
@@ -141,6 +170,12 @@ export class OwnView {
     tick = 0;
     /** The last tick's lines. */
     lines: Line[] = [];
+    /** The last tick's projectiles. */
+    shots: Shot[] = [];
+    /** The last tick's teleport bubbles. */
+    teleports: TeleportBubble[] = [];
+    /** Each packet no decoder reads yet, by opcode: its last payload, held for what will read it. */
+    readonly unread = new Map<number, Uint8Array>();
 
     constructor(version: number, family: number, viewDistance: number, notes: boolean, layout: Layout, self: Mob) {
         this.version = version;
@@ -156,8 +191,13 @@ export class OwnView {
     apply(bytes: Uint8Array, decoder: Decoder): void {
         this.tick++;
         this.lines = [];
+        this.shots = [];
+        this.teleports = [];
+        const bubble = this.layout.opcodes[OP.teleBubble];
         for (const p of packets(bytes, this.layout.framing)) {
-            decoder(this, p.opcode, new Bytes(p.payload));
+            const r = new Bytes(p.payload);
+            if (p.opcode === bubble && bubble !== 255) this.teleportBubble(r);
+            else if (!decoder(this, p.opcode, r)) this.unread.set(p.opcode, p.payload.slice());
         }
         if (!this.boundaryRemovals()) this.pruneBoundaries();
     }
@@ -180,6 +220,12 @@ export class OwnView {
         for (const [k, b] of this.boundaries) if (!this.withinGrid(b.x, b.y)) this.boundaries.delete(k);
     }
 
+    /** A teleport bubble: whether a telegrab's, then the tile as an offset from where the client stands now. */
+    private teleportBubble(r: Bytes): void {
+        const grab = r.u8() !== 0;
+        this.teleports.push({grab, x: this.self.x + r.s8(), y: this.self.y + r.s8()});
+    }
+
     // ---- what the decoders do ----
 
     /** A mob of the list stepped in its walking direction `sprite`. */
@@ -200,13 +246,17 @@ export class OwnView {
         return m;
     }
 
-    chat(npc: boolean, index: number, text: string | null): void {
+    chat(npc: boolean, index: number, text: string | null, kind: Line["kind"] = "public", to = -1): void {
         this.marks(npc, index).chat = {text, tick: this.tick};
-        this.lines.push({npc, index, text});
+        this.lines.push({npc, index, text, kind, to});
     }
 
     bubble(index: number, id: number): void {
         this.marks(false, index).bubble = {id, tick: this.tick};
+    }
+
+    shot(fromNpc: boolean, from: number, toNpc: boolean, to: number, sprite: number): void {
+        this.shots.push({fromNpc, from, toNpc, to, sprite});
     }
 
     damage(npc: boolean, index: number, amount: number, hits: number, max: number): void {
@@ -229,15 +279,26 @@ export class OwnView {
         return index === this.self.index ? this.selfLook : (this.looks.get(index) ?? null);
     }
 
+    /** The player of the client's list (or the client itself) of server index `index`. */
+    playerOf(index: number): Mob | undefined {
+        return index === this.self.index ? this.self : this.players.find((p) => p.index === index);
+    }
+
+    /** The NPC of the client's list of index `index`. */
+    npcOf(index: number): Npc | undefined {
+        return this.npcs.find((n) => n.index === index);
+    }
+
     /** The scenery the client holds at the tile. */
     sceneryOn(x: number, y: number): Thing | undefined {
         return this.scenery.get(key(x, y));
     }
 
+    /** A scenery sent: `dir` the custom client's, or null for one the client turns by its landscape's tile. */
     sceneryAt(x: number, y: number, id: number, dir: number | null): void {
         const k = key(x, y);
         if (id === 60000) this.scenery.delete(k);
-        else this.scenery.set(k, {x, y, id, dir});
+        else this.scenery.set(k, {x, y, id, dir: dir ?? tileDirection(x, y)});
     }
 
     boundaryAt(x: number, y: number, id: number, dir: number): void {

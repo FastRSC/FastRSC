@@ -80,37 +80,37 @@ class StaffAuthTest {
         assertEquals(t0 + FakeSessions.IDLE, auth.session(s.token()).expiresMs(), "the last answer, for a while");
         now += Duration.ofDays(20).toMillis();
         assertEquals(now + FakeSessions.IDLE, auth.session(s.token()).expiresMs(), "asked again, and renewed");
-        auth.opened(s);
+        auth.mapped(s, Long.MAX_VALUE);
         now += FakeSessions.IDLE;
         auth.revalidate();
         assertNull(auth.session(s.token()), "unused past its end");
-        assertEquals(List.of(s.token()), ended, "its sockets are closed");
+        assertEquals(List.of(s.token()), ended, "its map links are ended");
     }
 
     @Test
-    void aSessionTheApiRevokedEndsAtTheNextSocketAndAtTheNextCheckOfAnOpenOne() {
+    void aSessionTheApiRevokedEndsAtTheNextTokenAndAtTheNextCheckOfALiveOne() {
         StaffAuth.Session watching = login(auth);
-        auth.opened(watching);
+        auth.mapped(watching, Long.MAX_VALUE);
         api.revoke("Kestrel");
         assertSame(watching, auth.session(watching.token()), "believed for a while");
-        assertNull(auth.checked(watching.token()), "a new socket asks the API");
+        assertNull(auth.checked(watching.token()), "a new map token asks the API");
         assertEquals(List.of(watching.token()), ended);
 
         StaffAuth.Session open = login(auth);
-        auth.opened(open);
+        auth.mapped(open, Long.MAX_VALUE);
         api.revoke("Kestrel");
         auth.revalidate();
-        assertEquals(List.of(watching.token(), open.token()), ended, "a demoted moderator's socket closes");
+        assertEquals(List.of(watching.token(), open.token()), ended, "a demoted moderator's map links end");
         assertNull(auth.session(open.token()));
     }
 
     @Test
-    void aSessionAnsweredForInAnotherScopeStaysAndHasItsSocketsRescoped() {
+    void aSessionAnsweredForInAnotherScopeStaysAndHasItsLinksRescoped() {
         StaffAuth.Session s = login(auth);
-        auth.opened(s);
+        auth.mapped(s, Long.MAX_VALUE);
         api.demote("Kestrel");
         auth.revalidate();
-        assertEquals(List.of(s.token()), rescoped, "its sockets go on in the new scope");
+        assertEquals(List.of(s.token()), rescoped, "its map links open again in the new scope");
         assertEquals(List.of(), ended, "the session did not end");
         StaffAuth.Session after = auth.session(s.token());
         assertSame(s, after, "the session stays");
@@ -120,9 +120,9 @@ class StaffAuthTest {
     }
 
     @Test
-    void aStaffMemberMovedToAnotherStaffGroupHasItsSocketsRescoped() {
+    void aStaffMemberMovedToAnotherStaffGroupHasItsLinksRescoped() {
         StaffAuth.Session s = login(auth);
-        auth.opened(s);
+        auth.mapped(s, Long.MAX_VALUE);
         api.regroup("Kestrel", fastrsc.server.staff.StaffRules.PLAYER_MOD, "Player Moderator");
         auth.revalidate();
         assertEquals(List.of(s.token()), rescoped, "an Admin's view no more: its private lines and inventories");
@@ -154,7 +154,7 @@ class StaffAuthTest {
     @Test
     void whileTheApiIsAwayASessionIsKeptForAWhileAndNoCookieIsRefused() {
         StaffAuth.Session s = login(auth);
-        auth.opened(s);
+        auth.mapped(s, Long.MAX_VALUE);
         api.down = true;
         now += StaffAuth.CHECKED_MS;
         assertSame(s, auth.session(s.token()), "the last answer stands");
@@ -162,7 +162,7 @@ class StaffAuthTest {
         now += api.heldWhileUnreachable().toMillis() - StaffAuth.CHECKED_MS;
         auth.revalidate();
         assertNull(auth.session(s.token()), "for a while only");
-        assertEquals(List.of(s.token()), ended, "its sockets are closed");
+        assertEquals(List.of(s.token()), ended, "its map links are ended");
         String other = "B".repeat(43);
         assertNull(auth.session(other));
         assertFalse(auth.refused(other), "the cookie is kept for when the API is back");
@@ -173,7 +173,7 @@ class StaffAuthTest {
         StaffAuth.Session s = login(auth);
         api.down = true;
         now += StaffAuth.CHECKED_MS;
-        assertSame(s, auth.session(s.token()), "answered for as the API went away, no socket open: held");
+        assertSame(s, auth.session(s.token()), "answered for as the API went away, no map token live: held");
         auth.sweep();
         assertSame(s, auth.session(s.token()), "and kept by the sweep while it is");
         now += api.heldWhileUnreachable().toMillis();
@@ -186,7 +186,7 @@ class StaffAuthTest {
         api.held = StaffLogins.UNTIL_ITS_END;
         StaffAuth held = new StaffAuth(api, () -> now, ended::add);
         StaffAuth.Session s = login(held);
-        held.opened(s);
+        held.mapped(s, now + 15_001);
         api.down = true;
         now += 15_000;
         held.revalidate();
@@ -194,11 +194,10 @@ class StaffAuthTest {
         held.sweep();
         held.revalidate();
         assertSame(s, held.session(s.token()), "days into the outage");
-        assertSame(s, held.checked(s.token()), "and at a new socket");
+        assertSame(s, held.checked(s.token()), "and at a new map token");
         assertEquals(List.of(), ended);
-        held.closed(s);
         held.sweep();
-        assertSame(s, held.session(s.token()), "with no socket open too");
+        assertSame(s, held.session(s.token()), "with no map token live too");
         now = s.expiresMs();
         assertNull(held.session(s.token()), "until its end");
         assertEquals(List.of(s.token()), ended);

@@ -253,7 +253,6 @@ class MapRealmsTest {
     @Test
     void whatIsLiveOrPersonalIsNeverKept() throws Exception {
         assertKept(CachePolicy.NEVER, 200, get("/api/auth/status"), "the login's status");
-        assertKept(CachePolicy.NEVER, 400, get("/api/ws"), "the stream, asked without an upgrade");
         assertKept(CachePolicy.NEVER, 404, get("/c/uranium/0000000000000000/api/map/floors"), "another bake");
         assertKept(CachePolicy.NEVER, 404, get("/c/elsewhere/0000000000000000/api/map/floors"), "no such realm");
         assertKept(CachePolicy.NEVER, 404, get(root("uranium") + "/api/map/nothing.json"), "no such file");

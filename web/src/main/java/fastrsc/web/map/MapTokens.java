@@ -2,6 +2,7 @@ package fastrsc.web.map;
 
 import fastrsc.backbone.Deployment;
 import fastrsc.map.MapToken;
+import fastrsc.server.social.MapSession;
 import java.util.List;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
@@ -23,6 +24,9 @@ public final class MapTokens {
     private Deployment.@Nullable MapTokenKey key;
     private long keyReadMs;
 
+    /** A token minted, and when it lapses, epoch seconds. */
+    public record Minted(String token, long expires) {}
+
     /** @param keys the key to sign with now, asked of the deployment; throws when it cannot be reached */
     public MapTokens(Supplier<Deployment.MapTokenKey> keys, ObjectMapper mapper, LongSupplier clockMs) {
         this.keys = keys;
@@ -30,26 +34,37 @@ public final class MapTokens {
         this.clockMs = clockMs;
     }
 
-    /** A token of realm {@code realm} for {@code audience}, lapsing {@link MapToken#LIFETIME_S} from now. */
-    public String mint(
+    /**
+     * A token of realm {@code realm} for {@code audience}, lapsing {@link MapToken#LIFETIME_S} from now, or when the
+     * website session {@code session} it is minted for ends unless used again, whichever is sooner; that session named by
+     * its key ({@link MapSession#key}) and as of its last answer, which the worlds hold its tokens to (§7.2). Null for a
+     * token of no session.
+     */
+    public Minted mint(
             String realm,
             MapToken.Audience audience,
             @Nullable String login,
             List<String> characters,
             StaffLogins.@Nullable Reads reads,
             int group,
-            List<String> follows) {
+            List<String> follows,
+            StaffAuth.@Nullable Session session) {
         long now = clockMs.getAsLong();
         StaffLogins.Reads r = reads == null ? StaffLogins.Reads.NONE : reads;
+        long expires = now / 1000 + MapToken.LIFETIME_S;
+        if (session != null) {
+            expires = Math.max(now / 1000, Math.min(expires, session.expiresMs() / 1000));
+        }
         MapToken t = new MapToken(realm, audience, login, characters, group, r.chat(), r.pms(), r.details(), follows,
-                now / 1000 + MapToken.LIFETIME_S);
+                session == null ? null : MapSession.key(session.login().session()), session == null ? 0 : session.checkedMs(),
+                expires);
         Deployment.MapTokenKey k = key(now);
-        return MapToken.sign(t, k.id(), k.secret(), mapper);
+        return new Minted(MapToken.sign(t, k.id(), k.secret(), mapper), expires);
     }
 
     /** The website's own token for realm {@code realm}, held to no link cap ({@code site}). */
     public String site(String realm) {
-        return mint(realm, MapToken.Audience.SITE, null, List.of(), null, -1, List.of());
+        return mint(realm, MapToken.Audience.SITE, null, List.of(), null, -1, List.of(), null).token();
     }
 
     private synchronized Deployment.MapTokenKey key(long now) {

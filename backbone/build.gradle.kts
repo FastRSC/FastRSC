@@ -35,6 +35,8 @@ dependencies {
     testImplementation(project(":test-inputs"))
     // A bot link's client, for the login tokens a link alone takes (SessionTokensEngineTest).
     testImplementation(testFixtures(project(":server")))
+    // A map link's token, signed as the website signs one (MapSessionsEngineTest).
+    testImplementation(project(":map"))
     testImplementation(platform("org.junit:junit-bom:5.11.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")

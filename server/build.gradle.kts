@@ -48,9 +48,10 @@ fun Test.serverTest() {
     maxHeapSize = providers.gradleProperty("fastrsc.testHeap").getOrElse("1536m")
     jvmArgs("--enable-native-access=ALL-UNNAMED")
     // LiveLoadTest reads the data root (-Pfastrsc.dataRoot=<dir>, the root build), its knobs as
-    // -Pfastrsc.load.<name>=<value>; WorldFeedReplayBench its recorded feed, -Pfastrsc.feed.recording=<file>.
+    // -Pfastrsc.load.<name>=<value>; WorldFeedReplayBench its recorded feed, -Pfastrsc.feed.recording=<file>;
+    // MapLinkCostBench its rows' flight recordings, -Pfastrsc.map.jfr=<dir>.
     for (key in listOf("fastrsc.load.accounts", "fastrsc.load.seconds", "fastrsc.load.conf", "fastrsc.load.out",
-            "fastrsc.feed.recording", "fastrsc.feed.from", "fastrsc.feed.to")) {
+            "fastrsc.feed.recording", "fastrsc.feed.from", "fastrsc.feed.to", "fastrsc.map.jfr")) {
         providers.gradleProperty(key).orNull?.let { systemProperty(key, it) }
     }
     // The reference jar DataRootToolTest reads (-Pserver.referenceJar, buildSrc's TestInputs): its bytes, not its classes,

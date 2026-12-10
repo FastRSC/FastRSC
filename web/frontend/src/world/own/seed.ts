@@ -1,9 +1,9 @@
 /** An owner stream's seed (OWN kind 0, the server's `ViewSeed`), read into a {@link OwnView}: docs/2026-11-24-world-map.md §7.5. */
 
 import {Bytes} from "./bytes.ts";
-import {type Look, OwnView} from "./view.ts";
+import {type Look, OPCODES, OwnView, VIEW_CUSTOM} from "./view.ts";
 
-export const SEED_FORMAT = 1;
+export const SEED_FORMAT = 2;
 
 function look(r: Bytes): Look & {hits: number; max: number} {
     const name = r.str();
@@ -29,7 +29,7 @@ export function readSeed(b: Uint8Array): OwnView {
     const framing = r.u8();
     const view = r.u8();
     const opcodes: number[] = [];
-    for (let i = 0; i < 11; i++) opcodes.push(r.u8());
+    for (let i = 0; i < OPCODES; i++) opcodes.push(r.u8());
     const layout = {
         framing,
         view,
@@ -69,7 +69,8 @@ export function readSeed(b: Uint8Array): OwnView {
         const y = self.y + r.zz();
         const id = r.uv();
         const dir = r.u8();
-        v.sceneryAt(x, y, id, view === 0 ? dir : null);
+        // An authentic client turns a scenery by its landscape's tile, whichever way the server holds it.
+        v.sceneryAt(x, y, id, view === VIEW_CUSTOM ? dir : null);
     }
     for (let n = r.uv(); n > 0; n--) {
         const x = self.x + r.zz();

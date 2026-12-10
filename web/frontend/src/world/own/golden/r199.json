@@ -1,0 +1,139 @@
+{
+  "version" : 199,
+  "family" : "R199",
+  "seed" : "AscBCAIAAQF0t0HOR2DbH////1wLDAoCAgF4iAUABU93bmVyAwAKCgwAAAAAAAAAAAAAAAACCA4AAgIEAgABA1BhbAMACgoMAAAAAAAAAAAAAAAAAggOAAMDBAABBFdyZW4DAAoKDAAAAAAAAAAAAAAAAAIIDgABBQgAAAsCAgIKAAEBFAACBgQBAAoFAwICAggCAAUCAQE=",
+  "seedView" : {
+    "self" : [ 1, 120, 648, 0 ],
+    "players" : [ {
+      "at" : [ 2, 122, 649, 0 ],
+      "name" : "Pal"
+    }, {
+      "at" : [ 3, 118, 650, 0 ],
+      "name" : "Wren"
+    } ],
+    "npcs" : [ [ 5, 124, 648, 0, 11 ] ],
+    "items" : [ [ 119, 647, 20 ], [ 121, 649, 10 ] ],
+    "scenery" : [ [ 123, 650, 1 ], [ 125, 645, 3 ] ],
+    "boundaries" : [ [ 117, 649, 1, 1 ], [ 121, 652, 2, 0 ] ]
+  },
+  "ticks" : [ {
+    "bytes" : "CoB0DwKIAC8AIYQoCkEAAgACBQAAAAAAAAAAVcEMAAAAAAAAAAAAAAAAAggOAAMAAAIAAAOQtwE=",
+    "view" : {
+      "self" : [ 1, 120, 648, 0 ],
+      "players" : [ {
+        "at" : [ 3, 118, 650, 0 ],
+        "name" : "Wren"
+      }, {
+        "at" : [ 2, 123, 649, 2 ],
+        "name" : "Pal"
+      } ],
+      "npcs" : [ [ 5, 125, 648, 2, 11 ] ],
+      "items" : [ [ 119, 647, 20 ], [ 121, 649, 10 ] ],
+      "scenery" : [ [ 123, 650, 1 ], [ 125, 645, 3 ] ],
+      "boundaries" : [ [ 117, 649, 1, 1 ], [ 121, 652, 2, 0 ] ]
+    },
+    "events" : [ [ "bubble", 2, 10 ] ]
+  }, {
+    "bytes" : "BAJcAAIHQHQPAogALS8FQQADAAIBG2G7QCYZHsA62BcskZ6QX1uwKToQ4AtNeCGY6gADAgMKCgACAwABAAMAtwEOes4AAQAFAQABBWUNSVE=",
+    "view" : {
+      "self" : [ 1, 120, 648, 0 ],
+      "players" : [ {
+        "at" : [ 3, 118, 650, 5 ],
+        "name" : "Wren"
+      }, {
+        "at" : [ 2, 123, 649, 2 ],
+        "name" : "Pal"
+      } ],
+      "npcs" : [ [ 5, 125, 648, 2, 11 ] ],
+      "items" : [ [ 119, 647, 20 ], [ 121, 649, 10 ] ],
+      "scenery" : [ [ 123, 650, 1 ], [ 125, 645, 3 ] ],
+      "boundaries" : [ [ 117, 649, 1, 1 ], [ 121, 652, 2, 0 ] ]
+    },
+    "events" : [ [ "chat", 2, "Hello there, adventurer! I'll trade 2 lobsters?", "public" ], [ "shot", 0, 2, 1, 5, 1 ], [ "damage", 3, 3, 10, 10 ], [ "npcChat", 5, "Hi friend", 1 ], [ "teleport", 0, 122, 650 ] ]
+  }, {
+    "bytes" : "CeB0DyKIICACAytUQQACAAQFAAAAAAAAAAlOngwAAAAAAAAAAAAAAAACCA4AAwAAAQYEsSgNAwC3AQUDRwAD/gUC2wAe/w==",
+    "view" : {
+      "self" : [ 1, 121, 648, 2 ],
+      "players" : [ {
+        "at" : [ 3, 118, 650, 5 ],
+        "name" : "Wren"
+      }, {
+        "at" : [ 2, 123, 649, 2 ],
+        "name" : "Pal"
+      }, {
+        "at" : [ 4, 121, 647, 0 ],
+        "name" : "Late"
+      } ],
+      "npcs" : [ [ 5, 125, 648, 2, 11 ] ],
+      "items" : [ [ 119, 647, 20 ], [ 120, 650, 30 ], [ 121, 649, 10 ] ],
+      "scenery" : [ [ 119, 651, 3 ], [ 123, 650, 1 ], [ 125, 645, 3 ] ],
+      "boundaries" : [ [ 117, 649, 1, 1 ], [ 121, 652, 2, 0 ] ]
+    },
+    "events" : [ [ "chat", 1, "Lets go", "quest" ] ]
+  }, {
+    "bytes" : "BP9cAf4GMHQPIoggAwC3AQ8gzgABAAUB//8G0TLSYEwF/UfqYAQGAGAAAwAEBQHbgAoA",
+    "view" : {
+      "self" : [ 1, 121, 648, 2 ],
+      "players" : [ {
+        "at" : [ 3, 118, 650, 5 ],
+        "name" : "Wren"
+      }, {
+        "at" : [ 2, 123, 649, 2 ],
+        "name" : "Pal"
+      }, {
+        "at" : [ 4, 121, 647, 0 ],
+        "name" : "Late"
+      } ],
+      "npcs" : [ [ 5, 125, 648, 2, 11 ] ],
+      "items" : [ [ 119, 647, 20 ], [ 120, 650, 30 ] ],
+      "scenery" : [ [ 119, 651, 3 ], [ 123, 650, 1 ] ],
+      "boundaries" : [ [ 117, 649, 1, 1 ], [ 121, 652, 3, 0 ] ]
+    },
+    "events" : [ [ "npcChat", 5, "Watch out", -1 ], [ "teleport", 1, 119, 647 ] ]
+  }, {
+    "bytes" : "B4B0DyKIIDcJCkEAAQABAgEKAwC3AQkHzgABAAUCAgc=",
+    "view" : {
+      "self" : [ 1, 121, 648, 2 ],
+      "players" : [ {
+        "at" : [ 3, 118, 650, 5 ],
+        "name" : "Wren"
+      }, {
+        "at" : [ 4, 121, 647, 0 ],
+        "name" : "Late"
+      } ],
+      "npcs" : [ [ 5, 125, 648, 2, 11 ] ],
+      "items" : [ [ 119, 647, 20 ], [ 120, 650, 30 ] ],
+      "scenery" : [ [ 119, 651, 3 ], [ 123, 650, 1 ] ],
+      "boundaries" : [ [ 117, 649, 1, 1 ], [ 121, 652, 3, 0 ] ]
+    },
+    "events" : [ [ "damage", 1, 1, 10, 10 ], [ "npcDamage", 5, 2, 7, 7 ] ]
+  }, {
+    "bytes" : "B/B0FCKIIC8D8LcBCQNH6mDaAupg1gcC2//W///X",
+    "view" : {
+      "self" : [ 1, 161, 648, 2 ],
+      "players" : [ ],
+      "npcs" : [ ],
+      "items" : [ ],
+      "scenery" : [ ],
+      "boundaries" : [ ]
+    },
+    "events" : [ ]
+  }, {
+    "bytes" : "DOB0DyKIYAAH0SgCA0MAQQACAAMFAAAAAAAAABIn5AwAAAAAAAAAAAAAAAACCA4AAwAABAUAAAAAAAAACU6eDAAAAAAAAAAAAAAAAAIIDgADB7C3AABSAIAJA0cAAQICAAP+CwBgAAH8AQEAAwAECQLbABT+/wAe/w==",
+    "view" : {
+      "self" : [ 1, 121, 648, 6 ],
+      "players" : [ {
+        "at" : [ 3, 118, 650, 5 ],
+        "name" : "Wren"
+      }, {
+        "at" : [ 4, 121, 647, 0 ],
+        "name" : "Late"
+      } ],
+      "npcs" : [ [ 5, 125, 648, 2, 11 ] ],
+      "items" : [ [ 119, 647, 20 ], [ 120, 650, 30 ] ],
+      "scenery" : [ [ 119, 651, 3 ], [ 123, 650, 1 ] ],
+      "boundaries" : [ [ 117, 649, 1, 1 ], [ 121, 652, 3, 0 ] ]
+    },
+    "events" : [ ]
+  } ]
+}

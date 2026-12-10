@@ -85,6 +85,12 @@ public interface Backbone {
      */
     default void auctionReceiver(java.util.function.Consumer<fastrsc.server.market.AuctionNews> r) {}
 
+    /**
+     * What hears the website sessions' news for the JVM's map links ({@link MapSession}), at a tick boundary. One world's
+     * backbone gets none.
+     */
+    default void mapSessionReceiver(java.util.function.Consumer<MapSession> r) {}
+
     /** The clans this world's players see: the deployment's, or null for a world on its own, which keeps its own. */
     default ClanBook clans() {
         return null;

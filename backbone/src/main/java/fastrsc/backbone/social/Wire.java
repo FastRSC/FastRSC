@@ -1,5 +1,6 @@
 package fastrsc.backbone.social;
 
+import fastrsc.backbone.bus.Message;
 import fastrsc.server.social.Notice;
 import fastrsc.server.social.StaffOrder;
 import java.io.ByteArrayInputStream;
@@ -32,6 +33,11 @@ public final class Wire {
     public static final int STAFF = 8;
     /** A realm's auction house rows, or a sale's lines for its seller (docs/auction-house.md §3). */
     public static final int AUCTION = 9;
+    /**
+     * A website session ended or its scope changed, for every JVM's map links (docs/2026-11-24-world-map.md §7.2).
+     * A deliberate deviation (design §2, D-map-link).
+     */
+    public static final int MAP_SESSION = 10;
 
     private Wire() {}
 
@@ -402,6 +408,19 @@ public final class Wire {
 
     public static Account account(byte[] b) {
         return read(b, in -> new Account(in.readUTF(), in.readUTF(), in.readUTF(), in.readInt()));
+    }
+
+    /** {@code s} on the bus, to every world, the sender's among them: its JVM's links are ended too. */
+    public static Message mapSession(fastrsc.server.social.MapSession s) {
+        return Message.of(Message.ALL_WORLDS, MAP_SESSION, write(out -> {
+            out.writeUTF(s.key());
+            out.writeBoolean(s.ended());
+            out.writeLong(s.atMs());
+        }));
+    }
+
+    public static fastrsc.server.social.MapSession mapSession(byte[] b) {
+        return read(b, in -> new fastrsc.server.social.MapSession(in.readUTF(), in.readBoolean(), in.readLong()));
     }
 
     /** A notice, for {@code to} (0 for every player). */

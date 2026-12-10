@@ -1,7 +1,7 @@
 {
   "version" : 69,
   "family" : "R69",
-  "seed" : "AUUCAgACAf/4+vf9+f7w////CgwKAQEBeIgFAAVPd25lcgMACgoMAAAAAAAAAAAAAAAAAggOAAICBAIAAQNQYWwDAAoKDAAAAAAAAAAAAAAAAAIIDgADAwQAAQRXcmVuAwAKCgwAAAAAAAAAAAAAAAACCA4AAQUIAAALAgICCgABARQAAgYEAQAKBQMCAgIIAgAFAgEB",
+  "seed" : "AkUCAgACAf/4+vf9+f7w/////woMCgEBAXiIBQAFT3duZXIDAAoKDAAAAAAAAAAAAAAAAAIIDgACAgQCAAEDUGFsAwAKCgwAAAAAAAAAAAAAAAACCA4AAwMEAAEEV3JlbgMACgoMAAAAAAAAAAAAAAAAAggOAAEFCAAACwICAgoAAQEUAAIGBAEACgUDAgICCAIABQIBAQ==",
   "seedView" : {
     "self" : [ 1, 120, 648, 0 ],
     "players" : [ {
@@ -34,7 +34,7 @@
     },
     "events" : [ [ "bubble", 2, 10 ] ]
   }, {
-    "bytes" : "AAf/HgogALUAABj6AAIAAgELSGVsbG8gdGhlcmUAAwIDCgoAA/gBAAAS9wABAAUB//8JSGkgZnJpZW5k",
+    "bytes" : "AAf/HgogALUAAEP6AAMAAgEvSGVsbG8gdGhlcmUsIGFkdmVudHVyZXIhIEknbGwgdHJhZGUgMiBsb2JzdGVycz8AAwIDCgoAAgMAAQAFAAP4AQAAEvcAAQAFAQABCUhpIGZyaWVuZA==",
     "view" : {
       "self" : [ 1, 120, 648, 0 ],
       "players" : [ {
@@ -49,9 +49,9 @@
       "scenery" : [ [ 123, 650, 1 ], [ 125, 645, 3 ] ],
       "boundaries" : [ [ 117, 649, 1, 1 ], [ 121, 652, 2, 0 ] ]
     },
-    "events" : [ [ "chat", 2, "Hello there" ], [ "damage", 3, 3, 10, 10 ], [ "npcChat", 5, "Hi friend" ] ]
+    "events" : [ [ "chat", 2, "Hello there, adventurer! I'll trade 2 lobsters?", "public" ], [ "shot", 0, 2, 1, 5, 1 ], [ "damage", 3, 3, 10, 10 ], [ "npcChat", 5, "Hi friend", 1 ] ]
   }, {
-    "bytes" : "AAn/HkoggIAID4AAI/oAAQAEBQAAAAAAAAAJTp4MAAAAAAAAAAAAAAAAAggOAAMAAAP4AQAABf0AA/4DAAX+AB7/Ag==",
+    "bytes" : "AAn/HkoggIAID4AALvoAAgAEBQAAAAAAAAAJTp4MAAAAAAAAAAAAAAAAAggOAAMAAAEGB0xldHMgZ28AA/gBAAAF/QAD/gMABf4AHv8C",
     "view" : {
       "self" : [ 1, 121, 648, 2 ],
       "players" : [ {
@@ -69,9 +69,9 @@
       "scenery" : [ [ 119, 651, 3 ], [ 123, 650, 1 ], [ 125, 645, 3 ] ],
       "boundaries" : [ [ 117, 649, 1, 1 ], [ 121, 652, 2, 0 ] ]
     },
-    "events" : [ ]
+    "events" : [ [ "chat", 1, "Lets go", "quest" ] ]
   }, {
-    "bytes" : "AAb/HkoggMAAA/gBAAAF/epgBP0ABvkAAwAEAAAF/oAKAAE=",
+    "bytes" : "AAb/HkoggMAAA/gBAAAS9wABAAUB//8JV2F0Y2ggb3V0AAX96mAE/QAG+QADAAQAAAX+gAoAAQ==",
     "view" : {
       "self" : [ 1, 121, 648, 2 ],
       "players" : [ {
@@ -89,7 +89,7 @@
       "scenery" : [ [ 119, 651, 3 ], [ 123, 650, 1 ] ],
       "boundaries" : [ [ 117, 649, 1, 1 ], [ 121, 652, 3, 0 ] ]
     },
-    "events" : [ ]
+    "events" : [ [ "npcChat", 5, "Watch out", -1 ] ]
   }, {
     "bytes" : "AAb/HkoggN4ACfoAAQABAgEKCgAD+AEAAAn3AAEABQICBwc=",
     "view" : {

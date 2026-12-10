@@ -7,7 +7,7 @@
 import type {Bytes} from "./bytes.ts";
 import {hashName} from "./chat.ts";
 import {npcUpdates} from "./authentic.ts";
-import {boundaries, clearLocations, damage, groundItems, scenery, tail} from "./places.ts";
+import {boundaries, clearLocations, damage, groundItems, scenery, shot, tail} from "./places.ts";
 import {type Mob, OP, OwnView} from "./view.ts";
 
 const TEXT = new TextDecoder();
@@ -85,7 +85,8 @@ function playerUpdates(v: OwnView, r: Bytes): void {
                 break;
             case 1: {
                 const text = TEXT.decode(r.counted());
-                v.chat(false, index, text.startsWith(QUEST) ? text.slice(QUEST.length) : text);
+                const quest = text.startsWith(QUEST);
+                v.chat(false, index, quest ? text.slice(QUEST.length) : text, quest ? "quest" : "public");
                 break;
             }
             case 2:
@@ -93,7 +94,7 @@ function playerUpdates(v: OwnView, r: Bytes): void {
                 break;
             case 3:
             case 4:
-                r.skip(4);
+                shot(v, false, index, type, r);
                 break;
             default:
                 throw new Error(`a player update of type ${type}`);

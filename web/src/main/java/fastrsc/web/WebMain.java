@@ -260,6 +260,27 @@ public final class WebMain implements AutoCloseable {
             timer.shutdownNow();
             throw e;
         }
+        // A session the logins answer for in another scope: the worlds end its map links, whose pages ask for tokens in it
+        // (docs/2026-11-24-world-map.md §7.2). Its end is the logins' own news.
+        StaffAuth mapAuth = map.auth();
+        mapAuth.onRescope(token -> {
+            StaffAuth.Session s = mapAuth.known(token);
+            if (s == null) {
+                return;
+            }
+            String session = s.login().session();
+            long at = s.checkedMs();
+            timer.execute(() -> {
+                try {
+                    backend.call(op -> {
+                        op.accounts().mapSessionRescoped(session, at);
+                        return null;
+                    });
+                } catch (RuntimeException e) {
+                    LOG.warn("map session {}: its change could not be told the worlds: {}", session, e.toString());
+                }
+            });
+        });
         WebMain web = new WebMain(
                 map, backend, timer, posts, edits, new StallWatch(SLOW, LoggerFactory.getLogger(StallWatch.class)::warn));
         made.set(web);

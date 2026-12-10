@@ -9,13 +9,11 @@ import java.io.BufferedInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.locks.Condition;
 import java.util.concurrent.locks.ReentrantLock;
 import tools.jackson.databind.JsonNode;
 
@@ -25,9 +23,11 @@ import tools.jackson.databind.JsonNode;
  * is sent them. It opens no channel, and what it sends reaches no world: OPEN, DATA and BATCH are protocol errors.
  * A deliberate deviation (design §2, D-map-link).
  *
- * <p>Its reader is a virtual thread, and so is its writer. What it is sent waits in a queue of at most {@link
- * #QUEUE_BYTES}; an offer past it drops what waits and every offer after it until the writer runs dry, which then has
- * the hub seed the link afresh, so a slow page costs the hub and the world nothing.
+ * <p>Its reader is a virtual thread; its writer is a shard of the transport's ({@link ChannelLink}). What it is sent
+ * waits as whole WebSocket frames, a frame of the hub's made once for every link it goes to ({@link #frame}), in a
+ * queue of at most {@link #QUEUE_BYTES}; an offer past it drops what waits and every offer after it until the shard has
+ * written the rest, which then has the hub seed the link afresh, so a slow page costs the hub, the world and the other
+ * links nothing.
  */
 final class MapLink implements MapHub.Sink, OwnTaps.Out {
 
@@ -55,12 +55,17 @@ final class MapLink implements MapHub.Sink, OwnTaps.Out {
     static final int CONTROL_REFILL = 4;
     /** The most names one INTEREST gives. */
     static final int INTEREST_NAMES = 16;
+    /**
+     * How long an OWN frame waits for the tick's world frame, to go in one write with it: the taps hand a tick's streams
+     * over as the tick ends, the hub its frame once the feed has read the tick, a few milliseconds on.
+     */
+    static final long OWN_WAIT_NANOS = TimeUnit.MILLISECONDS.toNanos(50);
 
     private static final AtomicInteger IDS = new AtomicInteger();
 
     final int id = IDS.incrementAndGet();
     private final MapLinks links;
-    private final BotLink.Pipe pipe;
+    private final ChannelLink pipe;
     final String host;
     final long opened = System.nanoTime();
     volatile long lastRead = opened;
@@ -71,12 +76,15 @@ final class MapLink implements MapHub.Sink, OwnTaps.Out {
     boolean hostCounted;
 
     volatile MapToken token;
-    /** The hub's viewer, from the first WATCH on; the reader's. */
-    private MapHub.Watcher watcher;
+    /**
+     * The hub's viewer, from the first WATCH or follow on; before a WATCH one of no world ({@link ViewScope#NOTHING}),
+     * which only follows. Read by a reseed.
+     */
+    private volatile MapHub.Watcher watcher;
     /** The world it watches, -1 before the first WATCH. */
     private volatile int world = -1;
-    /** The character the page follows ({@code follow}); null for none. The reader's. */
-    private String following;
+    /** The character the page follows ({@code follow}); null for none. Written by the reader. */
+    private volatile String following;
     /** The names of its characters the page draws, as its last INTEREST gave them. */
     volatile List<String> interest = List.of();
     /** What it asks of its world's owner taps (§7.5). */
@@ -92,29 +100,27 @@ final class MapLink implements MapHub.Sink, OwnTaps.Out {
 
     private final BotTransport.Bucket controls = new BotTransport.Bucket(CONTROL_BURST, CONTROL_REFILL);
 
+    /** Guards what is sent, so that the queue's order is the offers'. */
     private final ReentrantLock lock = new ReentrantLock();
-    private final Condition wake = lock.newCondition();
-    /** What waits to be written, each a whole frame; under {@link #lock}. */
-    private final ArrayDeque<byte[]> queue = new ArrayDeque<>();
-
-    private int queued;
-    /** An offer went past the queue's bound: everything is dropped until the writer seeds the link afresh. */
-    private boolean reseed;
+    /** An offer went past the queue's bound: everything is dropped until the shard has run dry and the link is seeded afresh. */
+    private volatile boolean reseed;
+    /** The shard has run dry after a drop, and the link's seed is under way. Under {@link #lock}. */
+    private boolean seeding;
 
     private boolean failing;
     private volatile boolean dead;
     private final java.util.concurrent.atomic.AtomicReference<String> endedBy =
             new java.util.concurrent.atomic.AtomicReference<>();
 
-    MapLink(MapLinks links, BotLink.Pipe pipe, String host) {
+    MapLink(MapLinks links, ChannelLink pipe, String host) {
         this.links = links;
         this.pipe = pipe;
         this.host = host;
+        pipe.onDrained(this::drained);
     }
 
     void start() {
         Thread.ofVirtual().name("map-link-" + id + "-read").start(this::readLoop);
-        Thread.ofVirtual().name("map-link-" + id + "-write").start(this::writeLoop);
     }
 
     // ---- the hub's side: any thread, never blocking ----
@@ -126,9 +132,17 @@ final class MapLink implements MapHub.Sink, OwnTaps.Out {
         offer(MAP, MAP_EVENT, json);
     }
 
+    /** Each thread's last frame of the hub's and its message: the hub sends an audience's frame to each of its links in turn. */
+    private static final ThreadLocal<byte[][]> FRAMED = ThreadLocal.withInitial(() -> new byte[2][]);
+
     @Override
     public void frame(byte[] frame) {
-        offer(MAP, MAP_FRAME, frame);
+        byte[][] last = FRAMED.get();
+        if (last[0] != frame) {
+            last[1] = message(MAP, MAP_FRAME, frame);
+            last[0] = frame;
+        }
+        offer(last[1]);
     }
 
     @Override
@@ -146,17 +160,15 @@ final class MapLink implements MapHub.Sink, OwnTaps.Out {
         fail(BotWire.STOPPING, msg);
     }
 
-    /** What waits is dropped and the link seeded afresh once the writer has run dry; every stream it held broken. Under the lock. */
+    /** What waits is dropped and the link seeded afresh once the shard has run dry; every stream it held broken. Under the lock. */
     private void dropQueue() {
-        queue.clear();
-        queued = 0;
         reseed = true;
+        pipe.drop();
         for (int s = 0; s < streams.length; s++) {
             if (streams[s] == STREAM_SEEDED) {
                 streams[s] = STREAM_BROKEN;
             }
         }
-        wake.signalAll();
     }
 
     /**
@@ -187,34 +199,26 @@ final class MapLink implements MapHub.Sink, OwnTaps.Out {
                 streams[slot] = STREAM_BROKEN;
                 return;
             }
-            if (queued + f.length > QUEUE_BYTES) {
+            if (pipe.queued() + f.length > QUEUE_BYTES) {
                 dropQueue();
                 streams[slot] = STREAM_BROKEN;
                 return;
             }
             streams[slot] = STREAM_SEEDED;
-            queue.addLast(f);
-            queued += f.length;
-            if (queue.size() == 1) {
-                wake.signalAll();
-            }
+            pipe.sendWithin(f, OWN_WAIT_NANOS);
         } finally {
             lock.unlock();
         }
     }
 
     private static byte[] ownFrame(int slot, int kind, byte[] payload) {
-        BotWire.Out body = new BotWire.Out(payload.length + 8).uv(slot).u8(kind).raw(payload, 0, payload.length);
-        BotWire.Out out = new BotWire.Out(body.size() + 8).frame(BotWire.control(OWN), body);
-        return java.util.Arrays.copyOf(out.array(), out.size());
+        BotWire.Out head = new BotWire.Out(16).uv(slot).u8(kind);
+        return message(OWN, head, payload);
     }
 
     /** OWN kind 2 for {@code slot}, queued whatever the bound: a few bytes. Under the lock. */
     private void queueEnded(int slot) {
-        byte[] f = ownFrame(slot, OwnTaps.ENDED, new byte[0]);
-        queue.addLast(f);
-        queued += f.length;
-        wake.signalAll();
+        pipe.send(ownFrame(slot, OwnTaps.ENDED, new byte[0]));
     }
 
     /** Every stream the page holds ended. Under the lock. */
@@ -254,28 +258,38 @@ final class MapLink implements MapHub.Sink, OwnTaps.Out {
         return out;
     }
 
-    /** A control frame {@code type} of {@code kind} then {@code body}, queued whole. */
-    private void offer(int type, int kind, byte[] body) {
-        BotWire.Out out = new BotWire.Out(body.length + 12);
-        out.uv(BotWire.control(type)).uv(body.length + 1L).u8(kind).raw(body, 0, body.length);
-        byte[] f = java.util.Arrays.copyOf(out.array(), out.size());
+    /** The WebSocket message of control frame {@code type}: {@code kind}, then {@code body}. */
+    private static byte[] message(int type, int kind, byte[] body) {
+        return message(type, new BotWire.Out(1).u8(kind), body);
+    }
+
+    /** The WebSocket message of control frame {@code type}: {@code head}'s bytes, then {@code body}. */
+    private static byte[] message(int type, BotWire.Out head, byte[] body) {
+        BotWire.Out h = new BotWire.Out(head.size() + 12).uv(BotWire.control(type)).uv((long) head.size() + body.length)
+                .raw(head.array(), 0, head.size());
+        return WebSocketWire.binary(h.array(), h.size(), body, 0, body.length);
+    }
+
+    /** {@code f}, a whole message, queued within the bound. */
+    private void offer(byte[] f) {
         lock.lock();
         try {
             if (dead || failing || reseed) {
                 return;
             }
-            if (queued + f.length > QUEUE_BYTES) {
+            if (pipe.queued() + f.length > QUEUE_BYTES) {
                 dropQueue();
                 return;
             }
-            queue.addLast(f);
-            queued += f.length;
-            if (queue.size() == 1) {
-                wake.signalAll();
-            }
+            pipe.send(f);
         } finally {
             lock.unlock();
         }
+    }
+
+    /** A control frame {@code type} of {@code kind} then {@code body}, queued whole. */
+    private void offer(int type, int kind, byte[] body) {
+        offer(message(type, kind, body));
     }
 
     /** A control frame of the link's own, queued whatever the bound: few and small. */
@@ -286,9 +300,7 @@ final class MapLink implements MapHub.Sink, OwnTaps.Out {
             if (dead) {
                 return;
             }
-            queue.addLast(java.util.Arrays.copyOf(out.array(), out.size()));
-            queued += out.size();
-            wake.signalAll();
+            pipe.send(WebSocketWire.binary(out.array(), out.size()));
         } finally {
             lock.unlock();
         }
@@ -342,6 +354,7 @@ final class MapLink implements MapHub.Sink, OwnTaps.Out {
                 throw new BotWire.ProtocolException(BotWire.TOO_MANY, refused);
             }
             token = t;
+            refuse(t);
             welcome();
             while (true) {
                 BotWire.Frame f = BotWire.read(in, MAX_FRAME);
@@ -379,6 +392,14 @@ final class MapLink implements MapHub.Sink, OwnTaps.Out {
             endedBy("read failed: " + e);
         } finally {
             lost();
+        }
+    }
+
+    /** Ends the link when its session's news came as {@code t} was verified ({@link MapLinks#refusal}). */
+    private void refuse(MapToken t) throws BotWire.ProtocolException {
+        String refused = links.refusal(t);
+        if (refused != null) {
+            throw new BotWire.ProtocolException(BotWire.SESSION_REJECTED, refused);
         }
     }
 
@@ -421,9 +442,37 @@ final class MapLink implements MapHub.Sink, OwnTaps.Out {
         }
         if (watcher == null) {
             watcher = join(number);
+        } else if (was < 0) {
+            rejoin();
         } else {
             links.hub.watch(watcher, number);
         }
+    }
+
+    /**
+     * The hub's viewer made again for the link's token as it stands: of the world it watches, else of none, its follow
+     * kept while the token names it.
+     */
+    private void rejoin() {
+        MapHub.Watcher was = watcher;
+        if (was != null) {
+            links.hub.leave(was);
+        }
+        MapToken t = token;
+        watcher = world >= 0 ? join(world) : links.hub.join(this, ViewScope.NOTHING, MapHub.FIRST);
+        String f = following;
+        if (f != null) {
+            if (t.mayFollow(f)) {
+                links.hub.follow(watcher, f, t.group());
+            } else {
+                denied(f);
+                following = null;
+            }
+        }
+    }
+
+    private void denied(String name) {
+        event("character", links.mapper.writeValueAsString(java.util.Map.of("name", name, "denied", true)));
     }
 
     /** The hub's viewer of the link's token, seeded with world {@code number}. */
@@ -445,7 +494,9 @@ final class MapLink implements MapHub.Sink, OwnTaps.Out {
 
     /**
      * MSG: a page's ask, a JSON object: {@code {"op": "inspect", "key"}}, {@code {"op": "inspectNamed", "name"}}, {@code
-     * {"op": "peek", "key"}}, or a staff page's {@code {"op": "follow", "name"}}, a null name for none.
+     * {"op": "peek", "key"}}, each after a WATCH, or a staff page's {@code {"op": "follow", "name"}}, a null name for none,
+     * which needs no WATCH: the hub follows the name across the JVM's worlds.
+     * A deliberate deviation (design §2, D-map-link).
      */
     private void message(byte[] payload) throws BotWire.ProtocolException {
         JsonNode m;
@@ -454,24 +505,32 @@ final class MapLink implements MapHub.Sink, OwnTaps.Out {
         } catch (RuntimeException e) {
             throw new BotWire.ProtocolException(BotWire.PROTOCOL_ERROR, "MSG is a JSON object");
         }
+        String op = m.path("op").asString("");
+        if (op.equals("follow")) {
+            String name = m.hasNonNull("name") ? m.get("name").asString() : null;
+            MapToken t = token;
+            if (name != null && !t.mayFollow(name)) {
+                denied(name);
+                return;
+            }
+            following = name;
+            if (watcher == null) {
+                if (name == null) {
+                    return;
+                }
+                watcher = links.hub.join(this, ViewScope.NOTHING, MapHub.FIRST);
+            }
+            links.hub.follow(watcher, name, t.group());
+            return;
+        }
         MapHub.Watcher w = watcher;
-        if (w == null) {
+        if (w == null || world < 0) {
             throw new BotWire.ProtocolException(BotWire.PROTOCOL_ERROR, "MSG before WATCH");
         }
-        switch (m.path("op").asString("")) {
+        switch (op) {
             case "inspect" -> links.hub.inspect(w, m.path("key").asLong(-1));
             case "inspectNamed" -> links.hub.inspectNamed(w, m.path("name").asString(""));
             case "peek" -> links.hub.peek(w, m.path("key").asLong(-1));
-            case "follow" -> {
-                String name = m.hasNonNull("name") ? m.get("name").asString() : null;
-                MapToken t = token;
-                if (name != null && !t.mayFollow(name)) {
-                    event("character", links.mapper.writeValueAsString(java.util.Map.of("name", name, "denied", true)));
-                    return;
-                }
-                following = name;
-                links.hub.follow(w, name, t.group());
-            }
             default -> throw new BotWire.ProtocolException(BotWire.PROTOCOL_ERROR, "no MSG op " + m.path("op"));
         }
     }
@@ -501,100 +560,84 @@ final class MapLink implements MapHub.Sink, OwnTaps.Out {
             throw new BotWire.ProtocolException(BotWire.SESSION_REJECTED, "a token of another login");
         }
         token = t;
+        refuse(t);
         boolean scope = !t.characters().equals(was.characters()) || t.group() != was.group() || t.chat() != was.chat()
                 || t.pms() != was.pms() || t.details() != was.details();
         if (!t.characters().equals(was.characters())) {
             asked(world);
         }
         if (scope && watcher != null) {
-            links.hub.leave(watcher);
-            watcher = join(world);
-            if (following != null) {
-                if (t.mayFollow(following)) {
-                    links.hub.follow(watcher, following, t.group());
-                } else {
-                    event("character", links.mapper.writeValueAsString(java.util.Map.of("name", following, "denied", true)));
-                    following = null;
-                }
-            }
+            rejoin();
         } else if (following != null && watcher != null && !t.mayFollow(following)) {
             links.hub.follow(watcher, null, t.group());
-            event("character", links.mapper.writeValueAsString(java.util.Map.of("name", following, "denied", true)));
+            denied(following);
             following = null;
         }
     }
 
-    // ---- the writer ----
+    // ---- the writer: the shard's ----
 
-    private void writeLoop() {
-        BotWire.Out out = new BotWire.Out(64 * 1024);
+    /**
+     * The shard has written everything queued: a link whose queue was dropped is seeded afresh, on a thread of its own,
+     * since the hub's seed is no shard's work.
+     */
+    private void drained() {
+        if (!reseed) {
+            return;
+        }
+        lock.lock();
         try {
-            while (true) {
-                boolean seed = false;
-                lock.lock();
-                try {
-                    while (queue.isEmpty() && !dead && !(reseed && !failing)) {
-                        wake.await();
-                    }
-                    if (dead && queue.isEmpty()) {
-                        return;
-                    }
-                    while (!queue.isEmpty() && out.size() < 256 * 1024) {
-                        byte[] f = queue.pollFirst();
-                        queued -= f.length;
-                        out.raw(f, 0, f.length);
-                    }
-                    if (out.size() == 0 && reseed && !failing) {
-                        reseed = false;
-                        seed = true;
-                        for (int s = 0; s < streams.length; s++) {
-                            if (streams[s] == STREAM_BROKEN) {
-                                streams[s] = STREAM_NONE;
-                                queueEnded(s);
-                            }
-                        }
-                    }
-                } finally {
-                    lock.unlock();
-                }
-                if (seed) {
-                    MapHub.Watcher w = watcher;
-                    if (w != null && world >= 0) {
-                        links.hub.watch(w, world);
-                        viewer.reseed();
-                        OwnTaps t = links.taps(world);
-                        if (t != null) {
-                            t.due(viewer);
-                        }
-                    }
-                    continue;
-                }
-                if (out.size() > 0) {
-                    pipe.write(out.array(), out.size());
-                    links.transport.writtenBytes.add(out.size());
-                    out.reset();
-                    if (queueEmpty()) {
-                        pipe.flush();
-                    }
-                }
-                if (failing && queueEmpty()) {
-                    pipe.flush();
-                    end();
-                    return;
-                }
+            if (!reseed || seeding || failing || dead || pipe.queued() > 0) {
+                return;
             }
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        } catch (IOException | RuntimeException e) {
-            endedBy("write failed: " + e);
-            end();
+            seeding = true;
+        } finally {
+            lock.unlock();
+        }
+        Thread.ofVirtual().name("map-link-" + id + "-seed").start(this::seed);
+    }
+
+    /**
+     * The link seeded afresh: the streams the drop broke ended, its world's hello and seed, its owner taps' streams, a
+     * follow's records. Offers are taken again under the world's monitor, which the hub publishes under, so that no
+     * frame of the world comes between the drop and the hello.
+     */
+    private void seed() {
+        MapHub.Watcher w = watcher;
+        int at = world;
+        fastrsc.map.FeedWorld fw = at >= 0 ? links.hub.world(at) : null;
+        if (w != null && fw != null) {
+            synchronized (fw) {
+                resume();
+                links.hub.watch(w, at);
+            }
+            viewer.reseed();
+            OwnTaps t = links.taps(at);
+            if (t != null) {
+                t.due(viewer);
+            }
+        } else {
+            resume();
+        }
+        String f = following;
+        if (w != null && f != null) {
+            // The follow's records sent afresh: the changes dropped with the queue are not sent again.
+            links.hub.follow(w, f, token.group());
         }
     }
 
-    private boolean queueEmpty() {
+    /** Offers taken again after a drop, the streams it broke ended. */
+    private void resume() {
         lock.lock();
         try {
-            return queue.isEmpty();
+            reseed = false;
+            seeding = false;
+            for (int s = 0; s < streams.length; s++) {
+                if (streams[s] == STREAM_BROKEN) {
+                    streams[s] = STREAM_NONE;
+                    queueEnded(s);
+                }
+            }
         } finally {
             lock.unlock();
         }
@@ -617,8 +660,8 @@ final class MapLink implements MapHub.Sink, OwnTaps.Out {
             reseed = false;
             BotWire.Out e = new BotWire.Out(16 + text.length()).uv(code).str(text);
             BotWire.Out f = new BotWire.Out(e.size() + 8).frame(BotWire.control(BotWire.ERROR), e);
-            queue.addLast(java.util.Arrays.copyOf(f.array(), f.size()));
-            wake.signalAll();
+            pipe.send(WebSocketWire.binary(f.array(), f.size()));
+            pipe.closeAfterWrites();
         } finally {
             lock.unlock();
         }
@@ -634,13 +677,7 @@ final class MapLink implements MapHub.Sink, OwnTaps.Out {
 
     private void end() {
         dead = true;
-        pipe.close();
-        lock.lock();
-        try {
-            wake.signalAll();
-        } finally {
-            lock.unlock();
-        }
+        pipe.abort();
     }
 
     /** The reader is done: the hub lets the link go, and so do the counts. */

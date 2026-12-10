@@ -34,6 +34,9 @@ import org.jspecify.annotations.Nullable;
  *   <li>{@code site.play_token_unused_seconds}, {@code site.play_token_idle_seconds} and {@code
  *       site.play_tokens_per_minute}: the browser client's login tokens ({@link PlayTokens}), {@value
  *       PlayTokens#UNUSED_SECONDS} s, {@value PlayTokens#IDLE_SECONDS} s and {@value PlayTokens#PER_MINUTE} unless set.
+ *   <li>{@code site.map_tokens_per_minute} and {@code site.map_tokens_per_address_minute}: the map tokens ({@code POST
+ *       /api/map/token}) minted a minute for one login and for one address ({@link MapTokenLimits}), {@value
+ *       MapTokenLimits#PER_LOGIN} and {@value MapTokenLimits#PER_ADDRESS} unless set.
  *   <li>{@code site.launcher}: whether the launcher's and runners' sign-in, their API and the {@code /launcher} and
  *       {@code /link} pages are served (docs/launcher.md), false unless set true, its worlds' links those of the world
  *       list ({@code map.link_origin}, which it needs); {@code site.launcher_idle_days}, how long a launcher's or runner's
@@ -44,7 +47,7 @@ import org.jspecify.annotations.Nullable;
  * </ul>
  */
 record SiteSettings(@Nullable URI publicUrl, List<Provider> providers, int rateReads, int rateWrites,
-        Map<String, RealmLabel> realmLabels, PlayTokens playTokens, Launcher launcher, Invites invites) {
+        Map<String, RealmLabel> realmLabels, PlayTokens playTokens, MapTokenLimits mapTokens, Launcher launcher, Invites invites) {
 
     static final String PREFIX = "site.";
 
@@ -57,7 +60,7 @@ record SiteSettings(@Nullable URI publicUrl, List<Provider> providers, int rateR
 
     /** No provider: what a {@code web.properties} without {@code site.} keys means. */
     static final SiteSettings NONE = new SiteSettings(null, List.of(), RateLimit.READS, RateLimit.WRITES, Map.of(),
-            PlayTokens.DEFAULT, Launcher.OFF, Invites.OPEN);
+            PlayTokens.DEFAULT, MapTokenLimits.DEFAULT, Launcher.OFF, Invites.OPEN);
 
     /**
      * The login tokens the website mints for its signed-in user's browser client ({@code POST /api/play/token}): one opens
@@ -70,6 +73,18 @@ record SiteSettings(@Nullable URI publicUrl, List<Provider> providers, int rateR
         static final int IDLE_SECONDS = 900;
         static final int PER_MINUTE = 10;
         static final PlayTokens DEFAULT = new PlayTokens(UNUSED_SECONDS, IDLE_SECONDS, PER_MINUTE);
+    }
+
+    /**
+     * The map tokens the website mints ({@code POST /api/map/token}, docs/2026-11-24-world-map.md §7.2) a minute, by the
+     * fixed minutes of {@link RateLimit}: at most {@code perLogin} for one signed-in login, and {@code perAddress} for one
+     * client address, signed in or not. A page asks one as it opens a link and renews it each minute; a login holds at
+     * most 16 links of a JVM, and an address 8.
+     */
+    record MapTokenLimits(int perLogin, int perAddress) {
+        static final int PER_LOGIN = 30;
+        static final int PER_ADDRESS = 120;
+        static final MapTokenLimits DEFAULT = new MapTokenLimits(PER_LOGIN, PER_ADDRESS);
     }
 
     /**
@@ -202,6 +217,8 @@ record SiteSettings(@Nullable URI publicUrl, List<Provider> providers, int rateR
                 new PlayTokens(count(all, "play_token_unused_seconds", PlayTokens.UNUSED_SECONDS),
                         count(all, "play_token_idle_seconds", PlayTokens.IDLE_SECONDS), count(all, "play_tokens_per_minute",
                                 PlayTokens.PER_MINUTE)),
+                new MapTokenLimits(count(all, "map_tokens_per_minute", MapTokenLimits.PER_LOGIN),
+                        count(all, "map_tokens_per_address_minute", MapTokenLimits.PER_ADDRESS)),
                 launcher(all), invites(all));
     }
 

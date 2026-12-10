@@ -259,23 +259,36 @@ void test("a world of the link's JVM is a WATCH; one of another JVM moves the fe
 });
 
 void test("ERROR 11 opens the link again at once with a fresh token; again soon after, it waits as a drop does", async () => {
+    const statuses: string[] = [];
+    mock.method(globalThis, "fetch", (url: string) => {
+        statuses.push(url);
+        return Promise.resolve(new Response("{}", {status: 503}));
+    });
     const s = sockets();
     const f = feedLog();
     let n = 0;
+    const asked: string[] = [];
     const feed = mapLinkTransport({
         route: (w) => Promise.resolve(ROUTES[w ?? 1] ?? null),
-        token: () => Promise.resolve({token: `tok${++n}`, expires: 0}),
+        token: (_, fresh) => {
+            asked.push(fresh ? "fresh" : "held");
+            return Promise.resolve({token: `tok${++n}`, expires: 0});
+        },
         open: s.open,
     })(() => ({world: "1"}), f.handler);
     await flush();
     s.last().open();
-    s.last().receive(welcome([1, 2]));
-    s.last().receive(error(11, "the map token lapsed"));
+    s.last().receive(welcome([1, 2], 20, 60));
+    mock.timers.tick(60_000);
+    await flush();
+    s.last().receive(error(11, "signed out: ask the website for another token"));
     await flush();
     assert.equal(s.all.length, 2);
     assert.ok(s.all[0].closed);
+    assert.deepEqual(asked, ["held", "held", "fresh"], "the website asks the logins for the token after a refusal");
+    assert.deepEqual(statuses, ["/api/auth/status"], "and the page asks who it is");
     s.last().open();
-    assert.deepEqual(s.last().frames(), ["0 <11>fastrsc-map<4>tok2<0>"]);
+    assert.deepEqual(s.last().frames(), ["0 <11>fastrsc-map<4>tok3<0>"]);
     assert.deepEqual(f.log, ["opened", "opened"]);
     s.last().receive(error(11, "a token of another login"));
     await flush();
@@ -284,7 +297,9 @@ void test("ERROR 11 opens the link again at once with a fresh token; again soon 
     mock.timers.tick(1_300);
     await flush();
     assert.equal(s.all.length, 3);
+    assert.equal(asked.at(-1), "fresh", "and asks for it fresh after the wait");
     feed.close();
+    mock.restoreAll();
 });
 
 void test("any other ERROR, and a drop, reconnect after a wait that grows", async () => {
@@ -314,14 +329,18 @@ void test("any other ERROR, and a drop, reconnect after a wait that grows", asyn
     feed.close();
 });
 
-void test("a follow watches each JVM's first world and shows the link's records that show the character", async () => {
+void test("a follow watches no world of each JVM and shows the link's records that show the character", async () => {
     const s = sockets();
     const states: FollowState[] = [];
+    const asked: string[] = [];
     const end = followCharacter(
         "Wren",
         {
             routes: () => Promise.resolve([ROUTES[1], ROUTES[2], ROUTES[3]]),
-            token: () => Promise.resolve({token: "f", expires: 0}),
+            token: (fresh) => {
+                asked.push(fresh ? "fresh" : "held");
+                return Promise.resolve({token: "f", expires: 0});
+            },
             open: s.open,
         },
         (st) => states.push(st),
@@ -335,9 +354,9 @@ void test("a follow watches each JVM's first world and shows the link's records 
     one.open();
     two.open();
     one.receive(welcome([1, 2]));
-    two.receive(welcome([3]));
-    assert.deepEqual(one.frames().slice(1), ["16 <1>", '18 {"op":"follow","name":"Wren"}']);
-    assert.deepEqual(two.frames().slice(1), ["16 <3>", '18 {"op":"follow","name":"Wren"}']);
+    two.receive(welcome([]));
+    assert.deepEqual(one.frames().slice(1), ['18 {"op":"follow","name":"Wren"}'], "no WATCH: the follow alone");
+    assert.deepEqual(two.frames().slice(1), ['18 {"op":"follow","name":"Wren"}'], "a JVM of no world followed too");
     one.receive(mapEvent("character", {name: "Wren", absent: true}));
     assert.deepEqual(states, [], "nothing is told before every link has said");
     two.receive(mapEvent("character", {name: "Wren", f: {tile: [1, 2], hits: 10}}));
@@ -352,6 +371,35 @@ void test("a follow watches each JVM's first world and shows the link's records 
     ]);
     assert.ok(one.closed);
     assert.ok(two.closed);
+    assert.deepEqual(asked, ["held"]);
+    end();
+});
+
+void test("a follow's link ended by ERROR 11 opens again with a fresh token", async () => {
+    const s = sockets();
+    const asked: string[] = [];
+    const end = followCharacter(
+        "Wren",
+        {
+            routes: () => Promise.resolve([ROUTES[1]]),
+            token: (fresh) => {
+                asked.push(fresh ? "fresh" : "held");
+                return Promise.resolve({token: `f${asked.length}`, expires: 0});
+            },
+            open: s.open,
+        },
+        () => undefined,
+    );
+    await flush();
+    s.last().open();
+    s.last().receive(welcome([1]));
+    s.last().receive(error(11, "your sign-in changed: ask the website for another token"));
+    await flush();
+    assert.equal(s.all.length, 2);
+    assert.deepEqual(asked, ["held", "fresh"]);
+    s.last().open();
+    s.last().receive(welcome([1]));
+    assert.deepEqual(s.last().frames(), ["0 <11>fastrsc-map<2>f2<0>", '18 {"op":"follow","name":"Wren"}']);
     end();
 });
 

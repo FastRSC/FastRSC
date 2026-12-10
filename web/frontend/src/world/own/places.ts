@@ -93,6 +93,18 @@ export function clearLocations(v: OwnView, r: Bytes): void {
     }
 }
 
+/** A projectile update (3 at an NPC, 4 at a player): its sprite, then the victim's index. */
+export function shot(v: OwnView, fromNpc: boolean, from: number, type: number, r: Bytes): void {
+    const sprite = r.u16();
+    v.shot(fromNpc, from, type === 3, r.u16(), sprite);
+}
+
+/** Whom an NPC's line is to: a player's index, -1 (65535 on the wire) for none. */
+export function recipient(r: Bytes): number {
+    const to = r.u16();
+    return to === 65535 ? -1 : to;
+}
+
 /** A damage entry's amount, hits and max hits. */
 export function damage(v: OwnView, npc: boolean, index: number, r: Bytes): void {
     v.damage(npc, index, r.u8(), r.u8(), r.u8());

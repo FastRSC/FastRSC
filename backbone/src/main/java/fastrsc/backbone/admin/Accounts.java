@@ -1072,12 +1072,14 @@ public final class Accounts {
         String token = token();
         long now = clock.getAsLong();
         long expires = Math.min(now + policy.idle().toMillis(), now + policy.max().toMillis());
+        List<Message> after = new ArrayList<>();
         db.tx(c -> {
+            after.clear();
             // A renewal never moves expires_ms past the login plus the longest length, so it alone finds every lapsed row.
             List<MapRow> lapsed = mapRows(c, "s.expires_ms <= ?", p -> p.setLong(1, now), true);
             for (MapRow r : lapsed) {
                 String why = r.ended(now, policy);
-                endRow(c, r, why != null ? why : "expired");
+                endRow(c, r, why != null ? why : "expired", after);
             }
             try (PreparedStatement p = c.prepareStatement("INSERT INTO website_sessions (id, token_sha256, user_id, login_id, staff,"
                     + " created_ms, last_seen_ms, expires_ms, peer, user_agent) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
@@ -1100,6 +1102,7 @@ public final class Accounts {
             }
             return null;
         });
+        flush(after);
         MapSession s = db.tx(c -> {
             MapRow r = mapRow(c, "s.id = ?", p -> p.setString(1, id), false);
             sessionRow(c, r, mapDetail("login", id, "peer", where));
@@ -1120,7 +1123,9 @@ public final class Accounts {
             return null;
         }
         byte[] digest = sha256(token);
-        return db.tx(c -> {
+        List<Message> after = new ArrayList<>();
+        MapSession resolved = db.tx(c -> {
+            after.clear();
             MapRow r = mapRow(c, "s.token_sha256 = ?", p -> p.setBytes(1, digest), true);
             if (r == null) {
                 return null;
@@ -1128,7 +1133,7 @@ public final class Accounts {
             long now = clock.getAsLong();
             String ended = r.ended(now, policy);
             if (ended != null) {
-                endRow(c, r, ended);
+                endRow(c, r, ended, after);
                 return null;
             }
             long expires = r.expiresMs();
@@ -1146,6 +1151,8 @@ public final class Accounts {
             }
             return session(r, null, expires, now);
         });
+        flush(after);
+        return resolved;
     }
 
     private MapSession session(MapRow r, String token, long expires, long now) {
@@ -1210,14 +1217,17 @@ public final class Accounts {
      */
     public void mapLogout(String session, String reason) {
         String why = mapField("reason", reason);
+        List<Message> after = new ArrayList<>();
         db.tx(c -> {
+            after.clear();
             MapRow r = mapRow(c, "s.id = ?", p -> p.setString(1, session), true);
             if (r == null) {
                 throw new Refused(Refusal.NOT_FOUND, "no map session " + session);
             }
-            endRow(c, r, why);
+            endRow(c, r, why, after);
             return null;
         });
+        flush(after);
     }
 
     /**
@@ -1232,16 +1242,19 @@ public final class Accounts {
         }
         byte[] digest = sha256(token);
         List<String> out = new ArrayList<>();
+        List<Message> after = new ArrayList<>();
         boolean ended = db.tx(c -> {
             out.clear();
+            after.clear();
             MapRow r = mapRow(c, "s.token_sha256 = ?", p -> p.setBytes(1, digest), true);
             if (r == null) {
                 return false;
             }
             out.addAll(SessionTokenRows.openedBy(c, "t.website_session = ?", p -> p.setString(1, r.id())));
-            endRow(c, r, why);
+            endRow(c, r, why, after);
             return true;
         });
+        flush(after);
         launchers.logOut(out, "logout");
         return ended;
     }
@@ -1277,16 +1290,19 @@ public final class Accounts {
     public int logoutUser(long user, String reason) {
         String why = mapField("reason", reason);
         List<String> kicked = new ArrayList<>();
+        List<Message> after = new ArrayList<>();
         int n = db.tx(c -> {
             kicked.clear();
+            after.clear();
             List<MapRow> rows = mapRows(c, "s.user_id = ?", p -> p.setLong(1, user), true);
             kicked.addAll(SessionTokenRows.openedBy(c, "t.user_id = ?", p -> p.setLong(1, user)));
             for (MapRow r : rows) {
-                endRow(c, r, why);
+                endRow(c, r, why, after);
             }
             SessionTokenRows.revokeAll(c, user);
             return rows.size();
         });
+        flush(after);
         launchers.logOut(kicked, "log out everywhere");
         return n;
     }
@@ -1298,16 +1314,19 @@ public final class Accounts {
     public boolean endSessionOf(long user, String session, String reason) {
         String why = mapField("reason", reason);
         List<String> kicked = new ArrayList<>();
+        List<Message> after = new ArrayList<>();
         boolean ended = db.tx(c -> {
             kicked.clear();
+            after.clear();
             MapRow r = mapRow(c, "s.id = ?", p -> p.setString(1, session), true);
             if (r == null || r.user() != user) {
                 return false;
             }
             kicked.addAll(SessionTokenRows.openedBy(c, "t.website_session = ?", p -> p.setString(1, session)));
-            endRow(c, r, why);
+            endRow(c, r, why, after);
             return true;
         });
+        flush(after);
         launchers.logOut(kicked, "session revoked");
         return ended;
     }
@@ -1333,14 +1352,27 @@ public final class Accounts {
                 null, null), (a, s) -> 1);
     }
 
-    /** Every website session of the user {@code user} signed in with the login {@code login} ended. */
-    static void endLoginSessions(Connection c, long user, long login, String reason) throws SQLException {
+    /**
+     * Every website session of the user {@code user} signed in with the login {@code login} ended; the bus's news of each
+     * in {@code c}'s transaction, else into {@code after}, for {@link #flush} once it commits.
+     */
+    void endLoginSessions(Connection c, long user, long login, String reason, List<Message> after) throws SQLException {
         for (MapRow r : mapRows(c, "s.user_id = ? AND s.login_id = ?", p -> {
             p.setLong(1, user);
             p.setLong(2, login);
         }, true)) {
-            endRow(c, r, reason);
+            endRow(c, r, reason, after);
         }
+    }
+
+    /**
+     * The website session {@code session}'s scope changed as the website found it at {@code atMs} (its group, reads or
+     * characters): the JVMs end the map links its tokens signed in, so their pages ask for tokens as it stands now.
+     * A deliberate deviation (design §2, D-map-link).
+     */
+    public void mapSessionRescoped(String session, long atMs) {
+        deployment.bus().announce(Wire.mapSession(new fastrsc.server.social.MapSession(
+                fastrsc.server.social.MapSession.key(session), false, atMs)));
     }
 
     /** A user's live website session, as its own page lists it. */
@@ -1428,12 +1460,19 @@ public final class Accounts {
         return out;
     }
 
-    private static void endRow(Connection c, MapRow r, String reason) throws SQLException {
+    /**
+     * A session's end: its row deleted, its staff row, and the bus's news of it for the JVMs' map links, which end its
+     * links at once (docs/2026-11-24-world-map.md §7.2), in {@code c}'s transaction, else into {@code after}.
+     * A deliberate deviation (design §2, D-map-link).
+     */
+    private void endRow(Connection c, MapRow r, String reason, List<Message> after) throws SQLException {
         try (PreparedStatement p = c.prepareStatement("DELETE FROM website_sessions WHERE id = ?")) {
             p.setString(1, r.id());
             p.executeUpdate();
         }
         sessionRow(c, r, mapDetail("end", r.id(), "reason", reason));
+        within(c, after, Wire.mapSession(new fastrsc.server.social.MapSession(fastrsc.server.social.MapSession.key(r.id()),
+                true, clock.getAsLong())));
     }
 
     /** A session's staff row: by the user, about the user. */
