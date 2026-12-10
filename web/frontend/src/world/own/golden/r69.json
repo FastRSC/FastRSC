@@ -1,7 +1,7 @@
 {
   "version" : 69,
   "family" : "R69",
-  "seed" : "AkUCAgACAf/4+vf9+f7w/////woMCgEBAXiIBQAFT3duZXIDAAoKDAAAAAAAAAAAAAAAAAIIDgACAgQCAAEDUGFsAwAKCgwAAAAAAAAAAAAAAAACCA4AAwMEAAEEV3JlbgMACgoMAAAAAAAAAAAAAAAAAggOAAEFCAAACwICAgoAAQEUAAIGBAEACgUDAgICCAIABQIBAQ==",
+  "seed" : "A0UCAgACAf/4+vf9+f7w/////woMCgEBAXiIBQAFT3duZXIUAAoKDAAAAAAAAAAAAAAAAAIIDgACAgQCAAEDUGFsAwAKCgwAAAAAAAAAAAAAAAACCA4AAwMEAAEEV3JlbgMACgoMAAAAAAAAAAAAAAAAAggOAAEFCAAACwICAgoAAQEUAAIGBAEACgUDAgICCAIABQIBARPlDxsz/DUXR/FT7lzsYeplGm3tgAiD6YkYlfKZ85zrouTw9vX1/MYBAAYbAQEAAQAABeQAAQABAALfIwAO/AKEXAAIFgGQBYACgcAAIvMtAQEKAR4BAQEBAQEBAQEBMgEBCgEoAQEBAQEBAQEBAQMABvIBCQcBAQAdFwMAAAAAAABVwQIAAAADm7lhlwEAABewrgXqKwAAChoBAAAAAAAMe2AAFOoDASiCAA4ACgAADAACAAALASwAAAPuAAMACuwCAA4AAQALEXAAAuUBAALrAQAb9gUDWWVzAk5vBU1heWJlBUxhdGVyBU5ldmVy",
   "seedView" : {
     "self" : [ 1, 120, 648, 0 ],
     "players" : [ {
@@ -15,6 +15,70 @@
     "items" : [ [ 119, 647, 20 ], [ 121, 649, 10 ] ],
     "scenery" : [ [ 123, 650, 1 ], [ 125, 645, 3 ] ],
     "boundaries" : [ [ 117, 649, 1, 1 ], [ 121, 652, 2, 0 ] ]
+  },
+  "seedClient" : {
+    "inventory" : [ [ 10, 4464, 0, 0 ], [ 0, 1, 1, 0 ], [ 11, 200, 0, 0 ], [ 11, 5, 0, 0 ], [ 14, 1, 0, 0 ] ],
+    "equipment" : [ ],
+    "equipmentStats" : [ 1, 9, 7, 1, 1 ],
+    "stats" : {
+      "current" : [ 45, 1, 1, 10, 1, 30, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 ],
+      "base" : [ 50, 1, 1, 10, 1, 40, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 ],
+      "xp" : null
+    },
+    "questPoints" : 3,
+    "quests" : null,
+    "prayers" : null,
+    "fatigue" : null,
+    "combatStyle" : null,
+    "settings" : [ 1, 1, null ],
+    "privacy" : [ 1, 0, 1, null, 1 ],
+    "friends" : [ [ "Faraway", 1 ], [ "Gone Away", 0 ], [ "Pal", 1 ] ],
+    "ignores" : [ "Pest" ],
+    "bank" : {
+      "open" : false
+    },
+    "shop" : {
+      "open" : true,
+      "general" : true,
+      "sell" : 40,
+      "buy" : 130,
+      "sensitivity" : null,
+      "items" : [ [ 14, 10, 10 ], [ 12, 2, 2 ], [ 11, 300, 300 ] ]
+    },
+    "trade" : {
+      "stage" : "offer",
+      "with" : 3,
+      "withName" : null,
+      "theirs" : [ [ 14, 1, 0 ], [ 11, 4464, 0 ] ],
+      "mine" : null,
+      "accepted" : true,
+      "otherAccepted" : true
+    },
+    "duel" : null,
+    "menu" : [ "Yes", "No", "Maybe", "Later", "Never" ],
+    "sleep" : {
+      "open" : false,
+      "fatigue" : null,
+      "wrongWord" : false
+    },
+    "messages" : [ ],
+    "box" : null,
+    "deaths" : 0,
+    "loggedOut" : false,
+    "cantLogout" : 0
+  },
+  "items" : {
+    "0" : [ false, true ],
+    "4" : [ false, true ],
+    "10" : [ true, false ],
+    "11" : [ true, false ],
+    "12" : [ false, true ],
+    "14" : [ false, false ],
+    "20" : [ false, false ],
+    "373" : [ false, false ],
+    "1030" : [ true, false ],
+    "1544" : [ false, false ],
+    "1545" : [ true, false ]
   },
   "ticks" : [ {
     "bytes" : "AAr/HgogALwAhhIAACj6AAIAAgUAAAAAAAAAAFXBDAAAAAAAAAAAAAAAAAIIDgADAAACAAAKAAP4AZA=",
@@ -32,6 +96,57 @@
       "scenery" : [ [ 123, 650, 1 ], [ 125, 645, 3 ] ],
       "boundaries" : [ [ 117, 649, 1, 1 ], [ 121, 652, 2, 0 ] ]
     },
+    "client" : {
+      "inventory" : [ [ 10, 4464, 0, 0 ], [ 0, 1, 1, 0 ], [ 11, 200, 0, 0 ], [ 11, 5, 0, 0 ], [ 14, 1, 0, 0 ] ],
+      "equipment" : [ ],
+      "equipmentStats" : [ 1, 9, 7, 1, 1 ],
+      "stats" : {
+        "current" : [ 45, 1, 1, 10, 1, 30, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 ],
+        "base" : [ 50, 1, 1, 10, 1, 40, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 ],
+        "xp" : null
+      },
+      "questPoints" : 3,
+      "quests" : null,
+      "prayers" : null,
+      "fatigue" : null,
+      "combatStyle" : null,
+      "settings" : [ 1, 1, null ],
+      "privacy" : [ 1, 0, 1, null, 1 ],
+      "friends" : [ [ "Faraway", 1 ], [ "Gone Away", 0 ], [ "Pal", 1 ] ],
+      "ignores" : [ "Pest" ],
+      "bank" : {
+        "open" : false
+      },
+      "shop" : {
+        "open" : true,
+        "general" : true,
+        "sell" : 40,
+        "buy" : 130,
+        "sensitivity" : null,
+        "items" : [ [ 14, 10, 10 ], [ 12, 2, 2 ], [ 11, 300, 300 ] ]
+      },
+      "trade" : {
+        "stage" : "offer",
+        "with" : 3,
+        "withName" : null,
+        "theirs" : [ [ 14, 1, 0 ], [ 11, 4464, 0 ] ],
+        "mine" : null,
+        "accepted" : true,
+        "otherAccepted" : true
+      },
+      "duel" : null,
+      "menu" : [ "Yes", "No", "Maybe", "Later", "Never" ],
+      "sleep" : {
+        "open" : false,
+        "fatigue" : null,
+        "wrongWord" : false
+      },
+      "messages" : [ ],
+      "box" : null,
+      "deaths" : 0,
+      "loggedOut" : false,
+      "cantLogout" : 0
+    },
     "events" : [ [ "bubble", 2, 10 ] ]
   }, {
     "bytes" : "AAf/HgogALUAAEP6AAMAAgEvSGVsbG8gdGhlcmUsIGFkdmVudHVyZXIhIEknbGwgdHJhZGUgMiBsb2JzdGVycz8AAwIDCgoAAgMAAQAFAAP4AQAAEvcAAQAFAQABCUhpIGZyaWVuZA==",
@@ -48,6 +163,57 @@
       "items" : [ [ 119, 647, 20 ], [ 121, 649, 10 ] ],
       "scenery" : [ [ 123, 650, 1 ], [ 125, 645, 3 ] ],
       "boundaries" : [ [ 117, 649, 1, 1 ], [ 121, 652, 2, 0 ] ]
+    },
+    "client" : {
+      "inventory" : [ [ 10, 4464, 0, 0 ], [ 0, 1, 1, 0 ], [ 11, 200, 0, 0 ], [ 11, 5, 0, 0 ], [ 14, 1, 0, 0 ] ],
+      "equipment" : [ ],
+      "equipmentStats" : [ 1, 9, 7, 1, 1 ],
+      "stats" : {
+        "current" : [ 45, 1, 1, 10, 1, 30, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 ],
+        "base" : [ 50, 1, 1, 10, 1, 40, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 ],
+        "xp" : null
+      },
+      "questPoints" : 3,
+      "quests" : null,
+      "prayers" : null,
+      "fatigue" : null,
+      "combatStyle" : null,
+      "settings" : [ 1, 1, null ],
+      "privacy" : [ 1, 0, 1, null, 1 ],
+      "friends" : [ [ "Faraway", 1 ], [ "Gone Away", 0 ], [ "Pal", 1 ] ],
+      "ignores" : [ "Pest" ],
+      "bank" : {
+        "open" : false
+      },
+      "shop" : {
+        "open" : true,
+        "general" : true,
+        "sell" : 40,
+        "buy" : 130,
+        "sensitivity" : null,
+        "items" : [ [ 14, 10, 10 ], [ 12, 2, 2 ], [ 11, 300, 300 ] ]
+      },
+      "trade" : {
+        "stage" : "offer",
+        "with" : 3,
+        "withName" : null,
+        "theirs" : [ [ 14, 1, 0 ], [ 11, 4464, 0 ] ],
+        "mine" : null,
+        "accepted" : true,
+        "otherAccepted" : true
+      },
+      "duel" : null,
+      "menu" : [ "Yes", "No", "Maybe", "Later", "Never" ],
+      "sleep" : {
+        "open" : false,
+        "fatigue" : null,
+        "wrongWord" : false
+      },
+      "messages" : [ ],
+      "box" : null,
+      "deaths" : 0,
+      "loggedOut" : false,
+      "cantLogout" : 0
     },
     "events" : [ [ "chat", 2, "Hello there, adventurer! I'll trade 2 lobsters?", "public" ], [ "shot", 0, 2, 1, 5, 1 ], [ "damage", 3, 3, 10, 10 ], [ "npcChat", 5, "Hi friend", 1 ] ]
   }, {
@@ -69,6 +235,57 @@
       "scenery" : [ [ 119, 651, 3 ], [ 123, 650, 1 ], [ 125, 645, 3 ] ],
       "boundaries" : [ [ 117, 649, 1, 1 ], [ 121, 652, 2, 0 ] ]
     },
+    "client" : {
+      "inventory" : [ [ 10, 4464, 0, 0 ], [ 0, 1, 1, 0 ], [ 11, 200, 0, 0 ], [ 11, 5, 0, 0 ], [ 14, 1, 0, 0 ] ],
+      "equipment" : [ ],
+      "equipmentStats" : [ 1, 9, 7, 1, 1 ],
+      "stats" : {
+        "current" : [ 45, 1, 1, 10, 1, 30, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 ],
+        "base" : [ 50, 1, 1, 10, 1, 40, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 ],
+        "xp" : null
+      },
+      "questPoints" : 3,
+      "quests" : null,
+      "prayers" : null,
+      "fatigue" : null,
+      "combatStyle" : null,
+      "settings" : [ 1, 1, null ],
+      "privacy" : [ 1, 0, 1, null, 1 ],
+      "friends" : [ [ "Faraway", 1 ], [ "Gone Away", 0 ], [ "Pal", 1 ] ],
+      "ignores" : [ "Pest" ],
+      "bank" : {
+        "open" : false
+      },
+      "shop" : {
+        "open" : true,
+        "general" : true,
+        "sell" : 40,
+        "buy" : 130,
+        "sensitivity" : null,
+        "items" : [ [ 14, 10, 10 ], [ 12, 2, 2 ], [ 11, 300, 300 ] ]
+      },
+      "trade" : {
+        "stage" : "offer",
+        "with" : 3,
+        "withName" : null,
+        "theirs" : [ [ 14, 1, 0 ], [ 11, 4464, 0 ] ],
+        "mine" : null,
+        "accepted" : true,
+        "otherAccepted" : true
+      },
+      "duel" : null,
+      "menu" : [ "Yes", "No", "Maybe", "Later", "Never" ],
+      "sleep" : {
+        "open" : false,
+        "fatigue" : null,
+        "wrongWord" : false
+      },
+      "messages" : [ ],
+      "box" : null,
+      "deaths" : 0,
+      "loggedOut" : false,
+      "cantLogout" : 0
+    },
     "events" : [ [ "chat", 1, "Lets go", "quest" ] ]
   }, {
     "bytes" : "AAb/HkoggMAAA/gBAAAS9wABAAUB//8JV2F0Y2ggb3V0AAX96mAE/QAG+QADAAQAAAX+gAoAAQ==",
@@ -89,9 +306,60 @@
       "scenery" : [ [ 119, 651, 3 ], [ 123, 650, 1 ] ],
       "boundaries" : [ [ 117, 649, 1, 1 ], [ 121, 652, 3, 0 ] ]
     },
+    "client" : {
+      "inventory" : [ [ 10, 4464, 0, 0 ], [ 0, 1, 1, 0 ], [ 11, 200, 0, 0 ], [ 11, 5, 0, 0 ], [ 14, 1, 0, 0 ] ],
+      "equipment" : [ ],
+      "equipmentStats" : [ 1, 9, 7, 1, 1 ],
+      "stats" : {
+        "current" : [ 45, 1, 1, 10, 1, 30, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 ],
+        "base" : [ 50, 1, 1, 10, 1, 40, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 ],
+        "xp" : null
+      },
+      "questPoints" : 3,
+      "quests" : null,
+      "prayers" : null,
+      "fatigue" : null,
+      "combatStyle" : null,
+      "settings" : [ 1, 1, null ],
+      "privacy" : [ 1, 0, 1, null, 1 ],
+      "friends" : [ [ "Faraway", 1 ], [ "Gone Away", 0 ], [ "Pal", 1 ] ],
+      "ignores" : [ "Pest" ],
+      "bank" : {
+        "open" : false
+      },
+      "shop" : {
+        "open" : true,
+        "general" : true,
+        "sell" : 40,
+        "buy" : 130,
+        "sensitivity" : null,
+        "items" : [ [ 14, 10, 10 ], [ 12, 2, 2 ], [ 11, 300, 300 ] ]
+      },
+      "trade" : {
+        "stage" : "offer",
+        "with" : 3,
+        "withName" : null,
+        "theirs" : [ [ 14, 1, 0 ], [ 11, 4464, 0 ] ],
+        "mine" : null,
+        "accepted" : true,
+        "otherAccepted" : true
+      },
+      "duel" : null,
+      "menu" : [ "Yes", "No", "Maybe", "Later", "Never" ],
+      "sleep" : {
+        "open" : false,
+        "fatigue" : null,
+        "wrongWord" : false
+      },
+      "messages" : [ ],
+      "box" : null,
+      "deaths" : 0,
+      "loggedOut" : false,
+      "cantLogout" : 0
+    },
     "events" : [ [ "npcChat", 5, "Watch out", -1 ] ]
   }, {
-    "bytes" : "AAb/HkoggN4ACfoAAQABAgEKCgAD+AEAAAn3AAEABQICBwc=",
+    "bytes" : "AAoYAAAAAAAAVcEAAAb/HkoggN4ACfoAAQABAgEKCgAD+AEAAAn3AAEABQICBwc=",
     "view" : {
       "self" : [ 1, 121, 648, 2 ],
       "players" : [ {
@@ -106,6 +374,57 @@
       "scenery" : [ [ 119, 651, 3 ], [ 123, 650, 1 ] ],
       "boundaries" : [ [ 117, 649, 1, 1 ], [ 121, 652, 3, 0 ] ]
     },
+    "client" : {
+      "inventory" : [ [ 10, 4464, 0, 0 ], [ 0, 1, 1, 0 ], [ 11, 200, 0, 0 ], [ 11, 5, 0, 0 ], [ 14, 1, 0, 0 ] ],
+      "equipment" : [ ],
+      "equipmentStats" : [ 1, 9, 7, 1, 1 ],
+      "stats" : {
+        "current" : [ 45, 1, 1, 10, 1, 30, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 ],
+        "base" : [ 50, 1, 1, 10, 1, 40, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 ],
+        "xp" : null
+      },
+      "questPoints" : 3,
+      "quests" : null,
+      "prayers" : null,
+      "fatigue" : null,
+      "combatStyle" : null,
+      "settings" : [ 1, 1, null ],
+      "privacy" : [ 1, 0, 1, null, 1 ],
+      "friends" : [ [ "Faraway", 1 ], [ "Gone Away", 0 ], [ "Pal", 0 ] ],
+      "ignores" : [ "Pest" ],
+      "bank" : {
+        "open" : false
+      },
+      "shop" : {
+        "open" : true,
+        "general" : true,
+        "sell" : 40,
+        "buy" : 130,
+        "sensitivity" : null,
+        "items" : [ [ 14, 10, 10 ], [ 12, 2, 2 ], [ 11, 300, 300 ] ]
+      },
+      "trade" : {
+        "stage" : "offer",
+        "with" : 3,
+        "withName" : null,
+        "theirs" : [ [ 14, 1, 0 ], [ 11, 4464, 0 ] ],
+        "mine" : null,
+        "accepted" : true,
+        "otherAccepted" : true
+      },
+      "duel" : null,
+      "menu" : [ "Yes", "No", "Maybe", "Later", "Never" ],
+      "sleep" : {
+        "open" : false,
+        "fatigue" : null,
+        "wrongWord" : false
+      },
+      "messages" : [ ],
+      "box" : null,
+      "deaths" : 0,
+      "loggedOut" : false,
+      "cantLogout" : 0
+    },
     "events" : [ [ "damage", 1, 1, 10, 10 ], [ "npcDamage", 5, 2, 7, 7 ] ]
   }, {
     "bytes" : "AAf/KEoggL/AAAP4AfAACf3qYNoC6mDWAwAH/v/W///XAg==",
@@ -116,6 +435,57 @@
       "items" : [ ],
       "scenery" : [ ],
       "boundaries" : [ ]
+    },
+    "client" : {
+      "inventory" : [ [ 10, 4464, 0, 0 ], [ 0, 1, 1, 0 ], [ 11, 200, 0, 0 ], [ 11, 5, 0, 0 ], [ 14, 1, 0, 0 ] ],
+      "equipment" : [ ],
+      "equipmentStats" : [ 1, 9, 7, 1, 1 ],
+      "stats" : {
+        "current" : [ 45, 1, 1, 10, 1, 30, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 ],
+        "base" : [ 50, 1, 1, 10, 1, 40, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 ],
+        "xp" : null
+      },
+      "questPoints" : 3,
+      "quests" : null,
+      "prayers" : null,
+      "fatigue" : null,
+      "combatStyle" : null,
+      "settings" : [ 1, 1, null ],
+      "privacy" : [ 1, 0, 1, null, 1 ],
+      "friends" : [ [ "Faraway", 1 ], [ "Gone Away", 0 ], [ "Pal", 0 ] ],
+      "ignores" : [ "Pest" ],
+      "bank" : {
+        "open" : false
+      },
+      "shop" : {
+        "open" : true,
+        "general" : true,
+        "sell" : 40,
+        "buy" : 130,
+        "sensitivity" : null,
+        "items" : [ [ 14, 10, 10 ], [ 12, 2, 2 ], [ 11, 300, 300 ] ]
+      },
+      "trade" : {
+        "stage" : "offer",
+        "with" : 3,
+        "withName" : null,
+        "theirs" : [ [ 14, 1, 0 ], [ 11, 4464, 0 ] ],
+        "mine" : null,
+        "accepted" : true,
+        "otherAccepted" : true
+      },
+      "duel" : null,
+      "menu" : [ "Yes", "No", "Maybe", "Later", "Never" ],
+      "sleep" : {
+        "open" : false,
+        "fatigue" : null,
+        "wrongWord" : false
+      },
+      "messages" : [ ],
+      "box" : null,
+      "deaths" : 0,
+      "loggedOut" : false,
+      "cantLogout" : 0
     },
     "events" : [ ]
   }, {
@@ -133,6 +503,743 @@
       "items" : [ [ 119, 647, 20 ], [ 120, 650, 30 ] ],
       "scenery" : [ [ 119, 651, 3 ], [ 123, 650, 1 ] ],
       "boundaries" : [ [ 117, 649, 1, 1 ], [ 121, 652, 3, 0 ] ]
+    },
+    "client" : {
+      "inventory" : [ [ 10, 4464, 0, 0 ], [ 0, 1, 1, 0 ], [ 11, 200, 0, 0 ], [ 11, 5, 0, 0 ], [ 14, 1, 0, 0 ] ],
+      "equipment" : [ ],
+      "equipmentStats" : [ 1, 9, 7, 1, 1 ],
+      "stats" : {
+        "current" : [ 45, 1, 1, 10, 1, 30, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 ],
+        "base" : [ 50, 1, 1, 10, 1, 40, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 ],
+        "xp" : null
+      },
+      "questPoints" : 3,
+      "quests" : null,
+      "prayers" : null,
+      "fatigue" : null,
+      "combatStyle" : null,
+      "settings" : [ 1, 1, null ],
+      "privacy" : [ 1, 0, 1, null, 1 ],
+      "friends" : [ [ "Faraway", 1 ], [ "Gone Away", 0 ], [ "Pal", 0 ] ],
+      "ignores" : [ "Pest" ],
+      "bank" : {
+        "open" : false
+      },
+      "shop" : {
+        "open" : true,
+        "general" : true,
+        "sell" : 40,
+        "buy" : 130,
+        "sensitivity" : null,
+        "items" : [ [ 14, 10, 10 ], [ 12, 2, 2 ], [ 11, 300, 300 ] ]
+      },
+      "trade" : {
+        "stage" : "offer",
+        "with" : 3,
+        "withName" : null,
+        "theirs" : [ [ 14, 1, 0 ], [ 11, 4464, 0 ] ],
+        "mine" : null,
+        "accepted" : true,
+        "otherAccepted" : true
+      },
+      "duel" : null,
+      "menu" : [ "Yes", "No", "Maybe", "Later", "Never" ],
+      "sleep" : {
+        "open" : false,
+        "fatigue" : null,
+        "wrongWord" : false
+      },
+      "messages" : [ ],
+      "box" : null,
+      "deaths" : 0,
+      "loggedOut" : false,
+      "cantLogout" : 0
+    },
+    "events" : [ ]
+  }, {
+    "bytes" : "AAHpAAHtAAH1ABMIV2VsY29tZSB0byB0aGUgbWFwACMIQHF1ZUBZb3VyIHF1ZXN0IGpvdXJuYWwgaXMgdXBkYXRlZAAMCEhlbGxvIHRoZXJlAAb/HkohgIAAA/gBAA==",
+    "view" : {
+      "self" : [ 1, 121, 648, 6 ],
+      "players" : [ {
+        "at" : [ 3, 118, 650, 5 ],
+        "name" : "Wren"
+      }, {
+        "at" : [ 4, 121, 647, 0 ],
+        "name" : "Late"
+      } ],
+      "npcs" : [ [ 5, 125, 648, 2, 11 ] ],
+      "items" : [ [ 119, 647, 20 ], [ 120, 650, 30 ] ],
+      "scenery" : [ [ 119, 651, 3 ], [ 123, 650, 1 ] ],
+      "boundaries" : [ [ 117, 649, 1, 1 ], [ 121, 652, 3, 0 ] ]
+    },
+    "client" : {
+      "inventory" : [ [ 10, 4464, 0, 0 ], [ 0, 1, 1, 0 ], [ 11, 200, 0, 0 ], [ 11, 5, 0, 0 ], [ 14, 1, 0, 0 ] ],
+      "equipment" : [ ],
+      "equipmentStats" : [ 1, 9, 7, 1, 1 ],
+      "stats" : {
+        "current" : [ 45, 1, 1, 10, 1, 30, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 ],
+        "base" : [ 50, 1, 1, 10, 1, 40, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 ],
+        "xp" : null
+      },
+      "questPoints" : 3,
+      "quests" : null,
+      "prayers" : null,
+      "fatigue" : null,
+      "combatStyle" : null,
+      "settings" : [ 1, 1, null ],
+      "privacy" : [ 1, 0, 1, null, 1 ],
+      "friends" : [ [ "Faraway", 1 ], [ "Gone Away", 0 ], [ "Pal", 0 ] ],
+      "ignores" : [ "Pest" ],
+      "bank" : {
+        "open" : false
+      },
+      "shop" : {
+        "open" : false
+      },
+      "trade" : null,
+      "duel" : null,
+      "menu" : null,
+      "sleep" : {
+        "open" : false,
+        "fatigue" : null,
+        "wrongWord" : false
+      },
+      "messages" : [ [ null, "Welcome to the map", null ], [ null, "@que@Your quest journal is updated", null ], [ null, "Hello there", null ] ],
+      "box" : null,
+      "deaths" : 0,
+      "loggedOut" : false,
+      "cantLogout" : 0
+    },
+    "events" : [ ]
+  }, {
+    "bytes" : "AALfIwAO/AK6mAAIFgGQBYACgcAAAt8jAA/8ArqYAAgWAZAFgAKBwKAAAt8jAA78ArqYAAgWAZAFgAKCgAAC3yMADvwCupgAABYBkAWAAoKAAAbyAQEBAQEAIvMvAQEKAR4BAQEBAQEBAQEBMgEBCgEoAQEBAQEBAQEBAQMABeQAAAABAAYbAQEBAQAABv8eSiGAgAAD+AEA",
+    "view" : {
+      "self" : [ 1, 121, 648, 6 ],
+      "players" : [ {
+        "at" : [ 3, 118, 650, 5 ],
+        "name" : "Wren"
+      }, {
+        "at" : [ 4, 121, 647, 0 ],
+        "name" : "Late"
+      } ],
+      "npcs" : [ [ 5, 125, 648, 2, 11 ] ],
+      "items" : [ [ 119, 647, 20 ], [ 120, 650, 30 ] ],
+      "scenery" : [ [ 119, 651, 3 ], [ 123, 650, 1 ] ],
+      "boundaries" : [ [ 117, 649, 1, 1 ], [ 121, 652, 3, 0 ] ]
+    },
+    "client" : {
+      "inventory" : [ [ 10, 60000, 0, 0 ], [ 0, 1, 0, 0 ], [ 11, 200, 0, 0 ], [ 11, 5, 0, 0 ], [ 20, 1, 0, 0 ] ],
+      "equipment" : [ ],
+      "equipmentStats" : [ 1, 1, 1, 1, 1 ],
+      "stats" : {
+        "current" : [ 47, 1, 1, 10, 1, 30, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 ],
+        "base" : [ 50, 1, 1, 10, 1, 40, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 ],
+        "xp" : null
+      },
+      "questPoints" : 3,
+      "quests" : null,
+      "prayers" : null,
+      "fatigue" : null,
+      "combatStyle" : null,
+      "settings" : [ 0, 1, null ],
+      "privacy" : [ 1, 1, 1, null, 1 ],
+      "friends" : [ [ "Faraway", 1 ], [ "Gone Away", 0 ], [ "Pal", 0 ] ],
+      "ignores" : [ "Pest" ],
+      "bank" : {
+        "open" : false
+      },
+      "shop" : {
+        "open" : false
+      },
+      "trade" : null,
+      "duel" : null,
+      "menu" : null,
+      "sleep" : {
+        "open" : false,
+        "fatigue" : null,
+        "wrongWord" : false
+      },
+      "messages" : [ [ null, "Welcome to the map", null ], [ null, "@que@Your quest journal is updated", null ], [ null, "Hello there", null ] ],
+      "box" : null,
+      "deaths" : 0,
+      "loggedOut" : false,
+      "cantLogout" : 0
+    },
+    "events" : [ ]
+  }, {
+    "bytes" : "AAoYAAAAAAAJTp4CABIaAgAAAAAADHtgAAAAAAJKLl0AIvMvAQEKAR4BAQEBAQEBAQEBMgEBCgEoAQEBAQEBAQEBAQQABv8eSiGAgAAD+AEA",
+    "view" : {
+      "self" : [ 1, 121, 648, 6 ],
+      "players" : [ {
+        "at" : [ 3, 118, 650, 5 ],
+        "name" : "Wren"
+      }, {
+        "at" : [ 4, 121, 647, 0 ],
+        "name" : "Late"
+      } ],
+      "npcs" : [ [ 5, 125, 648, 2, 11 ] ],
+      "items" : [ [ 119, 647, 20 ], [ 120, 650, 30 ] ],
+      "scenery" : [ [ 119, 651, 3 ], [ 123, 650, 1 ] ],
+      "boundaries" : [ [ 117, 649, 1, 1 ], [ 121, 652, 3, 0 ] ]
+    },
+    "client" : {
+      "inventory" : [ [ 10, 60000, 0, 0 ], [ 0, 1, 0, 0 ], [ 11, 200, 0, 0 ], [ 11, 5, 0, 0 ], [ 20, 1, 0, 0 ] ],
+      "equipment" : [ ],
+      "equipmentStats" : [ 1, 1, 1, 1, 1 ],
+      "stats" : {
+        "current" : [ 47, 1, 1, 10, 1, 30, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 ],
+        "base" : [ 50, 1, 1, 10, 1, 40, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 ],
+        "xp" : null
+      },
+      "questPoints" : 4,
+      "quests" : null,
+      "prayers" : null,
+      "fatigue" : null,
+      "combatStyle" : null,
+      "settings" : [ 0, 1, null ],
+      "privacy" : [ 1, 1, 1, null, 1 ],
+      "friends" : [ [ "Faraway", 1 ], [ "Gone Away", 0 ], [ "Late", 1 ], [ "Pal", 0 ] ],
+      "ignores" : [ "Pest", "Troll" ],
+      "bank" : {
+        "open" : false
+      },
+      "shop" : {
+        "open" : false
+      },
+      "trade" : null,
+      "duel" : null,
+      "menu" : null,
+      "sleep" : {
+        "open" : false,
+        "fatigue" : null,
+        "wrongWord" : false
+      },
+      "messages" : [ [ null, "Welcome to the map", null ], [ null, "@que@Your quest journal is updated", null ], [ null, "Hello there", null ] ],
+      "box" : null,
+      "deaths" : 0,
+      "loggedOut" : false,
+      "cantLogout" : 0
+    },
+    "events" : [ ]
+  }, {
+    "bytes" : "ABTqAwEoggAOAAoAAAwAAgAACwEsAAAG/x5KIYCAAAP4AQA=",
+    "view" : {
+      "self" : [ 1, 121, 648, 6 ],
+      "players" : [ {
+        "at" : [ 3, 118, 650, 5 ],
+        "name" : "Wren"
+      }, {
+        "at" : [ 4, 121, 647, 0 ],
+        "name" : "Late"
+      } ],
+      "npcs" : [ [ 5, 125, 648, 2, 11 ] ],
+      "items" : [ [ 119, 647, 20 ], [ 120, 650, 30 ] ],
+      "scenery" : [ [ 119, 651, 3 ], [ 123, 650, 1 ] ],
+      "boundaries" : [ [ 117, 649, 1, 1 ], [ 121, 652, 3, 0 ] ]
+    },
+    "client" : {
+      "inventory" : [ [ 10, 60000, 0, 0 ], [ 0, 1, 0, 0 ], [ 11, 200, 0, 0 ], [ 11, 5, 0, 0 ], [ 20, 1, 0, 0 ] ],
+      "equipment" : [ ],
+      "equipmentStats" : [ 1, 1, 1, 1, 1 ],
+      "stats" : {
+        "current" : [ 47, 1, 1, 10, 1, 30, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 ],
+        "base" : [ 50, 1, 1, 10, 1, 40, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 ],
+        "xp" : null
+      },
+      "questPoints" : 4,
+      "quests" : null,
+      "prayers" : null,
+      "fatigue" : null,
+      "combatStyle" : null,
+      "settings" : [ 0, 1, null ],
+      "privacy" : [ 1, 1, 1, null, 1 ],
+      "friends" : [ [ "Faraway", 1 ], [ "Gone Away", 0 ], [ "Late", 1 ], [ "Pal", 0 ] ],
+      "ignores" : [ "Pest", "Troll" ],
+      "bank" : {
+        "open" : false
+      },
+      "shop" : {
+        "open" : true,
+        "general" : true,
+        "sell" : 40,
+        "buy" : 130,
+        "sensitivity" : null,
+        "items" : [ [ 14, 10, 10 ], [ 12, 2, 2 ], [ 11, 300, 300 ] ]
+      },
+      "trade" : null,
+      "duel" : null,
+      "menu" : null,
+      "sleep" : {
+        "open" : false,
+        "fatigue" : null,
+        "wrongWord" : false
+      },
+      "messages" : [ [ null, "Welcome to the map", null ], [ null, "@que@Your quest journal is updated", null ], [ null, "Hello there", null ] ],
+      "box" : null,
+      "deaths" : 0,
+      "loggedOut" : false,
+      "cantLogout" : 0
+    },
+    "events" : [ ]
+  }, {
+    "bytes" : "ABTqAwEoggAOAAcDAAwAAgAACwJYgQAG/x5KIYCAAAP4AQA=",
+    "view" : {
+      "self" : [ 1, 121, 648, 6 ],
+      "players" : [ {
+        "at" : [ 3, 118, 650, 5 ],
+        "name" : "Wren"
+      }, {
+        "at" : [ 4, 121, 647, 0 ],
+        "name" : "Late"
+      } ],
+      "npcs" : [ [ 5, 125, 648, 2, 11 ] ],
+      "items" : [ [ 119, 647, 20 ], [ 120, 650, 30 ] ],
+      "scenery" : [ [ 119, 651, 3 ], [ 123, 650, 1 ] ],
+      "boundaries" : [ [ 117, 649, 1, 1 ], [ 121, 652, 3, 0 ] ]
+    },
+    "client" : {
+      "inventory" : [ [ 10, 60000, 0, 0 ], [ 0, 1, 0, 0 ], [ 11, 200, 0, 0 ], [ 11, 5, 0, 0 ], [ 20, 1, 0, 0 ] ],
+      "equipment" : [ ],
+      "equipmentStats" : [ 1, 1, 1, 1, 1 ],
+      "stats" : {
+        "current" : [ 47, 1, 1, 10, 1, 30, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 ],
+        "base" : [ 50, 1, 1, 10, 1, 40, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 ],
+        "xp" : null
+      },
+      "questPoints" : 4,
+      "quests" : null,
+      "prayers" : null,
+      "fatigue" : null,
+      "combatStyle" : null,
+      "settings" : [ 0, 1, null ],
+      "privacy" : [ 1, 1, 1, null, 1 ],
+      "friends" : [ [ "Faraway", 1 ], [ "Gone Away", 0 ], [ "Late", 1 ], [ "Pal", 0 ] ],
+      "ignores" : [ "Pest", "Troll" ],
+      "bank" : {
+        "open" : false
+      },
+      "shop" : {
+        "open" : true,
+        "general" : true,
+        "sell" : 40,
+        "buy" : 130,
+        "sensitivity" : null,
+        "items" : [ [ 14, 7, 10 ], [ 12, 2, 2 ], [ 11, 600, 473 ] ]
+      },
+      "trade" : null,
+      "duel" : null,
+      "menu" : null,
+      "sleep" : {
+        "open" : false,
+        "fatigue" : null,
+        "wrongWord" : false
+      },
+      "messages" : [ [ null, "Welcome to the map", null ], [ null, "@que@Your quest journal is updated", null ], [ null, "Hello there", null ] ],
+      "box" : null,
+      "deaths" : 0,
+      "loggedOut" : false,
+      "cantLogout" : 0
+    },
+    "events" : [ ]
+  }, {
+    "bytes" : "AAHpAAPuAAMACuwCAA4AAQALAAQAAusBAAb/HkohgIAAA/gBAA==",
+    "view" : {
+      "self" : [ 1, 121, 648, 6 ],
+      "players" : [ {
+        "at" : [ 3, 118, 650, 5 ],
+        "name" : "Wren"
+      }, {
+        "at" : [ 4, 121, 647, 0 ],
+        "name" : "Late"
+      } ],
+      "npcs" : [ [ 5, 125, 648, 2, 11 ] ],
+      "items" : [ [ 119, 647, 20 ], [ 120, 650, 30 ] ],
+      "scenery" : [ [ 119, 651, 3 ], [ 123, 650, 1 ] ],
+      "boundaries" : [ [ 117, 649, 1, 1 ], [ 121, 652, 3, 0 ] ]
+    },
+    "client" : {
+      "inventory" : [ [ 10, 60000, 0, 0 ], [ 0, 1, 0, 0 ], [ 11, 200, 0, 0 ], [ 11, 5, 0, 0 ], [ 20, 1, 0, 0 ] ],
+      "equipment" : [ ],
+      "equipmentStats" : [ 1, 1, 1, 1, 1 ],
+      "stats" : {
+        "current" : [ 47, 1, 1, 10, 1, 30, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 ],
+        "base" : [ 50, 1, 1, 10, 1, 40, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 ],
+        "xp" : null
+      },
+      "questPoints" : 4,
+      "quests" : null,
+      "prayers" : null,
+      "fatigue" : null,
+      "combatStyle" : null,
+      "settings" : [ 0, 1, null ],
+      "privacy" : [ 1, 1, 1, null, 1 ],
+      "friends" : [ [ "Faraway", 1 ], [ "Gone Away", 0 ], [ "Late", 1 ], [ "Pal", 0 ] ],
+      "ignores" : [ "Pest", "Troll" ],
+      "bank" : {
+        "open" : false
+      },
+      "shop" : {
+        "open" : false
+      },
+      "trade" : {
+        "stage" : "offer",
+        "with" : 3,
+        "withName" : null,
+        "theirs" : [ [ 14, 1, 0 ], [ 11, 4, 0 ] ],
+        "mine" : null,
+        "accepted" : false,
+        "otherAccepted" : true
+      },
+      "duel" : null,
+      "menu" : null,
+      "sleep" : {
+        "open" : false,
+        "fatigue" : null,
+        "wrongWord" : false
+      },
+      "messages" : [ [ null, "Welcome to the map", null ], [ null, "@que@Your quest journal is updated", null ], [ null, "Hello there", null ] ],
+      "box" : null,
+      "deaths" : 0,
+      "loggedOut" : false,
+      "cantLogout" : 0
+    },
+    "events" : [ ]
+  }, {
+    "bytes" : "AALlAQAG/x5KIYCAAAP4AQA=",
+    "view" : {
+      "self" : [ 1, 121, 648, 6 ],
+      "players" : [ {
+        "at" : [ 3, 118, 650, 5 ],
+        "name" : "Wren"
+      }, {
+        "at" : [ 4, 121, 647, 0 ],
+        "name" : "Late"
+      } ],
+      "npcs" : [ [ 5, 125, 648, 2, 11 ] ],
+      "items" : [ [ 119, 647, 20 ], [ 120, 650, 30 ] ],
+      "scenery" : [ [ 119, 651, 3 ], [ 123, 650, 1 ] ],
+      "boundaries" : [ [ 117, 649, 1, 1 ], [ 121, 652, 3, 0 ] ]
+    },
+    "client" : {
+      "inventory" : [ [ 10, 60000, 0, 0 ], [ 0, 1, 0, 0 ], [ 11, 200, 0, 0 ], [ 11, 5, 0, 0 ], [ 20, 1, 0, 0 ] ],
+      "equipment" : [ ],
+      "equipmentStats" : [ 1, 1, 1, 1, 1 ],
+      "stats" : {
+        "current" : [ 47, 1, 1, 10, 1, 30, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 ],
+        "base" : [ 50, 1, 1, 10, 1, 40, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 ],
+        "xp" : null
+      },
+      "questPoints" : 4,
+      "quests" : null,
+      "prayers" : null,
+      "fatigue" : null,
+      "combatStyle" : null,
+      "settings" : [ 0, 1, null ],
+      "privacy" : [ 1, 1, 1, null, 1 ],
+      "friends" : [ [ "Faraway", 1 ], [ "Gone Away", 0 ], [ "Late", 1 ], [ "Pal", 0 ] ],
+      "ignores" : [ "Pest", "Troll" ],
+      "bank" : {
+        "open" : false
+      },
+      "shop" : {
+        "open" : false
+      },
+      "trade" : {
+        "stage" : "offer",
+        "with" : 3,
+        "withName" : null,
+        "theirs" : [ [ 14, 1, 0 ], [ 11, 4, 0 ] ],
+        "mine" : null,
+        "accepted" : true,
+        "otherAccepted" : true
+      },
+      "duel" : null,
+      "menu" : null,
+      "sleep" : {
+        "open" : false,
+        "fatigue" : null,
+        "wrongWord" : false
+      },
+      "messages" : [ [ null, "Welcome to the map", null ], [ null, "@que@Your quest journal is updated", null ], [ null, "Hello there", null ] ],
+      "box" : null,
+      "deaths" : 0,
+      "loggedOut" : false,
+      "cantLogout" : 0
+    },
+    "events" : [ ]
+  }, {
+    "bytes" : "AAHtAAb/HkohgIAAA/gBAA==",
+    "view" : {
+      "self" : [ 1, 121, 648, 6 ],
+      "players" : [ {
+        "at" : [ 3, 118, 650, 5 ],
+        "name" : "Wren"
+      }, {
+        "at" : [ 4, 121, 647, 0 ],
+        "name" : "Late"
+      } ],
+      "npcs" : [ [ 5, 125, 648, 2, 11 ] ],
+      "items" : [ [ 119, 647, 20 ], [ 120, 650, 30 ] ],
+      "scenery" : [ [ 119, 651, 3 ], [ 123, 650, 1 ] ],
+      "boundaries" : [ [ 117, 649, 1, 1 ], [ 121, 652, 3, 0 ] ]
+    },
+    "client" : {
+      "inventory" : [ [ 10, 60000, 0, 0 ], [ 0, 1, 0, 0 ], [ 11, 200, 0, 0 ], [ 11, 5, 0, 0 ], [ 20, 1, 0, 0 ] ],
+      "equipment" : [ ],
+      "equipmentStats" : [ 1, 1, 1, 1, 1 ],
+      "stats" : {
+        "current" : [ 47, 1, 1, 10, 1, 30, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 ],
+        "base" : [ 50, 1, 1, 10, 1, 40, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 ],
+        "xp" : null
+      },
+      "questPoints" : 4,
+      "quests" : null,
+      "prayers" : null,
+      "fatigue" : null,
+      "combatStyle" : null,
+      "settings" : [ 0, 1, null ],
+      "privacy" : [ 1, 1, 1, null, 1 ],
+      "friends" : [ [ "Faraway", 1 ], [ "Gone Away", 0 ], [ "Late", 1 ], [ "Pal", 0 ] ],
+      "ignores" : [ "Pest", "Troll" ],
+      "bank" : {
+        "open" : false
+      },
+      "shop" : {
+        "open" : false
+      },
+      "trade" : null,
+      "duel" : null,
+      "menu" : null,
+      "sleep" : {
+        "open" : false,
+        "fatigue" : null,
+        "wrongWord" : false
+      },
+      "messages" : [ [ null, "Welcome to the map", null ], [ null, "@que@Your quest journal is updated", null ], [ null, "Hello there", null ] ],
+      "box" : null,
+      "deaths" : 0,
+      "loggedOut" : false,
+      "cantLogout" : 0
+    },
+    "events" : [ ]
+  }, {
+    "bytes" : "ABP2AwRUYWxrBVRyYWRlBUxlYXZlAAb/HkohgIAAA/gBAA==",
+    "view" : {
+      "self" : [ 1, 121, 648, 6 ],
+      "players" : [ {
+        "at" : [ 3, 118, 650, 5 ],
+        "name" : "Wren"
+      }, {
+        "at" : [ 4, 121, 647, 0 ],
+        "name" : "Late"
+      } ],
+      "npcs" : [ [ 5, 125, 648, 2, 11 ] ],
+      "items" : [ [ 119, 647, 20 ], [ 120, 650, 30 ] ],
+      "scenery" : [ [ 119, 651, 3 ], [ 123, 650, 1 ] ],
+      "boundaries" : [ [ 117, 649, 1, 1 ], [ 121, 652, 3, 0 ] ]
+    },
+    "client" : {
+      "inventory" : [ [ 10, 60000, 0, 0 ], [ 0, 1, 0, 0 ], [ 11, 200, 0, 0 ], [ 11, 5, 0, 0 ], [ 20, 1, 0, 0 ] ],
+      "equipment" : [ ],
+      "equipmentStats" : [ 1, 1, 1, 1, 1 ],
+      "stats" : {
+        "current" : [ 47, 1, 1, 10, 1, 30, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 ],
+        "base" : [ 50, 1, 1, 10, 1, 40, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 ],
+        "xp" : null
+      },
+      "questPoints" : 4,
+      "quests" : null,
+      "prayers" : null,
+      "fatigue" : null,
+      "combatStyle" : null,
+      "settings" : [ 0, 1, null ],
+      "privacy" : [ 1, 1, 1, null, 1 ],
+      "friends" : [ [ "Faraway", 1 ], [ "Gone Away", 0 ], [ "Late", 1 ], [ "Pal", 0 ] ],
+      "ignores" : [ "Pest", "Troll" ],
+      "bank" : {
+        "open" : false
+      },
+      "shop" : {
+        "open" : false
+      },
+      "trade" : null,
+      "duel" : null,
+      "menu" : [ "Talk", "Trade", "Leave" ],
+      "sleep" : {
+        "open" : false,
+        "fatigue" : null,
+        "wrongWord" : false
+      },
+      "messages" : [ [ null, "Welcome to the map", null ], [ null, "@que@Your quest journal is updated", null ], [ null, "Hello there", null ] ],
+      "box" : null,
+      "deaths" : 0,
+      "loggedOut" : false,
+      "cantLogout" : 0
+    },
+    "events" : [ ]
+  }, {
+    "bytes" : "AAH1AAb/HkohgIAAA/gBAA==",
+    "view" : {
+      "self" : [ 1, 121, 648, 6 ],
+      "players" : [ {
+        "at" : [ 3, 118, 650, 5 ],
+        "name" : "Wren"
+      }, {
+        "at" : [ 4, 121, 647, 0 ],
+        "name" : "Late"
+      } ],
+      "npcs" : [ [ 5, 125, 648, 2, 11 ] ],
+      "items" : [ [ 119, 647, 20 ], [ 120, 650, 30 ] ],
+      "scenery" : [ [ 119, 651, 3 ], [ 123, 650, 1 ] ],
+      "boundaries" : [ [ 117, 649, 1, 1 ], [ 121, 652, 3, 0 ] ]
+    },
+    "client" : {
+      "inventory" : [ [ 10, 60000, 0, 0 ], [ 0, 1, 0, 0 ], [ 11, 200, 0, 0 ], [ 11, 5, 0, 0 ], [ 20, 1, 0, 0 ] ],
+      "equipment" : [ ],
+      "equipmentStats" : [ 1, 1, 1, 1, 1 ],
+      "stats" : {
+        "current" : [ 47, 1, 1, 10, 1, 30, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 ],
+        "base" : [ 50, 1, 1, 10, 1, 40, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 ],
+        "xp" : null
+      },
+      "questPoints" : 4,
+      "quests" : null,
+      "prayers" : null,
+      "fatigue" : null,
+      "combatStyle" : null,
+      "settings" : [ 0, 1, null ],
+      "privacy" : [ 1, 1, 1, null, 1 ],
+      "friends" : [ [ "Faraway", 1 ], [ "Gone Away", 0 ], [ "Late", 1 ], [ "Pal", 0 ] ],
+      "ignores" : [ "Pest", "Troll" ],
+      "bank" : {
+        "open" : false
+      },
+      "shop" : {
+        "open" : false
+      },
+      "trade" : null,
+      "duel" : null,
+      "menu" : null,
+      "sleep" : {
+        "open" : false,
+        "fatigue" : null,
+        "wrongWord" : false
+      },
+      "messages" : [ [ null, "Welcome to the map", null ], [ null, "@que@Your quest journal is updated", null ], [ null, "Hello there", null ] ],
+      "box" : null,
+      "deaths" : 0,
+      "loggedOut" : false,
+      "cantLogout" : 0
+    },
+    "events" : [ ]
+  }, {
+    "bytes" : "AAHxAAb/HkohgIAAA/gBAA==",
+    "view" : {
+      "self" : [ 1, 121, 648, 6 ],
+      "players" : [ {
+        "at" : [ 3, 118, 650, 5 ],
+        "name" : "Wren"
+      }, {
+        "at" : [ 4, 121, 647, 0 ],
+        "name" : "Late"
+      } ],
+      "npcs" : [ [ 5, 125, 648, 2, 11 ] ],
+      "items" : [ [ 119, 647, 20 ], [ 120, 650, 30 ] ],
+      "scenery" : [ [ 119, 651, 3 ], [ 123, 650, 1 ] ],
+      "boundaries" : [ [ 117, 649, 1, 1 ], [ 121, 652, 3, 0 ] ]
+    },
+    "client" : {
+      "inventory" : [ [ 10, 60000, 0, 0 ], [ 0, 1, 0, 0 ], [ 11, 200, 0, 0 ], [ 11, 5, 0, 0 ], [ 20, 1, 0, 0 ] ],
+      "equipment" : [ ],
+      "equipmentStats" : [ 1, 1, 1, 1, 1 ],
+      "stats" : {
+        "current" : [ 47, 1, 1, 10, 1, 30, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 ],
+        "base" : [ 50, 1, 1, 10, 1, 40, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 ],
+        "xp" : null
+      },
+      "questPoints" : 4,
+      "quests" : null,
+      "prayers" : null,
+      "fatigue" : null,
+      "combatStyle" : null,
+      "settings" : [ 0, 1, null ],
+      "privacy" : [ 1, 1, 1, null, 1 ],
+      "friends" : [ [ "Faraway", 1 ], [ "Gone Away", 0 ], [ "Late", 1 ], [ "Pal", 0 ] ],
+      "ignores" : [ "Pest", "Troll" ],
+      "bank" : {
+        "open" : false
+      },
+      "shop" : {
+        "open" : false
+      },
+      "trade" : null,
+      "duel" : null,
+      "menu" : null,
+      "sleep" : {
+        "open" : false,
+        "fatigue" : null,
+        "wrongWord" : false
+      },
+      "messages" : [ [ null, "Welcome to the map", null ], [ null, "@que@Your quest journal is updated", null ], [ null, "Hello there", null ] ],
+      "box" : null,
+      "deaths" : 1,
+      "loggedOut" : false,
+      "cantLogout" : 0
+    },
+    "events" : [ ]
+  }, {
+    "bytes" : "AAcIQHN5c0BrAAb/HkohgIAAA/gBAA==",
+    "view" : {
+      "self" : [ 1, 121, 648, 6 ],
+      "players" : [ {
+        "at" : [ 3, 118, 650, 5 ],
+        "name" : "Wren"
+      }, {
+        "at" : [ 4, 121, 647, 0 ],
+        "name" : "Late"
+      } ],
+      "npcs" : [ [ 5, 125, 648, 2, 11 ] ],
+      "items" : [ [ 119, 647, 20 ], [ 120, 650, 30 ] ],
+      "scenery" : [ [ 119, 651, 3 ], [ 123, 650, 1 ] ],
+      "boundaries" : [ [ 117, 649, 1, 1 ], [ 121, 652, 3, 0 ] ]
+    },
+    "client" : {
+      "inventory" : [ [ 10, 60000, 0, 0 ], [ 0, 1, 0, 0 ], [ 11, 200, 0, 0 ], [ 11, 5, 0, 0 ], [ 20, 1, 0, 0 ] ],
+      "equipment" : [ ],
+      "equipmentStats" : [ 1, 1, 1, 1, 1 ],
+      "stats" : {
+        "current" : [ 47, 1, 1, 10, 1, 30, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 ],
+        "base" : [ 50, 1, 1, 10, 1, 40, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 ],
+        "xp" : null
+      },
+      "questPoints" : 4,
+      "quests" : null,
+      "prayers" : null,
+      "fatigue" : null,
+      "combatStyle" : null,
+      "settings" : [ 0, 1, null ],
+      "privacy" : [ 1, 1, 1, null, 1 ],
+      "friends" : [ [ "Faraway", 1 ], [ "Gone Away", 0 ], [ "Late", 1 ], [ "Pal", 0 ] ],
+      "ignores" : [ "Pest", "Troll" ],
+      "bank" : {
+        "open" : false
+      },
+      "shop" : {
+        "open" : false
+      },
+      "trade" : null,
+      "duel" : null,
+      "menu" : null,
+      "sleep" : {
+        "open" : false,
+        "fatigue" : null,
+        "wrongWord" : false
+      },
+      "messages" : [ [ null, "Welcome to the map", null ], [ null, "@que@Your quest journal is updated", null ], [ null, "Hello there", null ] ],
+      "box" : null,
+      "deaths" : 1,
+      "loggedOut" : true,
+      "cantLogout" : 0
     },
     "events" : [ ]
   } ]

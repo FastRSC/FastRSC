@@ -30,6 +30,8 @@ val rendererDir = layout.buildDirectory.dir("renderer")
 val rendererConfig = tasks.register("renderer") {
     description = "Writes where the rsc-map-renderer checkout is, for tsc, eslint and Vite."
     val root = renderer.absolutePath
+    val stock = layout.buildDirectory.dir("stock").get().asFile
+    inputs.property("stock", stock.absolutePath)
     val out = rendererDir
     val declarations = files(viewer.resolve("src"), liveMap.resolve("src")).asFileTree.matching { include("**/*.d.ts") }
     inputs.property("root", root)
@@ -44,6 +46,7 @@ val rendererConfig = tasks.register("renderer") {
             "@world3d/*" to listOf("$root/viewer/src/*"),
             "@livemap" to listOf("$root/live-map-web/src/index.ts"),
             "@livemap/*" to listOf("$root/live-map-web/src/*"),
+            "@stock/*" to listOf("${stock.absolutePath}/*"),
         )
         val tsconfig = mapOf(
             "compilerOptions" to mapOf("paths" to aliases),
@@ -51,6 +54,19 @@ val rendererConfig = tasks.register("renderer") {
         )
         dir.resolve("tsconfig.json").writeText(JsonOutput.prettyPrint(JsonOutput.toJson(tsconfig)) + "\n")
     }
+}
+
+// The stock game GUI's assets (:stock-ui, docs/2026-12-09-map-client.md §13.3) in target/stock/, which the map page
+// imports as @stock/<file>.
+val stockUi = configurations.dependencyScope("stockUi")
+val stockUiFiles = configurations.resolvable("stockUiFiles") { extendsFrom(stockUi.get()) }
+dependencies {
+    "stockUi"(project(":stock-ui", "stockUi"))
+}
+val stockAssets = tasks.register<Sync>("stockAssets") {
+    description = "Copies the stock game GUI's assets into target/stock, for the map page."
+    from(stockUiFiles)
+    into(layout.buildDirectory.dir("stock"))
 }
 
 val sources = files(npmSources(projectDir), npmSources(viewer), npmSources(liveMap))
@@ -62,7 +78,7 @@ fun npmRun(name: String, script: String, what: String): TaskProvider<NpmTask> {
         description = "$what over the website's pages."
         group = "verification"
         usesService(nodeSlots())
-        dependsOn(ci, sourcePackagesCi, rendererConfig)
+        dependsOn(ci, sourcePackagesCi, rendererConfig, stockAssets)
         workingDir.set(projectDir)
         args.set(listOf("run", "--silent", script))
         environment.putAll(npmQuiet)
@@ -87,7 +103,7 @@ val bundles = pages.map { (page, path) ->
         description = "The $page page's production bundle, served at $path."
         group = "build"
         usesService(nodeSlots())
-        dependsOn(ci, sourcePackagesCi, rendererConfig, checks)
+        dependsOn(ci, sourcePackagesCi, rendererConfig, stockAssets, checks)
         workingDir.set(projectDir)
         command.set("vite")
         args.set(listOf("build"))
@@ -98,6 +114,7 @@ val bundles = pages.map { (page, path) ->
         environment.put("STATIC_OUT", pagesDir.map { it.dir(page).asFile.relativeTo(projectDir).path })
         inputs.property("node", nodeVersion)
         inputs.files(sources).withPropertyName("sources").withPathSensitivity(PathSensitivity.RELATIVE)
+        inputs.files(stockAssets).withPropertyName("stock").withPathSensitivity(PathSensitivity.RELATIVE)
         outputs.dir(pagesDir.map { it.dir(page) }).withPropertyName("bundle")
         outputs.cacheIf { true }
     }

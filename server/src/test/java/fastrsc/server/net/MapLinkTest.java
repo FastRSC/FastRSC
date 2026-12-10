@@ -514,7 +514,7 @@ class MapLinkTest {
                 bravo.usernameHash, bravo);
         world.onlinePlayer = online::get;
         List<fastrsc.server.model.player.Player> roster = List.of(alpha, bravo);
-        try (fastrsc.server.feed.OwnTaps taps = new fastrsc.server.feed.OwnTaps(world, 1, () -> roster, line -> {})) {
+        try (fastrsc.server.feed.OwnTaps taps = new fastrsc.server.feed.OwnTaps(world, 1, () -> roster, q -> List.of(), line -> {})) {
             endpoint.tap(taps);
             TestMapLink p = page();
             p.hello(signed(token(MapToken.Audience.OWNER, "wren", List.of("Alpha"), List.of(), now() + 60)));
@@ -523,7 +523,7 @@ class MapLinkTest {
             Own seed = own(p, taps);
             assertEquals(1, seed.slot(), "Bravo is not the token's");
             assertEquals(fastrsc.server.feed.OwnTaps.SEED, seed.kind());
-            assertTrue(java.util.Arrays.equals(fastrsc.server.view.ViewSeed.of(world, alpha), seed.payload()));
+            assertTrue(java.util.Arrays.equals(fastrsc.server.view.ViewSeed.of(world, alpha, List.of()), seed.payload()));
             alpha.out.send(new fastrsc.server.protocol.Outbound.LogoutConfirm());
             byte[] sent = alpha.out.take();
             Own bytes = own(p, taps);
@@ -562,7 +562,7 @@ class MapLinkTest {
                 bravo.usernameHash, bravo);
         world.onlinePlayer = online::get;
         List<fastrsc.server.model.player.Player> roster = List.of(alpha, bravo);
-        try (fastrsc.server.feed.OwnTaps taps = new fastrsc.server.feed.OwnTaps(world, 1, () -> roster, line -> {})) {
+        try (fastrsc.server.feed.OwnTaps taps = new fastrsc.server.feed.OwnTaps(world, 1, () -> roster, q -> List.of(), line -> {})) {
             endpoint.tap(taps);
             TestMapLink p = page();
             p.hello(signed(token(MapToken.Audience.STAFF, "kestrel", List.of("Alpha"), List.of("Bravo"), now() + 60)));
@@ -571,7 +571,7 @@ class MapLinkTest {
             Own seed = own(p, taps);
             assertEquals(1, seed.slot(), "Bravo, followed but not the staff member's own, is not streamed");
             assertEquals(fastrsc.server.feed.OwnTaps.SEED, seed.kind());
-            assertTrue(java.util.Arrays.equals(fastrsc.server.view.ViewSeed.of(world, alpha), seed.payload()));
+            assertTrue(java.util.Arrays.equals(fastrsc.server.view.ViewSeed.of(world, alpha, List.of()), seed.payload()));
             interest(p);
             assertEquals(fastrsc.server.feed.OwnTaps.ENDED, own(p, taps).kind());
         }

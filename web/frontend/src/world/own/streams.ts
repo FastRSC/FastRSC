@@ -8,6 +8,7 @@
 import {decodeAuthentic} from "./authentic.ts";
 import {decodeCustom} from "./custom.ts";
 import {decodeRetro} from "./retro.ts";
+import type {ItemLookup} from "./client.ts";
 import {decode235} from "./rev235.ts";
 import {readSeed} from "./seed.ts";
 import {type Decoder, type OwnView, VIEW_235, VIEW_AUTHENTIC, VIEW_CUSTOM, VIEW_RETRO} from "./view.ts";
@@ -36,6 +37,24 @@ export type Landed = "changed" | "ended" | "failed" | "ignored";
 
 export class OwnStreams {
     private readonly views = new Map<number, {view: OwnView; decoder: Decoder; tickOffset: number}>();
+    private items: ItemLookup | null;
+
+    /** `items`: the realm's item definitions, which the client states' amounts are read by; null until they are at hand. */
+    constructor(items: ItemLookup | null = null) {
+        this.items = items;
+    }
+
+    /** The realm's item definitions, now at hand: each view's client state reads what waited for them. */
+    setItems(items: ItemLookup): void {
+        this.items = items;
+        for (const [slot, held] of this.views) {
+            try {
+                held.view.setItems(items);
+            } catch {
+                this.views.delete(slot);
+            }
+        }
+    }
 
     /** The views held, by slot, each with the public tick its last tick landed at less its own count of ticks. */
     all(): ReadonlyMap<number, {view: OwnView; tickOffset: number}> {
@@ -76,7 +95,7 @@ export class OwnStreams {
         }
         if (kind === SEED) {
             try {
-                const view = readSeed(body);
+                const view = readSeed(body, this.items);
                 this.views.set(slot, {view, decoder: decoderOf(view.layout.view), tickOffset: 0});
                 return "changed";
             } catch {

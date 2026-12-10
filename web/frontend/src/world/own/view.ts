@@ -3,11 +3,12 @@
  * by its bytes each tick, in one shape whatever the family: itself, the players and NPCs in its view in its list's
  * order, the ground items, scenery and boundaries it was sent, and what each mob said, showed, fired or took this tick.
  * It is the character's client state, not the map's: each view encoding's decoder (custom.ts, authentic.ts, rev235.ts,
- * retro.ts) reads its packets into it, the map draws from it (ownWorld.ts), and a packet no decoder reads yet is kept
- * by opcode in {@link OwnView.unread}.
+ * retro.ts) reads its packets into it, the map draws from it (ownWorld.ts), the panels' and screens' packets go to
+ * {@link OwnView.client} (client.ts), and a packet nothing reads yet is kept by opcode in {@link OwnView.unread}.
  */
 
 import {type Bits, Bytes} from "./bytes.ts";
+import {applyClient, type ClientState, emptyClient, type ItemLookup} from "./client.ts";
 import {packets} from "./frames.ts";
 import {tileDirection} from "./landscape.ts";
 
@@ -174,8 +175,15 @@ export class OwnView {
     shots: Shot[] = [];
     /** The last tick's teleport bubbles. */
     teleports: TeleportBubble[] = [];
-    /** Each packet no decoder reads yet, by opcode: its last payload, held for what will read it. */
+    /** Each packet nothing reads yet, by opcode: its last payload, held for what will read it. */
     readonly unread = new Map<number, Uint8Array>();
+    /** What the client holds for its panels and screens. */
+    readonly client: ClientState = emptyClient();
+    /** The family's opcode of each packet {@link client} reads, to the custom client's, as the seed maps them. */
+    readonly stateOps = new Map<number, number>();
+    private itemDefs: ItemLookup | null = null;
+    /** The client state's packets while the item definitions are not yet at hand, in order. */
+    private pending: {op: number; payload: Uint8Array}[] = [];
 
     constructor(version: number, family: number, viewDistance: number, notes: boolean, layout: Layout, self: Mob) {
         this.version = version;
@@ -196,10 +204,30 @@ export class OwnView {
         const bubble = this.layout.opcodes[OP.teleBubble];
         for (const p of packets(bytes, this.layout.framing)) {
             const r = new Bytes(p.payload);
+            const op = this.stateOps.get(p.opcode);
             if (p.opcode === bubble && bubble !== 255) this.teleportBubble(r);
+            else if (op !== undefined) this.clientPacket(op, p.payload);
             else if (!decoder(this, p.opcode, r)) this.unread.set(p.opcode, p.payload.slice());
         }
         if (!this.boundaryRemovals()) this.pruneBoundaries();
+    }
+
+    /** The realm's item definitions, which the client state's amounts are read by: its packets wait for them. */
+    setItems(items: ItemLookup): void {
+        this.itemDefs = items;
+        const held = this.pending;
+        this.pending = [];
+        for (const p of held) this.clientPacket(p.op, p.payload);
+    }
+
+    /** A packet of the client state, `op` the custom client's opcode; throws on one it cannot read. */
+    clientPacket(op: number, payload: Uint8Array): void {
+        if (this.itemDefs === null || this.pending.length > 0) {
+            this.pending.push({op, payload: payload.slice()});
+            return;
+        }
+        const r = new Bytes(payload);
+        applyClient(this.client, {family: this.family, notes: this.notes, items: this.itemDefs}, op, r);
     }
 
     /** Whether the client is sent boundaries' removals: the custom client alone. */

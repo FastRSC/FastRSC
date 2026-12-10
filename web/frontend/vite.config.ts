@@ -23,6 +23,8 @@ export default defineConfig({
             {find: /^@world3d\/(.*)$/, replacement: `${RENDERER}/viewer/src/$1`},
             {find: /^@livemap$/, replacement: `${RENDERER}/live-map-web/src/index.ts`},
             {find: /^@livemap\/(.*)$/, replacement: `${RENDERER}/live-map-web/src/$1`},
+            // The stock game GUI's assets, which Gradle's :web:frontend:stockAssets copies there.
+            {find: /^@stock\/(.*)$/, replacement: fileURLToPath(new URL("target/stock/$1", import.meta.url))},
         ],
         // One copy of each, this package's, for the libraries' sources and the pages alike.
         dedupe: [

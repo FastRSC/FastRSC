@@ -1,9 +1,11 @@
 /** An owner stream's seed (OWN kind 0, the server's `ViewSeed`), read into a {@link OwnView}: docs/2026-11-24-world-map.md §7.5. */
 
 import {Bytes} from "./bytes.ts";
+import type {ItemLookup} from "./client.ts";
+import {packets} from "./frames.ts";
 import {type Look, OPCODES, OwnView, VIEW_CUSTOM} from "./view.ts";
 
-export const SEED_FORMAT = 2;
+export const SEED_FORMAT = 3;
 
 function look(r: Bytes): Look & {hits: number; max: number} {
     const name = r.str();
@@ -17,8 +19,11 @@ function look(r: Bytes): Look & {hits: number; max: number} {
     return {name, combat, skulled, sprites, colours, hits, max};
 }
 
-/** The view a seed holds; throws on one that does not read. */
-export function readSeed(b: Uint8Array): OwnView {
+/**
+ * The view a seed holds, its client state read by `items` (or held for {@link OwnView.setItems} without them); throws
+ * on one that does not read.
+ */
+export function readSeed(b: Uint8Array, items: ItemLookup | null = null): OwnView {
     const r = new Bytes(b);
     const format = r.u8();
     if (format !== SEED_FORMAT) throw new Error(`a seed of format ${format}`);
@@ -78,6 +83,17 @@ export function readSeed(b: Uint8Array): OwnView {
         const id = r.uv();
         v.boundaryAt(x, y, id, r.u8());
     }
+    for (let n = r.uv(); n > 0; n--) {
+        const wire = r.u8();
+        v.stateOps.set(wire, r.u8());
+    }
+    const state = r.take(r.uv());
     if (r.left() !== 0) throw new Error("bytes after the seed");
+    if (items) v.setItems(items);
+    // The state's packets are all the client state's but a frame a family sends before one (69's inventory size).
+    for (const p of packets(state, framing)) {
+        const op = v.stateOps.get(p.opcode);
+        if (op !== undefined) v.clientPacket(op, p.payload);
+    }
     return v;
 }

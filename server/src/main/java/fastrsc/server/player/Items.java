@@ -515,6 +515,10 @@ public final class Items {
 
     /** {@code World.maxBankSize} (World.java:147). */
     public int maxBankSize() {
+        return maxBankSize(config);
+    }
+
+    public static int maxBankSize(ServerConfig config) {
         return config.game().memberWorld() ? (config.bank().wantCustomBanks() ? MAX_CUSTOM : 192) : 48;
     }
 
@@ -758,11 +762,16 @@ public final class Items {
                 message(p, "Warning: Bank is unauthentically large. Deposited items may not be visible to be withdrawn!");
             }
         }
-        List<int[]> items = new ArrayList<>(stored);
+        p.send(bankOpen(world, p, bank));
+    }
+
+    /** {@link #showBank}'s packet. */
+    public static Outbound.BankOpen bankOpen(GameWorld world, Player p, List<Item> bank) {
+        List<int[]> items = new ArrayList<>(bank.size());
         for (Item b : bank) {
             items.add(new int[] {fastrsc.server.login.WorldEntry.safeItemId(world, p, b.id, b.noted), b.amount});
         }
-        p.send(new Outbound.BankOpen(maxBankSize(), items));
+        return new Outbound.BankOpen(maxBankSize(world.config), items);
     }
 
     // ---- equipment (Equipment.java:157-613) ----

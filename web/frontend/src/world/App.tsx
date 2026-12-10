@@ -127,7 +127,10 @@ import {
     type LiveTransport,
 } from "@livemap";
 import {type OwnCharacter, ownCharactersOf} from "./ownCharacters";
+import {itemLookup} from "./own/client";
 import {OwnStreams} from "./own/streams";
+import {StockGuiFor, type StockSubject} from "./stock/StockGuiFor";
+import {readStockScale, STOCK_SCALES, type StockScale, writeStockScale} from "./stock/scale";
 import {
     BakedPlaces,
     chatBoxLines,
@@ -230,6 +233,8 @@ const TERRAIN_ROWS: SwitchRow<keyof Layers>[] = [
     {key: "doors", label: "Doors"},
 ];
 
+/** The 2D map's camera for the minimap: north up. */
+const NORTH_UP = {current: null};
 const EMPTY_WORLD: WorldPools = {npcs: [], players: [], objects: [], wallObjects: [], groundItems: []};
 // The INTEREST's reach past the camera's height, tiles; how often it is looked at again, and how long a stream that
 // failed to read is left out of it, ms.
@@ -801,6 +806,8 @@ export default function App({
     // The INTEREST: the login's characters on or near the camera's view, and the one followed, if it is one of them; a
     // stream that failed to read is left out a while, so it comes back seeded.
     const ownSlotsRef = useRef<string[]>([]);
+    // The same names, for what is drawn from a stream: the stock GUI's character.
+    const [ownSlotNames, setOwnSlotNames] = useState<readonly string[]>([]);
     const followedName = (() => {
         const key = following ? selectedPlayerKey(selection) : null;
         const name = key == null ? null : world.players.find((p) => p.serverIndex === key)?.name;
@@ -833,6 +840,7 @@ export default function App({
             const slots = interestSlots(ownSlotsRef.current, wanted);
             if (slots.join("\n") === ownSlotsRef.current.join("\n")) return;
             ownSlotsRef.current = slots;
+            setOwnSlotNames(slots);
             send({op: "interest", names: slots});
         };
         ask();
@@ -1529,8 +1537,13 @@ export default function App({
         if (!mayHold) return;
         preloadItemAtlas();
         preloadPlayerPortraits();
-        void getItemDefsFull().catch(() => undefined);
-    }, [mayHold]);
+        // The streams' client states read item amounts by them, and wait for them.
+        void getItemDefsFull()
+            .then((defs) => {
+                if (Object.keys(defs).length > 0) ownStreams.setItems(itemLookup(defs));
+            })
+            .catch(() => undefined);
+    }, [mayHold, ownStreams]);
     // The player inspected, for a session the service may send what it holds; it decides whom it does. A click asks
     // for it as it lands (pick); this asks for whatever else the selection comes to, before the card's first paint.
     const inspectKey = staff != null && picked?.kind === "player" && pickedLive ? pickedLive.serverIndex : null;
@@ -1544,6 +1557,30 @@ export default function App({
                 : null,
         [inspectKey, watching, connection, sees],
     );
+    // The stock game GUI, for a player whose holdings the session is sent (docs/2026-12-09-map-client.md §13.8).
+    const stockOf = holdingsOf != null && sees ? `${holdingsOf.world}:${holdingsOf.key}` : null;
+    const [stockScale, setStockScale] = useState<StockScale>(readStockScale);
+    const stockSubject = useMemo((): StockSubject | null => {
+        if (stockOf == null || holdingsOf == null) return null;
+        const index = pickedLive?.serverIndex ?? null;
+        // Its stream, where the session has it: the slot asked for by its name.
+        const name = pickedLive?.name?.toLowerCase();
+        let own = null;
+        for (const [slot, {view}] of ownStreams.all()) {
+            if (name != null && ownSlotNames[slot]?.toLowerCase() === name) own = view;
+        }
+        return {
+            id: stockOf,
+            source: holdingsSource(holdingsOf),
+            client: own?.client ?? null,
+            family: own?.family ?? 0,
+            landed: ownLanded,
+            combatLevel: pickedLive?.combatLvl ?? null,
+            at: pickedLive ? {x: pickedLive.x, z: pickedLive.z} : null,
+            world,
+            serverIndex: index,
+        };
+    }, [stockOf, holdingsOf, pickedLive, ownStreams, ownSlotNames, ownLanded, world]);
     // The one selection both views draw, by the key they draw it under.
     const selectedKey = selection?.npc
         ? focusKey(selection.npc)
@@ -1731,6 +1768,23 @@ export default function App({
             {shownView === "map" && (
                 <Switches label="Terrain" rows={TERRAIN_ROWS} on={(k) => shownLayers[k]} onChange={setLayer} />
             )}
+            <div className="section-label">Game interface</div>
+            <div className="seg stock-scale" role="radiogroup" aria-label="Game interface size">
+                {STOCK_SCALES.map((sc) => (
+                    <button
+                        type="button"
+                        key={sc}
+                        role="radio"
+                        aria-checked={stockScale === sc}
+                        onClick={() => {
+                            writeStockScale(sc);
+                            setStockScale(sc);
+                        }}
+                    >
+                        {sc === "auto" ? "Auto" : `${sc}×`}
+                    </button>
+                ))}
+            </div>
         </>
     );
     const endPanel: ReactNode =
@@ -2022,6 +2076,16 @@ export default function App({
                             <div className="r-end" data-region="end">
                                 {endPanel}
                             </div>
+                        )}
+                        {stockSubject && (
+                            <StockGuiFor
+                                subject={stockSubject}
+                                camera={shownView === "world" ? sharedViewRef : NORTH_UP}
+                                flags={realmOf(realms, watching).client}
+                                realm={realm.root}
+                                staff={isStaff}
+                                scale={stockScale}
+                            />
                         )}
                         <CameraRail
                             view={shownView}

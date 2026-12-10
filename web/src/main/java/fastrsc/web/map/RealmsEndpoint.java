@@ -11,8 +11,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * {@code GET /api/realms}: the realms the map shows, in the world picker's order, as
- * {@code [{"key", "name", "root", "baked", "worlds": [n, …]}]}, {@code root} the path the realm's assets are served
- * under now ({@link RealmAddress}) and {@code baked} whether its 3D world is there. Revalidated at each read by a
+ * {@code [{"key", "name", "root", "baked", "worlds": [n, …], "client"}]}, {@code root} the path the realm's assets are
+ * served under now ({@link RealmAddress}), {@code baked} whether its 3D world is there and {@code client} the conf's
+ * flags the stock game GUI draws by ({@link ClientFlags}), absent where the settings name no conf. Revalidated at each read by a
  * browser: a bake's end changes a root. A shared cache keeps it {@link #SHARED_S} s ({@link SharedCache}).
  */
 @RestController
@@ -23,6 +24,7 @@ class RealmsEndpoint {
 
     private final MapSettings settings;
     private final RealmAddresses addresses;
+    private final ClientFlags clientFlags = new ClientFlags();
 
     RealmsEndpoint(MapSettings settings, RealmAddresses addresses) {
         this.settings = settings;
@@ -39,9 +41,11 @@ class RealmsEndpoint {
             RealmAddress a = addresses.of(r.key());
             o.put("root", a.root());
             o.put("baked", a.has3d());
-            o.put(
-                    "worlds",
-                    r.worlds());
+            o.put("worlds", r.worlds());
+            Map<String, Object> client = clientFlags.of(r);
+            if (client != null) {
+                o.put("client", client);
+            }
             out.add(o);
         }
         return ResponseEntity.ok()

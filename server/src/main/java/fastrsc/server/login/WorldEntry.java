@@ -347,7 +347,11 @@ public final class WorldEntry {
 
     /** {@code sendPrivacySettings} (ActionSender.java:1277-1287): the settings as stored. */
     public void sendPrivacySettings(Player p) {
-        p.send(new Outbound.PrivacySettings(p.privacy[0], p.privacy[1], p.privacy[2], p.privacy[3], p.privacy[4]));
+        p.send(privacySettings(p));
+    }
+
+    public Outbound.PrivacySettings privacySettings(Player p) {
+        return new Outbound.PrivacySettings(p.privacy[0], p.privacy[1], p.privacy[2], p.privacy[3], p.privacy[4]);
     }
 
     /**
@@ -577,6 +581,10 @@ public final class WorldEntry {
 
     /** {@code sendEquipment} (ActionSender.java:1053-1088). */
     public void sendEquipment(Player p) {
+        p.send(equipment(p));
+    }
+
+    public Outbound.Equipment equipment(Player p) {
         List<int[]> worn = new ArrayList<>();
         for (Item i : p.equipment) {
             if (i != null) {
@@ -584,7 +592,7 @@ public final class WorldEntry {
                 worn.add(new int[] {d.wornItemIndex(), i.id, d.isStackable() ? i.amount : 0});
             }
         }
-        p.send(new Outbound.Equipment(worn.size(), worn));
+        return new Outbound.Equipment(worn.size(), worn);
     }
 
     /** {@code sendBankPreset} (ActionSender.java:1014-1050). */

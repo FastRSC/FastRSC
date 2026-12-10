@@ -3,6 +3,7 @@ package fastrsc.server.feed;
 import fastrsc.map.ChatLine;
 import fastrsc.server.model.GameWorld;
 import fastrsc.server.model.player.Player;
+import fastrsc.server.protocol.Outbound;
 import fastrsc.server.protocol.Outbox;
 import fastrsc.server.view.ViewSeed;
 import java.util.ArrayList;
@@ -19,6 +20,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
@@ -177,6 +179,7 @@ public final class OwnTaps implements AutoCloseable {
     private final GameWorld world;
     private final int number;
     private final Supplier<List<Player>> roster;
+    private final Function<Player, List<Outbound>> state;
     private final Consumer<String> log;
     private final Queue<Viewer> due = new ConcurrentLinkedQueue<>();
     private final Set<Viewer> queued = ConcurrentHashMap.newKeySet();
@@ -193,11 +196,16 @@ public final class OwnTaps implements AutoCloseable {
     private final Thread fanOut;
     private volatile boolean closed;
 
-    /** World {@code number}'s taps; {@code roster} the world list, a new list each time it changes. */
-    public OwnTaps(GameWorld world, int number, Supplier<List<Player>> roster, Consumer<String> log) {
+    /**
+     * World {@code number}'s taps; {@code roster} the world list, a new list each time it changes; {@code state} what a
+     * character's client holds for its panels, as the packets that told it, for its seed.
+     */
+    public OwnTaps(GameWorld world, int number, Supplier<List<Player>> roster, Function<Player, List<Outbound>> state,
+            Consumer<String> log) {
         this.world = world;
         this.number = number;
         this.roster = roster;
+        this.state = state;
         this.log = log;
         this.fanOut = Thread.ofVirtual().name("world " + number + " : own taps").start(this::fan);
     }
@@ -277,7 +285,7 @@ public final class OwnTaps implements AutoCloseable {
                 t.seeding.addAll(List.of(t.members));
             }
             if (!t.seeding.isEmpty()) {
-                batch.add(new Op(t.seeding.toArray(NONE), SEED, ViewSeed.of(world, t.player), t));
+                batch.add(new Op(t.seeding.toArray(NONE), SEED, ViewSeed.of(world, t.player, state.apply(t.player)), t));
                 t.seeding.clear();
             }
         }

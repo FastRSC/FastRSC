@@ -575,7 +575,8 @@ public final class GameServer implements AutoCloseable {
         if (botTransport != null && worldFeed != null) {
             int number = host.worldNumber(config.game().worldNumber());
             this.mapFeed = new fastrsc.server.feed.MapFeed(worldFeed, number, botTransport.transport().maps().hub(), log::line);
-            this.ownTaps = new fastrsc.server.feed.OwnTaps(world, number, this::byIndex, log::line);
+            this.ownTaps = new fastrsc.server.feed.OwnTaps(world, number, this::byIndex,
+                    new fastrsc.server.player.ClientState(world, worldEntry, playerTick.packets().friends()), log::line);
             botTransport.transport().maps().tap(ownTaps);
         } else {
             this.mapFeed = null;

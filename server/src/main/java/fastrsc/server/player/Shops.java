@@ -56,6 +56,11 @@ public final class Shops {
      * amount, after the size, the general flag and the three rates (PayloadCustomGenerator.java:675-688).
      */
     public void show(Player p, Shop shop) {
+        p.send(shopOpen(world, p, shop));
+    }
+
+    /** {@link #show}'s packet. */
+    public static Outbound.ShopOpen shopOpen(GameWorld world, Player p, Shop shop) {
         // The lower of the client's highest item and the world's, unsigned, -1 being none (ActionSender.java:1945-1947).
         int playerMaxId = p.profile.shopMaxItemId();
         int worldMaxId = world.config.game().restrictItemId();
@@ -75,7 +80,7 @@ public final class Shops {
             base[idx] = shop.getStock(s.id);
             idx++;
         }
-        p.send(new Outbound.ShopOpen(shop.general, shop.sellModifier, shop.buyModifier, shop.priceModifier, ids, amounts, base));
+        return new Outbound.ShopOpen(shop.general, shop.sellModifier, shop.buyModifier, shop.priceModifier, ids, amounts, base);
     }
 
     /** {@code InterfaceShopHandler.process} (InterfaceShopHandler.java:22-83). */

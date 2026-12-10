@@ -42,7 +42,7 @@ public final class Friends implements Notice.Receiver {
     /** The clans, told of each login and logout here. */
     Clans clans;
 
-    Friends(GameWorld world, WorldEntry entry) {
+    public Friends(GameWorld world, WorldEntry entry) {
         this.world = world;
         this.entry = entry;
     }
@@ -635,6 +635,10 @@ public final class Friends implements Notice.Receiver {
      * left out while blocked; one packet up to 204, an update per friend past it, which is the generator's.
      */
     public void sendFriendList(Player p) {
+        p.send(friendList(p));
+    }
+
+    public Outbound.FriendList friendList(Player p) {
         List<Outbound.FriendUpdate> list = new java.util.ArrayList<>(p.friends.size());
         for (Map.Entry<Long, String> e : List.copyOf(p.friends.entrySet())) {
             Outbound.FriendUpdate u = friendUpdate(p, e.getKey(), e.getValue(), p.friendFormerNames.getOrDefault(e.getKey(), ""));
@@ -642,11 +646,15 @@ public final class Friends implements Notice.Receiver {
                 list.add(u);
             }
         }
-        p.send(new Outbound.FriendList(list));
+        return new Outbound.FriendList(list);
     }
 
     /** {@code sendIgnoreList}: each name and former name from its hash, a former name equal to the name left out. */
     public void sendIgnoreList(Player p) {
+        p.send(ignoreList(p));
+    }
+
+    public Outbound.IgnoreList ignoreList(Player p) {
         List<String> names = new java.util.ArrayList<>(p.ignores.size());
         List<String> formers = new java.util.ArrayList<>(p.ignores.size());
         for (long hash : p.ignores) {
@@ -655,7 +663,7 @@ public final class Friends implements Notice.Receiver {
             names.add(name);
             formers.add(former.equalsIgnoreCase(name) ? "" : former);
         }
-        p.send(new Outbound.IgnoreList(names, formers));
+        return new Outbound.IgnoreList(names, formers);
     }
 
     /**

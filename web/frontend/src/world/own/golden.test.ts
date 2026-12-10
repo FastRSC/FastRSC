@@ -1,6 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readdirSync, readFileSync} from "node:fs";
+import type {ClientState, Exchange, ItemLookup, Offered} from "./client.ts";
 import {decoderOf} from "./streams.ts";
 import {readSeed} from "./seed.ts";
 import {type OwnView, VIEW_CUSTOM} from "./view.ts";
@@ -28,7 +29,82 @@ interface Golden {
     family: string;
     seed: string;
     seedView: GoldenView;
-    ticks: {bytes: string; view: GoldenView; events: (string | number)[][]}[];
+    /** The server's view of the client state (its `ViewJson.client`). */
+    seedClient: Record<string, unknown>;
+    /** By id: whether the item stacks, whether it is worn. */
+    items: Partial<Record<string, [boolean, boolean]>>;
+    ticks: {bytes: string; view: GoldenView; client: Record<string, unknown>; events: (string | number)[][]}[];
+}
+
+function lookup(items: Golden["items"]): ItemLookup {
+    return (id) => {
+        const d = items[String(id)];
+        if (!d) throw new Error(`the golden file has no definition of item ${id}`);
+        return {stackable: d[0], wearable: d[1]};
+    };
+}
+
+const flag = (b: boolean) => (b ? 1 : 0);
+const offered = (o: Offered[]) => o.map((i) => [i.id, i.amount, flag(i.noted)]);
+
+function byName<T>(rows: readonly T[], name: (t: T) => string): T[] {
+    return rows.slice().sort((a, b) => {
+        const x = name(a).toLowerCase();
+        const y = name(b).toLowerCase();
+        return x < y ? -1 : x > y ? 1 : 0;
+    });
+}
+
+/** The client state in the shape `ViewJson.client` writes. */
+function clientJson(c: ClientState): Record<string, unknown> {
+    const exchange = (e: Exchange | null, duel: boolean) =>
+        e && {
+            stage: e.stage,
+            with: e.with,
+            withName: e.withName,
+            theirs: offered(e.theirs),
+            mine: e.mine && offered(e.mine),
+            ...(duel ? {rules: (e.rules ?? []).map(flag)} : {}),
+            accepted: e.accepted,
+            otherAccepted: e.otherAccepted,
+        };
+    return {
+        inventory: c.inventory.map((i) => [i.id, i.amount, flag(i.wielded), flag(i.noted)]),
+        equipment: sorted([...c.equipment].map(([slot, w]) => [slot, w.id, w.amount])),
+        equipmentStats: c.equipmentStats,
+        stats: c.stats,
+        questPoints: c.questPoints,
+        quests: c.quests ? c.quests.map((q) => [q.id, q.stage, q.name, flag(q.complete)]) : null,
+        prayers: c.prayers ? c.prayers.map(flag) : null,
+        fatigue: c.fatigue,
+        combatStyle: c.combatStyle,
+        settings: c.settings && [c.settings.camera, c.settings.mouse, c.settings.sound],
+        privacy: c.privacy && [c.privacy.chat, c.privacy.private, c.privacy.trade, c.privacy.duel, c.privacy.hidden],
+        friends: byName(c.friends, (f) => f.name).map((f) => [f.name, flag(f.online)]),
+        ignores: byName(c.ignores, (n) => n),
+        bank: c.bank.open
+            ? {open: true, max: c.bank.max, items: c.bank.items.map((i) => [i.id, i.amount])}
+            : {open: false},
+        shop: c.shop.open
+            ? {
+                  open: true,
+                  general: c.shop.general,
+                  sell: c.shop.sellModifier,
+                  buy: c.shop.buyModifier,
+                  sensitivity: c.shop.sensitivity,
+                  items: c.shop.items.map((i) => [i.id, i.amount, i.base]),
+              }
+            : {open: false},
+        trade: exchange(c.trade, false),
+        duel: exchange(c.duel, true),
+        menu: c.menu,
+        sleep: c.sleep,
+        messages: c.messages.map((m) => [m.type, m.text, m.sender]),
+        box: c.box && [c.box.text, flag(c.box.big)],
+        deaths: c.deaths,
+        loggedOut: c.loggedOut,
+        cantLogout: c.cantLogout,
+    };
 }
 
 /** A name as `ChatLine.name` folds it. */
@@ -131,21 +207,27 @@ const seeds = files.map((f) => readSeed(bytes((JSON.parse(readFileSync(new URL(f
 void test("there is a golden stream for each view encoding and each family", () => {
     assert.deepEqual([...new Set(seeds.map((v) => v.layout.view))].sort(), [0, 1, 2, 3]);
     assert.deepEqual(
-        seeds.map((v) => v.family).sort((a, b) => a - b),
+        [...new Set(seeds.map((v) => v.family))].sort((a, b) => a - b),
         Array.from({length: 13}, (_, i) => i),
+    );
+    assert.ok(
+        seeds.some((v) => v.family === 0 && v.notes),
+        "a custom stream with bank notes",
     );
 });
 
 for (const file of files) {
     void test(`the ${file.replace(".json", "")} golden stream decodes to the server's views`, () => {
         const g = JSON.parse(readFileSync(new URL(file, GOLDEN), "utf8")) as Golden;
-        const v = readSeed(bytes(g.seed));
+        const v = readSeed(bytes(g.seed), lookup(g.items));
         assert.equal(v.version, g.version);
         check(v, g.seedView, "the seed");
+        assert.deepEqual(clientJson(v.client), g.seedClient, "the seed's client state");
         const decoder = decoderOf(v.layout.view);
         g.ticks.forEach((t, i) => {
             v.apply(bytes(t.bytes), decoder);
             check(v, t.view, `tick ${i + 1}`);
+            assert.deepEqual(clientJson(v.client), t.client, `tick ${i + 1}: the client state`);
             for (const e of t.events) said(v, e, `tick ${i + 1}`);
             const count = (k: string) => t.events.filter((e) => e[0] === k).length;
             assert.equal(v.shots.length, count("shot"), `tick ${i + 1}: the projectiles`);

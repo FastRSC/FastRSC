@@ -25,6 +25,9 @@ dependencies {
     testFixturesImplementation("com.github.luben:zstd-jni:1.5.6-9")
     // MapEndpoint: a JVM endpoint serving map links of worlds a test feeds.
     testFixturesImplementation(project(":map"))
+    // TestWorld and TapWorld: a world of the data root's conf with no server around it, owner taps on it.
+    testFixturesImplementation(project(":world"))
+    testFixturesImplementation(project(":test-inputs"))
     testImplementation(testFixtures(project(":net")))
     testImplementation(project(":authentic-replays"))
     testImplementation(project(":test-inputs"))

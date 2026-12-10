@@ -1,4 +1,5 @@
 import {noteAnswer} from "../pageState";
+import type {ClientFlags} from "./stock/model";
 
 /** A realm the map shows: its worlds, and the root its map's assets are served under. */
 export interface Realm {
@@ -11,6 +12,8 @@ export interface Realm {
     baked: boolean;
     /** In the world picker's order. */
     worlds: number[];
+    /** The conf's flags the stock game GUI draws by; absent where the website has no conf for the realm. */
+    client?: ClientFlags;
 }
 
 export async function fetchRealms(): Promise<Realm[]> {

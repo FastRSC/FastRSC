@@ -119,7 +119,7 @@ class OwnTapsTest {
         TapWorld.Own seed = page.next();
         assertEquals(OwnTaps.SEED, seed.kind());
         assertEquals(0, seed.slot());
-        assertArrayEquals(ViewSeed.of(w.world, p), seed.payload());
+        assertArrayEquals(ViewSeed.of(w.world, p, w.state.apply(p)), seed.payload());
         w.step(p, 121, 648, 2);
         w.tick();
         TapWorld.Own bytes = page.next();

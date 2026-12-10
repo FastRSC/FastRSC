@@ -668,3 +668,59 @@
     bottom: auto;
     pointer-events: none;
 }
+
+/*
+ * The stock game GUI (stock/StockGuiLayer.tsx): a canvas over the centre, both columns and the rail, under the top
+ * bar, its own bar at the top right as the client's. It takes the pointer only where the GUI is; the end column and the
+ * rail start below its bar.
+ */
+.ov-grid > .r-stock {
+    grid-column: start-start / rail-end;
+    grid-row: center;
+    position: relative;
+    /* A panel popped out is over the rail, as the client's are over its scene; the site's own panels stay on top. */
+    z-index: 1;
+    pointer-events: none;
+}
+
+.ov-grid > .r-stock > .stock-gui {
+    position: absolute;
+    top: 0;
+    left: 0;
+    image-rendering: pixelated;
+    pointer-events: none;
+}
+
+.ov-grid[data-stock-open] > .r-rail {
+    visibility: hidden;
+}
+
+/* Narrow, the grid has no columns: the GUI is over the map and the rail. */
+@media (max-width: 719px) {
+    .ov-grid > .r-stock {
+        grid-column: center-start / rail-end;
+    }
+}
+
+/* What the on-screen keyboard types into, out of sight (the Android client's keyboard button). */
+.ov-grid > .r-stock > .stock-keys {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1px;
+    height: 1px;
+    border: 0;
+    padding: 0;
+    opacity: 0;
+    font-size: 16px;
+    pointer-events: none;
+}
+
+.ov-grid:has(> .r-stock) > .r-rail {
+    margin-top: var(--stock-bar-h, 36px);
+}
+
+.ov-grid:has(> .r-stock) > .r-end[data-region="end"] {
+    margin-top: var(--stock-bar-h, 36px);
+    max-height: calc(100% - var(--ov-end-reserve, 0px) - var(--stock-bar-h, 36px));
+}

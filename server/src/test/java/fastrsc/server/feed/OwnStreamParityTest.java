@@ -105,7 +105,7 @@ class OwnStreamParityTest {
                     "scenery", List.of(List.of(260, 381, TREE))));
             List<Object> seeds = new ArrayList<>();
             for (Player c : characters) {
-                seeds.add(Base64.getEncoder().encodeToString(ViewSeed.of(w.world, c)));
+                seeds.add(Base64.getEncoder().encodeToString(ViewSeed.of(w.world, c, w.state.apply(c))));
             }
             out.put("seeds", seeds);
             out.put("seedExpect", expect(w, characters, List.of()));

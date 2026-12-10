@@ -61,6 +61,10 @@ project(":rerecord").projectDir = file("tools/rerecord")
 include(":sleepwords")
 project(":sleepwords").projectDir = file("tools/sleepwords")
 
+// The stock game GUI's assets for the map's pages, from the client's cache (docs/2026-12-09-map-client.md §13.3).
+include(":stock-ui")
+project(":stock-ui").projectDir = file("tools/stock-ui")
+
 // Phase 5: Postgres persistence and the cross-world backbone (identities, sessions, messaging, socials),
 // and the importer of upstream databases.
 include(":backbone")

@@ -36,8 +36,13 @@ public final class TestWorld {
 
     /** A logged-in player at ({@code x}, {@code y}) in its region, its levels the minima. */
     public static Player player(GameWorld world, String name, int index, int x, int y) {
+        return player(world, name, index, x, y, 0);
+    }
+
+    /** {@link #player}, with {@code prayers} prayers to have on or off. */
+    public static Player player(GameWorld world, String name, int index, int x, int y, int prayers) {
         SkillTable skills = SkillTable.of(world.config);
-        Player p = new Player(name, fastrsc.server.login.Logins.usernameToHash(name), skills.count(), 0);
+        Player p = new Player(name, fastrsc.server.login.Logins.usernameToHash(name), skills.count(), prayers);
         p.index = index;
         p.x = x;
         p.y = y;

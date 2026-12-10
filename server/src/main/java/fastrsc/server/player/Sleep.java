@@ -267,7 +267,7 @@ public final class Sleep {
     }
 
     /** {@code FatigueStruct} as the custom client reads it (PayloadCustomGenerator.java:365-370). */
-    private static byte[] fatigueBytes(int fatigue) {
+    public static byte[] fatigueBytes(int fatigue) {
         int low = fatigue / (Player.MAX_FATIGUE / 100);
         int high = fatigue / (Player.MAX_FATIGUE / 750);
         return new byte[] {(byte) (low >> 8), (byte) low, (byte) (high >> 8), (byte) high};

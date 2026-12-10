@@ -7,19 +7,24 @@ import fastrsc.server.model.WorldObject;
 import fastrsc.server.model.player.Player;
 import fastrsc.server.protocol.ClientProfile;
 import fastrsc.server.protocol.Codecs;
+import fastrsc.server.protocol.Generator;
+import fastrsc.server.protocol.Outbound;
+import fastrsc.server.protocol.Outbox;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.List;
 
 /**
  * A map link's owner seed (docs/2026-11-24-world-map.md §7.5): what a player's client holds after the tick its bytes
- * follow, from the player's {@link PlayerView}, and how its stream reads, so the page can take the stream up from it.
+ * follow, from the player's {@link PlayerView} and its panels' and screens' packets, and how its stream reads, so the page
+ * can take the stream up from it.
  * Game thread, at the tick's cleanup. A deliberate deviation (design §2, D-map-link).
  *
  * <p>Varints ({@code uv}) are unsigned LEB128, {@code zz} zigzag in one, {@code str} a varint length then UTF-8. Tiles
  * past the viewer's own are offsets from it.
  *
  * <pre>
- * u8 format (2), uv version, u8 family (ClientProfile.Family's ordinal), u8 view distance, u8 flags (1: a custom
+ * u8 format (3), uv version, u8 family (ClientProfile.Family's ordinal), u8 view distance, u8 flags (1: a custom
  * client's ground items carry a noted byte)
  * the layout (Codecs.StreamLayout): u8 framing, u8 view, u8 × 12 opcodes, u8 own x bits, u8 NPC index bits,
  *   u8 NPC id bits, u8 player chat code, u8 NPC chat code
@@ -29,24 +34,87 @@ import java.util.Arrays;
  * uv ground items, each: zz dx, zz dy, uv id, u8 noted
  * uv scenery, each: zz dx, zz dy, uv id, u8 direction
  * uv boundaries, each: zz dx, zz dy, uv id, u8 direction
+ * uv state opcodes, each: u8 the family's opcode, u8 the custom client's (the record's, Outbound.opcode) of a packet
+ *   the client state reads ({@link #STATE}) that the family is sent
+ * uv state length, then that many bytes: the client state (fastrsc.server.player.ClientState), the packets the client
+ *   was sent for its panels and open screens, in the stream's framing, opcodes in the clear, as its outbox writes them
  * look: str name, u8 combat level, u8 skulled, u8 hits, u8 max hits, u8 sprites, uv each sprite (as the family sends
  *   them), u8 hair, u8 top, u8 trousers, u8 skin colour
  * </pre>
+ *
+ * <p>The client state is encoded by the family's generator into a buffer of its own, never the player's outbox: the
+ * client is sent nothing for it. The sleep screen goes without its word's image.
  */
 public final class ViewSeed {
 
-    public static final int FORMAT = 2;
+    public static final int FORMAT = 3;
+
+    /**
+     * The packets the page's client state reads, by the custom client's opcode: logout, quests, duel items, trade accept,
+     * trade confirm, duel rules, experience, bank, privacy, inventory, friend list, death, woken, small box, inventory
+     * slot, trade window, trade items, shop, ignores, fatigue, sleep, inventory slot removed, trade closed, combat style,
+     * message, shop closed, friend, equipment stats, stats, stat, trade's other accept, duel confirm, duel window, no
+     * logout, wrong sleep word, bank closed, prayers, duel accept, big box, duel closed, game settings,
+     * sleep fatigue, option menu, bank slot, option menu closed, duel's other accept, equipment, equipment slot.
+     */
+    static final int[] STATE = {4, 5, 6, 15, 20, 30, 33, 42, 51, 53, 71, 83, 84, 89, 90, 92, 97, 101, 109, 114, 117, 123, 128,
+        129, 131, 137, 149, 153, 156, 159, 162, 172, 176, 183, 194, 203, 206, 210, 222, 225, 240, 244, 245, 249, 252,
+        253, 254, 255};
+
+    private static final byte[] NONE = new byte[0];
 
     private byte[] b = new byte[1024];
     private int n;
 
     private ViewSeed() {}
 
-    /** {@code p}'s seed, its view as it stands. */
-    public static byte[] of(GameWorld world, Player p) {
+    /** {@code p}'s seed, its view as it stands and its client's {@code state}. */
+    public static byte[] of(GameWorld world, Player p, List<Outbound> state) {
         ViewSeed s = new ViewSeed();
         s.write(world, p);
+        s.state(world, p, state);
         return Arrays.copyOf(s.b, s.n);
+    }
+
+    /** The state opcodes the family is sent, and the state's packets as its outbox frames them. */
+    private void state(GameWorld world, Player p, List<Outbound> state) {
+        ClientProfile.Family f = p.profile.family();
+        Generator g = Codecs.generator(f, world);
+        int[] view = Codecs.streamLayout(f).opcodes();
+        int[] wires = new int[STATE.length];
+        int count = 0;
+        boolean[] taken = new boolean[256];
+        for (int op : view) {
+            taken[op] = op != 255;
+        }
+        for (int i = 0; i < STATE.length; i++) {
+            int wire = g.opcode(new Outbound.Built(STATE[i], NONE));
+            wires[i] = wire;
+            if (wire < 0) {
+                continue;
+            }
+            if (taken[wire]) {
+                throw new IllegalStateException(f + " sends two packets as " + wire + ", the state's " + STATE[i] + " one of them");
+            }
+            taken[wire] = true;
+            count++;
+        }
+        uv(count);
+        for (int i = 0; i < STATE.length; i++) {
+            if (wires[i] >= 0) {
+                u8(wires[i]).u8(STATE[i]);
+            }
+        }
+        Outbox o = new Outbox();
+        o.plain(Codecs.framing(f), g);
+        for (Outbound r : state) {
+            o.send(r);
+        }
+        byte[] packets = o.take();
+        uv(packets.length);
+        room(packets.length);
+        System.arraycopy(packets, 0, b, n, packets.length);
+        n += packets.length;
     }
 
     private void write(GameWorld world, Player p) {
