@@ -41,6 +41,7 @@ paths in their repository. `fastrsc.deploymentJar` and `fastrsc.docs` have a def
 | `replays.root` | the rscplus archives, the authentic-behaviour oracle (`docs/authentic-replays.md`): a directory holding `rscplus-replays` and `rscplus-supplemental-replays` |
 | `server.sleepwords`, `sleepwords.archive` | the archived sleep words of the original servers (rsc-captcha-archives' `rscplus-replay-sleepwords`) |
 | `sleepwords.botDictionary` | the bot's dictionary of those sleep words (headless-bot-java's `sleep/words.json`) |
+| `deploy.dataRoot` | not a test: `:web:mapBake`, the realms' map bakes for a deployment (`docs/deploy.md`), from the deployment's own data root with its realm confs |
 | `fastrsc.deploymentJar` | the harness's deployment replays; by default `:backbone:fatJar`'s jar, built first |
 | `fastrsc.docs` | the tests of the deviation register and the plugins' hand edits; by default this checkout's `docs/`, the design notes, which are kept in the maintainers' repository: a test needs the files it reads there, not the directory, which a clone has with only a stand-in |
 

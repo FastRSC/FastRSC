@@ -54,7 +54,9 @@ public final class TestInputs implements CommandLineArgumentProvider {
             // The archived sleep words of the original servers (rsc-captcha-archives).
             "server.sleepwords", "sleepwords.archive",
             // The bot's bundled dictionary of the archive's sleep words (headless-bot-java).
-            "sleepwords.botDictionary");
+            "sleepwords.botDictionary",
+            // A deployment's own data root, its realm confs in it, which web's mapBake bakes the realms' maps from.
+            "deploy.dataRoot");
 
     /** {@value #DEFAULTS_FILE} of {@code project}'s checkout: none where it has no such file. */
     public static Map<String, String> defaults(Project project) {
@@ -92,11 +94,21 @@ public final class TestInputs implements CommandLineArgumentProvider {
 
     /** Declares on {@code task} the input {@code key}, at the path its property names, else its default ({@link #defaults}). */
     public static <T extends Task & JavaForkOptions> void declare(T task, String key, Action<TaskInputFilePropertyBuilder> normalize) {
+        declare(task, key, fallback(task.getProject(), key), normalize);
+    }
+
+    /** The path {@code declare} gives {@code key}: the one its property names, else its default; {@code null} for neither. */
+    public static File path(Project project, String key) {
+        String named = project.getProviders().gradleProperty(key).getOrNull();
+        return named != null ? project.file(named) : fallback(project, key);
+    }
+
+    private static File fallback(Project project, String key) {
         if (!KEYS.contains(key)) {
             throw new InvalidUserDataException("no test input " + key + " (buildSrc's TestInputs)");
         }
-        String fallback = defaults(task.getProject()).get(key);
-        declare(task, key, fallback == null ? null : new File(System.getProperty("user.home"), fallback), normalize);
+        String fallback = defaults(project).get(key);
+        return fallback == null ? null : new File(System.getProperty("user.home"), fallback);
     }
 
     /**

@@ -162,3 +162,28 @@ val fatJar = tasks.register<Jar>("fatJar") {
 tasks.assemble {
     dependsOn(fatJar)
 }
+
+// Each realm's NPC spawns as its worlds place them (NpcSpawnsTool), for web's mapBake: the realms
+// -Pfastrsc.mapBake.realms=<key>:<conf>,… names, over the deployment's data root (deploy.dataRoot, buildSrc's TestInputs),
+// into build/npc-spawns/<key>.json.
+tasks.register<JavaExec>("npcSpawns") {
+    description = "Each realm's NPC spawns as its worlds place them, for the map bake (-Pfastrsc.mapBake.realms)."
+    group = "application"
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass = "fastrsc.server.NpcSpawnsTool"
+    maxHeapSize = "1g"
+    TestInputs.declare(this, "deploy.dataRoot") { withPathSensitivity(PathSensitivity.RELATIVE) }
+    val dataRoot = TestInputs.path(project, "deploy.dataRoot")
+    val realms = providers.gradleProperty("fastrsc.mapBake.realms").getOrElse("")
+    val out = layout.buildDirectory.dir("npc-spawns")
+    inputs.property("realms", realms)
+    outputs.dir(out).withPropertyName("spawns")
+    argumentProviders.add(CommandLineArgumentProvider {
+        listOf("--data-root", dataRoot?.absolutePath ?: "", "--out", out.get().asFile.absolutePath) +
+            realms.split(',').map { it.trim() }.filter { it.isNotEmpty() }.map { it.replaceFirst(':', '=') }
+    })
+    doFirst {
+        check(realms.isNotBlank()) { "no realms: -Pfastrsc.mapBake.realms=<key>:<conf>,…" }
+        check(dataRoot != null && dataRoot.isDirectory) { "no deployment data root: -Pdeploy.dataRoot=<dir>" }
+    }
+}

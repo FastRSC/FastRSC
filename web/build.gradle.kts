@@ -1,4 +1,5 @@
 import com.github.jengelman.gradle.plugins.shadow.transformers.PropertiesFileTransformer
+import fastrsc.gradle.TestInputs
 
 // The website's JVM (docs/deploy.md, The website): the world map (fastrsc.web.map) over rsc-map-renderer's live map and
 // bake libraries, from the build settings.gradle.kts includes, with fastrsc's accounts in the same process.
@@ -191,6 +192,54 @@ tasks.register<JavaExec>("cardTool") {
     jvmArgumentProviders.add(CommandLineArgumentProvider {
         jfr.map { listOf("-XX:StartFlightRecording=filename=${dir.resolve(it)},settings=profile") }.getOrElse(listOf())
     })
+}
+
+// The realms' map bakes for a deployment (docs/deploy.md, Baking the map), each realm's into build/map-bakes/<key>/ by
+// rsc-map-renderer's map-bake.jar, the one this build's website reads: the realms -Pfastrsc.mapBake.realms=<key>:<conf>,…
+// names, from the deployment's data root (deploy.dataRoot, buildSrc's TestInputs) and the client's own cache, with each
+// realm's NPC spawns as its worlds place them (:server:npcSpawns), or, with -Pfastrsc.mapBake.npcSpawns=<dir>, the
+// <key>.json files there, written by the NpcSpawnsTool of the server commit the realms run.
+val mapBakeJar = renderer.resolve("map-bake/target/map-bake.jar")
+val bakeRealms = providers.gradleProperty("fastrsc.mapBake.realms").getOrElse("")
+    .split(',').map { it.trim() }.filter { it.isNotEmpty() }
+    .map { it.substringBefore(':') to it.substringAfter(':', "") }
+val givenSpawns = providers.gradleProperty("fastrsc.mapBake.npcSpawns").orNull?.let { rootProject.file(it) }
+val mapBake = tasks.register("mapBake") {
+    description = "The realms' map bakes for a deployment (-Pfastrsc.mapBake.realms), in build/map-bakes."
+    group = "build"
+    doFirst { check(bakeRealms.isNotEmpty()) { "no realms: -Pfastrsc.mapBake.realms=<key>:<conf>,…" } }
+}
+for ((key, conf) in bakeRealms) {
+    val bake = tasks.register<JavaExec>("mapBake-$key") {
+        description = "The map bake of the realm $key ($conf), in build/map-bakes/$key."
+        group = "build"
+        dependsOn(gradle.includedBuild("rsc-map-renderer").task(":map-bake:shadowJar"))
+        classpath = files(mapBakeJar)
+        mainClass = "openrsc.mapbake.MapBakeMain"
+        maxHeapSize = "1g"
+        TestInputs.declare(this, "deploy.dataRoot") { withPathSensitivity(PathSensitivity.RELATIVE) }
+        val dataRoot = TestInputs.path(project, "deploy.dataRoot")
+        val spawns = if (givenSpawns != null) {
+            givenSpawns.resolve("$key.json")
+        } else {
+            dependsOn(":server:npcSpawns")
+            rootDir.resolve("server/build/npc-spawns/$key.json")
+        }
+        val cache = rootDir.resolve("clients/openrsc/Client_Base/Cache")
+        val out = layout.buildDirectory.dir("map-bakes/$key")
+        inputs.file(spawns).withPropertyName("npcSpawns").withPathSensitivity(PathSensitivity.NONE)
+        inputs.dir(cache).withPropertyName("clientCache").withPathSensitivity(PathSensitivity.RELATIVE)
+        outputs.dir(out).withPropertyName("bake")
+        argumentProviders.add(CommandLineArgumentProvider {
+            listOf("--out", out.get().asFile.absolutePath, "--data-root", dataRoot?.absolutePath ?: "", "--conf", conf,
+                "--client-cache", cache.absolutePath, "--key", key, "--npc-spawns", spawns.absolutePath)
+        })
+        doFirst {
+            check(conf.isNotEmpty()) { "the realm $key names no conf: -Pfastrsc.mapBake.realms=<key>:<conf>,…" }
+            check(dataRoot != null && dataRoot.isDirectory) { "no deployment data root: -Pdeploy.dataRoot=<dir>" }
+        }
+    }
+    mapBake { dependsOn(bake) }
 }
 
 // The pages in a headless Chromium against the website (StaffPageBrowserTest): CHROMIUM names the browser, CHROMIUM_FLAGS

@@ -15,7 +15,7 @@
 // does not fail for finding no test on one shard (gh-check counts each across the shards).
 //
 // CHECK_PLAN names a directory for plan.txt, the deal; inputs.txt, the paths under the home directory that this shard's
-// test tasks read; split.txt, the test tasks split by class; and projects.tsv, each project's directory and path. With
+// test tasks and other forked JVMs (a JavaExec's -D paths) read; split.txt, the test tasks split by class; and projects.tsv, each project's directory and path. With
 // CHECK_FETCH, the decrypted enc/inputs, tools/checks/fetch-inputs puts those inputs in place before any task runs.
 //
 // The inputs table is the tree's own: ops/inputs.tsv, else (an older tree) tools/checks/inputs.tsv, else this
@@ -84,7 +84,7 @@ if (gradle.parent == null) gradle.taskGraph.whenReady { graph ->
         out as List
     }
     def testName = { String c -> c.substring(c.lastIndexOf('/') + 1) ==~ /.*(Test|Tests|IT)/ }
-    def readsUnder = { Test t ->
+    def readsUnder = { t ->
         def paths = []
         t.jvmArgumentProviders.each { p ->
             try {
@@ -195,7 +195,9 @@ if (gradle.parent == null) gradle.taskGraph.whenReady { graph ->
         plan << "tasks\t${keep.size()} of ${all.size()} run here\n"
         new File(dir, 'plan.txt').text = plan.toString()
         new File(dir, 'split.txt').text = split.collect { it.path }.join('\n') + (split ? '\n' : '')
-        def reads = running.collectMany { info[it].reads }.unique().sort()
+        // A forked JVM of another task this shard runs (a JavaExec: web's mapBake) reads its inputs the tests' way.
+        def forked = keep.findAll { !(it instanceof Test) && it instanceof org.gradle.process.JavaForkOptions }
+        def reads = (running.collectMany { info[it].reads } + forked.collectMany { readsUnder(it) }).unique().sort()
         new File(dir, 'inputs.txt').text = reads.join('\n') + (reads ? '\n' : '')
         new File(dir, 'projects.tsv').text = gradle.rootProject.allprojects.collect { p ->
             gradle.rootProject.projectDir.toPath().relativize(p.projectDir.toPath()).toString() + '\t' + p.path
