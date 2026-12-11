@@ -1,4 +1,4 @@
-import {useState} from "react";
+import {useState, type ReactNode} from "react";
 import {
     ACT_KINDS,
     ACT_LABEL,
@@ -88,7 +88,7 @@ export function Breadcrumb({
     );
 }
 
-interface View {
+export interface View {
     program: Program;
     frames: Map<string, FrameTrace>;
     tick: number;
@@ -102,7 +102,12 @@ interface View {
 
 /** The opened workflow, its called workflows expanded in place as deep as the user opens them. */
 export function FlowEditor(
-    props: Omit<View, "frames" | "expanded" | "toggle"> & {opened: Opened; trace: Trace | null},
+    props: Omit<View, "frames" | "expanded" | "toggle"> & {
+        opened: Opened;
+        trace: Trace | null;
+        /** Draws the workflow another way (the flow chart), with the same view and expansions. */
+        chart?: (view: View, name: string, path: string | null, edKey: string) => ReactNode;
+    },
 ) {
     const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
     const frames = new Map((props.trace?.chain ?? []).map((f) => [f.path, f]));
@@ -115,8 +120,12 @@ export function FlowEditor(
     const view: View = {...props, frames, expanded, toggle};
     const key = props.opened.path ?? `~${props.opened.flow}`;
     return (
-        <div className="bl-editor">
-            <FlowView view={view} name={props.opened.flow} path={props.opened.path} edKey={key} depth={0} />
+        <div className={`bl-editor${props.chart ? " chart" : ""}`}>
+            {props.chart ? (
+                props.chart(view, props.opened.flow, props.opened.path, key)
+            ) : (
+                <FlowView view={view} name={props.opened.flow} path={props.opened.path} edKey={key} depth={0} />
+            )}
         </div>
     );
 }
@@ -219,7 +228,7 @@ function FlowView({
     );
 }
 
-function Params({flow, onChange}: {flow: Flow; onChange: (f: Flow) => void}) {
+export function Params({flow, onChange}: {flow: Flow; onChange: (f: Flow) => void}) {
     const [adding, setAdding] = useState(false);
     const [name, setName] = useState("");
     const [kind, setKind] = useState<ParamKind>("list");
@@ -282,7 +291,6 @@ function RowCard(props: {
     onDelete: () => void;
 }) {
     const {view, ctx, row, trace, flow} = props;
-    const {begin} = useDnd();
     const fires = trace?.verdict === "fires";
     const call = "call" in row.then ? row.then : null;
     const open = call != null && view.expanded.has(props.edKey);
@@ -310,31 +318,7 @@ function RowCard(props: {
                 </span>
             )}
             <div className="bl-rowline">
-                {!ctx.readOnly && (
-                    <button
-                        type="button"
-                        className="bl-handle"
-                        aria-label={`Row ${props.n + 1}: drag or use the arrow keys to move`}
-                        onPointerDown={(e) =>
-                            begin(e, {row: {flow: flow.name, id: row.id}}, `${props.n + 1}. ${condText(row.when)}`)
-                        }
-                        onKeyDown={(e) => {
-                            if (e.key === "ArrowUp" && props.n > 0) props.onMove(props.n - 1);
-                            else if (e.key === "ArrowDown" && props.n < flow.rows.length - 1) props.onMove(props.n + 2);
-                            else return;
-                            e.preventDefault();
-                        }}
-                    >
-                        <svg width="10" height="14" viewBox="0 0 10 14" aria-hidden="true">
-                            {[2, 7, 12].map((y) => (
-                                <g key={y}>
-                                    <circle cx="2.5" cy={y} r="1.3" />
-                                    <circle cx="7.5" cy={y} r="1.3" />
-                                </g>
-                            ))}
-                        </svg>
-                    </button>
-                )}
+                {!ctx.readOnly && <RowHandle flow={flow} row={row} n={props.n} onMove={props.onMove} />}
                 <span className="bl-n">{props.n + 1}</span>
                 <span className="bl-whenbox">
                     <CondView
@@ -407,8 +391,36 @@ function RowCard(props: {
     );
 }
 
+/** A row's grip: drag it to move the row, or use the arrow keys. */
+export function RowHandle({flow, row, n, onMove}: {flow: Flow; row: Row; n: number; onMove: (to: number) => void}) {
+    const {begin} = useDnd();
+    return (
+        <button
+            type="button"
+            className="bl-handle"
+            aria-label={`Row ${n + 1}: drag or use the arrow keys to move`}
+            onPointerDown={(e) => begin(e, {row: {flow: flow.name, id: row.id}}, `${n + 1}. ${condText(row.when)}`)}
+            onKeyDown={(e) => {
+                if (e.key === "ArrowUp" && n > 0) onMove(n - 1);
+                else if (e.key === "ArrowDown" && n < flow.rows.length - 1) onMove(n + 2);
+                else return;
+                e.preventDefault();
+            }}
+        >
+            <svg width="10" height="14" viewBox="0 0 10 14" aria-hidden="true">
+                {[2, 7, 12].map((y) => (
+                    <g key={y}>
+                        <circle cx="2.5" cy={y} r="1.3" />
+                        <circle cx="7.5" cy={y} r="1.3" />
+                    </g>
+                ))}
+            </svg>
+        </button>
+    );
+}
+
 /** A remembered failure, with how long ago it was and the time left before it is forgotten. */
-function Memo({memo, tick}: {memo: {why: string; at: number; until: number}; tick: number}) {
+export function Memo({memo, tick}: {memo: {why: string; at: number; until: number}; tick: number}) {
     const ago = Math.round(((tick - memo.at) * TICK_MS) / 1000);
     const left = Math.max(0, Math.round(((memo.until - tick) * TICK_MS) / 1000));
     const frac = Math.max(0, (memo.until - tick) / (memo.until - memo.at));
@@ -424,9 +436,9 @@ function Memo({memo, tick}: {memo: {why: string; at: number; until: number}; tic
     );
 }
 
-const capital = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+export const capital = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
-function WarnIcon() {
+export function WarnIcon() {
     return (
         <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
             <path d="M8 1.5 L15 14 H1 Z" fill="var(--ov-warn)" />
@@ -436,7 +448,7 @@ function WarnIcon() {
     );
 }
 
-function Progress({p}: {p: {frac?: number; text: string}}) {
+export function Progress({p}: {p: {frac?: number; text: string}}) {
     return (
         <span className="bl-progress">
             {p.frac != null && (
@@ -461,7 +473,7 @@ function thenGlyph(p: Program, t: Then): string | null {
     return null;
 }
 
-function ThenView(props: {
+export function ThenView(props: {
     ctx: Ctx;
     flow: Flow;
     t: Then;

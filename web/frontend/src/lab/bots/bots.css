@@ -1156,3 +1156,280 @@ body {
     color: var(--ov-text-3);
     font-variant-numeric: tabular-nums;
 }
+
+/* The flow chart: a spine of conditions in a column of width --cw, each "yes" edge right to its Then. The page draws
+   the spine and edges; the orb's trail (z 2) runs over them and under the nodes (z 3). */
+.bl-chart {
+    --edge: var(--ov-line-strong);
+}
+.bl-spine {
+    display: flex;
+    flex-direction: column;
+}
+.bl-cstart,
+.bl-cend {
+    width: var(--cw);
+    display: flex;
+    justify-content: center;
+}
+.bl-cstart span {
+    position: relative;
+    z-index: 3;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--edge);
+}
+.bl-cend span {
+    position: relative;
+    z-index: 3;
+    padding: 1px 10px;
+    border-radius: 11px;
+    border: 1px dashed var(--ov-line-strong);
+    background: var(--ov-surface-solid);
+    color: var(--ov-text-3);
+    font-size: var(--ov-fs-meta);
+}
+.bl-cedge {
+    position: relative;
+    width: var(--cw);
+    height: 20px;
+}
+.bl-cedge::before {
+    content: "";
+    position: absolute;
+    left: calc(var(--cw) / 2 - 1px);
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--edge);
+}
+.bl-cedge .bl-clabel {
+    position: absolute;
+    left: calc(var(--cw) / 2 + 6px);
+    top: 2px;
+}
+.bl-clabel {
+    font-size: var(--ov-fs-label);
+    color: var(--ov-text-3);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    line-height: 1;
+}
+.bl-cedge.over-ok,
+.bl-cedge.over-no {
+    outline: none;
+    background: none;
+}
+.bl-cedge.over-ok::before {
+    width: 4px;
+    left: calc(var(--cw) / 2 - 2px);
+    background: var(--ov-accent);
+    box-shadow: 0 0 6px rgb(233 185 73 / 0.7);
+}
+.bl-cedge.over-ok::after,
+.bl-cedge.over-no::after {
+    content: "+";
+    position: absolute;
+    z-index: 3;
+    left: calc(var(--cw) / 2 - 9px);
+    top: 1px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--ov-accent);
+    color: var(--ov-on-accent);
+    font-weight: 700;
+    line-height: 18px;
+    text-align: center;
+}
+.bl-cedge.over-no::after {
+    content: "×";
+    background: var(--ov-danger);
+}
+.bl-crung {
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--cw) 34px minmax(0, 1fr);
+    align-items: center;
+}
+.bl-crung::before {
+    content: "";
+    position: absolute;
+    left: calc(var(--cw) / 2 - 1px);
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--edge);
+}
+.bl-cnode,
+.bl-tnode {
+    position: relative;
+    z-index: 3;
+    box-sizing: border-box;
+    border: 1px solid var(--ov-line-strong);
+    background: var(--ov-surface-solid);
+    transition:
+        border-color var(--ov-t-fast) var(--ov-ease-out),
+        opacity var(--ov-t-fast) var(--ov-ease-out);
+}
+.bl-cnode {
+    justify-self: center;
+    width: calc(var(--cw) - 8px);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 4px;
+    padding: 4px 6px 4px 2px;
+    border-radius: 12px;
+}
+/* A row's When needs no "When" in its node: the node is the question. */
+.bl-cnode:not(.done) > .bl-cond > .bl-kw:first-child {
+    display: none;
+}
+.bl-cnode.done {
+    padding-left: 10px;
+    border-style: dashed;
+}
+.bl-cnode .bl-cond {
+    flex: 1;
+    min-width: 0;
+}
+.bl .bl-cnode .bl-handle {
+    height: 22px;
+}
+.bl .bl-cnode .bl-del {
+    position: absolute;
+    top: -9px;
+    right: -9px;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border-radius: 50%;
+    background: var(--ov-surface-solid);
+    border: 1px solid var(--ov-line-strong);
+    line-height: 1;
+}
+.bl-crung:hover > .bl-cnode > .bl-del,
+.bl .bl-cnode .bl-del:focus-visible {
+    opacity: 1;
+}
+/* Adding a clause and naming the condition sit on the node's lower edge, shown on hover, so they take no room. */
+.bl .bl-cnode > .bl-cond > .bl-plus,
+.bl .bl-cnode > .bl-cond > .bl-nameit {
+    position: absolute;
+    z-index: 1;
+    bottom: -11px;
+    height: 20px;
+    background: var(--ov-surface-solid);
+    border-style: solid;
+}
+.bl .bl-cnode > .bl-cond > .bl-plus {
+    right: 22px;
+    width: 20px;
+}
+.bl .bl-cnode > .bl-cond > .bl-nameit {
+    right: 46px;
+}
+.bl-cnode:not(:hover) > .bl-cond > .bl-nameit,
+.bl-cnode:not(:hover) > .bl-cond > .bl-plus {
+    opacity: 0;
+}
+.bl-cyes {
+    position: relative;
+    align-self: stretch;
+}
+.bl-cyes::before {
+    content: "";
+    position: absolute;
+    left: -4px;
+    right: 0;
+    top: calc(50% - 1px);
+    height: 2px;
+    background: var(--edge);
+}
+.bl-cyes .bl-clabel {
+    position: absolute;
+    left: 4px;
+    bottom: calc(50% + 4px);
+}
+.bl-tnode {
+    justify-self: start;
+    max-width: 100%;
+    margin: 4px 0;
+    padding: 4px 6px;
+    border-radius: var(--ov-r-ctl);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.bl-tnode .bl-why {
+    margin: 0;
+}
+.bl-tmeta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+.bl-cterm {
+    justify-self: start;
+    position: relative;
+    z-index: 3;
+    padding: 1px 10px;
+    border-radius: 11px;
+    border: 1px dashed var(--ov-line-strong);
+    background: var(--ov-surface-solid);
+    color: var(--ov-text-3);
+    font-size: var(--ov-fs-meta);
+}
+/* A sub-chart, under its workflow's node, right of the parent's spine. */
+.bl-cnest {
+    position: relative;
+    grid-column: 2 / 4;
+    padding: 18px 0 6px;
+}
+.bl-cnest > .bl-depth {
+    top: 18px;
+    left: 0;
+}
+/* Right of the sub-chart's spine, which the link from its workflow's node comes down. */
+.bl-chart.nested > .bl-flowhead {
+    margin-bottom: 4px;
+    padding-left: calc(var(--cw) / 2 + 10px);
+}
+.bl-chart.nested .bl-flowname {
+    font-size: var(--ov-fs-body);
+}
+
+/* What the evaluation did. */
+.bl-crung.fires > .bl-cnode,
+.bl-crung.fires > .bl-tnode {
+    border-color: var(--ov-accent);
+}
+.bl-crung.fires > .bl-tnode {
+    box-shadow: 0 0 0 1px rgb(233 185 73 / 0.35);
+}
+.bl-crung.fires.waiting > .bl-tnode {
+    border-color: var(--ov-warn);
+}
+/* Dimmed inside the node, not the node: a see-through node would show the spine and the trail across it. */
+.bl-crung.no > .bl-cnode > :not(.bl-del) {
+    opacity: 0.7;
+}
+.bl-crung.below > .bl-cnode > :not(.bl-del),
+.bl-crung.below > .bl-tnode > *,
+.bl-crung.no > .bl-tnode > * {
+    opacity: 0.45;
+}
+.bl-crung.cant > .bl-tnode {
+    border-color: var(--ov-warn);
+}
+.bl-crung.done > .bl-tnode > * {
+    opacity: 0.6;
+}
+.bl-trail.chart .track {
+    stroke: var(--ov-line-strong);
+    stroke-width: 2;
+    stroke-linecap: butt;
+}

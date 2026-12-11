@@ -26,6 +26,7 @@ import {ItemGlyph} from "./ItemGlyph";
 import {Breadcrumb, FlowEditor, Library, type Opened, type Pick} from "./Editor";
 import {DndProvider} from "./dnd.tsx";
 import {Orb} from "./Orb.tsx";
+import {ChartFlow} from "./Chart.tsx";
 
 const SPEEDS = [1, 2, 4, 16, 64];
 const TILE = 24;
@@ -42,6 +43,7 @@ export function BotsLab() {
     const [speed, setSpeed] = useState(1);
     const [pick, setPick] = useState<Pick>(null);
     const [opened, setOpened] = useState<Opened>({flow: "Woodcutter", path: ""});
+    const [chart, setChart] = useState(false);
 
     useEffect(() => {
         programRef.current = program;
@@ -124,6 +126,14 @@ export function BotsLab() {
                             </button>
                         ))}
                     </span>
+                    <span className="bl-speed" role="group" aria-label="View">
+                        <button type="button" className={chart ? "" : "on"} onClick={() => setChart(false)}>
+                            List
+                        </button>
+                        <button type="button" className={chart ? "on" : ""} onClick={() => setChart(true)}>
+                            Flow
+                        </button>
+                    </span>
                     <span className="bl-clock">{clock(s.tick, TICK_MS)}</span>
                 </header>
                 <main className="bl-main">
@@ -147,8 +157,16 @@ export function BotsLab() {
                                 onProgram={setProgram}
                                 onOpen={setOpened}
                                 setPick={setPick}
+                                chart={
+                                    chart
+                                        ? (view, name, path, edKey) => (
+                                              <ChartFlow view={view} name={name} path={path} edKey={edKey} depth={0} />
+                                          )
+                                        : undefined
+                                }
                             />
                             <Orb
+                                kind={chart ? "chart" : "lane"}
                                 trace={opened.path == null ? null : trace}
                                 evalTick={evalTick}
                                 skipped={lastEval?.why == null}

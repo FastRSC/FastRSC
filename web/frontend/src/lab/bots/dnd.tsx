@@ -30,9 +30,12 @@ const SLOP = 4;
 
 function targetAt(x: number, y: number, what: Payload): Target | null {
     const el = document.elementFromPoint(x, y);
-    // A row is moved between rows only; anything else may land on a slot.
-    const slot = "row" in what ? null : el?.closest<HTMLElement>("[data-drop]");
-    if (slot?.dataset.drop) return JSON.parse(slot.dataset.drop) as Target;
+    // A row lands between rows only (a chart's edge, or a gap in a list); anything else may land on any slot.
+    const slot = el?.closest<HTMLElement>("[data-drop]");
+    if (slot?.dataset.drop) {
+        const t = JSON.parse(slot.dataset.drop) as Target;
+        if (!("row" in what) || "at" in t) return t;
+    }
     const list = el?.closest<HTMLElement>("[data-drop-list]");
     const flow = list?.dataset.dropList;
     if (!list || flow == null) return null;
