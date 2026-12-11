@@ -13,8 +13,10 @@ import fastrsc.server.model.Shop;
 import fastrsc.server.model.WorldObject;
 import fastrsc.server.model.player.Item;
 import fastrsc.server.model.player.MenuHandler;
+import fastrsc.server.model.player.Party;
 import fastrsc.server.model.player.Player;
 import fastrsc.server.player.Items;
+import fastrsc.server.player.Parties;
 import fastrsc.server.player.Shops;
 import fastrsc.server.player.Sleep;
 import fastrsc.server.protocol.ChatCompression;
@@ -211,6 +213,10 @@ class OwnStreamGoldenTest {
                 w.cleanup();
             }
             out.put("ticks", ticks);
+            // A viewer arriving now is seeded with the flags as last told: off the tutorial, on the black hole.
+            List<Outbound> late = w.state.apply(owner);
+            assertTrue(late.contains(new Outbound.OnTutorial(false)) && late.contains(new Outbound.OnBlackHole(true)),
+                    "a late seed's tutorial and black hole flags: " + late);
             return out;
         } finally {
             w.taps.close();
@@ -280,7 +286,7 @@ class OwnStreamGoldenTest {
     /**
      * The owner's panels and screens: at the seed every panel filled (two bank presets held, which only a world with them
      * sends) and every screen open (the bank, a shop, a trade at its confirm screen, a duel with its rules and one accept,
-     * a six-option menu, the sleep screen), then a tick at a time
+     * a six-option menu, the sleep screen, the tutorial flag, a party), then a tick at a time
      * each closed, changed and opened again, each change sent as the server sends it. {@link #tracked} is what the client
      * is told and the server does not hold: the messages, the last box, deaths, logout and the wrong sleep word.
      */
@@ -306,6 +312,7 @@ class OwnStreamGoldenTest {
         private final boolean tab;
         private final boolean notes;
         private final List<List<Object>> messages = new ArrayList<>();
+        private final List<List<Object>> privates = new ArrayList<>();
         private Shop shop;
 
         Panels(TapWorld w, Player owner, Player wren) {
@@ -315,6 +322,7 @@ class OwnStreamGoldenTest {
             this.tab = w.world.config.custom().wantEquipmentTab();
             this.notes = w.world.config.bank().wantBankNotes();
             tracked.put("messages", messages);
+            tracked.put("private", privates);
             tracked.put("box", null);
             tracked.put("deaths", 0);
             tracked.put("loggedOut", false);
@@ -405,6 +413,22 @@ class OwnStreamGoldenTest {
             o.menuHandler = menu("Yes", "No", "Maybe", "Later", "Never", "Sixth");
             o.sleeping = true;
             o.sleepStateFatigue = o.fatigue;
+            o.npcKills = 12;
+            o.out.toldOnTutorial = true;
+            party(o, wren);
+        }
+
+        /** A party of {@code leader} and {@code member}, as Parties makes one. */
+        private static void party(Player leader, Player member) {
+            Party party = new Party();
+            for (Player p : List.of(leader, member)) {
+                Party.Member m = new Party.Member(p.username);
+                m.player = p;
+                party.members.add(m);
+                p.party = party;
+            }
+            party.leader = party.members.get(0);
+            party.leader.rank = Party.LEADER;
         }
 
         /** The client phase's tick {@code t}, from 1. */
@@ -427,6 +451,8 @@ class OwnStreamGoldenTest {
                     message(0, "Hello there", "Wren");
                     box(true, "@yel@A big box% of text");
                     box(false, "A small box");
+                    privateFrom("Wren", "Hello there");
+                    privateTo("Wren", "See you soon");
                 }
                 case 2 -> {
                     o.inventory.get(0).setAmount(60_000);
@@ -466,10 +492,17 @@ class OwnStreamGoldenTest {
                     o.send(w.entry.privacySettings(o));
                 }
                 case 3 -> {
+                    o.npcKills++;
+                    o.lastNpcKilledId = 3;
+                    o.kills.put(3, 5);
+                    o.send(new Outbound.NpcKills(o.npcKills, o.lastNpcKilledId, o.kills.get(3)));
                     o.friends.put(Logins.usernameToHash("Late"), "Late");
                     friend("Late");
                     ignore("Troll");
                     o.send(w.friends.ignoreList(o));
+                    if (sent(237)) {
+                        renamedIgnore("Pest", "Nuisance");
+                    }
                     o.setQuestStage(1, 3);
                     w.entry.sendQuestInfo(o, 1, 3);
                     o.setQuestStage(2, -1);
@@ -564,6 +597,12 @@ class OwnStreamGoldenTest {
                     tracked.put("deaths", (int) tracked.get("deaths") + (sent(83) ? 1 : 0));
                     o.send(new Outbound.CantLogout());
                     tracked.put("cantLogout", (int) tracked.get("cantLogout") + (sent(183) ? 1 : 0));
+                    o.sendOnTutorial(false);
+                    o.sendOnBlackHole(true);
+                    Parties.sendParty(w.world, o);
+                    o.send(new Outbound.PartyInvitation("Wren", "Pals"));
+                    o.party = null;
+                    o.send(new Outbound.PartyLeave());
                 }
                 case 12 -> {
                     o.send(new Outbound.LogoutConfirm());
@@ -580,6 +619,16 @@ class OwnStreamGoldenTest {
                     owner.send(u);
                 }
             }
+        }
+
+        /** An ignored player renamed, as Friends.renamed tells the lister whose client is sent 237. */
+        private void renamedIgnore(String former, String name) {
+            long oldHash = Logins.usernameToHash(former);
+            long newHash = Logins.usernameToHash(name);
+            owner.ignores.remove(Long.valueOf(oldHash));
+            owner.ignores.add(newHash);
+            owner.ignoreFormerHashes.put(newHash, oldHash);
+            owner.send(new Outbound.IgnoreRenamed(name, former, true));
         }
 
         private void ignore(String name) {
@@ -608,6 +657,22 @@ class OwnStreamGoldenTest {
                 ClientProfile.Family f = owner.profile.family();
                 boolean typed = f == ClientProfile.Family.CUSTOM || f == ClientProfile.Family.R235;
                 messages.add(Arrays.asList(typed ? type : null, typed || type != QUEST ? text : "@que@" + text, typed ? sender : null));
+            }
+        }
+
+        /** A private message from {@code name}, as its client is sent one: type 1, the line, the sender. */
+        private void privateFrom(String name, String text) {
+            owner.send(new Outbound.PrivateMessage(name, name, 0, 0, text, 1, 0));
+            if (sent(120)) {
+                privates.add(Arrays.asList(1, text, name));
+            }
+        }
+
+        /** The owner's own private message to {@code name}, as its client is told it went: type 2, the line, the recipient. */
+        private void privateTo(String name, String text) {
+            owner.send(new Outbound.PrivateMessageSent(name, text));
+            if (sent(87)) {
+                privates.add(Arrays.asList(2, text, name));
             }
         }
 

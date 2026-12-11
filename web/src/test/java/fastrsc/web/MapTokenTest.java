@@ -25,6 +25,9 @@ import tools.jackson.databind.JsonNode;
  * session's name its session and when the logins last answered for it; the session's end, and a change of what its
  * tokens name, are told the worlds on the bus at once, which end its links; so many a minute of a login and of an
  * address. A deliberate deviation (design §2, D-map-link).
+ *
+ * <p>The right to play from the map ({@code ctl}, §7.8): a signed-in owner's characters, a staff member's own, none for
+ * the public or a banned user. A deliberate deviation (design §2, D-map-control).
  */
 class MapTokenTest {
 
@@ -162,5 +165,29 @@ class MapTokenTest {
             }
         }
         assertTrue(refused >= 1, "refused past the limit, signed in or not");
+    }
+
+    private static List<String> control(JsonNode claims) {
+        List<String> out = new ArrayList<>();
+        claims.path("ctl").forEach(n -> out.add(n.asString()));
+        return out;
+    }
+
+    @Test
+    void aSignedInTokenMayPlayItsOwnCharactersAndNoneOnceBanned() throws Exception {
+        start();
+        assertFalse(claims(mint(null, "{\"realm\":\"radium\"}")).has("ctl"), "the public's token plays nothing");
+
+        String player = WebFixture.cookie(WebFixture.token(f.login("Wren")));
+        JsonNode wren = claims(mint(player, "{\"realm\":\"radium\"}"));
+        assertEquals(List.of("Wren"), control(wren), "an owner plays their characters: " + wren);
+
+        String staff = WebFixture.cookie(WebFixture.token(f.login("Kestrel")));
+        JsonNode kestrel = claims(mint(staff, "{\"realm\":\"radium\"}"));
+        assertEquals(List.of("Kestrel"), control(kestrel), "staff play their own characters alone: " + kestrel);
+
+        f.operator.accounts().ban("Wren", 60, "operator");
+        JsonNode banned = claims(mint(player, "{\"realm\":\"radium\",\"fresh\":true}"));
+        assertEquals(List.of(), control(banned), "a banned user plays nothing: " + banned);
     }
 }

@@ -95,6 +95,8 @@ dependencyResolutionManagement.versionCatalogs.create("map") {
 // The world map's audiences, which each world's map hub runs and the website reads its worlds with
 // (docs/2026-11-24-world-map.md §7).
 include(":map")
+include(":realm-bake")
+project(":realm-bake").projectDir = file("tools/realm-bake")
 include(":web")
 // The website's pages, built with node, which Gradle downloads from here (npm-packages, rsc-map-renderer's).
 include(":web:frontend")

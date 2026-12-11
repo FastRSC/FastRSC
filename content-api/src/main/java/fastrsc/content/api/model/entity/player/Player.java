@@ -321,6 +321,14 @@ public final class Player extends Mob implements fastrsc.server.player.Captcha.Q
         p.send(packet);
     }
 
+    public void sendOnTutorial(boolean on) {
+        p.sendOnTutorial(on);
+    }
+
+    public void sendOnBlackHole(boolean on) {
+        p.sendOnBlackHole(on);
+    }
+
     /**
      * Player.java:1032-1038: every player of the username, one logged in again among them. Upstream defines no hashCode
      * (:1040-1045), so a hashed collection still finds a player only by its object, as LegendsQuestHolyWater's map does

@@ -78,9 +78,10 @@ export class ProjectileLayer {
     }
 
     /**
-     * Places every flight still in the air at `now`, removing the rest, and returns how many it drew. `resolve` gives
-     * an entity's current tile or null, `toWorld` a tile's ground position, and `casterHalfH` half the height of the
-     * caster's NPC in world units, null while unknown: a flight keeps the last its caster had.
+     * Places every flight still in the air at `now`, removing the rest, and returns how many there are. `resolve`
+     * gives an entity's current tile or null, `toWorld` a tile's ground position, and `casterHalfH` half the height of
+     * the caster's NPC in world units, null while unknown: a flight keeps the last its caster had. A flight `drawnAt`
+     * refuses where it is now is placed but hidden.
      */
     frame(
         now: number,
@@ -88,6 +89,7 @@ export class ProjectileLayer {
         resolve: (key: string) => {x: number; z: number} | null,
         toWorld: (x: number, z: number) => THREE.Vector3,
         casterHalfH: (key: string) => number | null,
+        drawnAt: (at: THREE.Vector3) => boolean = () => true,
     ): number {
         const used = new Set<string>();
         for (const f of flights) {
@@ -131,6 +133,7 @@ export class ProjectileLayer {
                 this.sprites.set(f.key, s);
             }
             s.position.copy(wp);
+            s.visible = drawnAt(wp);
             used.add(f.key);
         }
         for (const [k, s] of this.sprites) {

@@ -67,6 +67,12 @@ public final class Fence {
         return byHash.get(usernameHash) != null;
     }
 
+    /** The player that holds the account of {@code usernameHash} here; null for none. */
+    public Player player(long usernameHash) {
+        Entry e = byHash.get(usernameHash);
+        return e == null ? null : e.player;
+    }
+
     /** {@code p}'s entry; null when it is not fenced. */
     public Entry of(Player p) {
         return byPlayer.get(p);

@@ -1,7 +1,7 @@
 {
   "version" : 177,
   "family" : "R177",
-  "seed" : "A7EBBQIAAQH/+Pr3/fn+8P///84LDAoCAgF4iAUABU93bmVyFAAKCgwAAAAAAAAAAAAAAAACCA4AAgIEAgABA1BhbAMACgoMAAAAAAAAAAAAAAAAAggOAAMDBAABBFdyZW4DAAoKDAAAAAAAAAAAAAAAAAIIDgABBQgAAAsCAgIKAAEBFAACBgQBAAoFAwICAggCAAUCAQEtCQTiBdgG5Q/ZFNce3CHeKhsz/DUXR/FTx1TMWdVa7lzsYeplGm3Kcsl11HvtgAiD6YkYlfKZ85zTn+ui0KzbsAq3xsLdy+PO0dLL3trh5PDI9Pb11vn1/NL9ogMFABsBAAEEAOQBATMA4gEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVDvwFAAqAARFwgAAAC4AAAMgEBgUAbgPzLQEBCgEeAQEBAQEBAQEBAQEBMgEBCgEoAQEBAQEBAQEBAQEBAAYvVAAAAAAAAAAAAAAAAAAAAAAAAkWgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABgHyAQkHAQ8A4wAAAQAAAAAAAAAAAAADLMoBHQAXAwAAAAAAAFXBYwAAAAObuWGXAgAAF7CuBeorCmAaAQAAAAAADHsSQN4DwAAKgAATiAAOFAALgACcFADqAwEoggAOAAoAAAwAAgAACwEsAwPuAA5w7AIADgAAAAEACwABEQIB5QIB6x1k2QAAAAAAEifkAgAOAAAAAQALAAERcAEACgAAAAMD2wAIA9gBBAYAAAAFANcAAQACANECAdIbcvYFA1llcwJObwVNYXliZQVMYXRlcgVOZXZlAckDLMgB",
+  "seed" : "A7EBBQIAAQH/+Pr3/fn+8P///84LDAoCAgF4iAUABU93bmVyFAAKCgwAAAAAAAAAAAAAAAACCA4AAgIEAgABA1BhbAMACgoMAAAAAAAAAAAAAAAAAggOAAMDBAABBFdyZW4DAAoKDAAAAAAAAAAAAAAAAAIIDgABBQgAAAsCAgIKAAEBFAACBgQBAAoFAwICAggCAAUCAQEuCQTiBdgG5Q/ZFNce3CHeKhsz/DUXR/FTx1TMWdVa7lzsYeplGm3Kcsl1HHjUe+2ACIPpiRiV8pnznNOf66LQrNuwCrfGwt3L487R0sve2uHk8Mj09vXW+fX80v2iAwUAGwEAAQQA5AEBMwDiAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABUO/AUACoABEXCAAAALgAAAyAQGBQBuA/MtAQEKAR4BAQEBAQEBAQEBAQEyAQEKASgBAQEBAQEBAQEBAQEABi9UAAAAAAAAAAAAAAAAAAAAAAACRaAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGAfIBCQcBDwDjAAABAAAAAAAAAAAAAAMsygEdABcDAAAAAAAAVcFjAAAAA5u5YZcCAAAXsK4F6isKYBoBAAAAAAAMexJA3gPAAAqAABOIAA4UAAuAAJwUAOoDASiCAA4ACgAADAACAAALASwDA+4ADnDsAgAOAAAAAQALAAERAgHlAgHrHWTZAAAAAAASJ+QCAA4AAAABAAsAARFwAQAKAAAAAwPbAAgD2AEEBgAAAAUA1wABAAIA0QIB0hty9gUDWWVzAk5vBU1heWJlBUxhdGVyBU5ldmUByQMsyAE=",
   "seedView" : {
     "self" : [ 1, 120, 648, 0 ],
     "players" : [ {
@@ -68,12 +68,17 @@
       "otherAccepted" : true
     },
     "menu" : [ "Yes", "No", "Maybe", "Later", "Never" ],
+    "kills" : null,
+    "tutorial" : false,
+    "blackHole" : false,
+    "party" : false,
     "sleep" : {
       "open" : true,
       "fatigue" : 300,
       "wrongWord" : false
     },
     "messages" : [ ],
+    "private" : [ ],
     "box" : null,
     "deaths" : 0,
     "loggedOut" : false,
@@ -160,12 +165,17 @@
         "otherAccepted" : true
       },
       "menu" : [ "Yes", "No", "Maybe", "Later", "Never" ],
+      "kills" : null,
+      "tutorial" : false,
+      "blackHole" : false,
+      "party" : false,
       "sleep" : {
         "open" : true,
         "fatigue" : 300,
         "wrongWord" : false
       },
       "messages" : [ ],
+      "private" : [ ],
       "box" : null,
       "deaths" : 0,
       "loggedOut" : false,
@@ -240,12 +250,17 @@
         "otherAccepted" : true
       },
       "menu" : [ "Yes", "No", "Maybe", "Later", "Never" ],
+      "kills" : null,
+      "tutorial" : false,
+      "blackHole" : false,
+      "party" : false,
       "sleep" : {
         "open" : true,
         "fatigue" : 300,
         "wrongWord" : false
       },
       "messages" : [ ],
+      "private" : [ ],
       "box" : null,
       "deaths" : 0,
       "loggedOut" : false,
@@ -323,12 +338,17 @@
         "otherAccepted" : true
       },
       "menu" : [ "Yes", "No", "Maybe", "Later", "Never" ],
+      "kills" : null,
+      "tutorial" : false,
+      "blackHole" : false,
+      "party" : false,
       "sleep" : {
         "open" : true,
         "fatigue" : 300,
         "wrongWord" : false
       },
       "messages" : [ ],
+      "private" : [ ],
       "box" : null,
       "deaths" : 0,
       "loggedOut" : false,
@@ -406,12 +426,17 @@
         "otherAccepted" : true
       },
       "menu" : [ "Yes", "No", "Maybe", "Later", "Never" ],
+      "kills" : null,
+      "tutorial" : false,
+      "blackHole" : false,
+      "party" : false,
       "sleep" : {
         "open" : true,
         "fatigue" : 300,
         "wrongWord" : false
       },
       "messages" : [ ],
+      "private" : [ ],
       "box" : null,
       "deaths" : 0,
       "loggedOut" : false,
@@ -486,12 +511,17 @@
         "otherAccepted" : true
       },
       "menu" : [ "Yes", "No", "Maybe", "Later", "Never" ],
+      "kills" : null,
+      "tutorial" : false,
+      "blackHole" : false,
+      "party" : false,
       "sleep" : {
         "open" : true,
         "fatigue" : 300,
         "wrongWord" : false
       },
       "messages" : [ ],
+      "private" : [ ],
       "box" : null,
       "deaths" : 0,
       "loggedOut" : false,
@@ -560,12 +590,17 @@
         "otherAccepted" : true
       },
       "menu" : [ "Yes", "No", "Maybe", "Later", "Never" ],
+      "kills" : null,
+      "tutorial" : false,
+      "blackHole" : false,
+      "party" : false,
       "sleep" : {
         "open" : true,
         "fatigue" : 300,
         "wrongWord" : false
       },
       "messages" : [ ],
+      "private" : [ ],
       "box" : null,
       "deaths" : 0,
       "loggedOut" : false,
@@ -640,12 +675,17 @@
         "otherAccepted" : true
       },
       "menu" : [ "Yes", "No", "Maybe", "Later", "Never" ],
+      "kills" : null,
+      "tutorial" : false,
+      "blackHole" : false,
+      "party" : false,
       "sleep" : {
         "open" : true,
         "fatigue" : 300,
         "wrongWord" : false
       },
       "messages" : [ ],
+      "private" : [ ],
       "box" : null,
       "deaths" : 0,
       "loggedOut" : false,
@@ -653,7 +693,7 @@
     },
     "events" : [ ]
   }, {
-    "bytes" : "Ad0B6QHtAdoB9QHHE3AIV2VsY29tZSB0byB0aGUgbWEjZAhAcXVlQFlvdXIgcXVlc3Qgam91cm5hbCBpcyB1cGRhdGUMZQhIZWxsbyB0aGVyGHTLQHllbEBBIGJpZyBib3glIG9mIHRleAx4zEEgc21hbGwgYm8GIP8PIohgAwD4AQ==",
+    "bytes" : "Ad0B6QHtAdoB9QHHE3AIV2VsY29tZSB0byB0aGUgbWEjZAhAcXVlQFlvdXIgcXVlc3Qgam91cm5hbCBpcyB1cGRhdGUMZQhIZWxsbyB0aGVyGHTLQHllbEBBIGJpZyBib3glIG9mIHRleAx4zEEgc21hbGwgYm8PEBwAAAAAABIn5GG7QCYZBiD/DyKIYAMA+AE=",
     "view" : {
       "self" : [ 1, 121, 648, 6 ],
       "players" : [ {
@@ -696,12 +736,17 @@
       "trade" : null,
       "duel" : null,
       "menu" : null,
+      "kills" : null,
+      "tutorial" : false,
+      "blackHole" : false,
+      "party" : false,
       "sleep" : {
         "open" : false,
         "fatigue" : null,
         "wrongWord" : false
       },
       "messages" : [ [ null, "Welcome to the map", null ], [ null, "@que@Your quest journal is updated", null ], [ null, "Hello there", null ] ],
+      "private" : [ [ 1, "Hello there", "Wren" ] ],
       "box" : [ "A small box", 0 ],
       "deaths" : 0,
       "loggedOut" : false,
@@ -752,12 +797,17 @@
       "trade" : null,
       "duel" : null,
       "menu" : null,
+      "kills" : null,
+      "tutorial" : false,
+      "blackHole" : false,
+      "party" : false,
       "sleep" : {
         "open" : false,
         "fatigue" : null,
         "wrongWord" : false
       },
       "messages" : [ [ null, "Welcome to the map", null ], [ null, "@que@Your quest journal is updated", null ], [ null, "Hello there", null ] ],
+      "private" : [ [ 1, "Hello there", "Wren" ] ],
       "box" : [ "A small box", 0 ],
       "deaths" : 0,
       "loggedOut" : false,
@@ -808,12 +858,17 @@
       "trade" : null,
       "duel" : null,
       "menu" : null,
+      "kills" : null,
+      "tutorial" : false,
+      "blackHole" : false,
+      "party" : false,
       "sleep" : {
         "open" : false,
         "fatigue" : null,
         "wrongWord" : false
       },
       "messages" : [ [ null, "Welcome to the map", null ], [ null, "@que@Your quest journal is updated", null ], [ null, "Hello there", null ] ],
+      "private" : [ [ 1, "Hello there", "Wren" ] ],
       "box" : [ "A small box", 0 ],
       "deaths" : 0,
       "loggedOut" : false,
@@ -871,12 +926,17 @@
       "trade" : null,
       "duel" : null,
       "menu" : null,
+      "kills" : null,
+      "tutorial" : false,
+      "blackHole" : false,
+      "party" : false,
       "sleep" : {
         "open" : false,
         "fatigue" : null,
         "wrongWord" : false
       },
       "messages" : [ [ null, "Welcome to the map", null ], [ null, "@que@Your quest journal is updated", null ], [ null, "Hello there", null ] ],
+      "private" : [ [ 1, "Hello there", "Wren" ] ],
       "box" : [ "A small box", 0 ],
       "deaths" : 0,
       "loggedOut" : false,
@@ -932,12 +992,17 @@
       "trade" : null,
       "duel" : null,
       "menu" : null,
+      "kills" : null,
+      "tutorial" : false,
+      "blackHole" : false,
+      "party" : false,
       "sleep" : {
         "open" : false,
         "fatigue" : null,
         "wrongWord" : false
       },
       "messages" : [ [ null, "Welcome to the map", null ], [ null, "@que@Your quest journal is updated", null ], [ null, "Hello there", null ] ],
+      "private" : [ [ 1, "Hello there", "Wren" ] ],
       "box" : [ "A small box", 0 ],
       "deaths" : 0,
       "loggedOut" : false,
@@ -996,12 +1061,17 @@
       },
       "duel" : null,
       "menu" : null,
+      "kills" : null,
+      "tutorial" : false,
+      "blackHole" : false,
+      "party" : false,
       "sleep" : {
         "open" : false,
         "fatigue" : null,
         "wrongWord" : false
       },
       "messages" : [ [ null, "Welcome to the map", null ], [ null, "@que@Your quest journal is updated", null ], [ null, "Hello there", null ] ],
+      "private" : [ [ 1, "Hello there", "Wren" ] ],
       "box" : [ "A small box", 0 ],
       "deaths" : 0,
       "loggedOut" : false,
@@ -1060,12 +1130,17 @@
       },
       "duel" : null,
       "menu" : null,
+      "kills" : null,
+      "tutorial" : false,
+      "blackHole" : false,
+      "party" : false,
       "sleep" : {
         "open" : false,
         "fatigue" : null,
         "wrongWord" : false
       },
       "messages" : [ [ null, "Welcome to the map", null ], [ null, "@que@Your quest journal is updated", null ], [ null, "Hello there", null ] ],
+      "private" : [ [ 1, "Hello there", "Wren" ] ],
       "box" : [ "A small box", 0 ],
       "deaths" : 0,
       "loggedOut" : false,
@@ -1125,12 +1200,17 @@
         "otherAccepted" : true
       },
       "menu" : null,
+      "kills" : null,
+      "tutorial" : false,
+      "blackHole" : false,
+      "party" : false,
       "sleep" : {
         "open" : false,
         "fatigue" : null,
         "wrongWord" : false
       },
       "messages" : [ [ null, "Welcome to the map", null ], [ null, "@que@Your quest journal is updated", null ], [ null, "Hello there", null ] ],
+      "private" : [ [ 1, "Hello there", "Wren" ] ],
       "box" : [ "A small box", 0 ],
       "deaths" : 0,
       "loggedOut" : false,
@@ -1190,12 +1270,17 @@
         "otherAccepted" : false
       },
       "menu" : [ "Talk", "Trade", "Leave" ],
+      "kills" : null,
+      "tutorial" : false,
+      "blackHole" : false,
+      "party" : false,
       "sleep" : {
         "open" : false,
         "fatigue" : null,
         "wrongWord" : false
       },
       "messages" : [ [ null, "Welcome to the map", null ], [ null, "@que@Your quest journal is updated", null ], [ null, "Hello there", null ] ],
+      "private" : [ [ 1, "Hello there", "Wren" ] ],
       "box" : [ "A small box", 0 ],
       "deaths" : 0,
       "loggedOut" : false,
@@ -1246,12 +1331,17 @@
       "trade" : null,
       "duel" : null,
       "menu" : null,
+      "kills" : null,
+      "tutorial" : false,
+      "blackHole" : false,
+      "party" : false,
       "sleep" : {
         "open" : true,
         "fatigue" : 350,
         "wrongWord" : true
       },
       "messages" : [ [ null, "Welcome to the map", null ], [ null, "@que@Your quest journal is updated", null ], [ null, "Hello there", null ] ],
+      "private" : [ [ 1, "Hello there", "Wren" ] ],
       "box" : [ "A small box", 0 ],
       "deaths" : 0,
       "loggedOut" : false,
@@ -1302,12 +1392,17 @@
       "trade" : null,
       "duel" : null,
       "menu" : null,
+      "kills" : null,
+      "tutorial" : false,
+      "blackHole" : false,
+      "party" : false,
       "sleep" : {
         "open" : false,
         "fatigue" : null,
         "wrongWord" : false
       },
       "messages" : [ [ null, "Welcome to the map", null ], [ null, "@que@Your quest journal is updated", null ], [ null, "Hello there", null ] ],
+      "private" : [ [ 1, "Hello there", "Wren" ] ],
       "box" : [ "A small box", 0 ],
       "deaths" : 1,
       "loggedOut" : false,
@@ -1358,12 +1453,17 @@
       "trade" : null,
       "duel" : null,
       "menu" : null,
+      "kills" : null,
+      "tutorial" : false,
+      "blackHole" : false,
+      "party" : false,
       "sleep" : {
         "open" : false,
         "fatigue" : null,
         "wrongWord" : false
       },
       "messages" : [ [ null, "Welcome to the map", null ], [ null, "@que@Your quest journal is updated", null ], [ null, "Hello there", null ] ],
+      "private" : [ [ 1, "Hello there", "Wren" ] ],
       "box" : [ "A small box", 0 ],
       "deaths" : 1,
       "loggedOut" : true,

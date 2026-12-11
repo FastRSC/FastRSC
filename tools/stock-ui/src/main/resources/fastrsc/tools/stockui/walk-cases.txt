@@ -1,0 +1,1370 @@
+# Golden walks (the bake's Walks.java): Client_Base's own path finding over its own collision, for
+# web/frontend's world/play/walk.test.ts. Scenery and boundaries are upstream's SceneryLocs and BoundaryLocs
+# round each scene's tile. Tiles absolute, z with its floor's 944 rows.
+# Lumbridge: open ground, round the castle and the houses, scenery, boundaries, an NPC, items
+scene lumbridge custom 122 657
+obj 125 646 131 3
+obj 131 646 1 0
+obj 135 647 1 0
+obj 132 648 1 0
+obj 110 650 7 4
+obj 117 650 2 5
+obj 123 650 20 0
+obj 130 650 25 0
+obj 132 650 25 0
+obj 134 650 25 0
+obj 110 651 3 0
+obj 120 652 37 0
+obj 121 652 37 0
+obj 124 652 26 0
+obj 112 653 3 0
+obj 120 653 37 0
+obj 108 655 45 0
+obj 118 655 5 0
+obj 133 655 7 4
+obj 134 655 7 4
+obj 135 655 7 4
+obj 136 655 7 4
+obj 132 656 10 0
+obj 133 656 9 0
+obj 108 657 45 4
+obj 133 657 7 0
+obj 134 657 7 0
+obj 135 657 7 0
+obj 136 657 7 0
+obj 109 658 61 6
+obj 128 658 64 4
+obj 131 660 119 0
+obj 134 660 3 0
+obj 136 660 6 0
+obj 118 661 5 0
+obj 133 661 3 0
+obj 109 662 23 4
+obj 111 662 23 4
+obj 109 664 23 4
+obj 111 664 23 4
+obj 120 665 7 5
+obj 130 665 25 0
+obj 132 665 25 0
+obj 134 665 25 0
+obj 108 666 13 0
+obj 109 666 23 4
+obj 111 666 23 4
+obj 120 666 15 0
+obj 127 666 20 0
+obj 128 666 1 0
+obj 131 666 1 0
+obj 129 667 1 0
+obj 110 668 19 0
+obj 121 668 95 4
+obj 123 668 29 6
+obj 127 668 0 0
+obj 129 668 0 0
+obj 115 669 11 0
+obj 117 669 3 0
+obj 108 671 13 0
+wall 136 652 1 0
+wall 111 654 1 0
+wall 120 655 1 1
+wall 132 659 1 0
+wall 111 660 1 0
+wall 120 661 1 1
+wall 136 663 1 0
+wall 115 664 1 1
+wall 124 664 1 0
+wall 117 666 1 3
+wall 116 669 1 0
+wall 122 669 1 1
+walk tile 122 640
+walk tile 140 657
+walk tile 108 668
+walk tile 127 672
+walk tile 122 657
+walk tile 119 655
+walk tile 123 655
+walk tile 160 657
+walk tile 122 700
+walk tile 200 657
+npc 100 125 660 0
+walk mob npc 100
+npc 101 122 657 0
+walk mob npc 101
+walk item 124 652
+walk item 126 660
+walk object 124 652 26 0
+walk object 118 655 5 0
+walk object 123 668 29 6
+walk boundary 120 655 1 1
+walk boundary 111 654 1 0
+walk boundary 117 666 1 3
+walk minimap 130 645
+# The house's doorway closed: the door sent over the doorframe
+scene lumbridge-door-closed custom 122 657
+obj 125 646 131 3
+obj 131 646 1 0
+obj 135 647 1 0
+obj 132 648 1 0
+obj 110 650 7 4
+obj 117 650 2 5
+obj 123 650 20 0
+obj 130 650 25 0
+obj 132 650 25 0
+obj 134 650 25 0
+obj 110 651 3 0
+obj 120 652 37 0
+obj 121 652 37 0
+obj 124 652 26 0
+obj 112 653 3 0
+obj 120 653 37 0
+obj 108 655 45 0
+obj 118 655 5 0
+obj 133 655 7 4
+obj 134 655 7 4
+obj 135 655 7 4
+obj 136 655 7 4
+obj 132 656 10 0
+obj 133 656 9 0
+obj 108 657 45 4
+obj 133 657 7 0
+obj 134 657 7 0
+obj 135 657 7 0
+obj 136 657 7 0
+obj 109 658 61 6
+obj 128 658 64 4
+obj 131 660 119 0
+obj 134 660 3 0
+obj 136 660 6 0
+obj 118 661 5 0
+obj 133 661 3 0
+obj 109 662 23 4
+obj 111 662 23 4
+obj 109 664 23 4
+obj 111 664 23 4
+obj 120 665 7 5
+obj 130 665 25 0
+obj 132 665 25 0
+obj 134 665 25 0
+obj 108 666 13 0
+obj 109 666 23 4
+obj 111 666 23 4
+obj 120 666 15 0
+obj 127 666 20 0
+obj 128 666 1 0
+obj 131 666 1 0
+obj 129 667 1 0
+obj 110 668 19 0
+obj 121 668 95 4
+obj 123 668 29 6
+obj 127 668 0 0
+obj 129 668 0 0
+obj 115 669 11 0
+obj 117 669 3 0
+obj 108 671 13 0
+wall 136 652 1 0
+wall 111 654 1 0
+wall 120 655 1 1
+wall 132 659 1 0
+wall 111 660 1 0
+wall 120 661 1 1
+wall 136 663 1 0
+wall 115 664 1 1
+wall 124 664 1 0
+wall 117 666 1 3
+wall 116 669 1 0
+wall 122 669 1 1
+wall 120 655 2 1
+walk tile 119 655
+walk tile 118 656
+walk tile 117 653
+walk boundary 120 655 2 1
+npc 100 119 655 0
+walk mob npc 100
+walk item 118 655
+# Closed, then opened again
+scene lumbridge-door-reopened custom 122 657
+obj 125 646 131 3
+obj 131 646 1 0
+obj 135 647 1 0
+obj 132 648 1 0
+obj 110 650 7 4
+obj 117 650 2 5
+obj 123 650 20 0
+obj 130 650 25 0
+obj 132 650 25 0
+obj 134 650 25 0
+obj 110 651 3 0
+obj 120 652 37 0
+obj 121 652 37 0
+obj 124 652 26 0
+obj 112 653 3 0
+obj 120 653 37 0
+obj 108 655 45 0
+obj 118 655 5 0
+obj 133 655 7 4
+obj 134 655 7 4
+obj 135 655 7 4
+obj 136 655 7 4
+obj 132 656 10 0
+obj 133 656 9 0
+obj 108 657 45 4
+obj 133 657 7 0
+obj 134 657 7 0
+obj 135 657 7 0
+obj 136 657 7 0
+obj 109 658 61 6
+obj 128 658 64 4
+obj 131 660 119 0
+obj 134 660 3 0
+obj 136 660 6 0
+obj 118 661 5 0
+obj 133 661 3 0
+obj 109 662 23 4
+obj 111 662 23 4
+obj 109 664 23 4
+obj 111 664 23 4
+obj 120 665 7 5
+obj 130 665 25 0
+obj 132 665 25 0
+obj 134 665 25 0
+obj 108 666 13 0
+obj 109 666 23 4
+obj 111 666 23 4
+obj 120 666 15 0
+obj 127 666 20 0
+obj 128 666 1 0
+obj 131 666 1 0
+obj 129 667 1 0
+obj 110 668 19 0
+obj 121 668 95 4
+obj 123 668 29 6
+obj 127 668 0 0
+obj 129 668 0 0
+obj 115 669 11 0
+obj 117 669 3 0
+obj 108 671 13 0
+wall 136 652 1 0
+wall 111 654 1 0
+wall 120 655 1 1
+wall 132 659 1 0
+wall 111 660 1 0
+wall 120 661 1 1
+wall 136 663 1 0
+wall 115 664 1 1
+wall 124 664 1 0
+wall 117 666 1 3
+wall 116 669 1 0
+wall 122 669 1 1
+wall 120 655 2 1
+wall 120 655 1 1
+walk tile 119 655
+walk tile 118 656
+walk tile 117 653
+# A mob or item on the character's own tile, x a multiple of 5 and not
+scene lumbridge-x5 custom 120 658
+obj 107 644 0 0
+obj 125 646 131 3
+obj 131 646 1 0
+obj 106 647 34 4
+obj 132 648 1 0
+obj 110 650 7 4
+obj 117 650 2 5
+obj 123 650 20 0
+obj 130 650 25 0
+obj 132 650 25 0
+obj 134 650 25 0
+obj 110 651 3 0
+obj 120 652 37 0
+obj 121 652 37 0
+obj 124 652 26 0
+obj 112 653 3 0
+obj 120 653 37 0
+obj 106 655 45 0
+obj 107 655 45 0
+obj 108 655 45 0
+obj 118 655 5 0
+obj 133 655 7 4
+obj 134 655 7 4
+obj 132 656 10 0
+obj 133 656 9 0
+obj 106 657 45 4
+obj 107 657 45 4
+obj 108 657 45 4
+obj 133 657 7 0
+obj 134 657 7 0
+obj 109 658 61 6
+obj 128 658 64 4
+obj 131 660 119 0
+obj 134 660 3 0
+obj 118 661 5 0
+obj 133 661 3 0
+obj 109 662 23 4
+obj 111 662 23 4
+obj 106 663 0 0
+obj 109 664 23 4
+obj 111 664 23 4
+obj 120 665 7 5
+obj 130 665 25 0
+obj 132 665 25 0
+obj 134 665 25 0
+obj 107 666 12 0
+obj 108 666 13 0
+obj 109 666 23 4
+obj 111 666 23 4
+obj 120 666 15 0
+obj 127 666 20 0
+obj 128 666 1 0
+obj 131 666 1 0
+obj 107 667 12 0
+obj 129 667 1 0
+obj 107 668 13 0
+obj 110 668 19 0
+obj 121 668 95 4
+obj 123 668 29 6
+obj 127 668 0 0
+obj 129 668 0 0
+obj 115 669 11 0
+obj 117 669 3 0
+obj 108 671 13 0
+obj 110 672 13 0
+wall 111 654 1 0
+wall 120 655 1 1
+wall 132 659 1 0
+wall 111 660 1 0
+wall 120 661 1 1
+wall 115 664 1 1
+wall 124 664 1 0
+wall 117 666 1 3
+wall 116 669 1 0
+wall 122 669 1 1
+npc 100 120 658 0
+walk mob npc 100
+walk item 120 658
+walk tile 120 658
+npc 101 121 658 0
+walk mob npc 101
+walk object 118 655 5 0
+# The authentic landscape at Lumbridge
+scene lumbridge-authentic authentic 122 657
+obj 125 646 131 3
+obj 131 646 1 0
+obj 135 647 1 0
+obj 132 648 1 0
+obj 110 650 7 4
+obj 117 650 2 5
+obj 123 650 20 0
+obj 130 650 25 0
+obj 132 650 25 0
+obj 134 650 25 0
+obj 110 651 3 0
+obj 120 652 37 0
+obj 121 652 37 0
+obj 124 652 26 0
+obj 112 653 3 0
+obj 120 653 37 0
+obj 108 655 45 0
+obj 118 655 5 0
+obj 133 655 7 4
+obj 134 655 7 4
+obj 135 655 7 4
+obj 136 655 7 4
+obj 132 656 10 0
+obj 133 656 9 0
+obj 108 657 45 4
+obj 133 657 7 0
+obj 134 657 7 0
+obj 135 657 7 0
+obj 136 657 7 0
+obj 109 658 61 6
+obj 128 658 64 4
+obj 131 660 119 0
+obj 134 660 3 0
+obj 136 660 6 0
+obj 118 661 5 0
+obj 133 661 3 0
+obj 109 662 23 4
+obj 111 662 23 4
+obj 109 664 23 4
+obj 111 664 23 4
+obj 120 665 7 5
+obj 130 665 25 0
+obj 132 665 25 0
+obj 134 665 25 0
+obj 108 666 13 0
+obj 109 666 23 4
+obj 111 666 23 4
+obj 120 666 15 0
+obj 127 666 20 0
+obj 128 666 1 0
+obj 131 666 1 0
+obj 129 667 1 0
+obj 110 668 19 0
+obj 121 668 95 4
+obj 123 668 29 6
+obj 127 668 0 0
+obj 129 668 0 0
+obj 115 669 11 0
+obj 117 669 3 0
+obj 108 671 13 0
+wall 136 652 1 0
+wall 111 654 1 0
+wall 120 655 1 1
+wall 132 659 1 0
+wall 111 660 1 0
+wall 120 661 1 1
+wall 136 663 1 0
+wall 115 664 1 1
+wall 124 664 1 0
+wall 117 666 1 3
+wall 116 669 1 0
+wall 122 669 1 1
+walk tile 122 640
+walk tile 140 657
+walk tile 108 668
+walk object 124 652 26 0
+walk boundary 120 655 1 1
+# The fountain taken away, a tree cut to a stump
+scene lumbridge-removed custom 122 657
+obj 125 646 131 3
+obj 131 646 1 0
+obj 135 647 1 0
+obj 132 648 1 0
+obj 110 650 7 4
+obj 117 650 2 5
+obj 123 650 20 0
+obj 130 650 25 0
+obj 132 650 25 0
+obj 134 650 25 0
+obj 110 651 3 0
+obj 120 652 37 0
+obj 121 652 37 0
+obj 124 652 26 0
+obj 112 653 3 0
+obj 120 653 37 0
+obj 108 655 45 0
+obj 118 655 5 0
+obj 133 655 7 4
+obj 134 655 7 4
+obj 135 655 7 4
+obj 136 655 7 4
+obj 132 656 10 0
+obj 133 656 9 0
+obj 108 657 45 4
+obj 133 657 7 0
+obj 134 657 7 0
+obj 135 657 7 0
+obj 136 657 7 0
+obj 109 658 61 6
+obj 128 658 64 4
+obj 131 660 119 0
+obj 134 660 3 0
+obj 136 660 6 0
+obj 118 661 5 0
+obj 133 661 3 0
+obj 109 662 23 4
+obj 111 662 23 4
+obj 109 664 23 4
+obj 111 664 23 4
+obj 120 665 7 5
+obj 130 665 25 0
+obj 132 665 25 0
+obj 134 665 25 0
+obj 108 666 13 0
+obj 109 666 23 4
+obj 111 666 23 4
+obj 120 666 15 0
+obj 127 666 20 0
+obj 128 666 1 0
+obj 131 666 1 0
+obj 129 667 1 0
+obj 110 668 19 0
+obj 121 668 95 4
+obj 123 668 29 6
+obj 127 668 0 0
+obj 129 668 0 0
+obj 115 669 11 0
+obj 117 669 3 0
+obj 108 671 13 0
+wall 136 652 1 0
+wall 111 654 1 0
+wall 120 655 1 1
+wall 132 659 1 0
+wall 111 660 1 0
+wall 120 661 1 1
+wall 136 663 1 0
+wall 115 664 1 1
+wall 124 664 1 0
+wall 117 666 1 3
+wall 116 669 1 0
+wall 122 669 1 1
+obj 124 652 60000 0
+obj 119 640 4 0
+walk tile 124 652
+walk tile 125 653
+walk tile 122 640
+walk object 119 640 4 0
+# Upstairs in the castle
+scene lumbridge-upstairs custom 131 1603
+obj 139 1592 6 0
+obj 138 1593 5 0
+obj 129 1598 14 0
+obj 118 1599 6 0
+obj 129 1601 3 0
+obj 133 1601 3 0
+obj 129 1604 14 0
+obj 118 1605 6 0
+obj 131 1606 3 0
+obj 139 1610 6 0
+obj 138 1612 5 0
+walk tile 141 1592
+walk tile 141 1611
+walk tile 135 1598
+walk tile 120 1603
+walk object 129 1598 14 0
+walk object 118 1599 6 0
+npc 100 133 1606 0
+walk mob npc 100
+walk tile 131 657
+# Varrock, the gate shut: long walks, the gate (scenery of type 2)
+scene varrock authentic 132 507
+obj 123 493 1 1
+obj 125 493 37 0
+obj 136 493 34 1
+obj 138 493 37 0
+obj 125 494 34 1
+obj 138 494 34 1
+obj 126 495 34 1
+obj 136 495 37 0
+obj 137 495 34 1
+obj 124 496 33 1
+obj 126 496 37 0
+obj 129 496 1 0
+obj 133 496 1 0
+obj 138 496 1 1
+obj 124 497 34 1
+obj 137 497 34 1
+obj 129 499 1 0
+obj 133 499 1 0
+obj 118 501 50 0
+obj 131 501 57 6
+obj 126 502 30 0
+obj 128 502 30 0
+obj 119 504 55 0
+obj 138 504 29 0
+obj 124 505 30 2
+obj 128 507 30 0
+obj 130 507 30 0
+obj 139 507 96 6
+obj 130 514 89 0
+obj 134 516 91 4
+obj 136 517 5 1
+obj 129 518 5 0
+obj 134 519 1 1
+obj 118 520 6 0
+obj 120 520 22 0
+obj 121 520 16 0
+obj 122 520 24 0
+obj 121 521 29 2
+obj 125 521 3 0
+obj 127 521 7 4
+obj 144 496 20 0
+obj 145 512 50 0
+obj 145 514 50 0
+wall 140 507 1 0
+wall 140 510 1 0
+wall 127 513 1 0
+wall 136 514 1 2
+wall 130 515 1 1
+wall 146 510 1 0
+walk tile 131 498
+walk tile 100 480
+walk tile 160 540
+walk tile 150 470
+walk object 131 501 57 6
+npc 100 129 510 0
+walk mob npc 100
+walk item 130 509
+walk minimap 140 515
+# The gate opened
+scene varrock-gate-open authentic 132 507
+obj 123 493 1 1
+obj 125 493 37 0
+obj 136 493 34 1
+obj 138 493 37 0
+obj 125 494 34 1
+obj 138 494 34 1
+obj 126 495 34 1
+obj 136 495 37 0
+obj 137 495 34 1
+obj 124 496 33 1
+obj 126 496 37 0
+obj 129 496 1 0
+obj 133 496 1 0
+obj 138 496 1 1
+obj 124 497 34 1
+obj 137 497 34 1
+obj 129 499 1 0
+obj 133 499 1 0
+obj 118 501 50 0
+obj 131 501 57 6
+obj 126 502 30 0
+obj 128 502 30 0
+obj 119 504 55 0
+obj 138 504 29 0
+obj 124 505 30 2
+obj 128 507 30 0
+obj 130 507 30 0
+obj 139 507 96 6
+obj 130 514 89 0
+obj 134 516 91 4
+obj 136 517 5 1
+obj 129 518 5 0
+obj 134 519 1 1
+obj 118 520 6 0
+obj 120 520 22 0
+obj 121 520 16 0
+obj 122 520 24 0
+obj 121 521 29 2
+obj 125 521 3 0
+obj 127 521 7 4
+obj 144 496 20 0
+obj 145 512 50 0
+obj 145 514 50 0
+wall 140 507 1 0
+wall 140 510 1 0
+wall 127 513 1 0
+wall 136 514 1 2
+wall 130 515 1 1
+wall 146 510 1 0
+obj 131 501 58 6
+walk tile 131 498
+walk object 131 501 58 6
+# Underground
+scene underground custom 360 3330
+obj 347 3317 143 6
+obj 355 3318 51 0
+obj 360 3318 51 0
+obj 365 3319 51 0
+obj 371 3319 51 0
+obj 356 3321 145 0
+obj 364 3321 145 0
+obj 368 3321 145 0
+obj 362 3323 5 0
+obj 371 3323 51 2
+obj 346 3325 51 2
+obj 363 3325 256 2
+obj 350 3326 145 2
+obj 353 3328 51 2
+obj 362 3328 259 2
+obj 369 3329 51 0
+obj 371 3329 51 0
+obj 346 3330 51 2
+obj 353 3331 51 2
+obj 350 3332 145 2
+obj 369 3332 236 0
+obj 371 3335 51 4
+obj 374 3337 51 2
+obj 360 3339 145 4
+obj 364 3339 145 4
+obj 374 3340 51 2
+obj 357 3341 51 4
+obj 361 3341 51 4
+obj 365 3341 51 4
+obj 374 3341 117 2
+obj 346 3343 145 2
+obj 374 3344 51 2
+wall 367 3332 64 1
+wall 374 3332 63 1
+wall 369 3336 64 0
+walk tile 337 3360
+walk tile 338 3357
+walk tile 350 3340
+walk tile 380 3320
+npc 100 362 3333 0
+walk mob npc 100
+# Across a region's bounds, holding the scenery and boundaries, and back
+scene region-move custom 122 657
+obj 125 646 131 3
+obj 131 646 1 0
+obj 135 647 1 0
+obj 132 648 1 0
+obj 110 650 7 4
+obj 117 650 2 5
+obj 123 650 20 0
+obj 130 650 25 0
+obj 132 650 25 0
+obj 134 650 25 0
+obj 110 651 3 0
+obj 120 652 37 0
+obj 121 652 37 0
+obj 124 652 26 0
+obj 112 653 3 0
+obj 120 653 37 0
+obj 108 655 45 0
+obj 118 655 5 0
+obj 133 655 7 4
+obj 134 655 7 4
+obj 135 655 7 4
+obj 136 655 7 4
+obj 132 656 10 0
+obj 133 656 9 0
+obj 108 657 45 4
+obj 133 657 7 0
+obj 134 657 7 0
+obj 135 657 7 0
+obj 136 657 7 0
+obj 109 658 61 6
+obj 128 658 64 4
+obj 131 660 119 0
+obj 134 660 3 0
+obj 136 660 6 0
+obj 118 661 5 0
+obj 133 661 3 0
+obj 109 662 23 4
+obj 111 662 23 4
+obj 109 664 23 4
+obj 111 664 23 4
+obj 120 665 7 5
+obj 130 665 25 0
+obj 132 665 25 0
+obj 134 665 25 0
+obj 108 666 13 0
+obj 109 666 23 4
+obj 111 666 23 4
+obj 120 666 15 0
+obj 127 666 20 0
+obj 128 666 1 0
+obj 131 666 1 0
+obj 129 667 1 0
+obj 110 668 19 0
+obj 121 668 95 4
+obj 123 668 29 6
+obj 127 668 0 0
+obj 129 668 0 0
+obj 115 669 11 0
+obj 117 669 3 0
+obj 108 671 13 0
+wall 136 652 1 0
+wall 111 654 1 0
+wall 120 655 1 1
+wall 132 659 1 0
+wall 111 660 1 0
+wall 120 661 1 1
+wall 136 663 1 0
+wall 115 664 1 1
+wall 124 664 1 0
+wall 117 666 1 3
+wall 116 669 1 0
+wall 122 669 1 1
+move 122 710
+walk tile 122 660
+walk tile 122 740
+walk tile 122 700
+npc 100 122 735 0
+walk mob npc 100
+walk item 122 690
+scene region-return custom 122 657
+obj 125 646 131 3
+obj 131 646 1 0
+obj 135 647 1 0
+obj 132 648 1 0
+obj 110 650 7 4
+obj 117 650 2 5
+obj 123 650 20 0
+obj 130 650 25 0
+obj 132 650 25 0
+obj 134 650 25 0
+obj 110 651 3 0
+obj 120 652 37 0
+obj 121 652 37 0
+obj 124 652 26 0
+obj 112 653 3 0
+obj 120 653 37 0
+obj 108 655 45 0
+obj 118 655 5 0
+obj 133 655 7 4
+obj 134 655 7 4
+obj 135 655 7 4
+obj 136 655 7 4
+obj 132 656 10 0
+obj 133 656 9 0
+obj 108 657 45 4
+obj 133 657 7 0
+obj 134 657 7 0
+obj 135 657 7 0
+obj 136 657 7 0
+obj 109 658 61 6
+obj 128 658 64 4
+obj 131 660 119 0
+obj 134 660 3 0
+obj 136 660 6 0
+obj 118 661 5 0
+obj 133 661 3 0
+obj 109 662 23 4
+obj 111 662 23 4
+obj 109 664 23 4
+obj 111 664 23 4
+obj 120 665 7 5
+obj 130 665 25 0
+obj 132 665 25 0
+obj 134 665 25 0
+obj 108 666 13 0
+obj 109 666 23 4
+obj 111 666 23 4
+obj 120 666 15 0
+obj 127 666 20 0
+obj 128 666 1 0
+obj 131 666 1 0
+obj 129 667 1 0
+obj 110 668 19 0
+obj 121 668 95 4
+obj 123 668 29 6
+obj 127 668 0 0
+obj 129 668 0 0
+obj 115 669 11 0
+obj 117 669 3 0
+obj 108 671 13 0
+wall 136 652 1 0
+wall 111 654 1 0
+wall 120 655 1 1
+wall 132 659 1 0
+wall 111 660 1 0
+wall 120 661 1 1
+wall 136 663 1 0
+wall 115 664 1 1
+wall 124 664 1 0
+wall 117 666 1 3
+wall 116 669 1 0
+wall 122 669 1 1
+move 122 710
+move 122 657
+walk tile 119 655
+walk tile 122 640
+walk object 124 652 26 0
+# A staircase corridor between tables: more turns than the 25 the client sends
+scene maze custom 144 646
+obj 143 645 3 0
+obj 143 646 3 0
+obj 143 647 3 0
+obj 143 648 3 0
+obj 143 649 3 0
+obj 143 650 3 0
+obj 143 651 3 0
+obj 143 652 3 0
+obj 143 653 3 0
+obj 143 654 3 0
+obj 143 655 3 0
+obj 143 656 3 0
+obj 143 657 3 0
+obj 143 658 3 0
+obj 143 659 3 0
+obj 143 660 3 0
+obj 143 661 3 0
+obj 143 662 3 0
+obj 143 663 3 0
+obj 144 645 3 0
+obj 144 647 3 0
+obj 144 648 3 0
+obj 144 649 3 0
+obj 144 650 3 0
+obj 144 651 3 0
+obj 144 652 3 0
+obj 144 653 3 0
+obj 144 654 3 0
+obj 144 655 3 0
+obj 144 656 3 0
+obj 144 657 3 0
+obj 144 658 3 0
+obj 144 659 3 0
+obj 144 660 3 0
+obj 144 661 3 0
+obj 144 662 3 0
+obj 144 663 3 0
+obj 145 645 3 0
+obj 145 648 3 0
+obj 145 649 3 0
+obj 145 650 3 0
+obj 145 651 3 0
+obj 145 652 3 0
+obj 145 653 3 0
+obj 145 654 3 0
+obj 145 655 3 0
+obj 145 656 3 0
+obj 145 657 3 0
+obj 145 658 3 0
+obj 145 659 3 0
+obj 145 660 3 0
+obj 145 661 3 0
+obj 145 662 3 0
+obj 145 663 3 0
+obj 146 645 3 0
+obj 146 646 3 0
+obj 146 649 3 0
+obj 146 650 3 0
+obj 146 651 3 0
+obj 146 652 3 0
+obj 146 653 3 0
+obj 146 654 3 0
+obj 146 655 3 0
+obj 146 656 3 0
+obj 146 657 3 0
+obj 146 658 3 0
+obj 146 659 3 0
+obj 146 660 3 0
+obj 146 661 3 0
+obj 146 662 3 0
+obj 146 663 3 0
+obj 147 645 3 0
+obj 147 646 3 0
+obj 147 647 3 0
+obj 147 650 3 0
+obj 147 651 3 0
+obj 147 652 3 0
+obj 147 653 3 0
+obj 147 654 3 0
+obj 147 655 3 0
+obj 147 656 3 0
+obj 147 657 3 0
+obj 147 658 3 0
+obj 147 659 3 0
+obj 147 660 3 0
+obj 147 661 3 0
+obj 147 662 3 0
+obj 147 663 3 0
+obj 148 645 3 0
+obj 148 646 3 0
+obj 148 647 3 0
+obj 148 648 3 0
+obj 148 651 3 0
+obj 148 652 3 0
+obj 148 653 3 0
+obj 148 654 3 0
+obj 148 655 3 0
+obj 148 656 3 0
+obj 148 657 3 0
+obj 148 658 3 0
+obj 148 659 3 0
+obj 148 660 3 0
+obj 148 661 3 0
+obj 148 662 3 0
+obj 148 663 3 0
+obj 149 645 3 0
+obj 149 646 3 0
+obj 149 647 3 0
+obj 149 648 3 0
+obj 149 649 3 0
+obj 149 652 3 0
+obj 149 653 3 0
+obj 149 654 3 0
+obj 149 655 3 0
+obj 149 656 3 0
+obj 149 657 3 0
+obj 149 658 3 0
+obj 149 659 3 0
+obj 149 660 3 0
+obj 149 661 3 0
+obj 149 662 3 0
+obj 149 663 3 0
+obj 150 645 3 0
+obj 150 646 3 0
+obj 150 647 3 0
+obj 150 648 3 0
+obj 150 649 3 0
+obj 150 650 3 0
+obj 150 653 3 0
+obj 150 654 3 0
+obj 150 655 3 0
+obj 150 656 3 0
+obj 150 657 3 0
+obj 150 658 3 0
+obj 150 659 3 0
+obj 150 660 3 0
+obj 150 661 3 0
+obj 150 662 3 0
+obj 150 663 3 0
+obj 151 645 3 0
+obj 151 646 3 0
+obj 151 647 3 0
+obj 151 648 3 0
+obj 151 649 3 0
+obj 151 650 3 0
+obj 151 651 3 0
+obj 151 654 3 0
+obj 151 655 3 0
+obj 151 656 3 0
+obj 151 657 3 0
+obj 151 658 3 0
+obj 151 659 3 0
+obj 151 660 3 0
+obj 151 661 3 0
+obj 151 662 3 0
+obj 151 663 3 0
+obj 152 645 3 0
+obj 152 646 3 0
+obj 152 647 3 0
+obj 152 648 3 0
+obj 152 649 3 0
+obj 152 650 3 0
+obj 152 651 3 0
+obj 152 652 3 0
+obj 152 655 3 0
+obj 152 656 3 0
+obj 152 657 3 0
+obj 152 658 3 0
+obj 152 659 3 0
+obj 152 660 3 0
+obj 152 661 3 0
+obj 152 662 3 0
+obj 152 663 3 0
+obj 153 645 3 0
+obj 153 646 3 0
+obj 153 647 3 0
+obj 153 648 3 0
+obj 153 649 3 0
+obj 153 650 3 0
+obj 153 651 3 0
+obj 153 652 3 0
+obj 153 653 3 0
+obj 153 656 3 0
+obj 153 657 3 0
+obj 153 658 3 0
+obj 153 659 3 0
+obj 153 660 3 0
+obj 153 661 3 0
+obj 153 662 3 0
+obj 153 663 3 0
+obj 154 645 3 0
+obj 154 646 3 0
+obj 154 647 3 0
+obj 154 648 3 0
+obj 154 649 3 0
+obj 154 650 3 0
+obj 154 651 3 0
+obj 154 652 3 0
+obj 154 653 3 0
+obj 154 654 3 0
+obj 154 657 3 0
+obj 154 658 3 0
+obj 154 659 3 0
+obj 154 660 3 0
+obj 154 661 3 0
+obj 154 662 3 0
+obj 154 663 3 0
+obj 155 645 3 0
+obj 155 646 3 0
+obj 155 647 3 0
+obj 155 648 3 0
+obj 155 649 3 0
+obj 155 650 3 0
+obj 155 651 3 0
+obj 155 652 3 0
+obj 155 653 3 0
+obj 155 654 3 0
+obj 155 655 3 0
+obj 155 658 3 0
+obj 155 659 3 0
+obj 155 660 3 0
+obj 155 661 3 0
+obj 155 662 3 0
+obj 155 663 3 0
+obj 156 645 3 0
+obj 156 646 3 0
+obj 156 647 3 0
+obj 156 648 3 0
+obj 156 649 3 0
+obj 156 650 3 0
+obj 156 651 3 0
+obj 156 652 3 0
+obj 156 653 3 0
+obj 156 654 3 0
+obj 156 655 3 0
+obj 156 656 3 0
+obj 156 659 3 0
+obj 156 660 3 0
+obj 156 661 3 0
+obj 156 662 3 0
+obj 156 663 3 0
+obj 157 645 3 0
+obj 157 646 3 0
+obj 157 647 3 0
+obj 157 648 3 0
+obj 157 649 3 0
+obj 157 650 3 0
+obj 157 651 3 0
+obj 157 652 3 0
+obj 157 653 3 0
+obj 157 654 3 0
+obj 157 655 3 0
+obj 157 656 3 0
+obj 157 657 3 0
+obj 157 660 3 0
+obj 157 661 3 0
+obj 157 662 3 0
+obj 157 663 3 0
+obj 158 645 3 0
+obj 158 646 3 0
+obj 158 647 3 0
+obj 158 648 3 0
+obj 158 649 3 0
+obj 158 650 3 0
+obj 158 651 3 0
+obj 158 652 3 0
+obj 158 653 3 0
+obj 158 654 3 0
+obj 158 655 3 0
+obj 158 656 3 0
+obj 158 657 3 0
+obj 158 658 3 0
+obj 158 661 3 0
+obj 158 662 3 0
+obj 158 663 3 0
+obj 159 645 3 0
+obj 159 646 3 0
+obj 159 647 3 0
+obj 159 648 3 0
+obj 159 649 3 0
+obj 159 650 3 0
+obj 159 651 3 0
+obj 159 652 3 0
+obj 159 653 3 0
+obj 159 654 3 0
+obj 159 655 3 0
+obj 159 656 3 0
+obj 159 657 3 0
+obj 159 658 3 0
+obj 159 659 3 0
+obj 159 662 3 0
+obj 159 663 3 0
+obj 160 645 3 0
+obj 160 646 3 0
+obj 160 647 3 0
+obj 160 648 3 0
+obj 160 649 3 0
+obj 160 650 3 0
+obj 160 651 3 0
+obj 160 652 3 0
+obj 160 653 3 0
+obj 160 654 3 0
+obj 160 655 3 0
+obj 160 656 3 0
+obj 160 657 3 0
+obj 160 658 3 0
+obj 160 659 3 0
+obj 160 660 3 0
+obj 160 663 3 0
+obj 161 645 3 0
+obj 161 646 3 0
+obj 161 647 3 0
+obj 161 648 3 0
+obj 161 649 3 0
+obj 161 650 3 0
+obj 161 651 3 0
+obj 161 652 3 0
+obj 161 653 3 0
+obj 161 654 3 0
+obj 161 655 3 0
+obj 161 656 3 0
+obj 161 657 3 0
+obj 161 658 3 0
+obj 161 659 3 0
+obj 161 660 3 0
+obj 161 661 3 0
+obj 161 662 3 0
+obj 161 663 3 0
+walk tile 160 662
+walk tile 149 650
+npc 100 160 662 0
+walk mob npc 100
+
+# A scenery whose footprint runs past the region's 96 tiles as a packet lays it: the client lays the tiles up to the
+# edge, then throws, closes its connection and goes to its login screen; the packet's later entries are not read
+scene edge-add custom 122 657
+walk tile 190 660
+obj 189 660 9 0 130 660 1 0
+walk tile 190 660
+walk tile 140 657
+# A removal running past the edge: its footprint is the definition's height along x whichever the direction
+scene edge-remove custom 122 657
+obj 190 650 445 0
+walk tile 190 653
+walk tile 190 651
+walk tile 190 650
+obj 190 650 60000 0
+walk tile 190 653
+# Laid again when the region moves: the footprint runs past the region's 96 rows, x outermost, so the client lays its
+# first column up to the edge and throws, which the reload catches and goes on: the other columns are not laid, and
+# the scenery is held
+scene edge-relay custom 150 655
+obj 152 670 28 0
+walk tile 153 670
+move 150 640
+walk tile 152 670
+walk tile 152 671
+walk tile 153 670
+walk tile 154 671
+walk tile 151 670
+walk object 152 670 28 0
+npc 1 152 670 0
+walk mob npc 1
+npc 2 153 670 0
+walk mob npc 2
+obj 152 670 60000 0
+walk tile 153 670
+# A removal takes off by the direction its tile holds: the boundary's, once a region's reload laid it after the scenery;
+# a removal's own direction is held until the next scenery there
+scene removal-direction custom 152 650
+obj 152 650 57 2
+wall 152 650 1 1
+walk tile 152 651
+walk tile 153 651
+move 152 710
+move 152 650
+walk tile 152 651
+obj 152 650 60000 6
+walk tile 152 651
+walk tile 153 651
+obj 158 655 57 4
+walk tile 159 655
+obj 158 655 60000 2
+walk tile 159 655
+obj 158 655 57 6
+walk tile 158 653
+obj 158 655 60000 0
+walk tile 158 653
+obj 158 655 1 4
+walk tile 158 655
+# An NPC between tiles: the walk heads for the tile its position rounds down to, as the frames move it
+scene npc-step custom 150 650
+npc 1 153 650 0
+frames 3
+walk mob npc 1
+npcstep 1 2
+walk mob npc 1
+frames 15
+walk mob npc 1
+frames 14
+walk mob npc 1
+frames 1
+walk mob npc 1
+frames 1
+walk mob npc 1
+frames 8
+walk mob npc 1
+npcstep 1 6
+frames 20
+walk mob npc 1
+npcstep 1 5
+frames 16
+walk mob npc 1
+frames 20
+walk mob npc 1
+npcstep 1 0
+frames 12
+walk mob npc 1
+frames 40
+npcstep 1 2
+npcstep 1 2
+walk mob npc 1
+npcstep 1 2
+walk mob npc 1
+frames 10
+walk mob npc 1
+frames 10
+walk mob npc 1
+frames 40
+walk mob npc 1
+npcstep 1 6
+npcstep 1 6
+npcstep 1 6
+npcstep 1 6
+npcstep 1 6
+npcstep 1 6
+npcstep 1 6
+npcstep 1 6
+walk mob npc 1
+npcstep 1 6
+walk mob npc 1
+frames 2
+walk mob npc 1
+npcgone 1
+walk mob npc 1
+npc 1 150 655 0
+walk mob npc 1
+# Another player between tiles, and the character's own entry
+scene player-step custom 150 650
+player 7 147 652
+frames 4
+playerstep 7 2
+frames 10
+walk mob player 7
+frames 20
+walk mob player 7
+playerstep 7 4
+playerstep 7 4
+playerstep 7 4
+walk mob player 7
+frames 8
+walk mob player 7
+playergone 7
+walk mob player 7
+# A region's reload shifts the NPCs' waypoints up to the newest alone: one past it, still ahead after the ring wrapped,
+# keeps the old region's
+scene npc-region custom 150 650
+npc 2 140 652 0
+npcstep 2 2
+frames 32
+npcstep 2 2
+frames 32
+npcstep 2 2
+frames 32
+npcstep 2 2
+frames 32
+npcstep 2 2
+frames 32
+npcstep 2 2
+frames 32
+npcstep 2 2
+frames 32
+npcstep 2 2
+frames 32
+npcstep 2 2
+npcstep 2 2
+npcstep 2 2
+walk mob npc 2
+move 150 710
+walk mob npc 2
+frames 1
+walk mob npc 2
+frames 1
+walk mob npc 2
+frames 30
+walk mob npc 2
+# Dead: no region loads while the death screen counts down, nor is the world drawn; scenery sent meanwhile is held
+scene death custom 122 657
+npc 1 124 657 0
+death
+frames 10
+walk tile 125 657
+move 132 507
+obj 133 503 1 0
+frames 100
+walk tile 130 510
+frames 140
+walk tile 130 510
+move 132 508
+walk tile 130 510
+walk tile 133 503
+walk tile 133 504
+# The appearance screen: the NPCs stand still and the world takes no click until it is closed
+scene appearance custom 150 650
+npc 3 152 650 0
+npcstep 3 2
+frames 4
+appearance
+frames 20
+walk mob npc 3
+appearance-closed
+walk mob npc 3
+frames 6
+walk mob npc 3
+frames 30
+walk mob npc 3

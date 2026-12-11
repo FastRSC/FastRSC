@@ -274,6 +274,13 @@ public final class BotWire {
         public String str(int max) throws ProtocolException {
             return new String(bytes(max), StandardCharsets.UTF_8);
         }
+
+        /** What is left of the payload, taken whole. */
+        public byte[] rest() {
+            byte[] out = Arrays.copyOfRange(b, at, b.length);
+            at = b.length;
+            return out;
+        }
     }
 
     /** One frame read off a stream. */

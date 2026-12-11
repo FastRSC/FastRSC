@@ -1,4 +1,4 @@
-import {onAssetsChange, versioned} from "../api";
+import {freshAsset, onAssetsChange} from "../api";
 
 /** One line of a drop table: an item, or another table rolled in its place. */
 interface DropEntry {
@@ -27,10 +27,12 @@ onAssetsChange(() => {
 
 /** The baked drop tables, fetched once per bake; null for a world baked without them. */
 export function fetchNpcDrops(): Promise<NpcDrops | null> {
-    dropsPromise ??= versioned("/api/world/npc-drops.json")
-        .then((url) => fetch(url))
-        .then((r) => (r.ok ? (r.json() as Promise<NpcDrops>) : null))
-        .catch(() => null);
+    if (!dropsPromise) {
+        const {url, init} = freshAsset("/api/world/npc-drops.json");
+        dropsPromise = fetch(url, init)
+            .then((r) => (r.ok ? (r.json() as Promise<NpcDrops>) : null))
+            .catch(() => null);
+    }
     return dropsPromise;
 }
 

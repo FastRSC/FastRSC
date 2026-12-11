@@ -29,7 +29,7 @@ class WebSessionsReadsTest {
 
     private static StaffLogins.Login login(int group, StaffRules rules, boolean staff) {
         Accounts.MapSession s = new Accounts.MapSession(
-                "s1", null, Long.MAX_VALUE, "Kestrel", group, "g", staff, List.of("Kestrel"), rules.held(group), 1, "password");
+                "s1", null, Long.MAX_VALUE, "Kestrel", group, "g", staff, List.of("Kestrel"), rules.held(group), 1, "password", false);
         return WebSessions.live(s).login();
     }
 

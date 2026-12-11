@@ -473,6 +473,11 @@ public final class Parties {
 
     /** {@code ActionSender.sendParty} (ActionSender.java:2322-2361): each member's row read off its player. */
     public static void sendParty(GameWorld world, Player p) {
+        p.send(partyInfo(world, p));
+    }
+
+    /** The party packet {@link #sendParty} sends {@code p}, in a party. */
+    public static Outbound.PartyInfo partyInfo(GameWorld world, Player p) {
         Party party = p.party;
         List<Outbound.PartyRow> rows = new ArrayList<>();
         for (Party.Member m : party.members) {
@@ -482,7 +487,7 @@ public final class Parties {
                     fastrsc.server.view.ViewUpdater.combatLevel(world, mp), mp.skulled() ? 1 : 0, hits < 1 ? 1 : 0, m.shareLoot,
                     mp.party.members.size(), mp.inCombat() ? 1 : 0, m.shareExp, mp.expShared));
         }
-        p.send(new Outbound.PartyInfo(party.leader.username, party.leader.username.equalsIgnoreCase(p.username), rows));
+        return new Outbound.PartyInfo(party.leader.username, party.leader.username.equalsIgnoreCase(p.username), rows);
     }
 
     /** {@code ActionSender.sendPartySetting} (ActionSender.java:2448-2457). */

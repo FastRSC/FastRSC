@@ -1,4 +1,5 @@
 import type {World3DViewProps} from "./World3DView";
+import {type Freshness, freshInit, stamped} from "./freshness";
 
 const DEPLOY_BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 let assetRoot = DEPLOY_BASE;
@@ -456,6 +457,21 @@ export function versionedNow(path: string): string {
 
 function withStamp(path: string, baked: number): string {
     return `${asset(path)}${path.includes("?") ? "&" : "?"}v=${baked}`;
+}
+
+/**
+ * How the asset root's files are read fresh without the 3D world's manifest, which a bake may lack: a static build's
+ * stamp on each URL, nothing under a root named by its content ({@link setAssetRoot}), else revalidated on each read.
+ */
+export function bakeFreshness(): Freshness {
+    if (BAKE) return {stamp: BAKE, revalidate: false};
+    return {stamp: null, revalidate: !rootIsImmutable};
+}
+
+/** `path` under the asset root, and how to fetch it, read fresh by {@link bakeFreshness}. */
+export function freshAsset(path: string): {url: string; init: RequestInit} {
+    const f = bakeFreshness();
+    return {url: stamped(asset(path), f), init: freshInit(f)};
 }
 
 /**

@@ -2,6 +2,7 @@ package fastrsc.tools.stockui;
 
 import com.openrsc.client.model.Sprite;
 import java.awt.image.BufferedImage;
+import java.io.File;
 import java.io.IOException;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationHandler;
@@ -186,22 +187,33 @@ final class Minimap {
 
     /**
      * Every landscape's floors, the tests' captures and {@code minimap.json} into {@code out}, a landscape a thread, each
-     * in a client of its own.
+     * in a client of its own; with each floor its static collision ({@link Collision}, {@code collision-<landscape>-<plane>.bin}
+     * and {@code collision.json}, with the scenery's and boundaries' definitions), and the golden walks ({@link Walks},
+     * {@code walks.json}).
      */
     static void bake(List<URL> classpath, String cache, Path out) throws Exception {
         sameTextures(classpath, cache);
         StringBuilder landscapes = new StringBuilder();
+        StringBuilder collisions = new StringBuilder();
         String[] tabs = new String[TABS.size()];
         String[] samples = new String[REGION_SAMPLES.length];
+        List<Walks.Scene> scenes = Walks.scenes();
+        String[] walks = new String[scenes.size()];
+        String[] defs = new String[1];
         ExecutorService pool = Executors.newFixedThreadPool(Landscape.values().length);
         try {
-            List<Future<String>> done = new ArrayList<>();
+            List<Future<String[]>> done = new ArrayList<>();
             for (Landscape l : Landscape.values()) {
                 done.add(pool.submit(() -> {
                     Regions r = regions(Path.of(cache, "video", l.archive));
+                    String collision = null;
                     try (Client c = new Client(classpath, cache, l == Landscape.CUSTOM, true)) {
                         for (int plane = 0; plane < PLANES; plane++) {
-                            writePng(floor(c, r, l, plane), r.width(), r.height(), out.resolve(file(l, plane)));
+                            Collision.Floor col = new Collision.Floor(r);
+                            writePng(floor(c, r, l, plane, col), r.width(), r.height(), out.resolve(file(l, plane)));
+                            col.check(l.key() + " floor " + plane);
+                            col.write(out.resolve(Collision.file(l, plane)));
+                            collision = col.json();
                         }
                         for (int n = 0; n < TABS.size(); n++) {
                             Tab t = TABS.get(n);
@@ -219,18 +231,31 @@ final class Minimap {
                                         + ",\"baseZ\":" + ((s[3] - 1) * 48 - OFFSET_Z + s[1] * FLOOR_HEIGHT) + "}";
                             }
                         }
+                        for (int n = 0; n < scenes.size(); n++) {
+                            if (scenes.get(n).landscape() == l) {
+                                walks[n] = Walks.play(() -> new Client(classpath, cache, l == Landscape.CUSTOM, true),
+                                        scenes.get(n));
+                            }
+                        }
+                        if (l == Landscape.CUSTOM) {
+                            defs[0] = c.collisionDefs();
+                        }
                     }
-                    return "\"" + l.key() + "\":" + r.json();
+                    return new String[] {"\"" + l.key() + "\":" + r.json(), "\"" + l.key() + "\":" + collision};
                 }));
             }
-            for (Future<String> f : done) {
-                landscapes.append(landscapes.isEmpty() ? "" : ",").append(f.get());
+            for (Future<String[]> f : done) {
+                String[] got = f.get();
+                landscapes.append(landscapes.isEmpty() ? "" : ",").append(got[0]);
+                collisions.append(collisions.isEmpty() ? "" : ",").append(got[1]);
             }
         } finally {
             pool.shutdownNow();
         }
         Files.writeString(out.resolve("minimap.json"), "{\"landscapes\":{" + landscapes + "},\"tabs\":["
                 + String.join(",", tabs) + "],\"regions\":[" + String.join(",", samples) + "]}\n");
+        Files.writeString(out.resolve("collision.json"), "{\"landscapes\":{" + collisions + "}," + defs[0] + "}\n");
+        Files.writeString(out.resolve("walks.json"), "{\"scenes\":[\n" + String.join(",\n", walks) + "\n]}\n");
     }
 
     static String file(Landscape l, int plane) {
@@ -254,13 +279,17 @@ final class Minimap {
         }
     }
 
-    /** A floor's image, laid out as the class comment says, each region's sprite the client's own. */
-    private static int[] floor(Client c, Regions r, Landscape l, int plane) throws Exception {
+    /**
+     * A floor's image, laid out as the class comment says, each region's sprite the client's own; each region's
+     * collision flags, as the same load leaves them, handed to {@code collision}.
+     */
+    private static int[] floor(Client c, Regions r, Landscape l, int plane, Collision.Floor collision) throws Exception {
         int[] image = new int[r.width() * r.height()];
         boolean[] set = new boolean[image.length];
         for (int i = 0; i < r.nx(); i++) {
             for (int j = 0; j < r.nz(); j++) {
                 int[] sprite = c.region(plane, r.midX0() + i, r.midZ0() + j);
+                collision.region(i, j, (int[][]) get(c.world, "collisionFlags"), l.key() + " floor " + plane);
                 for (int row = 0; row < SIDE; row++) {
                     for (int col = 0; col < SIDE; col++) {
                         int v = sprite[row * SIDE + col];
@@ -328,7 +357,8 @@ final class Minimap {
                     };
                 }
                 if (m.getName().equals("getCacheLocation")) {
-                    return cache;
+                    // A directory the client appends its file names to (mudclient.java:937), as the desktop port's.
+                    return cache + File.separator;
                 }
                 if (m.isDefault()) {
                     return InvocationHandler.invokeDefault(proxy, m, args);
@@ -409,6 +439,45 @@ final class Minimap {
                 out[i] = (int) colour.invoke(scene, i, true);
             }
             return out;
+        }
+
+        /**
+         * The scenery's and boundaries' definitions as the client's collision reads them ({@code EntityHandler.getObjectDef}
+         * and {@code getDoorDef}): {@code "objects"}, each id's {@code [type, width, height]} up to the highest id
+         * defined, {@code "objectFallback"} what any id past it gets (EntityHandler.java:171-180), and {@code "doors"},
+         * each boundary's {@code doorType}.
+         */
+        String collisionDefs() throws Exception {
+            Class<?> handler = loader.loadClass("com.openrsc.client.entityhandling.EntityHandler");
+            Method object = handler.getMethod("getObjectDef", int.class);
+            int top = -1;
+            for (Object def : (List<?>) staticField(handler, "objects")) {
+                if (def != null) {
+                    top = Math.max(top, field(def.getClass(), "id").getInt(def));
+                }
+            }
+            StringBuilder json = new StringBuilder("\"objects\":[");
+            for (int id = 0; id <= top + 1; id++) {
+                Object def = object.invoke(null, id);
+                Class<?> d = def == null ? null : def.getClass();
+                String entry = d == null ? "null" : "[" + d.getMethod("getType").invoke(def) + ","
+                        + d.getMethod("getWidth").invoke(def) + "," + d.getMethod("getHeight").invoke(def) + "]";
+                json.append(id == top + 1 ? "],\"objectFallback\":" : id > 0 ? "," : "").append(entry);
+            }
+            json.append(",\"doors\":[");
+            int doors = (int) handler.getMethod("doorCount").invoke(null);
+            Method door = handler.getMethod("getDoorDef", int.class);
+            for (int id = 0; id < doors; id++) {
+                Object def = door.invoke(null, id);
+                json.append(id > 0 ? "," : "").append(def.getClass().getMethod("getDoorType").invoke(def));
+            }
+            return json.append(']').toString();
+        }
+
+        private static Object staticField(Class<?> c, String name) throws ReflectiveOperationException {
+            Field f = c.getDeclaredField(name);
+            f.setAccessible(true);
+            return f.get(null);
         }
 
         /** The minimap sprite the client draws for the region of middle {@code midX}, {@code midZ} on {@code plane}. */
@@ -505,15 +574,15 @@ final class Minimap {
         }
     }
 
-    private static void set(Object o, String name, Object value) throws ReflectiveOperationException {
+    static void set(Object o, String name, Object value) throws ReflectiveOperationException {
         field(o.getClass(), name).set(o, value);
     }
 
-    private static Object get(Object o, String name) throws ReflectiveOperationException {
+    static Object get(Object o, String name) throws ReflectiveOperationException {
         return field(o.getClass(), name).get(o);
     }
 
-    private static Field field(Class<?> c, String name) throws NoSuchFieldException {
+    static Field field(Class<?> c, String name) throws NoSuchFieldException {
         for (Class<?> k = c; k != null; k = k.getSuperclass()) {
             for (Field f : k.getDeclaredFields()) {
                 if (f.getName().equals(name)) {

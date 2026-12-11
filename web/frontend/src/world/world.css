@@ -724,3 +724,16 @@
     margin-top: var(--stock-bar-h, 36px);
     max-height: calc(100% - var(--ov-end-reserve, 0px) - var(--stock-bar-h, 36px));
 }
+
+/* Playing, the chat box's line and tabs are at the foot: the bottom row sits above them. */
+.ov-grid:has(> .r-stock) > .r-bottom {
+    margin-bottom: var(--stock-chat-h, 0px);
+}
+
+/* Walk to's control (play/WalkToUi.tsx): where the character is walked to, and Cancel. */
+.ov .walk-to {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    pointer-events: auto;
+}

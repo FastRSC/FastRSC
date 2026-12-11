@@ -964,10 +964,11 @@ public final class Accounts {
      * it is a staff member's (a rank holding any staff capability: {@link StaffRules#staff}, the deployment's rules), the
      * names of every account the user owns (each one's character in every realm bears it), and the staff capabilities it
      * holds now, by the same rules: none for a session that is not staff's, a banned staff member's among them; and the
-     * provider it signed in with ({@code via}).
+     * provider it signed in with ({@code via}); and whether its user is banned now ({@code banned}, as a game login reads a
+     * ban: {@link #bannedAt}), whose session plays no character from the map (docs/2026-11-24-world-map.md §7.8).
      */
     public record MapSession(String id, String token, long expiresMs, String username, int group, String groupName, boolean staff,
-            List<String> characters, java.util.Set<StaffRules.Capability> capabilities, long userId, String via) {
+            List<String> characters, java.util.Set<StaffRules.Capability> capabilities, long userId, String via, boolean banned) {
 
         public MapSession {
             capabilities = staff ? java.util.Set.copyOf(capabilities) : java.util.Set.of();
@@ -1064,7 +1065,7 @@ public final class Accounts {
         });
         MapSession s = db.snapshot(c -> session(mapRow(c, "s.id = ?", p -> p.setString(1, id), false), null, until, now));
         return new MapSession(s.id(), token, s.expiresMs(), s.username(), s.group(), s.groupName(), s.staff(), s.characters(),
-                s.capabilities(), s.userId(), s.via());
+                s.capabilities(), s.userId(), s.via(), s.banned());
     }
 
     /** The provider a View as session shows as ({@link #viewAs}): {@code via} on {@code /api/me}. */
@@ -1152,7 +1153,7 @@ public final class Accounts {
         });
         MapSession s = db.snapshot(c -> session(mapRow(c, "s.id = ?", p -> p.setString(1, id), false), null, until, now));
         return new MapSession(s.id(), token, s.expiresMs(), s.username(), s.group(), s.groupName(), s.staff(), s.characters(),
-                s.capabilities(), s.userId(), s.via());
+                s.capabilities(), s.userId(), s.via(), s.banned());
     }
 
     /**
@@ -1205,7 +1206,7 @@ public final class Accounts {
             return session(r, null, expires, now);
         });
         return new MapSession(s.id(), token, s.expiresMs(), s.username(), s.group(), s.groupName(), s.staff(), s.characters(),
-                s.capabilities(), s.userId(), s.via());
+                s.capabilities(), s.userId(), s.via(), s.banned());
     }
 
     /**
@@ -1253,7 +1254,7 @@ public final class Accounts {
 
     private MapSession session(MapRow r, String token, long expires, long now) {
         return new MapSession(r.id(), token, expires, r.username(), r.rank(), ImportPolicy.GROUPS.getOrDefault(r.rank(), "unknown"),
-                r.staff(now), r.characters(), r.capabilities(), r.user(), r.provider());
+                r.staff(now), r.characters(), r.capabilities(), r.user(), r.provider(), until(r.banned(), now));
     }
 
     /** The session {@link #userLogin} started, as its user stands now, read without renewing or ending it. */
@@ -1613,6 +1614,14 @@ public final class Accounts {
     }
 
     private static boolean until(long until, long now) {
+        return bannedAt(until, now);
+    }
+
+    /**
+     * Whether a user whose {@code banned_until_ms} is {@code until} is banned at {@code now}, as a game login refuses one
+     * (LoginRequest.java:254-263): for good, or until a time to come.
+     */
+    public static boolean bannedAt(long until, long now) {
         return until == -1 || until > now;
     }
 

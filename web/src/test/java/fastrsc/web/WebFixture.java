@@ -8,6 +8,8 @@ import fastrsc.backbone.admin.Accounts;
 import fastrsc.backbone.admin.Operator;
 import fastrsc.backbone.admin.Users;
 import fastrsc.backbone.testing.TestPostgres;
+import fastrsc.server.NpcSpawnsTool;
+import fastrsc.tools.realmbake.RealmBake;
 import fastrsc.web.map.MapService;
 import fastrsc.web.map.MapSettings;
 import fastrsc.web.map.StaffAuth;
@@ -53,7 +55,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * A website over a scratch database, as its tests run it: the database reached through a link the test can cut
- * ({@link Link}), a realm's stand-in bake with one world no JVM serves, a data root of empty confs (upstream's
+ * ({@link Link}), a realm's stand-in bake (or its real one, {@link #realBake}) with one world no JVM serves, a data root of empty confs (upstream's
  * defaults), a provider in the test's own process ({@link FakeProvider}, as Discord) that every sign-in goes through
  * ({@link #login}), a staff account (Kestrel, a Moderator) and a player's (Wren), both with the game password {@link
  * #PASSWORD}, and an operator's own way to the database beside the website's, for the test's writes. Settings given
@@ -109,6 +111,74 @@ final class WebFixture implements AutoCloseable {
     }
 
     /**
+     * As {@link #gameData}, the realm served from its real bake in place of a stand-in: its floors, their images and
+     * collision, and the route planner's files under {@code api/nav/} ({@link #radiumBake}).
+     */
+    static WebFixture realBake(Path dir, String... extraSettings) throws Exception {
+        return new WebFixture(dir, new LinkedHashMap<>(Map.of("radium", List.of(1))), null, true, radiumBake(), extraSettings);
+    }
+
+    /** Where {@link #radiumBake} finds nav-web's build folder, which {@code :web:browserTest} names. */
+    static final String NAV_WEB = "fastrsc.web.navWeb";
+    /**
+     * Where {@link #radiumBake} finds {@code :realm-bake}'s runtime classpath, which {@code :web:browserTest} names: the bake
+     * runs on its own, as {@code mapBake-<key>} runs it, for the 2D map's baker stays out of the website's classpath.
+     */
+    static final String REALM_BAKE = "fastrsc.web.realmBakeClasspath";
+    private static @Nullable Path radium;
+
+    /**
+     * Radium's bake as a deployment's {@code mapBake-radium} makes it ({@link RealmBake}, in a JVM of its own): Uranium's
+     * conf on the data root ({@code -Dfastrsc.dataRoot}), the NPC spawns as its worlds place them ({@link
+     * NpcSpawnsTool}), and nav-web's module ({@code -Dfastrsc.web.navWeb}); without the client's cache, so without the
+     * 3D world, whose bake takes minutes. Made once a test JVM, in a folder deleted at the JVM's exit; the bake's log goes
+     * to the test's output.
+     */
+    static synchronized Path radiumBake() throws Exception {
+        if (radium != null) {
+            return radium;
+        }
+        Path root = fastrsc.testing.TestInputs.dataRoot();
+        String navWeb = System.getProperty(NAV_WEB);
+        if (navWeb == null || !Files.isRegularFile(Path.of(navWeb, "nav.wasm"))) {
+            throw new IllegalStateException("no nav-web module: -D" + NAV_WEB + "=<rsc-map-renderer's nav-web/target/nav-web>,"
+                    + " which :web:browserTest gives, is " + navWeb);
+        }
+        String classpath = System.getProperty(REALM_BAKE);
+        if (classpath == null || classpath.isBlank()) {
+            throw new IllegalStateException("no realm bake: -D" + REALM_BAKE + "=<:realm-bake's runtime classpath>, which"
+                    + " :web:browserTest gives");
+        }
+        Path work = Files.createTempDirectory("fastrsc-web-bake");
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            try (var walk = Files.walk(work)) {
+                for (Path p : walk.sorted(java.util.Comparator.reverseOrder()).toList()) {
+                    Files.deleteIfExists(p);
+                }
+            } catch (IOException e) {
+                // the JVM exits anyway
+            }
+        }));
+        Path spawns = work.resolve("npc-spawns");
+        assertEquals(0, NpcSpawnsTool.run(new String[] {"--data-root", root.toString(), "--out", spawns.toString(),
+                "radium=uranium.conf"}, System.out, System.err), "radium's NPC spawns written");
+        Path bake = work.resolve("bake");
+        Process p = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(), "-Xmx1g", "-cp",
+                classpath, RealmBake.class.getName(), "--out", bake.toString(), "--data-root", root.toString(),
+                "--conf", "uranium.conf", "--key", "radium", "--npc-spawns", spawns.resolve("radium.json").toString(),
+                "--nav-web", navWeb).redirectErrorStream(true).start();
+        long start = System.nanoTime();
+        try (var lines = new java.io.BufferedReader(new java.io.InputStreamReader(p.getInputStream()))) {
+            for (String line; (line = lines.readLine()) != null; ) {
+                System.out.printf("realm bake +%ds: %s%n", (System.nanoTime() - start) / 1_000_000_000L, line);
+            }
+        }
+        assertEquals(0, p.waitFor(), "radium baked");
+        radium = bake;
+        return bake;
+    }
+
+    /**
      * As above, over {@code realms} instead: each realm key's stand-in bake and worlds (none of them up), in the
      * order given; one realm of world 1 alone is the fixture above.
      */
@@ -123,6 +193,12 @@ final class WebFixture implements AutoCloseable {
 
     private WebFixture(Path dir, SequencedMap<String, List<Integer>> realms, @Nullable String conf, boolean items,
             String... extraSettings) throws Exception {
+        this(dir, realms, conf, items, null, extraSettings);
+    }
+
+    /** {@code baked}: the one realm's bake, which the fixture serves in place of a stand-in it writes. */
+    private WebFixture(Path dir, SequencedMap<String, List<Integer>> realms, @Nullable String conf, boolean items,
+            @Nullable Path baked, String... extraSettings) throws Exception {
         this.dir = dir;
         provider = new FakeProvider();
         Files.writeString(dir.resolve("discord-secret"), FakeProvider.SECRET + "\n");
@@ -133,7 +209,9 @@ final class WebFixture implements AutoCloseable {
         Path root = Files.createDirectories(dir.resolve("root"));
         Files.writeString(root.resolve("connections.conf"), "");
         Files.writeString(root.resolve("empty.conf"), conf == null ? "" : conf);
-        boolean one = realms.size() == 1;
+        // A real bake's realm is listed (map.realms), so that it names the bake's inputs under its own key: their conf gives
+        // the page the realm's client flags (ClientFlags), where a lone realm's conf would name it.
+        boolean one = realms.size() == 1 && baked == null;
         List<String> deployment = new ArrayList<>(List.of(
                 "database.user = " + TestPostgres.USER,
                 "database.pool = 2",
@@ -145,8 +223,15 @@ final class WebFixture implements AutoCloseable {
         for (Map.Entry<String, List<Integer>> r : realms.entrySet()) {
             String key = r.getKey();
             String label = Character.toUpperCase(key.charAt(0)) + key.substring(1);
-            Path bake = dir.resolve(one ? "bake" : "bake-" + key);
-            bake(bake, key, items ? fastrsc.testing.TestInputs.dataRoot() : null);
+            Path bake;
+            if (baked != null) {
+                bake = baked;
+                map.addAll(List.of("map.realm." + key + ".data_root = " + fastrsc.testing.TestInputs.dataRoot(),
+                        "map.realm." + key + ".conf = uranium.conf"));
+            } else {
+                bake = dir.resolve(one ? "bake" : "bake-" + key);
+                bake(bake, key, items ? fastrsc.testing.TestInputs.dataRoot() : null);
+            }
             for (int w : r.getValue()) {
                 deployment.addAll(List.of("world." + w + ".name = " + label + " " + w, "world." + w + ".realm = " + key,
                         "world." + w + ".data_root = " + (conf == null ? fastrsc.testing.TestInputs.dataRoot() : "root"),

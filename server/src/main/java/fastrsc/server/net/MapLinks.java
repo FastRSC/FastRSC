@@ -141,8 +141,12 @@ public final class MapLinks {
         for (MapLink l : links) {
             MapToken t = l.token;
             if (t != null && s.key().equals(t.session()) && refusal(t) != null) {
-                l.fail(BotWire.SESSION_REJECTED, s.ended() ? "signed out: ask the website for another token"
-                        : "your sign-in changed: ask the website for another token");
+                if (s.ended()) {
+                    // Its controls' players logged out first: a deliberate deviation (design §2, D-map-control).
+                    l.signOut("signed out: ask the website for another token");
+                } else {
+                    l.fail(BotWire.SESSION_REJECTED, "your sign-in changed: ask the website for another token");
+                }
             }
         }
     }

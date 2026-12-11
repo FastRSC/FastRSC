@@ -33,6 +33,11 @@ public final class TestMapLink implements AutoCloseable {
     public static final int INTEREST = MapLink.INTEREST;
     public static final int OWN = MapLink.OWN;
     public static final int TOKEN = MapLink.TOKEN;
+    /** The gameplay frames (§7.8). */
+    public static final int CONTROL = MapControl.CONTROL;
+
+    public static final int COMMAND = MapControl.COMMAND;
+    public static final int CONTROLLED = MapControl.CONTROLLED;
     /** A MAP frame's kinds. */
     public static final int MAP_FRAME = MapLink.MAP_FRAME;
 
@@ -121,6 +126,33 @@ public final class TestMapLink implements AutoCloseable {
     public void msg(String json) throws Exception {
         byte[] b = json.getBytes(StandardCharsets.UTF_8);
         control(MSG, new BotWire.Out(b.length + 4).raw(b, 0, b.length));
+    }
+
+    /** CONTROL: the page's {@code id} plays {@code name} on world {@code world}. */
+    public void controlOf(int id, int world, String name) throws Exception {
+        control(CONTROL, new BotWire.Out(32).uv(id).uv(world).str(name));
+    }
+
+    /** COMMAND: the custom client's {@code packets}, framed as a bot channel's DATA, for control {@code id}. */
+    public void command(int id, byte[] packets) throws Exception {
+        control(COMMAND, new BotWire.Out(packets.length + 8).uv(id).raw(packets, 0, packets.length));
+    }
+
+    /** A CONTROLLED frame: the control's id, its state and its code. */
+    public record Controlled(long id, int state, int code) {}
+
+    /** The next CONTROLLED, other frames passed over; an ERROR fails. */
+    public Controlled controlled() throws Exception {
+        while (true) {
+            BotWire.Frame f = next();
+            if (f.type() == CONTROLLED) {
+                BotWire.In in = new BotWire.In(f.payload());
+                return new Controlled(in.uv(), in.u8(), in.u8());
+            }
+            if (f.type() == BotWire.ERROR) {
+                throw new AssertionError("an ERROR: " + error(f));
+            }
+        }
     }
 
     /** The next frame, within ten seconds. */

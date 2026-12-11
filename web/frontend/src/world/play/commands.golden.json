@@ -1,0 +1,3300 @@
+{
+  "flags": {
+    "equipmentTab": true,
+    "bankNotes": true,
+    "dropX": true,
+    "customBanks": true
+  },
+  "stackable": [10, 33],
+  "cases": [
+    {
+      "name": "heartbeat",
+      "command": {
+        "kind": "heartbeat"
+      },
+      "hex": "000143",
+      "inbound": [
+        {
+          "op": "HEARTBEAT"
+        }
+      ]
+    },
+    {
+      "name": "logout",
+      "command": {
+        "kind": "logout"
+      },
+      "hex": "000166",
+      "inbound": [
+        {
+          "op": "LOGOUT"
+        }
+      ]
+    },
+    {
+      "name": "walk to a tile",
+      "command": {
+        "kind": "walk",
+        "entity": false,
+        "x": 120,
+        "z": 648,
+        "steps": [
+          {
+            "dx": 1,
+            "dz": 0
+          },
+          {
+            "dx": 2,
+            "dz": -1
+          }
+        ]
+      },
+      "hex": "0009bb00780288010002ff",
+      "inbound": [
+        {
+          "op": "WALK_TO_POINT",
+          "firstStep": {
+            "x": 120,
+            "y": 648
+          },
+          "steps": [
+            {
+              "x": 1,
+              "y": 0
+            },
+            {
+              "x": 2,
+              "y": -1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "walk to an entity",
+      "command": {
+        "kind": "walk",
+        "entity": true,
+        "x": 121,
+        "z": 3480,
+        "steps": [
+          {
+            "dx": -3,
+            "dz": 4
+          }
+        ]
+      },
+      "hex": "00071000790d98fd04",
+      "inbound": [
+        {
+          "op": "WALK_TO_ENTITY",
+          "firstStep": {
+            "x": 121,
+            "y": 3480
+          },
+          "steps": [
+            {
+              "x": -3,
+              "y": 4
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "walk to an entity beside it, x a multiple of 5",
+      "command": {
+        "kind": "walk",
+        "entity": true,
+        "x": 125,
+        "z": 650,
+        "steps": []
+      },
+      "hex": "000710007d028a0000",
+      "inbound": [
+        {
+          "op": "WALK_TO_ENTITY",
+          "firstStep": {
+            "x": 125,
+            "y": 650
+          },
+          "steps": [
+            {
+              "x": 0,
+              "y": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "walk to an entity beside it",
+      "command": {
+        "kind": "walk",
+        "entity": true,
+        "x": 126,
+        "z": 650,
+        "steps": []
+      },
+      "hex": "000510007e028a",
+      "inbound": [
+        {
+          "op": "WALK_TO_ENTITY",
+          "firstStep": {
+            "x": 126,
+            "y": 650
+          },
+          "steps": []
+        }
+      ]
+    },
+    {
+      "name": "walk past 25 turns",
+      "command": {
+        "kind": "walk",
+        "entity": false,
+        "x": 200,
+        "z": 500,
+        "steps": [
+          {
+            "dx": 1,
+            "dz": 0
+          },
+          {
+            "dx": 2,
+            "dz": 0
+          },
+          {
+            "dx": 3,
+            "dz": 0
+          },
+          {
+            "dx": 4,
+            "dz": 0
+          },
+          {
+            "dx": 5,
+            "dz": 0
+          },
+          {
+            "dx": 6,
+            "dz": 0
+          },
+          {
+            "dx": 7,
+            "dz": 0
+          },
+          {
+            "dx": 8,
+            "dz": 0
+          },
+          {
+            "dx": 9,
+            "dz": 0
+          },
+          {
+            "dx": 10,
+            "dz": 0
+          },
+          {
+            "dx": 11,
+            "dz": 0
+          },
+          {
+            "dx": 12,
+            "dz": 0
+          },
+          {
+            "dx": 13,
+            "dz": 0
+          },
+          {
+            "dx": 14,
+            "dz": 0
+          },
+          {
+            "dx": 15,
+            "dz": 0
+          },
+          {
+            "dx": 16,
+            "dz": 0
+          },
+          {
+            "dx": 17,
+            "dz": 0
+          },
+          {
+            "dx": 18,
+            "dz": 0
+          },
+          {
+            "dx": 19,
+            "dz": 0
+          },
+          {
+            "dx": 20,
+            "dz": 0
+          },
+          {
+            "dx": 21,
+            "dz": 0
+          },
+          {
+            "dx": 22,
+            "dz": 0
+          },
+          {
+            "dx": 23,
+            "dz": 0
+          },
+          {
+            "dx": 24,
+            "dz": 0
+          },
+          {
+            "dx": 25,
+            "dz": 0
+          },
+          {
+            "dx": 26,
+            "dz": 0
+          },
+          {
+            "dx": 27,
+            "dz": 0
+          }
+        ]
+      },
+      "hex": "0037bb00c801f40100020003000400050006000700080009000a000b000c000d000e000f001000110012001300140015001600170018001900",
+      "inbound": [
+        {
+          "op": "WALK_TO_POINT",
+          "firstStep": {
+            "x": 200,
+            "y": 500
+          },
+          "steps": [
+            {
+              "x": 1,
+              "y": 0
+            },
+            {
+              "x": 2,
+              "y": 0
+            },
+            {
+              "x": 3,
+              "y": 0
+            },
+            {
+              "x": 4,
+              "y": 0
+            },
+            {
+              "x": 5,
+              "y": 0
+            },
+            {
+              "x": 6,
+              "y": 0
+            },
+            {
+              "x": 7,
+              "y": 0
+            },
+            {
+              "x": 8,
+              "y": 0
+            },
+            {
+              "x": 9,
+              "y": 0
+            },
+            {
+              "x": 10,
+              "y": 0
+            },
+            {
+              "x": 11,
+              "y": 0
+            },
+            {
+              "x": 12,
+              "y": 0
+            },
+            {
+              "x": 13,
+              "y": 0
+            },
+            {
+              "x": 14,
+              "y": 0
+            },
+            {
+              "x": 15,
+              "y": 0
+            },
+            {
+              "x": 16,
+              "y": 0
+            },
+            {
+              "x": 17,
+              "y": 0
+            },
+            {
+              "x": 18,
+              "y": 0
+            },
+            {
+              "x": 19,
+              "y": 0
+            },
+            {
+              "x": 20,
+              "y": 0
+            },
+            {
+              "x": 21,
+              "y": 0
+            },
+            {
+              "x": 22,
+              "y": 0
+            },
+            {
+              "x": 23,
+              "y": 0
+            },
+            {
+              "x": 24,
+              "y": 0
+            },
+            {
+              "x": 25,
+              "y": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "npc talk",
+      "command": {
+        "kind": "npc_talk",
+        "index": 37
+      },
+      "hex": "0003990025",
+      "inbound": [
+        {
+          "op": "NPC_TALK_TO",
+          "serverIndex": 37
+        }
+      ]
+    },
+    {
+      "name": "npc command 1",
+      "command": {
+        "kind": "npc_command1",
+        "index": 300
+      },
+      "hex": "0003ca012c",
+      "inbound": [
+        {
+          "op": "NPC_COMMAND",
+          "serverIndex": 300
+        }
+      ]
+    },
+    {
+      "name": "npc command 2",
+      "command": {
+        "kind": "npc_command2",
+        "index": 2
+      },
+      "hex": "0003cb0002",
+      "inbound": [
+        {
+          "op": "NPC_COMMAND2",
+          "serverIndex": 2
+        }
+      ]
+    },
+    {
+      "name": "npc attack",
+      "command": {
+        "kind": "npc_attack",
+        "index": 37
+      },
+      "hex": "0003be0025",
+      "inbound": [
+        {
+          "op": "NPC_ATTACK",
+          "serverIndex": 37
+        }
+      ]
+    },
+    {
+      "name": "player attack",
+      "command": {
+        "kind": "player_attack",
+        "index": 12
+      },
+      "hex": "0003ab000c",
+      "inbound": [
+        {
+          "op": "PLAYER_ATTACK",
+          "serverIndex": 12
+        }
+      ]
+    },
+    {
+      "name": "player follow",
+      "command": {
+        "kind": "player_follow",
+        "index": 12
+      },
+      "hex": "0003a5000c",
+      "inbound": [
+        {
+          "op": "PLAYER_FOLLOW",
+          "serverIndex": 12
+        }
+      ]
+    },
+    {
+      "name": "player trade",
+      "command": {
+        "kind": "player_trade",
+        "index": 12
+      },
+      "hex": "00038e000c",
+      "inbound": [
+        {
+          "op": "PLAYER_INIT_TRADE_REQUEST",
+          "targetPlayerID": 12,
+          "tradeCount": 0
+        }
+      ]
+    },
+    {
+      "name": "player duel",
+      "command": {
+        "kind": "player_duel",
+        "index": 12
+      },
+      "hex": "000367000c",
+      "inbound": [
+        {
+          "op": "PLAYER_DUEL",
+          "targetPlayerID": 12,
+          "duelCount": 0
+        }
+      ]
+    },
+    {
+      "name": "ground item take",
+      "command": {
+        "kind": "ground_take",
+        "x": 121,
+        "z": 650,
+        "id": 10
+      },
+      "hex": "0007f70079028a000a",
+      "inbound": [
+        {
+          "op": "GROUND_ITEM_TAKE",
+          "coordinate": {
+            "x": 121,
+            "y": 650
+          },
+          "itemId": 10
+        }
+      ]
+    },
+    {
+      "name": "scenery command 1",
+      "command": {
+        "kind": "object_command1",
+        "x": 130,
+        "z": 640
+      },
+      "hex": "00058800820280",
+      "inbound": [
+        {
+          "op": "OBJECT_COMMAND",
+          "coordObject": {
+            "x": 130,
+            "y": 640
+          },
+          "direction": 0
+        }
+      ]
+    },
+    {
+      "name": "scenery command 2",
+      "command": {
+        "kind": "object_command2",
+        "x": 130,
+        "z": 640
+      },
+      "hex": "00054f00820280",
+      "inbound": [
+        {
+          "op": "OBJECT_COMMAND2",
+          "coordObject": {
+            "x": 130,
+            "y": 640
+          },
+          "direction": 0
+        }
+      ]
+    },
+    {
+      "name": "boundary command 1",
+      "command": {
+        "kind": "boundary_command1",
+        "x": 131,
+        "z": 641,
+        "dir": 1
+      },
+      "hex": "00060e0083028101",
+      "inbound": [
+        {
+          "op": "INTERACT_WITH_BOUNDARY",
+          "coordObject": {
+            "x": 131,
+            "y": 641
+          },
+          "direction": 1
+        }
+      ]
+    },
+    {
+      "name": "boundary command 2",
+      "command": {
+        "kind": "boundary_command2",
+        "x": 131,
+        "z": 641,
+        "dir": 0
+      },
+      "hex": "00067f0083028100",
+      "inbound": [
+        {
+          "op": "INTERACT_WITH_BOUNDARY2",
+          "coordObject": {
+            "x": 131,
+            "y": 641
+          },
+          "direction": 0
+        }
+      ]
+    },
+    {
+      "name": "item on npc",
+      "command": {
+        "kind": "use_on_npc",
+        "slot": 3,
+        "index": 37
+      },
+      "hex": "00058700250003",
+      "inbound": [
+        {
+          "op": "NPC_USE_ITEM",
+          "serverIndex": 37,
+          "slotIndex": 3
+        }
+      ]
+    },
+    {
+      "name": "item on player",
+      "command": {
+        "kind": "use_on_player",
+        "slot": 3,
+        "index": 12
+      },
+      "hex": "000571000c0003",
+      "inbound": [
+        {
+          "op": "PLAYER_USE_ITEM",
+          "serverIndex": 12,
+          "slotIndex": 3
+        }
+      ]
+    },
+    {
+      "name": "worn item on npc",
+      "command": {
+        "kind": "use_on_npc",
+        "slot": -1,
+        "index": 37
+      },
+      "hex": null,
+      "inbound": []
+    },
+    {
+      "name": "item on item",
+      "command": {
+        "kind": "use_on_item",
+        "slot": 2,
+        "target": 5
+      },
+      "hex": "00055b00050002",
+      "inbound": [
+        {
+          "op": "ITEM_USE_ITEM",
+          "slotIndex1": 5,
+          "slotIndex2": 2
+        }
+      ]
+    },
+    {
+      "name": "item on ground item",
+      "command": {
+        "kind": "use_on_ground",
+        "slot": 2,
+        "x": 121,
+        "z": 650,
+        "id": 20
+      },
+      "hex": "0009350079028a00020014",
+      "inbound": [
+        {
+          "op": "GROUND_ITEM_USE_ITEM",
+          "groundItemCoord": {
+            "x": 121,
+            "y": 650
+          },
+          "slotIndex": 2,
+          "groundItemId": 20
+        }
+      ]
+    },
+    {
+      "name": "item on scenery",
+      "command": {
+        "kind": "use_on_object",
+        "slot": 2,
+        "x": 130,
+        "z": 640
+      },
+      "hex": "000773008202800002",
+      "inbound": [
+        {
+          "op": "USE_ITEM_ON_SCENERY",
+          "coordObject": {
+            "x": 130,
+            "y": 640
+          },
+          "direction": 0,
+          "slotID": 2,
+          "itemID": 0
+        }
+      ]
+    },
+    {
+      "name": "item on boundary",
+      "command": {
+        "kind": "use_on_boundary",
+        "slot": 2,
+        "x": 131,
+        "z": 641,
+        "dir": 3
+      },
+      "hex": "0008a100830281030002",
+      "inbound": [
+        {
+          "op": "USE_WITH_BOUNDARY",
+          "coordObject": {
+            "x": 131,
+            "y": 641
+          },
+          "direction": 3,
+          "slotID": 2,
+          "itemID": 0
+        }
+      ]
+    },
+    {
+      "name": "worn item on boundary",
+      "command": {
+        "kind": "use_on_boundary",
+        "slot": -1,
+        "x": 131,
+        "z": 641,
+        "dir": 3,
+        "id": 1288
+      },
+      "hex": "000aa10083028103ffff0508",
+      "inbound": [
+        {
+          "op": "USE_WITH_BOUNDARY",
+          "coordObject": {
+            "x": 131,
+            "y": 641
+          },
+          "direction": 3,
+          "slotID": -1,
+          "itemID": 1288
+        }
+      ]
+    },
+    {
+      "name": "cast on self",
+      "command": {
+        "kind": "cast_self",
+        "spell": 7
+      },
+      "hex": "0003890007",
+      "inbound": [
+        {
+          "op": "CAST_ON_SELF",
+          "spell": 7,
+          "targetIndex": 0,
+          "targetCoord": null,
+          "direction": 0
+        }
+      ]
+    },
+    {
+      "name": "cast on npc",
+      "command": {
+        "kind": "cast_npc",
+        "spell": 1,
+        "index": 37
+      },
+      "hex": "00053200010025",
+      "inbound": [
+        {
+          "op": "CAST_ON_NPC",
+          "spell": 1,
+          "targetIndex": 37
+        }
+      ]
+    },
+    {
+      "name": "cast on player",
+      "command": {
+        "kind": "cast_player",
+        "spell": 1,
+        "index": 12
+      },
+      "hex": "0005e50001000c",
+      "inbound": [
+        {
+          "op": "PLAYER_CAST_PVP",
+          "spell": 1,
+          "targetIndex": 12
+        }
+      ]
+    },
+    {
+      "name": "cast on item",
+      "command": {
+        "kind": "cast_item",
+        "spell": 10,
+        "slot": 4
+      },
+      "hex": "000504000a0004",
+      "inbound": [
+        {
+          "op": "CAST_ON_INVENTORY_ITEM",
+          "spell": 10,
+          "targetIndex": 4
+        }
+      ]
+    },
+    {
+      "name": "cast on ground item",
+      "command": {
+        "kind": "cast_ground",
+        "spell": 16,
+        "x": 121,
+        "z": 650,
+        "id": 10
+      },
+      "hex": "0009f900100079028a000a",
+      "inbound": [
+        {
+          "op": "CAST_ON_GROUND_ITEM",
+          "spell": 16,
+          "targetIndex": 10,
+          "targetCoord": {
+            "x": 121,
+            "y": 650
+          }
+        }
+      ]
+    },
+    {
+      "name": "cast on scenery",
+      "command": {
+        "kind": "cast_object",
+        "spell": 3,
+        "x": 130,
+        "z": 640
+      },
+      "hex": "000763000300820280",
+      "inbound": [
+        {
+          "op": "CAST_ON_SCENERY",
+          "spell": 3,
+          "targetCoord": {
+            "x": 130,
+            "y": 640
+          }
+        }
+      ]
+    },
+    {
+      "name": "cast on land",
+      "command": {
+        "kind": "cast_land",
+        "spell": 3,
+        "x": 130,
+        "z": 640
+      },
+      "hex": "00079e000300820280",
+      "inbound": [
+        {
+          "op": "CAST_ON_LAND",
+          "spell": 3,
+          "targetCoord": {
+            "x": 130,
+            "y": 640
+          }
+        }
+      ]
+    },
+    {
+      "name": "cast on boundary: the parser reads the spell where the client writes the x",
+      "command": {
+        "kind": "cast_boundary",
+        "spell": 3,
+        "x": 130,
+        "z": 640,
+        "dir": 1
+      },
+      "hex": "0008b400820280010003",
+      "inbound": [
+        {
+          "op": "CAST_ON_BOUNDARY",
+          "spell": 130,
+          "targetCoord": {
+            "x": 640,
+            "y": 256
+          },
+          "direction": 3
+        }
+      ]
+    },
+    {
+      "name": "prayer on",
+      "command": {
+        "kind": "prayer",
+        "prayer": 4,
+        "on": true
+      },
+      "hex": "00023c04",
+      "inbound": [
+        {
+          "op": "PRAYER_ACTIVATED",
+          "prayerID": 4
+        }
+      ]
+    },
+    {
+      "name": "prayer off",
+      "command": {
+        "kind": "prayer",
+        "prayer": 4,
+        "on": false
+      },
+      "hex": "0002fe04",
+      "inbound": [
+        {
+          "op": "PRAYER_DEACTIVATED",
+          "prayerID": 4
+        }
+      ]
+    },
+    {
+      "name": "unequip",
+      "command": {
+        "kind": "inv_unequip",
+        "slot": 3
+      },
+      "hex": "0003aa0003",
+      "inbound": [
+        {
+          "op": "ITEM_UNEQUIP_FROM_INVENTORY",
+          "slotIndex": 3
+        }
+      ]
+    },
+    {
+      "name": "equip",
+      "command": {
+        "kind": "inv_equip",
+        "slot": 3
+      },
+      "hex": "0003a90003",
+      "inbound": [
+        {
+          "op": "ITEM_EQUIP_FROM_INVENTORY",
+          "slotIndex": 3
+        }
+      ]
+    },
+    {
+      "name": "item command",
+      "model": {
+        "inventory": [
+          {
+            "id": 10,
+            "amount": 500
+          },
+          {
+            "id": 20,
+            "amount": 1
+          },
+          {
+            "id": 20,
+            "amount": 1
+          },
+          {
+            "id": 20,
+            "amount": 40,
+            "noted": true
+          },
+          {
+            "id": 33,
+            "amount": 250
+          },
+          {
+            "id": 20,
+            "amount": 1
+          }
+        ]
+      },
+      "command": {
+        "kind": "inv_command",
+        "slot": 1,
+        "command": 0
+      },
+      "hex": "00085a00010000000100",
+      "inbound": [
+        {
+          "op": "ITEM_COMMAND",
+          "index": 1,
+          "amount": 1,
+          "realIndex": 0,
+          "commandIndex": 0
+        }
+      ]
+    },
+    {
+      "name": "item command, all",
+      "model": {
+        "inventory": [
+          {
+            "id": 10,
+            "amount": 500
+          },
+          {
+            "id": 20,
+            "amount": 1
+          },
+          {
+            "id": 20,
+            "amount": 1
+          },
+          {
+            "id": 20,
+            "amount": 40,
+            "noted": true
+          },
+          {
+            "id": 33,
+            "amount": 250
+          },
+          {
+            "id": 20,
+            "amount": 1
+          }
+        ]
+      },
+      "command": {
+        "kind": "inv_command_all",
+        "slot": 1
+      },
+      "hex": "00085a00010000002b00",
+      "inbound": [
+        {
+          "op": "ITEM_COMMAND",
+          "index": 1,
+          "amount": 43,
+          "realIndex": 0,
+          "commandIndex": 0
+        }
+      ]
+    },
+    {
+      "name": "drop a stack",
+      "model": {
+        "inventory": [
+          {
+            "id": 10,
+            "amount": 500
+          },
+          {
+            "id": 20,
+            "amount": 1
+          },
+          {
+            "id": 20,
+            "amount": 1
+          },
+          {
+            "id": 20,
+            "amount": 40,
+            "noted": true
+          },
+          {
+            "id": 33,
+            "amount": 250
+          },
+          {
+            "id": 20,
+            "amount": 1
+          }
+        ]
+      },
+      "command": {
+        "kind": "inv_drop",
+        "slot": 0
+      },
+      "hex": "0007f60000000001f4",
+      "inbound": [
+        {
+          "op": "ITEM_DROP",
+          "index": 0,
+          "amount": 500,
+          "realIndex": 0
+        }
+      ]
+    },
+    {
+      "name": "drop without drop X: the parser takes one",
+      "flags": {
+        "dropX": false
+      },
+      "model": {
+        "inventory": [
+          {
+            "id": 10,
+            "amount": 500
+          },
+          {
+            "id": 20,
+            "amount": 1
+          },
+          {
+            "id": 20,
+            "amount": 1
+          },
+          {
+            "id": 20,
+            "amount": 40,
+            "noted": true
+          },
+          {
+            "id": 33,
+            "amount": 250
+          },
+          {
+            "id": 20,
+            "amount": 1
+          }
+        ]
+      },
+      "command": {
+        "kind": "inv_drop",
+        "slot": 0
+      },
+      "hex": "0007f60000000001f4",
+      "inbound": [
+        {
+          "op": "ITEM_DROP",
+          "index": 0,
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "name": "drop X",
+      "model": {
+        "inventory": [
+          {
+            "id": 10,
+            "amount": 500
+          },
+          {
+            "id": 20,
+            "amount": 1
+          },
+          {
+            "id": 20,
+            "amount": 1
+          },
+          {
+            "id": 20,
+            "amount": 40,
+            "noted": true
+          },
+          {
+            "id": 33,
+            "amount": 250
+          },
+          {
+            "id": 20,
+            "amount": 1
+          }
+        ]
+      },
+      "command": {
+        "kind": "inv_drop_x",
+        "slot": 4,
+        "amount": 77
+      },
+      "hex": "0007f600040000004d",
+      "inbound": [
+        {
+          "op": "ITEM_DROP",
+          "index": 4,
+          "amount": 77
+        }
+      ]
+    },
+    {
+      "name": "drop X before the prompt",
+      "model": {
+        "inventory": [
+          {
+            "id": 10,
+            "amount": 500
+          },
+          {
+            "id": 20,
+            "amount": 1
+          },
+          {
+            "id": 20,
+            "amount": 1
+          },
+          {
+            "id": 20,
+            "amount": 40,
+            "noted": true
+          },
+          {
+            "id": 33,
+            "amount": 250
+          },
+          {
+            "id": 20,
+            "amount": 1
+          }
+        ]
+      },
+      "command": {
+        "kind": "inv_drop_x",
+        "slot": 4,
+        "amount": -2
+      },
+      "hex": null,
+      "inbound": []
+    },
+    {
+      "name": "drop all, unnoted",
+      "model": {
+        "inventory": [
+          {
+            "id": 10,
+            "amount": 500
+          },
+          {
+            "id": 20,
+            "amount": 1
+          },
+          {
+            "id": 20,
+            "amount": 1
+          },
+          {
+            "id": 20,
+            "amount": 40,
+            "noted": true
+          },
+          {
+            "id": 33,
+            "amount": 250
+          },
+          {
+            "id": 20,
+            "amount": 1
+          }
+        ]
+      },
+      "command": {
+        "kind": "inv_drop_all",
+        "slot": 2
+      },
+      "hex": "0007f6000200000003",
+      "inbound": [
+        {
+          "op": "ITEM_DROP",
+          "index": 2,
+          "amount": 3
+        }
+      ]
+    },
+    {
+      "name": "drop all, noted",
+      "model": {
+        "inventory": [
+          {
+            "id": 10,
+            "amount": 500
+          },
+          {
+            "id": 20,
+            "amount": 1
+          },
+          {
+            "id": 20,
+            "amount": 1
+          },
+          {
+            "id": 20,
+            "amount": 40,
+            "noted": true
+          },
+          {
+            "id": 33,
+            "amount": 250
+          },
+          {
+            "id": 20,
+            "amount": 1
+          }
+        ]
+      },
+      "command": {
+        "kind": "inv_drop_all",
+        "slot": 3
+      },
+      "hex": "0007f6000300000028",
+      "inbound": [
+        {
+          "op": "ITEM_DROP",
+          "index": 3,
+          "amount": 40
+        }
+      ]
+    },
+    {
+      "name": "equipment remove",
+      "model": {
+        "equipment": {
+          "4": {
+            "id": 1288,
+            "amount": 1
+          }
+        }
+      },
+      "command": {
+        "kind": "equipment_remove",
+        "slot": 4
+      },
+      "hex": "0002a804",
+      "inbound": [
+        {
+          "op": "ITEM_UNEQUIP_FROM_EQUIPMENT",
+          "slotIndex": 4
+        }
+      ]
+    },
+    {
+      "name": "equipment command",
+      "model": {
+        "equipment": {
+          "4": {
+            "id": 1288,
+            "amount": 1
+          }
+        }
+      },
+      "command": {
+        "kind": "equipment_command",
+        "slot": 4,
+        "command": 0
+      },
+      "hex": "000a5affff00000001050800",
+      "inbound": [
+        {
+          "op": "ITEM_COMMAND",
+          "index": -1,
+          "amount": 1,
+          "realIndex": 1288,
+          "commandIndex": 0
+        }
+      ]
+    },
+    {
+      "name": "equipment drop",
+      "model": {
+        "equipment": {
+          "4": {
+            "id": 1288,
+            "amount": 1
+          }
+        }
+      },
+      "command": {
+        "kind": "equipment_drop",
+        "slot": 4
+      },
+      "hex": "0009f6ffff000000010508",
+      "inbound": [
+        {
+          "op": "ITEM_DROP",
+          "index": -1,
+          "amount": 1,
+          "realIndex": 1288
+        }
+      ]
+    },
+    {
+      "name": "bank withdraw, held to the bank's",
+      "model": {
+        "bank": [
+          {
+            "id": 10,
+            "amount": 1000
+          }
+        ]
+      },
+      "command": {
+        "kind": "bank_withdraw",
+        "id": 10,
+        "amount": 5000,
+        "noted": false
+      },
+      "hex": "000816000a000003e800",
+      "inbound": [
+        {
+          "op": "BANK_WITHDRAW",
+          "catalogID": 10,
+          "amount": 1000,
+          "noted": false
+        }
+      ]
+    },
+    {
+      "name": "bank withdraw as notes",
+      "model": {
+        "bank": [
+          {
+            "id": 20,
+            "amount": 50
+          }
+        ]
+      },
+      "command": {
+        "kind": "bank_withdraw",
+        "id": 20,
+        "amount": 10,
+        "noted": true
+      },
+      "hex": "00081600140000000a01",
+      "inbound": [
+        {
+          "op": "BANK_WITHDRAW",
+          "catalogID": 20,
+          "amount": 10,
+          "noted": true
+        }
+      ]
+    },
+    {
+      "name": "bank withdraw without bank notes",
+      "flags": {
+        "bankNotes": false,
+        "customBanks": false
+      },
+      "model": {
+        "bank": [
+          {
+            "id": 20,
+            "amount": 50
+          }
+        ]
+      },
+      "command": {
+        "kind": "bank_withdraw",
+        "id": 20,
+        "amount": 10,
+        "noted": false
+      },
+      "hex": "00071600140000000a",
+      "inbound": [
+        {
+          "op": "BANK_WITHDRAW",
+          "catalogID": 20,
+          "amount": 10,
+          "noted": false
+        }
+      ]
+    },
+    {
+      "name": "bank withdraw X before the prompt",
+      "model": {
+        "bank": [
+          {
+            "id": 20,
+            "amount": 50
+          }
+        ]
+      },
+      "command": {
+        "kind": "bank_withdraw",
+        "id": 20,
+        "amount": -2,
+        "noted": false
+      },
+      "hex": null,
+      "inbound": []
+    },
+    {
+      "name": "bank deposit",
+      "model": {
+        "inventory": [
+          {
+            "id": 10,
+            "amount": 500
+          },
+          {
+            "id": 20,
+            "amount": 1
+          },
+          {
+            "id": 20,
+            "amount": 1
+          },
+          {
+            "id": 20,
+            "amount": 40,
+            "noted": true
+          },
+          {
+            "id": 33,
+            "amount": 250
+          },
+          {
+            "id": 20,
+            "amount": 1
+          }
+        ],
+        "bank": []
+      },
+      "command": {
+        "kind": "bank_deposit",
+        "id": 10,
+        "amount": 100,
+        "uncert": false
+      },
+      "hex": "000717000a00000064",
+      "inbound": [
+        {
+          "op": "BANK_DEPOSIT",
+          "catalogID": 10,
+          "amount": 100,
+          "noted": false
+        }
+      ]
+    },
+    {
+      "name": "bank deposit, held to the inventory's",
+      "model": {
+        "inventory": [
+          {
+            "id": 10,
+            "amount": 500
+          },
+          {
+            "id": 20,
+            "amount": 1
+          },
+          {
+            "id": 20,
+            "amount": 1
+          },
+          {
+            "id": 20,
+            "amount": 40,
+            "noted": true
+          },
+          {
+            "id": 33,
+            "amount": 250
+          },
+          {
+            "id": 20,
+            "amount": 1
+          }
+        ],
+        "bank": []
+      },
+      "command": {
+        "kind": "bank_deposit",
+        "id": 20,
+        "amount": 100,
+        "uncert": false
+      },
+      "hex": "00071700140000002b",
+      "inbound": [
+        {
+          "op": "BANK_DEPOSIT",
+          "catalogID": 20,
+          "amount": 43
+        }
+      ]
+    },
+    {
+      "name": "custom bank uncert deposit: cert mode on first",
+      "model": {
+        "inventory": [
+          {
+            "id": 10,
+            "amount": 500
+          },
+          {
+            "id": 20,
+            "amount": 1
+          },
+          {
+            "id": 20,
+            "amount": 1
+          },
+          {
+            "id": 20,
+            "amount": 40,
+            "noted": true
+          },
+          {
+            "id": 33,
+            "amount": 250
+          },
+          {
+            "id": 20,
+            "amount": 1
+          }
+        ],
+        "bank": []
+      },
+      "command": {
+        "kind": "bank_deposit",
+        "id": 20,
+        "amount": 5,
+        "uncert": true
+      },
+      "hex": "0003c70001000717001400000005",
+      "inbound": [
+        {
+          "op": "INTERFACE_OPTIONS",
+          "index": 0,
+          "value": 1
+        },
+        {
+          "op": "BANK_DEPOSIT",
+          "catalogID": 20,
+          "amount": 5
+        }
+      ]
+    },
+    {
+      "name": "custom bank uncert deposit, cert mode on already",
+      "model": {
+        "inventory": [
+          {
+            "id": 10,
+            "amount": 500
+          },
+          {
+            "id": 20,
+            "amount": 1
+          },
+          {
+            "id": 20,
+            "amount": 1
+          },
+          {
+            "id": 20,
+            "amount": 40,
+            "noted": true
+          },
+          {
+            "id": 33,
+            "amount": 250
+          },
+          {
+            "id": 20,
+            "amount": 1
+          }
+        ],
+        "bank": []
+      },
+      "side": {
+        "certMode": true
+      },
+      "command": {
+        "kind": "bank_deposit",
+        "id": 20,
+        "amount": 5,
+        "uncert": true
+      },
+      "hex": "000717001400000005",
+      "inbound": [
+        {
+          "op": "BANK_DEPOSIT",
+          "catalogID": 20,
+          "amount": 5
+        }
+      ]
+    },
+    {
+      "name": "custom bank deposit after an uncert one: cert mode off first",
+      "model": {
+        "inventory": [
+          {
+            "id": 10,
+            "amount": 500
+          },
+          {
+            "id": 20,
+            "amount": 1
+          },
+          {
+            "id": 20,
+            "amount": 1
+          },
+          {
+            "id": 20,
+            "amount": 40,
+            "noted": true
+          },
+          {
+            "id": 33,
+            "amount": 250
+          },
+          {
+            "id": 20,
+            "amount": 1
+          }
+        ],
+        "bank": []
+      },
+      "side": {
+        "certMode": true
+      },
+      "command": {
+        "kind": "bank_deposit",
+        "id": 10,
+        "amount": 5,
+        "uncert": false
+      },
+      "hex": "0003c70000000717000a00000005",
+      "inbound": [
+        {
+          "op": "INTERFACE_OPTIONS",
+          "index": 0,
+          "value": 0
+        },
+        {
+          "op": "BANK_DEPOSIT",
+          "catalogID": 10,
+          "amount": 5
+        }
+      ]
+    },
+    {
+      "name": "stock bank deposit: no cert mode",
+      "flags": {
+        "customBanks": false
+      },
+      "model": {
+        "inventory": [
+          {
+            "id": 10,
+            "amount": 500
+          },
+          {
+            "id": 20,
+            "amount": 1
+          },
+          {
+            "id": 20,
+            "amount": 1
+          },
+          {
+            "id": 20,
+            "amount": 40,
+            "noted": true
+          },
+          {
+            "id": 33,
+            "amount": 250
+          },
+          {
+            "id": 20,
+            "amount": 1
+          }
+        ],
+        "bank": []
+      },
+      "command": {
+        "kind": "bank_deposit",
+        "id": 10,
+        "amount": 5,
+        "uncert": true
+      },
+      "hex": "000717000a00000005",
+      "inbound": [
+        {
+          "op": "BANK_DEPOSIT",
+          "catalogID": 10,
+          "amount": 5
+        }
+      ]
+    },
+    {
+      "name": "bank deposit all, inventory",
+      "command": {
+        "kind": "bank_deposit_all",
+        "from": "inventory"
+      },
+      "hex": "000118",
+      "inbound": [
+        {
+          "op": "BANK_DEPOSIT_ALL_FROM_INVENTORY",
+          "catalogID": 0,
+          "amount": 0
+        }
+      ]
+    },
+    {
+      "name": "bank deposit all, equipment",
+      "command": {
+        "kind": "bank_deposit_all",
+        "from": "equipment"
+      },
+      "hex": "00011a",
+      "inbound": [
+        {
+          "op": "BANK_DEPOSIT_ALL_FROM_EQUIPMENT"
+        }
+      ]
+    },
+    {
+      "name": "bank wield",
+      "command": {
+        "kind": "bank_wield",
+        "index": 6
+      },
+      "hex": "0003ac0006",
+      "inbound": [
+        {
+          "op": "ITEM_EQUIP_FROM_BANK",
+          "slotIndex": 6
+        }
+      ]
+    },
+    {
+      "name": "bank unequip",
+      "command": {
+        "kind": "bank_unequip",
+        "slot": 4
+      },
+      "hex": "0002ad04",
+      "inbound": [
+        {
+          "op": "ITEM_REMOVE_TO_BANK",
+          "slotIndex": 4
+        }
+      ]
+    },
+    {
+      "name": "bank preset load",
+      "command": {
+        "kind": "bank_preset_load",
+        "preset": 1
+      },
+      "hex": "00031c0001",
+      "inbound": [
+        {
+          "op": "BANK_LOAD_PRESET",
+          "presetSlot": 1
+        }
+      ]
+    },
+    {
+      "name": "bank preset save",
+      "command": {
+        "kind": "bank_preset_save",
+        "preset": 2
+      },
+      "hex": "00031b0002",
+      "inbound": [
+        {
+          "op": "BANK_SAVE_PRESET",
+          "presetSlot": 2
+        }
+      ]
+    },
+    {
+      "name": "bank swap",
+      "command": {
+        "kind": "bank_rearrange",
+        "from": 3,
+        "to": 300,
+        "insert": false
+      },
+      "hex": "000ac702000000030000012c",
+      "inbound": [
+        {
+          "op": "INTERFACE_OPTIONS",
+          "index": 2,
+          "slot": 3,
+          "to": 300
+        }
+      ]
+    },
+    {
+      "name": "bank insert",
+      "command": {
+        "kind": "bank_rearrange",
+        "from": 3,
+        "to": 7,
+        "insert": true
+      },
+      "hex": "000ac7030000000300000007",
+      "inbound": [
+        {
+          "op": "INTERFACE_OPTIONS",
+          "index": 3,
+          "slot": 3,
+          "to": 7
+        }
+      ]
+    },
+    {
+      "name": "inventory swap in the bank",
+      "command": {
+        "kind": "bank_inventory_rearrange",
+        "from": 0,
+        "to": 5,
+        "insert": false
+      },
+      "hex": "000ac7040000000000000005",
+      "inbound": [
+        {
+          "op": "INTERFACE_OPTIONS",
+          "index": 4,
+          "slot": 0,
+          "to": 5
+        }
+      ]
+    },
+    {
+      "name": "inventory insert in the bank",
+      "command": {
+        "kind": "bank_inventory_rearrange",
+        "from": 5,
+        "to": 0,
+        "insert": true
+      },
+      "hex": "000ac7050000000500000000",
+      "inbound": [
+        {
+          "op": "INTERFACE_OPTIONS",
+          "index": 5,
+          "slot": 5,
+          "to": 0
+        }
+      ]
+    },
+    {
+      "name": "bank close",
+      "command": {
+        "kind": "bank_close"
+      },
+      "hex": "0001d4",
+      "inbound": [
+        {
+          "op": "BANK_CLOSE"
+        }
+      ]
+    },
+    {
+      "name": "shop buy",
+      "model": {
+        "shop": [
+          {
+            "id": 135,
+            "amount": 5
+          },
+          {
+            "id": 10,
+            "amount": 0
+          }
+        ]
+      },
+      "command": {
+        "kind": "shop_buy",
+        "id": 135,
+        "amount": 10
+      },
+      "hex": "0007ec00870005000a",
+      "inbound": [
+        {
+          "op": "SHOP_BUY",
+          "catalogID": 135,
+          "stockAmount": 5,
+          "price": 0,
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "name": "shop sell",
+      "model": {
+        "shop": [
+          {
+            "id": 135,
+            "amount": 5
+          },
+          {
+            "id": 20,
+            "amount": 2
+          }
+        ]
+      },
+      "command": {
+        "kind": "shop_sell",
+        "id": 20,
+        "amount": 50
+      },
+      "hex": "0007dd001400020032",
+      "inbound": [
+        {
+          "op": "SHOP_SELL",
+          "catalogID": 20,
+          "stockAmount": 2,
+          "amount": 50
+        }
+      ]
+    },
+    {
+      "name": "shop buy, no shop open",
+      "command": {
+        "kind": "shop_buy",
+        "id": 135,
+        "amount": 1
+      },
+      "hex": null,
+      "inbound": []
+    },
+    {
+      "name": "shop close",
+      "command": {
+        "kind": "shop_close"
+      },
+      "hex": "0001a6",
+      "inbound": [
+        {
+          "op": "SHOP_CLOSE"
+        }
+      ]
+    },
+    {
+      "name": "trade offer of a stack",
+      "model": {
+        "inventory": [
+          {
+            "id": 10,
+            "amount": 500
+          },
+          {
+            "id": 20,
+            "amount": 1
+          },
+          {
+            "id": 20,
+            "amount": 1
+          },
+          {
+            "id": 20,
+            "amount": 40,
+            "noted": true
+          },
+          {
+            "id": 33,
+            "amount": 250
+          },
+          {
+            "id": 20,
+            "amount": 1
+          }
+        ],
+        "trade": {
+          "mine": []
+        }
+      },
+      "command": {
+        "kind": "trade_offer",
+        "slot": 0,
+        "amount": 100
+      },
+      "hex": "000a2e01000a000000640000",
+      "inbound": [
+        {
+          "op": "PLAYER_ADDED_ITEMS_TO_TRADE_OFFER",
+          "tradeCount": 1,
+          "tradeCatalogIDs": [10],
+          "tradeAmounts": [100],
+          "tradeNoted": [false]
+        }
+      ]
+    },
+    {
+      "name": "trade offer onto an offered stack, held to the slot's",
+      "model": {
+        "inventory": [
+          {
+            "id": 10,
+            "amount": 500
+          },
+          {
+            "id": 20,
+            "amount": 1
+          },
+          {
+            "id": 20,
+            "amount": 1
+          },
+          {
+            "id": 20,
+            "amount": 40,
+            "noted": true
+          },
+          {
+            "id": 33,
+            "amount": 250
+          },
+          {
+            "id": 20,
+            "amount": 1
+          }
+        ],
+        "trade": {
+          "mine": [
+            {
+              "id": 10,
+              "amount": 100,
+              "noted": false
+            }
+          ]
+        }
+      },
+      "command": {
+        "kind": "trade_offer",
+        "slot": 0,
+        "amount": 450
+      },
+      "hex": "000a2e01000a000001f40000",
+      "inbound": [
+        {
+          "op": "PLAYER_ADDED_ITEMS_TO_TRADE_OFFER",
+          "tradeCount": 1,
+          "tradeAmounts": [500]
+        }
+      ]
+    },
+    {
+      "name": "trade offer of unstacked items, one an entry",
+      "model": {
+        "inventory": [
+          {
+            "id": 10,
+            "amount": 500
+          },
+          {
+            "id": 20,
+            "amount": 1
+          },
+          {
+            "id": 20,
+            "amount": 1
+          },
+          {
+            "id": 20,
+            "amount": 40,
+            "noted": true
+          },
+          {
+            "id": 33,
+            "amount": 250
+          },
+          {
+            "id": 20,
+            "amount": 1
+          }
+        ],
+        "trade": {
+          "mine": [
+            {
+              "id": 33,
+              "amount": 5,
+              "noted": false
+            }
+          ]
+        }
+      },
+      "command": {
+        "kind": "trade_offer",
+        "slot": 1,
+        "amount": 2
+      },
+      "hex": "001a2e03002100000005000000140000000100000014000000010000",
+      "inbound": [
+        {
+          "op": "PLAYER_ADDED_ITEMS_TO_TRADE_OFFER",
+          "tradeCount": 3,
+          "tradeCatalogIDs": [33, 20, 20],
+          "tradeAmounts": [5, 1, 1],
+          "tradeNoted": [false, false, false]
+        }
+      ]
+    },
+    {
+      "name": "trade offer of notes",
+      "model": {
+        "inventory": [
+          {
+            "id": 10,
+            "amount": 500
+          },
+          {
+            "id": 20,
+            "amount": 1
+          },
+          {
+            "id": 20,
+            "amount": 1
+          },
+          {
+            "id": 20,
+            "amount": 40,
+            "noted": true
+          },
+          {
+            "id": 33,
+            "amount": 250
+          },
+          {
+            "id": 20,
+            "amount": 1
+          }
+        ],
+        "trade": {
+          "mine": []
+        }
+      },
+      "command": {
+        "kind": "trade_offer",
+        "slot": 3,
+        "amount": 10
+      },
+      "hex": "000a2e0100140000000a0001",
+      "inbound": [
+        {
+          "op": "PLAYER_ADDED_ITEMS_TO_TRADE_OFFER",
+          "tradeCount": 1,
+          "tradeCatalogIDs": [20],
+          "tradeAmounts": [10],
+          "tradeNoted": [true]
+        }
+      ]
+    },
+    {
+      "name": "trade offer, no trade open",
+      "model": {
+        "inventory": [
+          {
+            "id": 10,
+            "amount": 500
+          },
+          {
+            "id": 20,
+            "amount": 1
+          },
+          {
+            "id": 20,
+            "amount": 1
+          },
+          {
+            "id": 20,
+            "amount": 40,
+            "noted": true
+          },
+          {
+            "id": 33,
+            "amount": 250
+          },
+          {
+            "id": 20,
+            "amount": 1
+          }
+        ]
+      },
+      "command": {
+        "kind": "trade_offer",
+        "slot": 0,
+        "amount": 1
+      },
+      "hex": null,
+      "inbound": []
+    },
+    {
+      "name": "trade remove from a stack",
+      "model": {
+        "inventory": [
+          {
+            "id": 10,
+            "amount": 500
+          },
+          {
+            "id": 20,
+            "amount": 1
+          },
+          {
+            "id": 20,
+            "amount": 1
+          },
+          {
+            "id": 20,
+            "amount": 40,
+            "noted": true
+          },
+          {
+            "id": 33,
+            "amount": 250
+          },
+          {
+            "id": 20,
+            "amount": 1
+          }
+        ],
+        "trade": {
+          "mine": [
+            {
+              "id": 10,
+              "amount": 500,
+              "noted": false
+            },
+            {
+              "id": 20,
+              "amount": 1,
+              "noted": false
+            },
+            {
+              "id": 20,
+              "amount": 1,
+              "noted": false
+            }
+          ]
+        }
+      },
+      "command": {
+        "kind": "trade_remove",
+        "index": 0,
+        "amount": 1
+      },
+      "hex": "001a2e03000a000001f3000000140000000100000014000000010000",
+      "inbound": [
+        {
+          "op": "PLAYER_ADDED_ITEMS_TO_TRADE_OFFER",
+          "tradeCount": 3,
+          "tradeCatalogIDs": [10, 20, 20],
+          "tradeAmounts": [499, 1, 1]
+        }
+      ]
+    },
+    {
+      "name": "trade remove of unstacked items",
+      "model": {
+        "inventory": [
+          {
+            "id": 10,
+            "amount": 500
+          },
+          {
+            "id": 20,
+            "amount": 1
+          },
+          {
+            "id": 20,
+            "amount": 1
+          },
+          {
+            "id": 20,
+            "amount": 40,
+            "noted": true
+          },
+          {
+            "id": 33,
+            "amount": 250
+          },
+          {
+            "id": 20,
+            "amount": 1
+          }
+        ],
+        "trade": {
+          "mine": [
+            {
+              "id": 20,
+              "amount": 1,
+              "noted": false
+            },
+            {
+              "id": 10,
+              "amount": 500,
+              "noted": false
+            },
+            {
+              "id": 20,
+              "amount": 1,
+              "noted": false
+            }
+          ]
+        }
+      },
+      "command": {
+        "kind": "trade_remove",
+        "index": 2,
+        "amount": 2
+      },
+      "hex": "000a2e01000a000001f40000",
+      "inbound": [
+        {
+          "op": "PLAYER_ADDED_ITEMS_TO_TRADE_OFFER",
+          "tradeCount": 1,
+          "tradeCatalogIDs": [10],
+          "tradeAmounts": [500]
+        }
+      ]
+    },
+    {
+      "name": "trade accept",
+      "command": {
+        "kind": "trade_accept"
+      },
+      "hex": "000137",
+      "inbound": [
+        {
+          "op": "PLAYER_ACCEPTED_INIT_TRADE_REQUEST"
+        }
+      ]
+    },
+    {
+      "name": "trade confirm",
+      "command": {
+        "kind": "trade_confirm"
+      },
+      "hex": "000168",
+      "inbound": [
+        {
+          "op": "PLAYER_ACCEPTED_TRADE"
+        }
+      ]
+    },
+    {
+      "name": "trade decline",
+      "command": {
+        "kind": "trade_decline"
+      },
+      "hex": "0001e6",
+      "inbound": [
+        {
+          "op": "PLAYER_DECLINED_TRADE"
+        }
+      ]
+    },
+    {
+      "name": "duel stake of a stack",
+      "model": {
+        "inventory": [
+          {
+            "id": 10,
+            "amount": 500
+          },
+          {
+            "id": 20,
+            "amount": 1
+          },
+          {
+            "id": 20,
+            "amount": 1
+          },
+          {
+            "id": 20,
+            "amount": 40,
+            "noted": true
+          },
+          {
+            "id": 33,
+            "amount": 250
+          },
+          {
+            "id": 20,
+            "amount": 1
+          }
+        ],
+        "duel": {
+          "rules": [false, false, false, false]
+        }
+      },
+      "command": {
+        "kind": "duel_offer",
+        "slot": 4,
+        "amount": 100
+      },
+      "hex": "000a21010021000000640000",
+      "inbound": [
+        {
+          "op": "DUEL_OFFER_ITEM",
+          "duelCount": 1,
+          "duelCatalogIDs": [33],
+          "duelAmounts": [100],
+          "duelNoted": [false]
+        }
+      ]
+    },
+    {
+      "name": "duel stake onto the client's own stake",
+      "model": {
+        "inventory": [
+          {
+            "id": 10,
+            "amount": 500
+          },
+          {
+            "id": 20,
+            "amount": 1
+          },
+          {
+            "id": 20,
+            "amount": 1
+          },
+          {
+            "id": 20,
+            "amount": 40,
+            "noted": true
+          },
+          {
+            "id": 33,
+            "amount": 250
+          },
+          {
+            "id": 20,
+            "amount": 1
+          }
+        ],
+        "duel": {
+          "rules": [false, false, false, false]
+        }
+      },
+      "side": {
+        "duel": [
+          {
+            "id": 33,
+            "amount": 100,
+            "noted": false
+          }
+        ]
+      },
+      "command": {
+        "kind": "duel_offer",
+        "slot": 1,
+        "amount": 1
+      },
+      "hex": "0012210200210000006400000014000000010000",
+      "inbound": [
+        {
+          "op": "DUEL_OFFER_ITEM",
+          "duelCount": 2,
+          "duelCatalogIDs": [33, 20],
+          "duelAmounts": [100, 1],
+          "duelNoted": [false, false]
+        }
+      ]
+    },
+    {
+      "name": "duel stake of a worn item",
+      "model": {
+        "inventory": [
+          {
+            "id": 10,
+            "amount": 500
+          },
+          {
+            "id": 20,
+            "amount": 1
+          },
+          {
+            "id": 20,
+            "amount": 1
+          },
+          {
+            "id": 20,
+            "amount": 40,
+            "noted": true
+          },
+          {
+            "id": 33,
+            "amount": 250
+          },
+          {
+            "id": 20,
+            "amount": 1
+          }
+        ],
+        "equipment": {
+          "4": {
+            "id": 1288,
+            "amount": 1
+          }
+        },
+        "duel": {
+          "rules": [false, false, false, false]
+        }
+      },
+      "command": {
+        "kind": "duel_offer_equipment",
+        "index": 0,
+        "amount": 1
+      },
+      "hex": "000a21010508000000010000",
+      "inbound": [
+        {
+          "op": "DUEL_OFFER_ITEM",
+          "duelCount": 1,
+          "duelCatalogIDs": [1288],
+          "duelAmounts": [1],
+          "duelNoted": [false]
+        }
+      ]
+    },
+    {
+      "name": "duel remove",
+      "model": {
+        "inventory": [
+          {
+            "id": 10,
+            "amount": 500
+          },
+          {
+            "id": 20,
+            "amount": 1
+          },
+          {
+            "id": 20,
+            "amount": 1
+          },
+          {
+            "id": 20,
+            "amount": 40,
+            "noted": true
+          },
+          {
+            "id": 33,
+            "amount": 250
+          },
+          {
+            "id": 20,
+            "amount": 1
+          }
+        ],
+        "duel": {
+          "rules": [false, false, false, false]
+        }
+      },
+      "side": {
+        "duel": [
+          {
+            "id": 33,
+            "amount": 100,
+            "noted": false
+          }
+        ]
+      },
+      "command": {
+        "kind": "duel_remove",
+        "index": 0,
+        "amount": 40
+      },
+      "hex": "000a210100210000003c0000",
+      "inbound": [
+        {
+          "op": "DUEL_OFFER_ITEM",
+          "duelCount": 1,
+          "duelCatalogIDs": [33],
+          "duelAmounts": [60]
+        }
+      ]
+    },
+    {
+      "name": "duel rule",
+      "model": {
+        "duel": {
+          "rules": [true, false, false, false]
+        }
+      },
+      "command": {
+        "kind": "duel_rule",
+        "rule": 1,
+        "on": true
+      },
+      "hex": "00050801010000",
+      "inbound": [
+        {
+          "op": "DUEL_FIRST_SETTINGS_CHANGED",
+          "disallowRetreat": 1,
+          "disallowMagic": 1,
+          "disallowPrayer": 0,
+          "disallowWeapons": 0
+        }
+      ]
+    },
+    {
+      "name": "duel accept",
+      "command": {
+        "kind": "duel_accept"
+      },
+      "hex": "0001b0",
+      "inbound": [
+        {
+          "op": "DUEL_FIRST_ACCEPTED"
+        }
+      ]
+    },
+    {
+      "name": "duel confirm",
+      "command": {
+        "kind": "duel_confirm"
+      },
+      "hex": "00014d",
+      "inbound": [
+        {
+          "op": "DUEL_SECOND_ACCEPTED"
+        }
+      ]
+    },
+    {
+      "name": "duel decline",
+      "command": {
+        "kind": "duel_decline"
+      },
+      "hex": "0001c5",
+      "inbound": [
+        {
+          "op": "DUEL_DECLINED"
+        }
+      ]
+    },
+    {
+      "name": "menu answer",
+      "command": {
+        "kind": "answer",
+        "option": 2
+      },
+      "hex": "00027402",
+      "inbound": [
+        {
+          "op": "QUESTION_DIALOG_ANSWER",
+          "option": 2
+        }
+      ]
+    },
+    {
+      "name": "friend add",
+      "command": {
+        "kind": "friend_add_name",
+        "name": "Zezima"
+      },
+      "hex": "0008c35a657a696d610a",
+      "inbound": [
+        {
+          "op": "SOCIAL_ADD_FRIEND",
+          "player": "Zezima",
+          "message": null
+        }
+      ]
+    },
+    {
+      "name": "ignore add",
+      "command": {
+        "kind": "ignore_add_name",
+        "name": "Some One"
+      },
+      "hex": "000a84536f6d65204f6e650a",
+      "inbound": [
+        {
+          "op": "SOCIAL_ADD_IGNORE",
+          "player": "Some One"
+        }
+      ]
+    },
+    {
+      "name": "friend remove: the name between zeros",
+      "command": {
+        "kind": "friend_remove",
+        "name": "Zezima"
+      },
+      "hex": "0009a7005a657a696d6100",
+      "inbound": [
+        {
+          "op": "SOCIAL_REMOVE_FRIEND",
+          "player": "\u0000Zezima\u0000"
+        }
+      ]
+    },
+    {
+      "name": "ignore remove",
+      "command": {
+        "kind": "ignore_remove",
+        "name": "Some One"
+      },
+      "hex": "000bf100536f6d65204f6e6500",
+      "inbound": [
+        {
+          "op": "SOCIAL_REMOVE_IGNORE",
+          "player": "\u0000Some One\u0000"
+        }
+      ]
+    },
+    {
+      "name": "private message",
+      "command": {
+        "kind": "private_message",
+        "name": "Zezima",
+        "text": "hello there"
+      },
+      "hex": "000fda5a657a696d610a0b838c70f41d58",
+      "inbound": [
+        {
+          "op": "SOCIAL_SEND_PRIVATE_MESSAGE",
+          "player": "Zezima",
+          "message": "hello there"
+        }
+      ]
+    },
+    {
+      "name": "setting: camera",
+      "command": {
+        "kind": "setting",
+        "setting": "camera",
+        "value": 1
+      },
+      "hex": "00036f0001",
+      "inbound": [
+        {
+          "op": "GAME_SETTINGS_CHANGED",
+          "index": 0,
+          "value": 1,
+          "cameraModeAuto": 1
+        }
+      ]
+    },
+    {
+      "name": "setting: mouse",
+      "command": {
+        "kind": "setting",
+        "setting": "mouse",
+        "value": 1
+      },
+      "hex": "00036f0101",
+      "inbound": [
+        {
+          "op": "GAME_SETTINGS_CHANGED",
+          "index": 1,
+          "value": 1
+        }
+      ]
+    },
+    {
+      "name": "setting: sound",
+      "command": {
+        "kind": "setting",
+        "setting": "sound",
+        "value": 0
+      },
+      "hex": "00036f0200",
+      "inbound": [
+        {
+          "op": "GAME_SETTINGS_CHANGED",
+          "index": 2,
+          "value": 0
+        }
+      ]
+    },
+    {
+      "name": "privacy",
+      "model": {
+        "privacy": {
+          "chat": 0,
+          "private": 1,
+          "trade": 0,
+          "duel": 2
+        }
+      },
+      "command": {
+        "kind": "privacy",
+        "setting": "chat",
+        "value": 1
+      },
+      "hex": "00054001010002",
+      "inbound": [
+        {
+          "op": "PRIVACY_SETTINGS_CHANGED",
+          "blockChat": 1,
+          "blockPrivate": 1,
+          "blockTrade": 0,
+          "blockDuel": 2
+        }
+      ]
+    },
+    {
+      "name": "combat style",
+      "command": {
+        "kind": "combat_style",
+        "style": 2
+      },
+      "hex": "00021d02",
+      "inbound": [
+        {
+          "op": "COMBAT_STYLE_CHANGED",
+          "style": 2
+        }
+      ]
+    },
+    {
+      "name": "chat",
+      "command": {
+        "kind": "chat",
+        "text": "Hello world"
+      },
+      "hex": "0009d80b0db8c70fd958a8",
+      "inbound": [
+        {
+          "op": "CHAT_MESSAGE",
+          "message": "Hello world"
+        }
+      ]
+    },
+    {
+      "name": "chat of Windows-1252 and Latin-1",
+      "command": {
+        "kind": "chat",
+        "text": "€5 for a café — ok?"
+      },
+      "hex": "0015d8130000d403c8f95284641c47ce6223e4a1c5c0e0",
+      "inbound": [
+        {
+          "op": "CHAT_MESSAGE",
+          "message": "€5 for a café — ok?"
+        }
+      ]
+    },
+    {
+      "name": "chat past 127 characters: a two-byte count",
+      "command": {
+        "kind": "chat",
+        "text": "The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog."
+      },
+      "hex": "0059d88086138322afa465c45d73eb23e0ac454f514e9c5eea7a0cc5057fcab160889c19157d232e22eb9f591f05622a7a8a74e2f753d066282bfe558b0444e0c8abe91971175cfac8f82b1153d453a717ba9e8331415ff2ac5820",
+      "inbound": [
+        {
+          "op": "CHAT_MESSAGE",
+          "message": "The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog."
+        }
+      ]
+    },
+    {
+      "name": "command",
+      "command": {
+        "kind": "chat",
+        "text": "::onlinelist"
+      },
+      "hex": "000c266f6e6c696e656c6973740a",
+      "inbound": [
+        {
+          "op": "COMMAND",
+          "command": "onlinelist"
+        }
+      ]
+    },
+    {
+      "name": "the wiki command, the client's own",
+      "command": {
+        "kind": "chat",
+        "text": "::wiki dragon"
+      },
+      "hex": null,
+      "inbound": []
+    },
+    {
+      "name": "sleep word",
+      "command": {
+        "kind": "sleep_word",
+        "word": "dragon"
+      },
+      "hex": "000a2d0100647261676f6e00",
+      "inbound": [
+        {
+          "op": "SLEEPWORD_ENTERED",
+          "sleepDelay": 100,
+          "sleepWord": "\u0001\u0000dragon\u0000"
+        }
+      ]
+    },
+    {
+      "name": "use selects",
+      "command": {
+        "kind": "inv_use",
+        "slot": 1
+      },
+      "hex": null,
+      "inbound": []
+    },
+    {
+      "name": "worn use selects",
+      "command": {
+        "kind": "equipment_use",
+        "slot": 4
+      },
+      "hex": null,
+      "inbound": []
+    },
+    {
+      "name": "a spell selects",
+      "command": {
+        "kind": "cast_spell",
+        "spell": 3
+      },
+      "hex": null,
+      "inbound": []
+    },
+    {
+      "name": "examine is the client's",
+      "command": {
+        "kind": "inv_examine",
+        "id": 10,
+        "noted": false
+      },
+      "hex": null,
+      "inbound": []
+    },
+    {
+      "name": "the report form opens alone",
+      "command": {
+        "kind": "report",
+        "name": "Zezima"
+      },
+      "hex": null,
+      "inbound": []
+    },
+    {
+      "name": "report abuse",
+      "command": {
+        "kind": "report_abuse",
+        "name": "Zezima",
+        "reason": 3,
+        "mute": true
+      },
+      "hex": "000ace5a657a696d610a0301",
+      "inbound": [
+        {
+          "op": "REPORT_ABUSE",
+          "targetPlayerName": "Zezima",
+          "reason": 3,
+          "suggestsOrMutes": 1
+        }
+      ]
+    },
+    {
+      "name": "the message box closes alone",
+      "command": {
+        "kind": "box_close"
+      },
+      "hex": null,
+      "inbound": []
+    },
+    {
+      "name": "friend add prompts",
+      "command": {
+        "kind": "friend_add"
+      },
+      "hex": null,
+      "inbound": []
+    },
+    {
+      "name": "ignore add prompts",
+      "command": {
+        "kind": "ignore_add"
+      },
+      "hex": null,
+      "inbound": []
+    },
+    {
+      "name": "message prompts",
+      "command": {
+        "kind": "message",
+        "name": "Zezima"
+      },
+      "hex": null,
+      "inbound": []
+    },
+    {
+      "name": "the minimap's click is a walk's",
+      "command": {
+        "kind": "walk_minimap",
+        "x": 120,
+        "z": 648
+      },
+      "hex": null,
+      "inbound": []
+    },
+    {
+      "name": "party invite by index",
+      "command": {
+        "kind": "player_party_invite",
+        "index": 300
+      },
+      "hex": "0005c70c02012c",
+      "inbound": [
+        {
+          "op": "INTERFACE_OPTIONS",
+          "index": 12,
+          "value": 2,
+          "id": 300,
+          "name": "",
+          "tag": ""
+        }
+      ]
+    },
+    {
+      "name": "party create: the name and tag, which the create option reads none of",
+      "command": {
+        "kind": "party_create",
+        "name": "Raiders",
+        "tag": "RD"
+      },
+      "hex": "000ec70c00526169646572730a52440a",
+      "inbound": [
+        {
+          "op": "INTERFACE_OPTIONS",
+          "index": 12,
+          "value": 0,
+          "name": null,
+          "tag": null
+        }
+      ]
+    },
+    {
+      "name": "party accept",
+      "command": {
+        "kind": "party_accept"
+      },
+      "hex": "0003c70c03",
+      "inbound": [
+        {
+          "op": "INTERFACE_OPTIONS",
+          "index": 12,
+          "value": 3
+        }
+      ]
+    },
+    {
+      "name": "party decline",
+      "command": {
+        "kind": "party_decline"
+      },
+      "hex": "0003c70c04",
+      "inbound": [
+        {
+          "op": "INTERFACE_OPTIONS",
+          "index": 12,
+          "value": 4
+        }
+      ]
+    },
+    {
+      "name": "party kick",
+      "command": {
+        "kind": "party_kick",
+        "name": "partner"
+      },
+      "hex": "000bc70c05706172746e65720a",
+      "inbound": [
+        {
+          "op": "INTERFACE_OPTIONS",
+          "index": 12,
+          "value": 5,
+          "player": "partner"
+        }
+      ]
+    },
+    {
+      "name": "party rank",
+      "command": {
+        "kind": "party_rank",
+        "name": "partner",
+        "rank": 2
+      },
+      "hex": "000cc70c06706172746e65720a02",
+      "inbound": [
+        {
+          "op": "INTERFACE_OPTIONS",
+          "index": 12,
+          "value": 6,
+          "player": "partner",
+          "value2": 2
+        }
+      ]
+    },
+    {
+      "name": "party lead passed",
+      "command": {
+        "kind": "party_rank",
+        "name": "partner",
+        "rank": 1
+      },
+      "hex": "000cc70c06706172746e65720a01",
+      "inbound": [
+        {
+          "op": "INTERFACE_OPTIONS",
+          "index": 12,
+          "value": 6,
+          "player": "partner",
+          "value2": 1
+        }
+      ]
+    },
+    {
+      "name": "party setting",
+      "command": {
+        "kind": "party_setting",
+        "setting": 1,
+        "state": 2
+      },
+      "hex": "0005c70c070102",
+      "inbound": [
+        {
+          "op": "INTERFACE_OPTIONS",
+          "index": 12,
+          "value": 7,
+          "value2": 1,
+          "value3": 2
+        }
+      ]
+    },
+    {
+      "name": "party search",
+      "command": {
+        "kind": "party_search"
+      },
+      "hex": "0003c70c08",
+      "inbound": [
+        {
+          "op": "INTERFACE_OPTIONS",
+          "index": 12,
+          "value": 8
+        }
+      ]
+    },
+    {
+      "name": "party invite by name",
+      "command": {
+        "kind": "party_invite_name",
+        "name": "partner"
+      },
+      "hex": "000bc70c09706172746e65720a",
+      "inbound": [
+        {
+          "op": "INTERFACE_OPTIONS",
+          "index": 12,
+          "value": 9,
+          "player": "partner",
+          "name": "",
+          "tag": ""
+        }
+      ]
+    },
+    {
+      "name": "party leave: the command",
+      "command": {
+        "kind": "chat",
+        "text": "::leaveparty"
+      },
+      "hex": "000c266c6561766570617274790a",
+      "inbound": [
+        {
+          "op": "COMMAND",
+          "command": "leaveparty"
+        }
+      ]
+    },
+    {
+      "name": "party loot sharing: the command",
+      "command": {
+        "kind": "chat",
+        "text": "::shareloot"
+      },
+      "hex": "000b2673686172656c6f6f740a",
+      "inbound": [
+        {
+          "op": "COMMAND",
+          "command": "shareloot"
+        }
+      ]
+    },
+    {
+      "name": "ignore for a while",
+      "command": {
+        "kind": "ignore_delayed",
+        "name": "Some One"
+      },
+      "hex": "000ac2536f6d65204f6e650a",
+      "inbound": [
+        {
+          "op": "SOCIAL_ADD_DELAYED_IGNORE",
+          "player": "Some One"
+        }
+      ]
+    }
+  ]
+}

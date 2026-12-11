@@ -31,6 +31,29 @@ abstract class TestHooks implements BotTransport.Hooks {
     }
 
     @Override
+    public int clientVersion() {
+        return 10009;
+    }
+
+    @Override
+    public byte[] mapLimits() {
+        return new byte[0];
+    }
+
+    @Override
+    public void onGameThread(Runnable r) {
+        r.run();
+    }
+
+    @Override
+    public Connection online(long hash) {
+        return null;
+    }
+
+    @Override
+    public void queue(Connection c, Frame f) {}
+
+    @Override
     public SSLContext tls() {
         return null;
     }

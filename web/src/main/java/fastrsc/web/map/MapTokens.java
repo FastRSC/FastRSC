@@ -38,7 +38,7 @@ public final class MapTokens {
      * A token of realm {@code realm} for {@code audience}, lapsing {@link MapToken#LIFETIME_S} from now, or when the
      * website session {@code session} it is minted for ends unless used again, whichever is sooner; that session named by
      * its key ({@link MapSession#key}) and as of its last answer, which the worlds hold its tokens to (§7.2). Null for a
-     * token of no session.
+     * token of no session. {@code control} names the characters its link may play (§7.8), none for a token of no session.
      */
     public Minted mint(
             String realm,
@@ -48,6 +48,7 @@ public final class MapTokens {
             StaffLogins.@Nullable Reads reads,
             int group,
             List<String> follows,
+            List<String> control,
             StaffAuth.@Nullable Session session) {
         long now = clockMs.getAsLong();
         StaffLogins.Reads r = reads == null ? StaffLogins.Reads.NONE : reads;
@@ -56,7 +57,7 @@ public final class MapTokens {
             expires = Math.max(now / 1000, Math.min(expires, session.expiresMs() / 1000));
         }
         MapToken t = new MapToken(realm, audience, login, characters, group, r.chat(), r.pms(), r.details(), follows,
-                session == null ? null : MapSession.key(session.login().session()), session == null ? 0 : session.checkedMs(),
+                session == null ? List.of() : control, session == null ? null : MapSession.key(session.login().session()), session == null ? 0 : session.checkedMs(),
                 expires);
         Deployment.MapTokenKey k = key(now);
         return new Minted(MapToken.sign(t, k.id(), k.secret(), mapper), expires);
@@ -64,7 +65,7 @@ public final class MapTokens {
 
     /** The website's own token for realm {@code realm}, held to no link cap ({@code site}). */
     public String site(String realm) {
-        return mint(realm, MapToken.Audience.SITE, null, List.of(), null, -1, List.of(), null).token();
+        return mint(realm, MapToken.Audience.SITE, null, List.of(), null, -1, List.of(), List.of(), null).token();
     }
 
     private synchronized Deployment.MapTokenKey key(long now) {

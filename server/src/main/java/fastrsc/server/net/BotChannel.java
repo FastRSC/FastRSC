@@ -14,8 +14,68 @@ import java.util.concurrent.atomic.AtomicLong;
  * (GameStateUpdater.java:116-118) or a logout, and meanwhile an OPEN of the same account and family with the same session
  * token on any link of the JVM reattaches the channel there (§3.10). A deliberate deviation (design §2, D-bot-reattach).
  * A CLOSE is its client's leaving, as a socket its client closes: the world told at once, with no hold.
+ *
+ * <p>What carries it is a {@link Carrier}: a bot link ({@link BotLink}), or a session the map started ({@link MapStarted}),
+ * held by the map links that control it, a deliberate deviation (design §2, D-map-control).
  */
 final class BotChannel implements Connection {
+
+    /**
+     * What a channel needs of what carries it to its client: the opens in flight, its id in the carrier's table, the
+     * answer to its open, its bytes and its end. Each call may come from any thread; none blocks.
+     */
+    interface Carrier {
+        /** An open handed to a world, its answer not yet come. */
+        void openSent();
+
+        /** An open answered. */
+        void openAnswered();
+
+        /** {@code c} is the carrier's channel {@code id} from now on. */
+        void put(int id, BotChannel c);
+
+        /** Channel {@code id} free again, if it still names {@code c}. */
+        void forget(int id, BotChannel c);
+
+        /** The server ends channel {@code id}, if it still names {@code c}, for {@code reason} ({@link BotWire#CLOSED}'s). */
+        void closeChannel(int id, BotChannel c, int reason);
+
+        /** Channel {@code id}'s open answered: OPENED's status, the family's code, and how long to wait before another. */
+        void opened(BotTransport.World w, int id, int status, int code, int retryAfterMs);
+
+        /** {@code c}'s bytes, written by its world, for channel {@code id}. Under {@code c}. */
+        void data(BotChannel c, int id, byte[] b, int off, int len);
+
+        /** The carrier as the log names it. */
+        String label();
+
+        /** The client's address, as {@link ClientAddresses} names it. */
+        String host();
+
+        /** Whether the carrier came over TLS, or from a trusted proxy that ended it. */
+        boolean tls();
+
+        /** The client's name, as its HELLO gave it. */
+        String client();
+
+        /** Whether it is the browser client's link ({@link BotLink#browser}): a deliberate deviation (design §2, D-browser-link). */
+        default boolean browser() {
+            return false;
+        }
+
+        /** Whether it is a map link's: a deliberate deviation (design §2, D-map-control). */
+        default boolean map() {
+            return false;
+        }
+
+        /** What its WebSocket upgrade said of the client, a browser link's or a map link's; null otherwise. */
+        default Wire.Handshake upgrade() {
+            return null;
+        }
+
+        /** An open of its was refused NOT_YOURS: whatever signed the carrier in checked again. */
+        default void notYours() {}
+    }
 
     enum State {
         /** The login handed to the world, its answer not yet written. */
@@ -43,7 +103,9 @@ final class BotChannel implements Connection {
     final String name;
     /** Whether its link is a browser link ({@link BotLink#browser}), as a reattach, by the same token, keeps it. */
     private final boolean browser;
-    /** Its opening link's WebSocket upgrade, a browser channel's; else null. */
+    /** Whether the map started it ({@link MapStarted}). */
+    private final boolean map;
+    /** Its opening link's WebSocket upgrade, a browser channel's or a map control's; else null. */
     private final Wire.Handshake upgrade;
     private final byte[] tokenHash;
     private final FrameDecoder decoder = new FrameDecoder();
@@ -52,7 +114,7 @@ final class BotChannel implements Connection {
     private final long created = System.nanoTime();
 
     /** Written under this; {@code id} and {@code state} read by the link's reader without it, so volatile. */
-    BotLink link;
+    Carrier link;
     volatile int id;
     volatile State state = State.LOGIN;
     private int successCode;
@@ -72,7 +134,7 @@ final class BotChannel implements Connection {
     private volatile boolean closed;
     private volatile String player;
 
-    BotChannel(BotTransport.World world, int ordinal, BotLink link, int id, String name, byte[] tokenHash, int version) {
+    BotChannel(BotTransport.World world, int ordinal, Carrier link, int id, String name, byte[] tokenHash, int version) {
         this.transport = world.transport();
         this.world = world;
         this.ordinal = ordinal;
@@ -80,13 +142,14 @@ final class BotChannel implements Connection {
         this.family = fastrsc.server.protocol.ClientProfile.Family.of(version);
         this.link = link;
         this.id = id;
-        this.host = link.host;
-        this.tls = link.tls;
-        this.client = link.client;
+        this.host = link.host();
+        this.tls = link.tls();
+        this.client = link.client();
         this.name = name;
         this.tokenHash = tokenHash;
-        this.browser = link.browser;
-        this.upgrade = link.browser ? link.upgrade : null;
+        this.browser = link.browser();
+        this.map = link.map();
+        this.upgrade = link.browser() || link.map() ? link.upgrade() : null;
         decoder.markCustom();
     }
 
@@ -106,7 +169,7 @@ final class BotChannel implements Connection {
      * A DATA frame's bytes on {@code from}'s channel {@code channel}, the next of the channel's stream; false, and nothing
      * done, when the channel is still that one and not open. Link reader of {@code from}.
      */
-    synchronized boolean received(BotLink from, int channel, byte[] b) {
+    synchronized boolean received(Carrier from, int channel, byte[] b) {
         if (link != from || id != channel) {
             // Taken over by a reattach or closed by the server since the reader looked it up: bytes crossing its CLOSED.
             return true;
@@ -135,7 +198,7 @@ final class BotChannel implements Connection {
      * old link, if still open, told it was taken over; the world asked to send the login state, after which OPENED
      * answers. False, and nothing done, otherwise. Link reader of {@code to}.
      */
-    boolean tryReattach(BotLink to, int toId, byte[] hash, fastrsc.server.protocol.ClientProfile.Family family) {
+    boolean tryReattach(Carrier to, int toId, byte[] hash, fastrsc.server.protocol.ClientProfile.Family family) {
         synchronized (this) {
             if (!joined || closing || !(state == State.OPEN || state == State.DETACHED) || family != this.family
                     || !java.security.MessageDigest.isEqual(hash, tokenHash)) {
@@ -145,7 +208,7 @@ final class BotChannel implements Connection {
             to.put(toId, this);
             if (state == State.OPEN && link != null) {
                 link.closeChannel(id, this, BotWire.TAKEN_OVER);
-                transport.log.accept(link.label() + " channel " + id + " (" + player + ") taken over by link " + to.id);
+                transport.log.accept(link.label() + " channel " + id + " (" + player + ") taken over by " + to.label());
             }
             state = State.REATTACHING;
             link = to;
@@ -157,7 +220,7 @@ final class BotChannel implements Connection {
     }
 
     /** The world's answer to a reattach, which always comes, and alone lets the open in flight go. Game thread. */
-    private synchronized void reattached(BotLink to, int toId, boolean ok) {
+    private synchronized void reattached(Carrier to, int toId, boolean ok) {
         to.openAnswered();
         if (state != State.REATTACHING || link != to || id != toId) {
             return;
@@ -181,7 +244,7 @@ final class BotChannel implements Connection {
      * nothing, as a world whose client's connection was cut silently hears nothing, and leaves by the world's rules, the
      * activity time-out (GameStateUpdater.java:116-118) or a logout, whose close ends the channel. Link reader.
      */
-    synchronized void detach(BotLink from, boolean leaving) {
+    synchronized void detach(Carrier from, boolean leaving) {
         if (link != from) {
             return;
         }
@@ -201,6 +264,20 @@ final class BotChannel implements Connection {
             case REATTACHING -> end();
             default -> {}
         }
+    }
+
+    /**
+     * A session the map started, held since its last control ended, taken up again by {@code to} as a control attaches:
+     * open on it once more, with nothing sent, as what the world writes to it is dropped. False for one not held so.
+     * A deliberate deviation (design §2, D-map-control).
+     */
+    synchronized boolean resume(Carrier to) {
+        if (state != State.DETACHED || !joined || closing || link != null) {
+            return false;
+        }
+        link = to;
+        state = State.OPEN;
+        return true;
     }
 
     /** Ended: the world told its read side ended, once, and the transport's counts let go. */
@@ -277,7 +354,7 @@ final class BotChannel implements Connection {
      * is a refusal, after which the world closes the connection.
      */
     private void answered(int code) {
-        BotLink l = link;
+        Carrier l = link;
         l.openAnswered();
         if (version > 204 ? (code & 0x40) != 0 : code == 0 || code == 1) {
             successCode = code;
@@ -295,11 +372,11 @@ final class BotChannel implements Connection {
         };
         l.forget(id, this);
         l.opened(world, id, status, code, status == BotWire.THROTTLED ? 1000 : 0);
-        if (status != BotWire.THROTTLED) {
+        if (status != BotWire.THROTTLED && !map) {
             transport.refund(host);
         }
         if (status == BotWire.NOT_YOURS) {
-            transport.recheck(l);
+            l.notYours();
         }
         state = State.DETACHED;
         link = null;
@@ -379,6 +456,12 @@ final class BotChannel implements Connection {
         return browser;
     }
 
+    /** A deliberate deviation (design §2, D-map-control). */
+    @Override
+    public boolean mapChannel() {
+        return map;
+    }
+
     /**
      * A browser channel's is its link's WebSocket upgrade's, the browser's own, as its game WebSocket's would be; a bot
      * channel's names the link's client. A deliberate deviation (design §2, D-browser-link).
@@ -391,6 +474,6 @@ final class BotChannel implements Connection {
 
     @Override
     public String toString() {
-        return "bot channel " + ordinal + " (" + name + ")";
+        return (map ? "map control " : "bot channel ") + ordinal + " (" + name + ")";
     }
 }

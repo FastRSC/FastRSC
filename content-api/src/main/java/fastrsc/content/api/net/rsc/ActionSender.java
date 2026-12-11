@@ -156,7 +156,7 @@ public final class ActionSender {
 
     /** ActionSender.java:210-214: 115, whether the player stands on the black hole. */
     public static void sendPlayerOnBlackHole(Player player) {
-        player.send(new Outbound.OnBlackHole(player.getLocation().onBlackHole()));
+        player.sendOnBlackHole(player.getLocation().onBlackHole());
     }
 
     /** ActionSender.java:422-427: the sleep screen with its word, the engine's ({@code Sleep.enterSleep}). */
@@ -297,8 +297,8 @@ public final class ActionSender {
 
     /** ActionSender.java:203-208: on tutorial island with the skip option shown. */
     public static void sendPlayerOnTutorial(Player player) {
-        player.send(new Outbound.OnTutorial(player.getLocation().onTutorialIsland()
-                && player.getWorld().getServer().getConfig().SHOW_TUTORIAL_SKIP_OPTION));
+        player.sendOnTutorial(player.getLocation().onTutorialIsland()
+                && player.getWorld().getServer().getConfig().SHOW_TUTORIAL_SKIP_OPTION);
     }
 
     /** ActionSender.java:468-471: the points-for-coins screen, a packet only the custom client has. */

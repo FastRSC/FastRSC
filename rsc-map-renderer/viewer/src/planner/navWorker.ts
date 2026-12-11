@@ -1,5 +1,5 @@
 /// <reference lib="webworker" />
-import {asset} from "../api";
+import {loadNav, type NavFiles} from "./navFiles";
 
 /** The exports of nav-web, nav's planner compiled to WebAssembly by TeaVM. */
 interface NavExports {
@@ -45,12 +45,12 @@ export type NavOp =
     | "campRecipe"
     | "campSlots";
 
-/** `baked` is the world3d manifest's stamp, sent with `world`; `json` is a serialized request. */
+/** `files`, sent with `world`, are where the engine and the world are read; `json` is a serialized request. */
 export interface NavRequest {
     id: number;
     op: NavOp;
     json?: string;
-    baked?: number;
+    files?: NavFiles;
     view?: {x: number; z: number; inCombat: boolean; npcs: Int32Array};
 }
 
@@ -62,32 +62,10 @@ export interface NavProgress {
     at: number;
 }
 
-let baked = 0;
-// The engine and the snapshot must come from the same bake, but their file names never change:
-// the bake stamp makes each bake's URLs distinct.
-const url = (path: string) => `${new URL(asset(path), self.location.href).href}?v=${baked}`;
-
-const download = async (path: string): Promise<ArrayBuffer> => {
-    const r = await fetch(url(path));
-    if (!r.ok) throw new Error(`${path} → ${r.status}`);
-    return r.arrayBuffer();
-};
-
-let nav: Promise<NavExports> | null = null;
+let nav: NavExports | null = null;
 
 interface TeaVmRuntime {
     load(wasm: ArrayBuffer): Promise<{exports: unknown}>;
-}
-
-function module(): Promise<NavExports> {
-    nav ??= (async () => {
-        const runtime = (await import(/* @vite-ignore */ url("/api/nav/wasm-gc-module-runtime.js"))) as TeaVmRuntime;
-        const teavm = await runtime.load(await download("/api/nav/nav.wasm"));
-        const x = teavm.exports as NavExports;
-        x.main([]);
-        return x;
-    })();
-    return nav;
 }
 
 /** A module answer: JSON, or `{"error": …}` when the Java side threw, which is rethrown here. */
@@ -101,13 +79,20 @@ function parsed(text: string): unknown {
 
 async function answer(req: NavRequest): Promise<unknown> {
     if (req.op === "world") {
-        baked = req.baked ?? 0;
+        if (!req.files) throw new Error("world without its files");
         const t0 = performance.now();
         self.postMessage({
             progress: "downloading the pathfinder and the world",
             at: performance.now(),
         } satisfies NavProgress);
-        const [x, snapshot] = await Promise.all([module(), download("/api/nav/world.snap.gz")]);
+        const {runtime, wasm, snapshot} = await loadNav(
+            req.files,
+            (url, init) => fetch(url, init),
+            (url) => import(/* @vite-ignore */ url) as Promise<TeaVmRuntime>,
+        );
+        const x = (await runtime.load(wasm)).exports as NavExports;
+        x.main([]);
+        nav = x;
         const t1 = performance.now();
         const info = parsed(x.loadWorld(new Int8Array(snapshot))) as Record<string, unknown>;
         return {
@@ -117,7 +102,8 @@ async function answer(req: NavRequest): Promise<unknown> {
             doneAt: performance.now(),
         };
     }
-    const x = await module();
+    const x = nav;
+    if (!x) throw new Error("no world loaded");
     switch (req.op) {
         case "pathfinder": {
             const t0 = performance.now();

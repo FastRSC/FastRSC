@@ -1067,8 +1067,7 @@ public final class Users {
                 if (!rs.next()) {
                     throw new Accounts.Refused(Accounts.Refusal.NOT_FOUND, "no such user");
                 }
-                long banned = rs.getLong(1);
-                if (banned == -1 || banned > now) {
+                if (Accounts.bannedAt(rs.getLong(1), now)) {
                     throw new Accounts.Refused(Accounts.Refusal.FORBIDDEN, "a banned user plays no character");
                 }
             }

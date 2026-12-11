@@ -181,7 +181,7 @@ final class NewPlayer {
             throw new fastrsc.server.Unreachable("skip_tutorial_gives_items is refused at a live boot (UnsupportedSettings)");
         }
         Items.message(p, "Skipped tutorial, welcome to Lumbridge");
-        p.send(new fastrsc.server.protocol.Outbound.OnTutorial(p.inBounds(190, 720, 240, 770) && world.showTutorialSkipOption.getAsBoolean()));
+        p.sendOnTutorial(p.inBounds(190, 720, 240, 770) && world.showTutorialSkipOption.getAsBoolean());
         // A DelayedEvent of no one's: 15 s as ticks rounded up (DelayedEvent.java:15-17).
         long ticks = (int) Math.ceil(15000.0 / world.gameTick);
         world.events.add(new fastrsc.server.event.WorldEvent("TellAboutGlobalChat", ticks, () -> tellAboutGlobalChat(p)));

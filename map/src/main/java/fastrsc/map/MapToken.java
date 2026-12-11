@@ -29,6 +29,9 @@ import tools.jackson.databind.ObjectMapper;
  * @param pms whether a staff token reads the private lines
  * @param details whether a staff token reads each player's holdings
  * @param follows the characters a staff token may follow live ({@link MapHub#follow}): {@code "*"} for any
+ * @param control the characters the link may play ({@code ctl}, §7.8), as their names go: an owner's its characters in
+ *     the realm, a staff member's their own; none for the public, the site, a session that could not be checked and a
+ *     banned user. A deliberate deviation (design §2, D-map-control).
  * @param session the website session it was minted for, by the key the worlds are told of its end and its changes by
  *     ({@code fastrsc.server.social.MapSession#key}); null for the public's and the site's
  * @param checkedMs when the website last had that session answered for, epoch ms; 0 for none
@@ -44,6 +47,7 @@ public record MapToken(
         boolean pms,
         boolean details,
         List<String> follows,
+        List<String> control,
         @Nullable String session,
         long checkedMs,
         long expires) {
@@ -92,6 +96,24 @@ public record MapToken(
     public MapToken {
         characters = List.copyOf(characters);
         follows = List.copyOf(follows);
+        control = List.copyOf(control);
+    }
+
+    /** A token that controls nothing. */
+    public MapToken(String realm, Audience audience, @Nullable String login, List<String> characters, int group, boolean chat,
+            boolean pms, boolean details, List<String> follows, @Nullable String session, long checkedMs, long expires) {
+        this(realm, audience, login, characters, group, chat, pms, details, follows, List.of(), session, checkedMs, expires);
+    }
+
+    /** Whether the link may play {@code name}: {@link #control} names it, as {@link ChatLine#name} folds a name. */
+    public boolean mayControl(String name) {
+        String folded = ChatLine.name(name);
+        for (String c : control) {
+            if (ChatLine.name(c).equals(folded)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** A token not taken: its reason, which a link's ERROR names. */
@@ -123,6 +145,9 @@ public record MapToken(
             if (!t.follows.isEmpty()) {
                 p.put("f", t.follows);
             }
+        }
+        if (!t.control.isEmpty()) {
+            p.put("ctl", t.control);
         }
         if (t.session != null) {
             p.put("s", t.session);
@@ -188,6 +213,7 @@ public record MapToken(
                 p.path("rd").path(1).asBoolean(false),
                 p.path("rd").path(2).asBoolean(false),
                 strings(p.path("f")),
+                strings(p.path("ctl")),
                 p.hasNonNull("s") ? p.get("s").asString() : null,
                 p.path("k").asLong(0),
                 p.path("e").asLong(0));
@@ -201,6 +227,9 @@ public record MapToken(
             throw new Refused("the token lapses too late: no token lasts more than " + LIFETIME_S + " s");
         }
         if ((t.audience == Audience.OWNER || t.audience == Audience.STAFF) == (t.login == null)) {
+            throw new Refused("not a map token");
+        }
+        if (!t.control.isEmpty() && t.session == null) {
             throw new Refused("not a map token");
         }
         return t;

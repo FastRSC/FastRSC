@@ -105,8 +105,9 @@ public final class ViewJson {
      * friends (name, online) and ignores by name, the bank and the shop (whether open, and while open what they show),
      * the bank presets (as the server holds them, which it sends only at login),
      * the trade and the duel (their stage, the other player, the offers as sent, the accepts as told), the option menu
-     * and the sleep screen. {@code tracked} is what only the packets carry, which the test keeps: messages, the last box,
-     * deaths, logout, the wrong sleep word. A family's field it is never sent is null, or an empty list.
+     * and the sleep screen, the kill counts, the tutorial and black hole flags as last sent, whether in a party. {@code tracked} is what only the packets carry, which the test keeps: messages,
+     * private messages, the last box, deaths, logout, the wrong sleep word. A family's field it is never sent is null, or an
+     * empty list.
      */
     public static Map<String, Object> client(TapWorld w, Player p, Map<String, Object> tracked) {
         GameWorld world = w.world;
@@ -290,6 +291,10 @@ public final class ViewJson {
             }
         }
         out.put("menu", menu);
+        out.put("kills", sent(world, p, 147) ? List.of(p.npcKills, p.lastNpcKilledId, p.kills.getOrDefault(p.lastNpcKilledId, 0)) : null);
+        out.put("tutorial", sent(world, p, 111) && p.out.toldOnTutorial);
+        out.put("blackHole", sent(world, p, 115) && p.out.toldOnBlackHole);
+        out.put("party", sent(world, p, 116) && p.party != null);
         Map<String, Object> sleep = new LinkedHashMap<>();
         boolean asleep = p.sleeping && sent(world, p, 117);
         sleep.put("open", asleep);

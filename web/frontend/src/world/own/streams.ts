@@ -38,6 +38,8 @@ export type Landed = "changed" | "ended" | "failed" | "ignored";
 export class OwnStreams {
     private readonly views = new Map<number, {view: OwnView; decoder: Decoder; tickOffset: number}>();
     private items: ItemLookup | null;
+    /** Told of each view as its seed is read, before its first tick: what follows a stream from its start. */
+    onSeed: ((slot: number, view: OwnView) => void) | null = null;
 
     /** `items`: the realm's item definitions, which the client states' amounts are read by; null until they are at hand. */
     constructor(items: ItemLookup | null = null) {
@@ -97,6 +99,7 @@ export class OwnStreams {
             try {
                 const view = readSeed(body, this.items);
                 this.views.set(slot, {view, decoder: decoderOf(view.layout.view), tickOffset: 0});
+                this.onSeed?.(slot, view);
                 return "changed";
             } catch {
                 this.views.delete(slot);

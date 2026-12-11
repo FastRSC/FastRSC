@@ -153,6 +153,12 @@ public final class Player extends fastrsc.server.model.Mob {
      */
     public boolean linked;
 
+    /**
+     * Whether a map control plays this session (docs/2026-11-24-world-map.md §7.8): a direct login of the character takes
+     * it over. A deliberate deviation (design §2, D-map-control).
+     */
+    public boolean mapControlled;
+
     /** The address this session writes on the account: the login's; the stored one before the join, and when operator-local. */
     public String recordedIp() {
         return loginIp != null && !operatorLocal ? loginIp : lastIp;
@@ -527,6 +533,18 @@ public final class Player extends fastrsc.server.model.Mob {
             fastrsc.server.staff.StaffAudit.answered(staffAnswer, p);
         }
         out.send(p);
+    }
+
+    /** 111, whether the player is on tutorial island with its skip option, as {@link Outbox#toldOnTutorial} keeps it. */
+    public void sendOnTutorial(boolean on) {
+        out.toldOnTutorial = on;
+        send(new Outbound.OnTutorial(on));
+    }
+
+    /** 115, whether the player stands on the black hole, as {@link Outbox#toldOnBlackHole} keeps it. */
+    public void sendOnBlackHole(boolean on) {
+        out.toldOnBlackHole = on;
+        send(new Outbound.OnBlackHole(on));
     }
 
     /** {@link #send} of a message whose payload {@code kept} may hold already (Outbox#send(ServerMessage, Kept)). */

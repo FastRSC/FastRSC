@@ -1,7 +1,14 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readdirSync, readFileSync} from "node:fs";
-import type {ClientState, Exchange, ItemLookup, Offered} from "./client.ts";
+import {
+    type ClientState,
+    type Exchange,
+    type ItemLookup,
+    type Offered,
+    PRIVATE_RECEIVE,
+    PRIVATE_SEND,
+} from "./client.ts";
 import {decoderOf} from "./streams.ts";
 import {readSeed} from "./seed.ts";
 import {type OwnView, VIEW_CUSTOM} from "./view.ts";
@@ -45,6 +52,7 @@ function lookup(items: Golden["items"]): ItemLookup {
 }
 
 const flag = (b: boolean) => (b ? 1 : 0);
+const isPrivate = (m: {type: number | null}) => m.type === PRIVATE_RECEIVE || m.type === PRIVATE_SEND;
 const offered = (o: Offered[]) => o.map((i) => [i.id, i.amount, flag(i.noted)]);
 
 function byName<T>(rows: readonly T[], name: (t: T) => string): T[] {
@@ -81,7 +89,7 @@ function clientJson(c: ClientState): Record<string, unknown> {
         settings: c.settings && [c.settings.camera, c.settings.mouse, c.settings.sound],
         privacy: c.privacy && [c.privacy.chat, c.privacy.private, c.privacy.trade, c.privacy.duel, c.privacy.hidden],
         friends: byName(c.friends, (f) => f.name).map((f) => [f.name, flag(f.online)]),
-        ignores: byName(c.ignores, (n) => n),
+        ignores: byName(c.ignores, (i) => i.name).map((i) => i.name),
         bank: c.bank.open
             ? {open: true, max: c.bank.max, items: c.bank.items.map((i) => [i.id, i.amount])}
             : {open: false},
@@ -106,6 +114,11 @@ function clientJson(c: ClientState): Record<string, unknown> {
         menu: c.menu,
         sleep: c.sleep,
         messages: c.messages.map((m) => [m.type, m.text, m.sender]),
+        private: c.shown.filter(isPrivate).map((m) => [m.type, m.text, m.sender]),
+        kills: c.kills && [c.kills.total, c.kills.lastNpc, c.kills.recent],
+        tutorial: c.tutorial,
+        blackHole: c.blackHole,
+        party: c.party,
         box: c.box && [c.box.text, flag(c.box.big)],
         deaths: c.deaths,
         loggedOut: c.loggedOut,

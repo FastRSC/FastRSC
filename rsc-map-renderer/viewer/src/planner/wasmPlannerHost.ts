@@ -8,7 +8,8 @@ import type {
     PlanResponse,
 } from "./plannerApi";
 import type {NavOp, NavProgress, NavReply, NavRequest} from "./navWorker";
-import {fetchWorldMeshManifest} from "../api";
+import {asset, bakeFreshness} from "../api";
+import {navFiles} from "./navFiles";
 import type {BotTick, BotView, ServerTransport, ServerWorld} from "../sim/demoServer";
 import {latestSlot} from "./latestSlot";
 import type {CampItem, CampRequest, CampResponse} from "../scriptgen/campApi";
@@ -66,7 +67,10 @@ export interface WasmPlannerHost extends PlannerHost {
     dispose(): void;
 }
 
-/** Starts the worker. Nothing is downloaded until the first call. */
+/**
+ * Starts the worker. Nothing is downloaded until the first call, which reads the planner's files under the asset root
+ * set then (`setAssetRoot`); a host for another root is another host.
+ */
 export function wasmPlannerHost(): WasmPlannerHost {
     const worker = new Worker(new URL("./navWorker.ts", import.meta.url), {type: "module"});
     let nextId = 1;
@@ -94,17 +98,19 @@ export function wasmPlannerHost(): WasmPlannerHost {
         if (reply.ok) w.resolve(reply.value);
         else w.reject(new Error(reply.error));
     };
-    const call = <T>(op: NavOp, json?: string, baked?: number, view?: BotView): Promise<T> =>
+    const call = <T>(op: NavOp, json?: string, rest?: Pick<NavRequest, "files" | "view">): Promise<T> =>
         new Promise<T>((resolve, reject) => {
             const id = nextId++;
             waiting.set(id, {resolve: resolve as (v: unknown) => void, reject});
-            worker.postMessage({id, op, json, baked, view} satisfies NavRequest);
+            worker.postMessage({id, op, json, ...rest} satisfies NavRequest);
         });
 
     let loaded: Promise<NavWorldInfo> | null = null;
     const world = () => {
         if (!loaded) {
-            loaded = fetchWorldMeshManifest().then((m) => call<NavWorldInfo>("world", undefined, m.baked));
+            loaded = call<NavWorldInfo>("world", undefined, {
+                files: navFiles(asset, location.href, bakeFreshness()),
+            });
             loaded.then(
                 (info) => logStages(`${info.world} read in ${info.totalMs} ms`, info.doneAt),
                 (err: unknown) => console.error("[planner] the world did not load:", err),
@@ -143,7 +149,7 @@ export function wasmPlannerHost(): WasmPlannerHost {
         serverWorld: () => world().then(() => call<{world: ServerWorld; steps: Int8Array}>("serverWorld")),
         walkStart: (req: PlanRequest) =>
             pathfinder().then(() => call<{viewRadius: number; combatLevel: number}>("walkStart", JSON.stringify(req))),
-        walkTick: (view: BotView) => call<BotTick>("walkTick", undefined, undefined, view),
+        walkTick: (view: BotView) => call<BotTick>("walkTick", undefined, {view}),
         serverTransports: () => pathfinder().then(() => call<ServerTransport[]>("serverTransports")),
         campSlots: (items: CampItem[]) =>
             world().then(() => call<{used: number; of: number}>("campSlots", JSON.stringify({items}))),

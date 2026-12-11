@@ -61,10 +61,13 @@
 :server:test fastrsc.server.AuditLogLiveTest
 :server:test fastrsc.server.ClansTest
 :server:test fastrsc.server.LogoutAttributesTest
+:server:test fastrsc.server.MapControlLiveTest$BetweenTwoSessions
 :server:test fastrsc.server.SaveFaultsLiveTest
 :server:test fastrsc.server.SessionLifecycleLiveTest$UnloadableCharacter
 :server:test fastrsc.server.player.FormFittingBankEquipTest
 :web:browserTest fastrsc.web.RealmCardsBrowserTest
+:web:browserTest fastrsc.web.WalkToBrowserTest$Cancel
+:web:browserTest fastrsc.web.WalkToBrowserTest$ThroughADoor
 :web:test fastrsc.web.StaffSortTest$Character
 :web:test fastrsc.web.StaffSortTest$Lists
 :web:test fastrsc.web.StaffSortTest$Sessions

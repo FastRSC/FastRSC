@@ -361,7 +361,8 @@ function drawPresets(
         s.drawBoxBorder(px + 17 * p, 17, py, 17, 0);
         s.drawString(String(p + 1), px + 17 * p + 6, py + s.fontHeight(FONT), 0xffffff, 1);
     }
-    drawSpriteTransform(s, a.gui("GUI:42"), x + 390, y + 3, 0, 0, 0xcc);
+    // Its dummy 0 (CustomBankInterface.java:140-141): interlaced, every other row from its first.
+    drawSpriteTransform(s, a.gui("GUI:42"), x + 390, y + 3, 0, 0, 0xcc, 0);
 }
 
 /**
@@ -578,8 +579,9 @@ function drawSettings(
         s.drawBoxBorder(modeOffset - 67, 26, settingsY - 9, 26, BUTTON_INNER);
         s.drawBoxBorder(modeOffset - 40, 28, settingsY - 10, 28, BUTTON_OUTER);
         s.drawBoxBorder(modeOffset - 39, 26, settingsY - 9, 26, BUTTON_INNER);
-        s.drawSpriteClipping(a.gui("GUI:40"), modeOffset - 67, settingsY - 10, 26, 26, 0, 0);
-        s.drawSpriteClipping(a.gui("GUI:41"), modeOffset - 39, settingsY - 10, 26, 26, 0, 0);
+        // Their dummy 0 (CustomBankInterface.java:485-489).
+        s.drawSpriteClipping(a.gui("GUI:40"), modeOffset - 67, settingsY - 10, 26, 26, 0, 0, 0);
+        s.drawSpriteClipping(a.gui("GUI:41"), modeOffset - 39, settingsY - 10, 26, 26, 0, 0, 0);
     }
     s.drawString("Rearrange mode:", x + 190, settingsY - 3, LABEL, 1);
     const textStart = modeOffset + Math.trunc(modeWidth / 2) - 14;
@@ -832,7 +834,11 @@ function drawMenu(
     const sel = st.selectedBankSlot;
     const selInfo = sel > -1 && sel < items.length ? model.item(items[sel].id) : null;
     const wieldable = selInfo?.wearable === true;
+    // The amount the prompt last withdrew, offered again where it is none of the menu's own (:741, :848).
+    const lastX = ui.lastXAmount ?? 0;
+    const offersLastX = lastX > 1 && lastX !== 5 && lastX !== 10 && lastX !== 50;
     let offset = 7;
+    if (offersLastX) offset++;
     if (sel > -1 && !st.equipmentMode && wieldable) offset++;
     let menuHeight = fsh * offset + 5;
     let menuWidth = s.stringWidth(FONT, "Withdraw-All-But-1") + 8;
@@ -866,9 +872,17 @@ function drawMenu(
         if (!st.equipmentMode) {
             lines.push(["Withdraw-1", take(1)], ["Withdraw-5", take(5)], ["Withdraw-10", take(10)]);
             // The prompt's withdrawal ends as the others do, the selection cleared (sendWithdraw, :1216).
-            lines.push(["Withdraw-50", take(50)], ["Withdraw-X", take(AMOUNT_X)]);
-            lines.push(["Withdraw-All-But-1", take(items[sel].amount - 1)]);
-            lines.push(["Withdraw-All", take(Number.MAX_SAFE_INTEGER)]);
+            lines.push(["Withdraw-50", take(50)]);
+            if (offersLastX) {
+                // Here "All" comes before "All-But-1" (:937-946).
+                lines.push([`Withdraw-${lastX}`, take(lastX)], ["Withdraw-X", take(AMOUNT_X)]);
+                lines.push(["Withdraw-All", take(Number.MAX_SAFE_INTEGER)]);
+                lines.push(["Withdraw-All-But-1", take(items[sel].amount - 1)]);
+            } else {
+                lines.push(["Withdraw-X", take(AMOUNT_X)]);
+                lines.push(["Withdraw-All-But-1", take(items[sel].amount - 1)]);
+                lines.push(["Withdraw-All", take(Number.MAX_SAFE_INTEGER)]);
+            }
         }
         // The first withdrawal's line starts a pixel higher than the others' (:812, :821).
         const first = wieldable && !st.equipmentMode ? 1 : 0;

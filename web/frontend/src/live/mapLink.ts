@@ -1,5 +1,8 @@
 import type {LiveFeedHandler, LiveTransport} from "@livemap";
 import {
+    commandFrame,
+    CONTROLLED,
+    controlFrame,
     ERROR,
     FrameReader,
     hello,
@@ -10,6 +13,7 @@ import {
     OWN,
     PREAMBLE,
     ping,
+    readControlled,
     readError,
     readMap,
     readWelcome,
@@ -21,6 +25,8 @@ import {
     type Welcome,
 } from "./mapWire.ts";
 import {noteAnswer, refreshSession} from "../pageState.ts";
+import {HEARTBEAT_MS, heartbeatPacket} from "../world/play/encode.ts";
+import type {ControlState} from "../world/play/types.ts";
 
 /** Where a world is shown from: its number, its JVM's link URL, and its realm's key, whose token the link takes. */
 export interface MapRoute {
@@ -84,6 +90,8 @@ interface LinkHandler {
     map(m: MapMessage): void;
     /** An OWN frame's payload: a stream of one of the token's characters (§7.5). */
     own?(payload: Uint8Array): void;
+    /** CONTROLLED (§7.8): the link's control `id` granted (0), refused (1) or ended (2), and its code. */
+    controlled?(id: number, state: number, code: number): void;
     /** ERROR 11: the token was refused or lapsed. */
     rejected(): void;
     /** The link closed, failed or sent what does not read. */
@@ -165,6 +173,20 @@ export class Link {
         if (this.ready && this.ws.readyState === OPEN) this.ws.send(this.interestFrame);
     }
 
+    /** CONTROL: control `name` on `world` as the link's control `id`; nothing before WELCOME. */
+    control(id: number, world: number, name: string): boolean {
+        if (this.done || !this.ready || this.ws.readyState !== OPEN) return false;
+        this.ws.send(controlFrame(id, world, name));
+        return true;
+    }
+
+    /** COMMAND: packets for the link's control `id`. */
+    command(id: number, packets: Uint8Array): boolean {
+        if (this.done || !this.ready || this.ws.readyState !== OPEN) return false;
+        this.ws.send(commandFrame(id, packets));
+        return true;
+    }
+
     /** Closes the link, its owner told nothing. */
     close(): void {
         if (this.done) return;
@@ -238,6 +260,17 @@ export class Link {
             case OWN:
                 this.handler.own?.(payload);
                 return;
+            case CONTROLLED: {
+                let c: ReturnType<typeof readControlled>;
+                try {
+                    c = readControlled(payload);
+                } catch {
+                    this.fail();
+                    return;
+                }
+                this.handler.controlled?.(c.id, c.state, c.code);
+                return;
+            }
             default:
                 // PONG.
                 return;
@@ -438,12 +471,187 @@ abstract class Reconnecting {
     }
 }
 
+/** A control the page holds: its page id, stable across links, and its id on the link that carries it now. */
+interface Held {
+    readonly id: number;
+    readonly world: number;
+    readonly name: string;
+    state: ControlState;
+    link: Link | null;
+    wire: number;
+    beat: ReturnType<typeof setTimeout> | undefined;
+}
+
+/** A ready link the controls may ride, and what is theirs on it. */
+interface Carrier {
+    worlds: ReadonlySet<number>;
+    nextWire: number;
+    byWire: Map<number, Held>;
+}
+
+/** Hears a control's state change: its page id and its state. */
+export type ControlListener = (id: number, state: ControlState) => void;
+
+/**
+ * The page's control of its characters (docs/2026-11-24-world-map.md §7.8) over the map's links: CONTROL, COMMAND and
+ * CONTROLLED. A control is the page's by an id of its own, stable across links; each link it is sent on numbers it
+ * afresh. While no link carries it a control is "ended lost", and a link that comes up whose JVM has the control's world
+ * is sent its CONTROL again, as the same login, and the world attaches it again; no COMMAND goes before it is granted
+ * on that link. A control refused or ended by the world is final: Play again is a new control. While granted it
+ * sends the custom client's heartbeat when nothing else went for its interval.
+ */
+export class MapPlay {
+    private nextId = 1;
+    private readonly held = new Map<number, Held>();
+    private readonly carriers = new Map<Link, Carrier>();
+    private readonly listeners = new Set<ControlListener>();
+
+    /**
+     * Controls `name` on world `world`, at once on a ready link whose JVM has the world, else when one comes up.
+     * Returns the control's page id.
+     */
+    control(world: number, name: string): number {
+        const h: Held = {
+            id: this.nextId++,
+            world,
+            name,
+            state: {state: "asking"},
+            link: null,
+            wire: 0,
+            beat: undefined,
+        };
+        this.held.set(h.id, h);
+        this.tell(h);
+        this.ask(h);
+        return h.id;
+    }
+
+    /**
+     * Sends control `id` the custom client's packets (encodeCommand's) as one COMMAND; false, and nothing sent, unless
+     * it is granted.
+     */
+    command(id: number, packets: Uint8Array): boolean {
+        const h = this.held.get(id);
+        if (h?.state.state !== "granted" || !h.link?.command(h.wire, packets)) return false;
+        this.beat(h);
+        return true;
+    }
+
+    /** Control `id`'s state; null for none held. */
+    state(id: number): ControlState | null {
+        return this.held.get(id)?.state ?? null;
+    }
+
+    /** The controls held, by page id. */
+    controls(): readonly {id: number; world: number; name: string; state: ControlState}[] {
+        return [...this.held.values()].map(({id, world, name, state}) => ({id, world, name, state}));
+    }
+
+    /**
+     * Forgets control `id`: nothing is sent for it again, and its CONTROLLED frames are not heard. The world keeps the
+     * session by its own rules: the logout packet is what logs a character out.
+     */
+    release(id: number): void {
+        const h = this.held.get(id);
+        if (!h) return;
+        clearTimeout(h.beat);
+        this.held.delete(id);
+        if (h.link) this.carriers.get(h.link)?.byWire.delete(h.wire);
+    }
+
+    /** Hears each control's state change; returns what stops it. */
+    subscribe(listener: ControlListener): () => void {
+        this.listeners.add(listener);
+        return () => this.listeners.delete(listener);
+    }
+
+    /** `link` is ready, its JVM's worlds `worlds`: it carries the controls of those worlds that no link carries. */
+    attached(link: Link, worlds: readonly number[]): void {
+        if (this.carriers.has(link)) return;
+        this.carriers.set(link, {worlds: new Set(worlds), nextWire: 1, byWire: new Map()});
+        for (const h of this.held.values()) if (!h.link && this.live(h)) this.ask(h);
+    }
+
+    /** `link` is gone: each control on it is lost until a link carries it again. */
+    detached(link: Link): void {
+        const c = this.carriers.get(link);
+        if (!c) return;
+        this.carriers.delete(link);
+        for (const h of c.byWire.values()) {
+            h.link = null;
+            this.set(h, {state: "ended", code: "lost"});
+            this.ask(h);
+        }
+    }
+
+    /** CONTROLLED on `link` for its control `wire`. */
+    controlled(link: Link, wire: number, state: number, code: number): void {
+        const c = this.carriers.get(link);
+        const h = c?.byWire.get(wire);
+        if (!c || !h) return;
+        if (state === 0) {
+            this.set(h, {state: "granted"});
+            this.beat(h);
+            return;
+        }
+        c.byWire.delete(wire);
+        h.link = null;
+        this.set(h, state === 1 ? {state: "refused", code} : {state: "ended", code});
+    }
+
+    /** Whether `h` is still to be carried: neither refused nor ended by the world. */
+    private live(h: Held): boolean {
+        return h.state.state === "asking" || h.state.state === "granted" || h.state.code === "lost";
+    }
+
+    /** Sends `h`'s CONTROL on a ready link whose JVM has its world. */
+    private ask(h: Held): void {
+        for (const [link, c] of this.carriers) {
+            if (!c.worlds.has(h.world)) continue;
+            const wire = c.nextWire++;
+            if (!link.control(wire, h.world, h.name)) continue;
+            h.link = link;
+            h.wire = wire;
+            c.byWire.set(wire, h);
+            if (h.state.state !== "asking") this.set(h, {state: "asking"});
+            return;
+        }
+    }
+
+    /** checkConnection's heartbeat (Client_Base mudclient.java:1633-1646): 67 once nothing went for its interval. */
+    private beat(h: Held): void {
+        clearTimeout(h.beat);
+        h.beat = setTimeout(() => {
+            h.beat = undefined;
+            if (this.held.get(h.id) === h) this.command(h.id, heartbeatPacket());
+        }, HEARTBEAT_MS);
+    }
+
+    private set(h: Held, state: ControlState): void {
+        if (state.state !== "granted") {
+            clearTimeout(h.beat);
+            h.beat = undefined;
+        }
+        h.state = state;
+        this.tell(h);
+    }
+
+    private tell(h: Held): void {
+        for (const l of this.listeners) l(h.id, h.state);
+    }
+}
+
+/** The page's controls, on the map's links. */
+export const MAP_PLAY = new MapPlay();
+
 export interface MapLinkOptions {
     /** World `world`'s route, the first world's for null; null for none, asked again after a drop's wait. */
     route(world: number | null): Promise<MapRoute | null>;
     /** A token of `realm`; `fresh` as {@link TokenSource}'s. */
     token(realm: string, fresh?: boolean): Promise<MapToken>;
     open?: OpenSocket;
+    /** The page's controls, which ride the feed's link: {@link MAP_PLAY} but a test's. */
+    play?: MapPlay;
 }
 
 /**
@@ -466,6 +674,7 @@ class MapFeed extends Reconnecting {
     private readonly openSocket: OpenSocket;
     private readonly args: () => Record<string, string>;
     private readonly handler: LiveFeedHandler;
+    private readonly play: MapPlay;
     /** Each start of a link: what an older start's answers come to is dropped. */
     private gen = 0;
     private link: Link | null = null;
@@ -479,6 +688,7 @@ class MapFeed extends Reconnecting {
         this.openSocket = options.open ?? browserSocket;
         this.args = args;
         this.handler = handler;
+        this.play = options.play ?? MAP_PLAY;
         this.begin();
     }
 
@@ -525,6 +735,7 @@ class MapFeed extends Reconnecting {
 
     protected override shut(): void {
         this.gen++;
+        if (this.link) this.play.detached(this.link);
         this.link?.close();
         this.link = null;
     }
@@ -545,8 +756,18 @@ class MapFeed extends Reconnecting {
             (t) => {
                 if (gen !== this.gen) return;
                 this.route = route;
+                let worlds: readonly number[] = [];
                 const link: Link = new Link(this.openSocket, route.link, t.token, renewal, {
-                    welcome: () => this.wanted() ?? route.world,
+                    welcome: (w) => {
+                        worlds = w.worlds;
+                        return this.wanted() ?? route.world;
+                    },
+                    ready: () => {
+                        if (this.link === link) this.play.attached(link, worlds);
+                    },
+                    controlled: (id, state, code) => {
+                        if (this.link === link) this.play.controlled(link, id, state, code);
+                    },
                     map: (m) => {
                         if (m.kind === "frame") this.handler.binary(m.bytes.slice().buffer);
                         else this.handler.event(m.e, m.d, {e: m.e, d: m.d});

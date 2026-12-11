@@ -28,9 +28,10 @@ import openrsc.bot.render.WorldRenderer;
  * Bakes the stock game GUI's assets (docs/2026-12-09-map-client.md §13.3) from the client's cache:
  *
  * <ul>
- *   <li>{@code ui.png}, {@code ui.json}: every sprite of the cache's {@code GUI} and {@code GUIutil} sets, its pixels as
- *       the client holds them once its {@code loadSprites} has laid the sprite packs its {@code config.txt} turns on
- *       over them (mudclient.java:14816-14856; a pixel of 0 is transparent), its shifts and its draw box;
+ *   <li>{@code ui.png}, {@code ui.json}: every sprite of the cache's {@code GUI}, {@code GUIutil} and {@code crowns}
+ *       sets, its pixels as the client holds them once its {@code loadSprites} has laid the sprite packs its {@code
+ *       config.txt} turns on over them (mudclient.java:14816-14856; a pixel of 0 is transparent), its shifts and its
+ *       draw box;
  *   <li>{@code items.png}, {@code items.json}: each item's sprite the same way, and each item's sprite, picture mask and
  *       blue mask by id, with the bank note's and the certificate's;
  *   <li>{@code fonts.json}: the eight fonts the client loads, in its order ({@code mudclient.java:911-918}), each the
@@ -38,8 +39,13 @@ import openrsc.bot.render.WorldRenderer;
  *   <li>{@code defs.json}: the client's spells (with and without {@code S_WANT_EQUIPMENT_TAB}, which renames the
  *       enchantments), prayers and item descriptions (which its trade and duel screens show), as its {@code
  *       EntityHandler} defines them;
+ *   <li>{@code entities.json}: the client's NPCs, scenery and boundaries for the world menus ({@link ClientDefs});
  *   <li>{@code minimap-<landscape>-<plane>.png}, {@code minimap.json}: the client's own minimap of each landscape's
- *       floors, region by region, and the tests' captures of its minimap tab ({@link Minimap}).
+ *       floors, region by region, and the tests' captures of its minimap tab ({@link Minimap});
+ *   <li>{@code collision-<landscape>-<plane>.bin}, {@code collision.json}: the collision flags the client's world
+ *       computes from each floor's landscape alone, and the scenery's and boundaries' definitions its collision reads
+ *       ({@link Collision}), which the page's walking reads (docs/2026-11-24-world-map.md §7.8); {@code walks.json},
+ *       the client's own walks for its tests ({@link Walks}).
  * </ul>
  *
  * <pre>StockUiBake --cache &lt;Client_Base/Cache&gt; --client &lt;the client's classpath&gt; --out &lt;dir&gt;</pre>
@@ -49,7 +55,7 @@ public final class StockUiBake {
     private static final int ATLAS_WIDTH = 1024;
     private static final List<String> FONTS =
             List.of("h11p", "h12b", "h12p", "h13b", "h14b", "h16b", "h20b", "h24b");
-    private static final List<String> GUI_SETS = List.of("GUI", "GUIutil");
+    private static final List<String> GUI_SETS = List.of("GUI", "GUIutil", "crowns");
     private static final String NOTE = "items:438";
     private static final String CERTIFICATE = "items:180";
 
@@ -124,6 +130,7 @@ public final class StockUiBake {
         Files.writeString(out.resolve("fonts.json"), fonts.append("]}\n").toString());
 
         Files.writeString(out.resolve("defs.json"), clientDefs(client));
+        ClientDefs.bake(client, out);
 
         Map<String, Sprite> all = new LinkedHashMap<>(gui);
         all.putAll(itemSprites);
@@ -131,18 +138,19 @@ public final class StockUiBake {
         for (String f : FONTS) {
             fontBytes.add(DataOperations.loadData(f + ".jf", 0, library));
         }
-        capture(client, all, defs, fontBytes, out.resolve("capture.png"));
+        capture(client, all, defs, fontBytes, false, out.resolve("capture.png"));
+        capture(client, all, defs, fontBytes, true, out.resolve("capture-interlace.png"));
 
         Minimap.bake(client, cache, out);
     }
 
     /**
      * The client's own 2D surface ({@code orsc.graphics.two.GraphicsController}, in its class loader) drawing {@link
-     * Capture}'s scene with these sprites and fonts, into {@code file}: what the page's port must draw pixel for pixel
-     * (web/frontend's stock/surface.test.ts).
+     * Capture}'s scene with these sprites and fonts, into {@code file}, {@code interlace}d as F1 leaves it or not: what
+     * the page's port must draw pixel for pixel (web/frontend's stock/surface.test.ts).
      */
     private static void capture(List<URL> client, Map<String, Sprite> sprites, EntityHandler defs, List<byte[]> fonts,
-            Path file) throws Exception {
+            boolean interlace, Path file) throws Exception {
         try (URLClassLoader loader = new URLClassLoader(client.toArray(URL[]::new), ClassLoader.getPlatformClassLoader())) {
             loader.loadClass("orsc.Config").getField("S_WANT_CUSTOM_SPRITES").setBoolean(null, true);
             Class<?> fontsClass = loader.loadClass("orsc.graphics.two.Fonts");
@@ -155,6 +163,7 @@ public final class StockUiBake {
             make.setAccessible(true);
             Object surface = make.newInstance(Capture.WIDTH, Capture.HEIGHT, 1);
             gc.getField("loggedIn").setBoolean(surface, true);
+            gc.getField("interlace").setBoolean(surface, interlace);
             Capture.Client target = new Capture.Client() {
                 private Object sprite(String location) throws Exception {
                     Sprite s = sprites.get(location);
@@ -320,6 +329,11 @@ public final class StockUiBake {
                         String d = string(items.get(i), "getDescription");
                         json.append(i > 0 ? "," : "").append(quote(d == null ? "" : d));
                     }
+                    json.append("],\"itemNoteTypes\":[");
+                    for (int i = 0; i < items.size(); i++) {
+                        Object item = items.get(i);
+                        json.append(i > 0 ? "," : "").append(item.getClass().getField("hasNoteType").getBoolean(item));
+                    }
                     json.append(']');
                 }
             }
@@ -427,7 +441,7 @@ public final class StockUiBake {
         return data;
     }
 
-    private static String quote(String s) {
+    static String quote(String s) {
         StringBuilder q = new StringBuilder("\"");
         for (char c : s.toCharArray()) {
             switch (c) {

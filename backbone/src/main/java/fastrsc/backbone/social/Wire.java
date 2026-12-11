@@ -38,6 +38,11 @@ public final class Wire {
      * A deliberate deviation (design §2, D-map-link).
      */
     public static final int MAP_SESSION = 10;
+    /**
+     * A direct login of a character another world holds for a map login, to that world: its player logged out if a map
+     * control plays it (docs/2026-11-24-world-map.md §7.8). A deliberate deviation (design §2, D-map-control).
+     */
+    public static final int MAP_YIELD = 11;
 
     private Wire() {}
 
@@ -417,6 +422,15 @@ public final class Wire {
             out.writeBoolean(s.ended());
             out.writeLong(s.atMs());
         }));
+    }
+
+    /** The name of a character world {@code world} holds for a map login, to that world alone. */
+    public static Message mapYield(int world, String name) {
+        return Message.of(world, MAP_YIELD, write(out -> out.writeUTF(name)));
+    }
+
+    public static String mapYield(byte[] b) {
+        return read(b, in -> in.readUTF());
     }
 
     public static fastrsc.server.social.MapSession mapSession(byte[] b) {

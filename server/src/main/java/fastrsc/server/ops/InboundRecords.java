@@ -139,7 +139,8 @@ public final class InboundRecords {
             return "opcode " + p.opcode() + " " + java.util.HexFormat.of().formatHex(p.payload());
         }
         try {
-            Inbound in = Codecs.decoder(ClientProfile.Family.values()[family]).decode(new Frame(p.opcode(), p.payload(), p.payload().length, true,
+            ClientProfile.Family read = (p.flags() & InboundLog.MAP) != 0 ? ClientProfile.Family.CUSTOM : ClientProfile.Family.values()[family];
+            Inbound in = Codecs.decoder(read).decode(new Frame(p.opcode(), p.payload(), p.payload().length, true,
                     p.length()), context((p.flags() & InboundLog.DUEL_DECLINABLE) != 0, configFlags));
             return in == null ? "opcode " + p.opcode() + " (nothing to process)" : fields(in);
         } catch (RuntimeException e) {

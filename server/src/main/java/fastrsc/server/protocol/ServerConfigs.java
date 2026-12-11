@@ -25,9 +25,7 @@ public final class ServerConfigs {
         ServerConfig.Bank b = config.bank();
         ServerConfig.Party pa = config.party();
         ServerConfig.Events ev = config.events();
-        int stepsPerFrame = g.wantCustomWalkSpeed()
-                ? (int) Math.round(4.0f * 640.0f / (double) g.walkingTick())
-                : (int) Math.round(4.0f * 640.0f / (double) g.gameTick());
+        int stepsPerFrame = stepsPerFrame(config);
         Out o = new Out(OPCODE);
         o.writeString(g.serverName());
         o.writeString(g.serverNameWelcome());
@@ -120,6 +118,14 @@ public final class ServerConfigs {
         o.writeByte(bit(cl.groundItemNames()));
         o.writeByte(bit(cl.wantNatureRuneProtection()));
         return o.frame();
+    }
+
+    /** The client's C_MOVE_PER_FRAME, the frame's 66th value. */
+    public static int stepsPerFrame(ServerConfig config) {
+        ServerConfig.Game g = config.game();
+        return g.wantCustomWalkSpeed()
+                ? (int) Math.round(4.0f * 640.0f / (double) g.walkingTick())
+                : (int) Math.round(4.0f * 640.0f / (double) g.gameTick());
     }
 
     private static int bit(boolean b) {

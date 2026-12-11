@@ -99,6 +99,13 @@ export class Surface {
     clipRight: number;
     clipBottom: number;
     readonly fonts: Int8Array[];
+    /** The crowns a line's sprite header names (EntityHandler.loadCrowns: `crowns:0` to `crowns:4`). */
+    crowns: readonly Sprite[] = [];
+    /**
+     * F1's interlace (mudclient.java:5302): boxes, gradients, circles, sprites and the minimap draw every other row,
+     * from an even one; lines and text draw whole.
+     */
+    interlace = false;
 
     constructor(width: number, height: number, fonts: Int8Array[]) {
         this.width = width;
@@ -126,6 +133,15 @@ export class Surface {
         this.setBounds(0, 0, this.width, this.height);
     }
 
+    /**
+     * Whether drawSpriteClipping's interlace leaves out row `row` of a sprite drawn from `first` (:2574-2576, its rows'
+     * alternation in plot_tran_scale_with_mask, :2763-2769): with `dummy` 1 the odd rows, with 0 every other from the
+     * first.
+     */
+    skipsRow(row: number, first: number, dummy: number): boolean {
+        return this.interlace && ((dummy === 0 ? row - first : row) & 1) !== 0;
+    }
+
     private plot(i: number, colour: number): void {
         this.pixels[i] = colour & 0xffffff;
         this.cover[i] = 256;
@@ -143,7 +159,15 @@ export class Surface {
         }
         if (this.clipBottom < y + height) height = this.clipBottom - y;
         if (this.clipRight < width + x) width = this.clipRight - x;
-        for (let yi = 0; yi < height; yi++) {
+        let step = 1;
+        if (this.interlace) {
+            if ((y & 1) !== 0) {
+                height--;
+                y++;
+            }
+            step = 2;
+        }
+        for (let yi = 0; yi < height; yi += step) {
             let i = x + (y + yi) * this.width;
             for (let xi = 0; xi < width; xi++) this.plot(i++, colour);
         }
@@ -169,7 +193,15 @@ export class Surface {
         const n3 = alpha * ((colour >> 16) & 255);
         const n2 = ((colour & 0xffc4) >> 8) * alpha;
         const n1 = alpha * (colour & 255);
-        for (let yi = 0; yi < height; yi++) {
+        let step = 1;
+        if (this.interlace) {
+            if ((y & 1) !== 0) {
+                height--;
+                y++;
+            }
+            step = 2;
+        }
+        for (let yi = 0; yi < height; yi += step) {
             let i = x + (y + yi) * this.width;
             for (let xi = 0; xi < width; xi++, i++) {
                 const c = this.cover[i];
@@ -241,15 +273,110 @@ export class Surface {
         const btmR = (bottomColor >> 16) & 255;
         const btmG = (bottomColor >> 8) & 255;
         const btmB = bottomColor & 255;
-        for (let yi = 0; yi < height; yi++) {
+        let step = 1;
+        if (this.interlace) {
+            step = 2;
+            if ((y & 1) !== 0) {
+                y++;
+                height--;
+            }
+        }
+        // The row written: a row clipped moves it on by one, a row drawn by the step, as the client's pointer moves.
+        let dest = y;
+        for (let yi = 0; yi < height; yi += step) {
             const row = y + yi;
-            if (row < this.clipTop || row >= this.clipBottom) continue;
+            if (row < this.clipTop || row >= this.clipBottom) {
+                dest++;
+                continue;
+            }
             const colour =
                 (Math.trunc((topG * yi + btmG * (height - yi)) / height) << 8) +
                 (Math.trunc((btmR * (height - yi) + topR * yi) / height) << 16) +
                 Math.trunc((yi * topB + btmB * (height - yi)) / height);
-            let i = x + row * this.width;
+            let i = x + dest * this.width;
             for (let xi = 0; xi < width; xi++) this.plot(i++, colour);
+            dest += step;
+        }
+    }
+
+    /**
+     * GraphicsController.drawSprite(Sprite, int, int, int, int, int) (:2228-2312): the sprite scaled to `destWidth` ×
+     * `destHeight`, its pixels of 0 skipped and the rest copied (plot_scale_black_mask, :919-956). A clip at the top or
+     * left puts the row or column back at 0, as the client's does; a write past the pixels ends the draw, as the
+     * client's caught exception does.
+     */
+    drawSpriteSized(sprite: Sprite, x: number, y: number, destWidth: number, destHeight: number): void {
+        const spriteWidth = sprite.width;
+        let srcStartX = 0;
+        let srcStartY = 0;
+        let scaleX = Math.trunc((spriteWidth << 16) / destWidth);
+        let scaleY = Math.trunc((sprite.height << 16) / destHeight);
+        if (sprite.requiresShift) {
+            const bw = sprite.boxWidth;
+            const bh = sprite.boxHeight;
+            if (bw === 0 || bh === 0) return;
+            if ((sprite.yShift * destHeight) % bh !== 0) {
+                srcStartY = Math.trunc(((bh - ((destHeight * sprite.yShift) % bh)) << 16) / destHeight);
+            }
+            scaleX = Math.trunc((bw << 16) / destWidth);
+            if ((sprite.xShift * destWidth) % bw !== 0) {
+                srcStartX = Math.trunc(((bw - ((sprite.xShift * destWidth) % bw)) << 16) / destWidth);
+            }
+            x += Math.trunc((destWidth * sprite.xShift + bw - 1) / bw);
+            scaleY = Math.trunc((bh << 16) / destHeight);
+            y += Math.trunc((bh + destHeight * sprite.yShift - 1) / bh);
+            destHeight = Math.trunc(((sprite.height - (srcStartY >> 16)) * destHeight) / bh);
+            destWidth = Math.trunc((destWidth * (spriteWidth - (srcStartX >> 16))) / bw);
+        }
+        let head = x + this.width * y;
+        if (y < this.clipTop) {
+            const lost = this.clipTop - y;
+            srcStartY += scaleY * lost;
+            destHeight -= lost;
+            head += this.width * lost;
+            y = 0;
+        }
+        let stride = this.width - destWidth;
+        if (y + destHeight >= this.clipBottom) destHeight -= y - this.clipBottom + destHeight + 1;
+        if (x < this.clipLeft) {
+            const lost = this.clipLeft - x;
+            destWidth -= lost;
+            stride += lost;
+            head += lost;
+            x = 0;
+            srcStartX += scaleX * lost;
+        }
+        if (this.clipRight <= x + destWidth) {
+            const lost = 1 + x + (destWidth - this.clipRight);
+            stride += lost;
+            destWidth -= lost;
+        }
+        let step = 1;
+        if (this.interlace) {
+            if ((y & 1) !== 0) {
+                destHeight--;
+                head += this.width;
+            }
+            stride += this.width;
+            step = 2;
+            scaleY += scaleY;
+        }
+        const first = srcStartX;
+        for (let i = -destHeight; i < 0; i += step) {
+            const rowHead = (srcStartY >> 16) * spriteWidth;
+            srcStartY += scaleY;
+            for (let j = -destWidth; j < 0; j++) {
+                const colour = sprite.pixels[(srcStartX >> 16) + rowHead] as number | undefined;
+                srcStartX += scaleX;
+                if (colour === undefined) return;
+                if (colour !== 0) {
+                    if (head < 0 || head >= this.pixels.length) return;
+                    this.plot(head, colour);
+                }
+                head++;
+            }
+            head += stride;
+            srcStartX = first;
         }
     }
 
@@ -283,7 +410,16 @@ export class Surface {
             srcSkip += lost;
         }
         if (cols <= 0 || rows <= 0) return;
-        for (let r = 0; r < rows; r++) {
+        let step = 1;
+        if (this.interlace) {
+            if ((y & 1) !== 0) {
+                y++;
+                rows--;
+            }
+            step = 2;
+            srcSkip += sprite.width;
+        }
+        for (let r = 0; r < rows; r += step) {
             let dest = (y + r) * this.width + x;
             for (let c = 0; c < cols; c++, dest++) {
                 const v = sprite.pixels[src++];
@@ -323,8 +459,17 @@ export class Surface {
             srcSkip += lost;
         }
         if (cols <= 0 || rows <= 0) return;
+        let step = 1;
+        if (this.interlace) {
+            srcSkip += sprite.width;
+            step = 2;
+            if ((y & 1) !== 0) {
+                rows--;
+                y++;
+            }
+        }
         const inverse = 256 - alpha;
-        for (let r = 0; r < rows; r++) {
+        for (let r = 0; r < rows; r += step) {
             let i = (y + r) * this.width + x;
             for (let c = 0; c < cols; c++, i++) {
                 const v = sprite.pixels[src++];
@@ -362,6 +507,69 @@ export class Surface {
         this.cover[i] = total;
     }
 
+    /**
+     * GraphicsController.drawSpriteClipping (:2501) with no masks, mirror or skew, as the chat box's bar is drawn: the
+     * sprite scaled to `width` × `height`, each colour channel at 255/256 twice (plot_tran_scale_with_mask, :2739-2830,
+     * its colour transform 0xFFFFFFFF).
+     */
+    drawSpriteScaled(sprite: Sprite, x: number, y: number, width: number, height: number): void {
+        let scaleX = Math.trunc((sprite.width << 16) / width);
+        let scaleY = Math.trunc((sprite.height << 16) / height);
+        let srcStartX = 0;
+        let srcStartY = 0;
+        if (sprite.requiresShift) {
+            const bw = sprite.boxWidth;
+            const bh = sprite.boxHeight;
+            if (bw === 0 || bh === 0) return;
+            scaleX = Math.trunc((bw << 16) / width);
+            scaleY = Math.trunc((bh << 16) / height);
+            const xs = sprite.xShift;
+            const ys = sprite.yShift;
+            x += Math.trunc((bw + xs * width - 1) / bw);
+            y += Math.trunc((ys * height + bh - 1) / bh);
+            if ((xs * width) % bw !== 0) srcStartX = Math.trunc(((bw - ((width * xs) % bw)) << 16) / width);
+            if ((ys * height) % bh !== 0) srcStartY = Math.trunc(((bh - ((height * ys) % bh)) << 16) / height);
+            width = Math.trunc((scaleX + ((sprite.width << 16) - (srcStartX + 1))) / scaleX);
+            height = Math.trunc(((sprite.height << 16) - srcStartY - (1 - scaleY)) / scaleY);
+        }
+        if (y < this.clipTop) {
+            const lost = this.clipTop - y;
+            height -= lost;
+            srcStartY += lost * scaleY;
+            y = this.clipTop;
+        }
+        if (y + height >= this.clipBottom) height -= 1 + y + height - this.clipBottom;
+        const tone = (c: number): number => (((c * 255) >> 8) * 255) >> 8;
+        for (let r = 0; r < height; r++, srcStartY += scaleY) {
+            const rowHead = (srcStartY >> 16) * sprite.width;
+            let first = x;
+            let count = width;
+            let sx = srcStartX;
+            if (first < this.clipLeft) {
+                const lost = this.clipLeft - first;
+                first = this.clipLeft;
+                count = width - lost;
+                sx += scaleX * lost;
+            }
+            if (first + count >= this.clipRight) count -= first + count - this.clipRight;
+            if (this.skipsRow(y + r, y, 1)) continue;
+            const row = (y + r) * this.width;
+            for (let j = first; j < first + count; j++, sx += scaleX) {
+                const v = sprite.pixels[rowHead + (sx >> 16)];
+                if (v === 0) continue;
+                let red = (v >> 16) & 255;
+                let green = (v >> 8) & 255;
+                let blue = v & 255;
+                if (red === green && green === blue) {
+                    red = (255 * red) >> 8;
+                    green = (255 * green) >> 8;
+                    blue = (255 * blue) >> 8;
+                }
+                this.plot(row + j, rgb(tone(red), tone(green), tone(blue)));
+            }
+        }
+    }
+
     /** GraphicsController.setPixel (:2485). */
     setPixel(x: number, y: number, colour: number): void {
         if (this.clipLeft <= x && this.clipTop <= y && this.clipRight > x && this.clipBottom > y) {
@@ -382,7 +590,12 @@ export class Surface {
         if (startY < 0) startY = 0;
         let endY = y + radius;
         if (this.height <= endY) endY = this.height - 1;
-        for (let py = startY; endY >= py; py++) {
+        let step = 1;
+        if (this.interlace) {
+            if ((startY & 1) !== 0) startY++;
+            step = 2;
+        }
+        for (let py = startY; endY >= py; py += step) {
             const dy = py - y;
             const half = Math.trunc(Math.sqrt(radius * radius - dy * dy));
             let startX = x - half;
@@ -632,6 +845,7 @@ export class Surface {
         const srcWidth = sprite.width;
         let rowHead = imul(minY, this.width);
         for (let row = minY; row < maxY; row++, rowHead += this.width) {
+            if (this.interlace && (row & 1) !== 0) continue;
             let start = eL[row] >> 8;
             let end = eR[row] >> 8;
             if (end - start <= 0) continue;
@@ -668,6 +882,7 @@ export class Surface {
         height: number,
         colorMask: number,
         blueMask: number,
+        dummy = 1,
     ): void {
         if (colorMask === 0) colorMask = 0xffffff;
         const spriteWidth = sprite.width;
@@ -709,7 +924,13 @@ export class Surface {
         const maskB = colorMask & 0xff;
         if (blueMask === 0) blueMask = 0xffffff;
         const firstColumn = srcStartX;
+        const firstRow = y;
         for (let i = 0; i < height; i++) {
+            if (this.skipsRow(firstRow + i, firstRow, dummy)) {
+                srcStartY += scaleY;
+                destRowHead += this.width;
+                continue;
+            }
             const srcRowHead = (srcStartY >> 16) * spriteWidth;
             let duFirstColumn = destFirstColumn >> 16;
             let duColumnCount = width;
@@ -790,10 +1011,18 @@ export class Surface {
     }
 
     /**
-     * GraphicsController.drawColoredString (:1487), logged in: `@col@` codes, `~nnn~` and `~nnnn~` columns, and each
-     * glyph of a colour other than black over its black shadow, one pixel right and one down.
+     * GraphicsController.drawColoredString (:1487), logged in: a crown first where `crown` names one (its top byte the
+     * crown's number from 1, the rest the colour it is tinted by, :1490-1511), then `@col@` codes, `~nnn~` and `~nnnn~`
+     * columns, and each glyph of a colour other than black over its black shadow, one pixel right and one down.
      */
-    drawColoredString(x: number, y: number, str: string, font: number, colour: number): void {
+    drawColoredString(x: number, y: number, str: string, font: number, colour: number, crown = 0): void {
+        if (crown > 0) {
+            const sprite = this.crowns[(crown >>> 24) - 1] as Sprite | undefined;
+            if (sprite !== undefined) {
+                this.drawSpriteClipping(sprite, x, y - sprite.height, sprite.width, sprite.height, crown & 0xffffff, 0);
+                x += sprite.width + 5;
+            }
+        }
         const data = this.fonts[font];
         for (let i = 0; i < str.length; i++) {
             if (str[i] === "@" && i + 4 < str.length && str[i + 4] === "@") {

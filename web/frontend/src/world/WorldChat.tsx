@@ -134,15 +134,25 @@ interface WorldChatProps {
     onPanToPlayer: (name: string, index: number) => void;
     /** Whether the box offers to show only the lines its viewer's characters heard (staff, whose lines are marked). */
     localToggle: boolean;
+    /** A tab chosen from outside (the stock chat box's tabs while the page plays): each new request selects its kind. */
+    tabRequest?: {kind: WorldChatKind};
 }
+
+/** The kinds the box has a tab for, null its All tab. */
+export type WorldChatKind = (typeof KINDS)[number];
 
 /**
  * A world's chat as the viewer hears it, in the game's chat box: each kind a tab; for staff, a Local switch. The lines
  * stand still while the viewer holds them (scrolled up, pointing into them, or with a line's menu open), the newest
  * coming in again once let go.
  */
-export const WorldChat = memo(function WorldChat({feed, onPanToPlayer, localToggle}: WorldChatProps) {
+export const WorldChat = memo(function WorldChat({feed, onPanToPlayer, localToggle, tabRequest}: WorldChatProps) {
     const [tab, setTab] = useState(0);
+    const [request, setRequest] = useState(tabRequest);
+    if (tabRequest !== request) {
+        setRequest(tabRequest);
+        if (tabRequest !== undefined) setTab(KINDS.indexOf(tabRequest.kind));
+    }
     const [local, setLocal] = useState(() => readFlag(LOCAL_KEY));
     const [folded, setFolded] = useState(() => readFlag(FOLDED_KEY));
     const live = useSyncExternalStore(feed.subscribe, feed.snapshot);

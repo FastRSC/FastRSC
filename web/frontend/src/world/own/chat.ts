@@ -208,6 +208,9 @@ const SPECIAL = [
     "Ÿ",
 ];
 
+/** Each byte's code, left-aligned in 32 bits (`ChatCipher.BLOCKS`). */
+const BLOCKS = new Int32Array(INIT.length);
+
 /** The cipher's decoding tree, as `ChatCipher.build` makes it: a node's next on a 1 bit, a leaf the complement of its byte. */
 const TREE = ((): Int32Array => {
     let dict = new Int32Array(8);
@@ -217,6 +220,7 @@ const TREE = ((): Int32Array => {
         const len = INIT[pos];
         const selector = 1 << (32 - len);
         const value = builder[len];
+        BLOCKS[pos] = value;
         let valueBit: number;
         if ((value & selector) === 0) {
             valueBit = value | selector;
@@ -280,6 +284,51 @@ export function decipher(r: Bytes): string {
         s += c >= 128 && c < 160 ? SPECIAL[c - 128] || "?" : String.fromCharCode(c);
     }
     return s;
+}
+
+/**
+ * A character as the client's strings take it to a byte (RSBufferUtils.stringToBytes and putStringIntoBytes,
+ * Client_Base orsc/buffers/RSBufferUtils.java:155-300): Latin-1 as itself, a Windows-1252 special as 128 on, anything
+ * else, and the zero character, as '?'.
+ */
+export function clientByte(c: number): number {
+    if ((c > 0 && c < 0x80) || (c >= 0xa0 && c <= 0xff)) return c;
+    const special = SPECIAL.indexOf(String.fromCharCode(c));
+    return special >= 0 ? 128 + special : 0x3f;
+}
+
+/**
+ * RSBufferUtils.putEncryptedString (Client_Base orsc/buffers/RSBufferUtils.java:142-153): the smart count of characters,
+ * then StringEncryption.encryptString's bits (orsc/buffers/StringEncryption.java:104-156), the server's
+ * `ChatCipher.encode`.
+ */
+export function encipher(text: string): Uint8Array {
+    const n = text.length;
+    if (n >= 32768) throw new Error("a chat line past 32767 characters");
+    const head = n < 128 ? [n] : [(n + 32768) >> 8, (n + 32768) & 0xff];
+    const out: number[] = [];
+    let enc = 0;
+    let bitOff = 0;
+    for (let i = 0; i < n; i++) {
+        const ch = clientByte(text.charCodeAt(i));
+        const block = BLOCKS[ch];
+        const len = INIT[ch];
+        let byteOff = bitOff >> 3;
+        let shifter = bitOff & 7;
+        enc &= -shifter >> 31;
+        const last = byteOff + ((shifter + len - 1) >> 3);
+        bitOff += len;
+        shifter += 24;
+        enc |= block >>> shifter;
+        out[byteOff] = enc & 0xff;
+        while (byteOff < last) {
+            byteOff++;
+            shifter -= 8;
+            enc = shifter >= 0 ? block >>> shifter : block << -shifter;
+            out[byteOff] = enc & 0xff;
+        }
+    }
+    return Uint8Array.from([...head, ...out.slice(0, (bitOff + 7) >> 3)]);
 }
 
 const TEXT = new TextDecoder();

@@ -3,11 +3,12 @@
 // (docs/2026-12-09-map-client.md §13.7, §13.8).
 import type {ItemDefFull} from "@livemap/api";
 import {HELD_NOTED, HELD_WIELDED, type Held} from "@livemap/holdings";
-import {friendWorldIsStatus, type ClientState} from "../own/client.ts";
+import {friendWorldIsStatus, type ClientState, QUEST, type Shown} from "../own/client.ts";
 import {QUESTS} from "./quests.ts";
 import {
     AUTHENTIC_FLAGS,
     type BankItem,
+    type ChatMessage,
     emptyModel,
     type ClientFlags,
     type Exchange,
@@ -54,21 +55,91 @@ function bankOf(held: Held): BankItem[] {
     return (held.bank ?? []).map(([id, amount]) => ({id, amount}));
 }
 
+/** Group.getNameColour (orsc/Group.java:35-57): a staff group's name colour, by group. */
+const NAME_COLOURS: Partial<Record<number, string>> = {
+    0: "@dcy@",
+    1: "@gre@",
+    2: "@blu@",
+    3: "@bl1@",
+    5: "@red@",
+    7: "@eve@",
+};
+
+function nameColour(group: number | null, rankDisplay: boolean): string {
+    if (!rankDisplay || group === null) return "";
+    return NAME_COLOURS[group] ?? "";
+}
+
+/**
+ * A packet's line as the client shows it: a player's sender with what the client puts before its staff name
+ * (PacketHandler.java:2648-2662, the character's own dialogue line :2671), an NPC's line after its name (:1898-1901).
+ */
+export function chatMessageOf(s: Shown, flags: ClientFlags, npcName: (id: number) => string | null): ChatMessage {
+    if (s.npc !== undefined) {
+        return {...base(s), text: `${npcName(s.npc) ?? "null"}: ${s.text}`};
+    }
+    const p = s.player;
+    if (p === undefined) return base(s);
+    const staff = nameColour(p.group, flags.customRankDisplay) + (s.sender ?? "null");
+    const tag = p.clanTag;
+    let sender: string;
+    if (s.type === QUEST) {
+        sender = tag !== null ? `@whi@[@cla@${tag}@whi@]@whi@ ${staff}` : staff;
+    } else {
+        sender =
+            (p.muted ? "@whi@[MUTED]@yel@ " : "") +
+            (p.tutorial ? "@whi@[TUTORIAL]@yel@ " : "") +
+            (tag !== null ? `@whi@[@cla@${tag}@whi@]@yel@ ` : "") +
+            staff;
+    }
+    return {...base(s), sender};
+}
+
+function base(s: Shown): ChatMessage {
+    return {type: s.type, text: s.text, sender: s.sender, colour: s.colour, crown: s.crown, formerName: s.formerName};
+}
+
+/** Each line's message, made once, so the chat box knows a line by its object. */
+const shownCache = new WeakMap<Shown, ChatMessage>();
+
+function messagesOf(
+    shown: readonly Shown[],
+    flags: ClientFlags,
+    npcName: (id: number) => string | null,
+): ChatMessage[] {
+    return shown.map((s) => {
+        let m = shownCache.get(s);
+        if (m === undefined) {
+            m = chatMessageOf(s, flags, npcName);
+            shownCache.set(s, m);
+        }
+        return m;
+    });
+}
+
 /** What every source gives the GUI alike. */
 export interface Common {
     flags?: ClientFlags;
     item: (id: number) => ItemInfo | null;
+    /** An NPC's name by its id, which its lines to the character start with. */
+    npcName?: (id: number) => string | null;
+    /** The character's tile, z with its floor's rows. */
+    at?: {x: number; z: number} | null;
     /** The bank as last banked shown, the bank closed (`B`). */
     bankMemory: boolean;
     /** The character's combat level, as the map shows it. */
     combatLevel: number | null;
     minimap: MinimapView | null;
     terrain: MinimapTerrain | null;
+    /** In combat, as the map shows the character. */
+    combat?: boolean;
 }
 
 function empty(c: Common): GuiModel {
     return {
         ...emptyModel(c.item, c.flags ?? AUTHENTIC_FLAGS),
+        at: c.at ?? null,
+        combat: c.combat === true,
         combatLevel: c.combatLevel,
         minimap: c.minimap,
         terrain: c.terrain,
@@ -161,5 +232,28 @@ export function modelFromClient(c: Common, client: ClientState, family: number, 
         duel: exchangeOf(client.duel),
         menu: client.menu,
         box: client.box,
+        messages: messagesOf(client.shown, c.flags ?? AUTHENTIC_FLAGS, c.npcName ?? (() => null)),
+        self: client.self?.name ?? null,
+        group: client.self?.group ?? null,
+        options: client.options,
+        kills: client.kills,
+        tutorial: client.tutorial,
+        blackHole: client.blackHole,
+        party: client.party,
+        partyMembers: client.partyMembers,
+        partyCount: client.partyCount,
+        partyLeader: client.partyLeader,
+        partySettings: client.partySettings,
+        partyAllowed: client.partyAllowed,
+        partyInvitation: client.partyInvitation,
+        partiesFound: client.partiesFound,
+        sleep: client.sleep.open
+            ? {
+                  fatigue: client.sleepPercent ?? Math.trunc(((client.sleep.fatigue ?? 0) * 100) / 750),
+                  wrong: client.sleep.wrongWord,
+                  image: client.sleepImage,
+              }
+            : null,
+        combatStyle: client.combatStyle,
     };
 }

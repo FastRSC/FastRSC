@@ -139,3 +139,116 @@ void test("a name hash reads as the server's hashToUsername", () => {
     );
     assert.equal(hashToUsername(hash), "Gone Away");
 });
+
+/** The custom client's strings, each ended by a newline. */
+const lines = (...s: string[]): number[] => Array.from(new TextEncoder().encode(s.map((x) => x + "\n").join("")));
+
+void test("the custom lists keep friends' and ignored names' former names, and 237 renames an ignored name", () => {
+    // sendConnectionMessage: the name, the former name, the status (4 online, 2 this world), the world.
+    const f = read(0, 149, [...lines("New", "Old"), 6, ...lines("Kimchi")]);
+    assert.deepEqual(f.friends, [{name: "New", online: true, world: "Kimchi", formerName: "Old"}]);
+    // updateIgnoreList: each name as the server writes it, twice, then its former name twice.
+    const c = read(0, 109, [2, ...lines("Pest", "Pest", "", ""), ...lines("Spammer", "Spammer", "Spam", "Spam")]);
+    assert.deepEqual(c.ignores, [
+        {name: "Pest", formerName: ""},
+        {name: "Spammer", formerName: "Spam"},
+    ]);
+    const apply = (bytes: number[]) => {
+        assert.ok(applyClient(c, {family: 0, notes: false, items}, 237, new Bytes(new Uint8Array(bytes))));
+    };
+    apply([...lines("Pester", "Pester", "Pest", "Pest"), 1]);
+    apply([...lines("Spammer", "Spammer", "", ""), 0]);
+    apply([...lines("Troll", "", "", ""), 0]);
+    assert.deepEqual(c.ignores, [
+        {name: "Pester", formerName: "Pest"},
+        {name: "Spammer", formerName: "Spam"},
+        {name: "Troll", formerName: ""},
+    ]);
+});
+
+void test("111 and 115 say whether in the tutorial and the black hole; 116 whether in a party, by its action", () => {
+    assert.equal(read(0, 111, [1]).tutorial, true);
+    assert.equal(read(0, 111, [0]).tutorial, false);
+    assert.equal(read(12, 111, [1]).tutorial, true, "235's is the same byte");
+    assert.equal(read(0, 115, [1]).blackHole, true);
+    // PartyInfo as the custom generator writes it: action 0, the leader, whether this player leads, then each member's
+    // name, eleven bytes and the experience shared.
+    const member = [...lines("Owner"), 1, 1, 10, 10, 3, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    const c = read(0, 116, [0, ...lines("Owner"), 1, 1, ...member]);
+    assert.equal(c.party, true);
+    const apply = (bytes: number[]) => {
+        assert.ok(applyClient(c, {family: 0, notes: false, items}, 116, new Bytes(new Uint8Array(bytes))));
+    };
+    assert.equal(c.partyLeader, true);
+    apply([2, ...lines("Wren", "Pals")]);
+    assert.equal(c.party, true, "an invitation leaves it");
+    assert.deepEqual(c.partyInvitation, {by: "Wren", party: "Pals", count: 1});
+    apply([2, ...lines("Wren", "")]);
+    assert.deepEqual(c.partyInvitation, {by: "Wren", party: "", count: 2}, "each invitation counted");
+    apply([3, 0, 2, 1, 1, 0]);
+    assert.deepEqual(c.partySettings, [0, 2, 1]);
+    assert.deepEqual(c.partyAllowed, [true, false]);
+    // Two parties found: a u16 count, then each one's u16 id, its size, its search setting, i32 points and u16 rank.
+    apply([4, 0, 2, 0, 7, 3, 1, 0, 0, 1, 44, 0, 1, 0, 9, 1, 0, 255, 255, 255, 255, 0, 2]);
+    assert.deepEqual(c.partiesFound, [
+        {id: 7, members: 3, canJoin: 1, points: 300, rank: 1},
+        {id: 9, members: 1, canJoin: 0, points: -1, rank: 2},
+    ]);
+    apply([1]);
+    assert.equal(c.party, false);
+    assert.equal(c.partyLeader, false, "Party.update: no longer its leader");
+    assert.equal(c.partyMembers[0]?.name, "Owner", "leaving keeps the members, as the client's arrays keep them");
+});
+
+void test("116's members are read into the client's arrays, the first partyCount written over", () => {
+    const member = (name: string, rank: number, online: number, hp: number, damaged: number, total: number) => [
+        ...lines(name),
+        rank,
+        online,
+        hp,
+        200,
+        64,
+        1,
+        damaged,
+        0,
+        total,
+        1,
+        0,
+        ...[0, 0, 0, 0, 0, 0, 0, 0],
+    ];
+    const c = read(0, 116, [
+        0,
+        ...lines("Owner"),
+        1,
+        2,
+        ...member("Owner", 1, 1, 10, 0, 2),
+        ...member("Wren", 0, 1, 7, 1, 2),
+    ]);
+    assert.equal(c.partyCount, 2);
+    assert.deepEqual(c.partyMembers[1], {
+        name: "Wren",
+        rank: 0,
+        online: 1,
+        curHp: 7,
+        maxHp: -56,
+        level: 64,
+        skull: 1,
+        damaged: 1,
+        total: 2,
+        inCombat: 1,
+        shareLoot: 0,
+        shareExp: 0,
+        expShared: "0",
+    });
+    assert.ok(
+        applyClient(
+            c,
+            {family: 0, notes: false, items},
+            116,
+            new Bytes(new Uint8Array([0, ...lines("Owner"), 1, 1, ...member("Owner", 1, 1, 9, 0, 1)])),
+        ),
+    );
+    assert.equal(c.partyCount, 1);
+    assert.equal(c.partyMembers[0]?.curHp, 9);
+    assert.equal(c.partyMembers[1]?.name, "Wren", "a smaller party leaves the later members as they were");
+});

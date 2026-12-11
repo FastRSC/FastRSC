@@ -114,6 +114,26 @@ void test("Withdraw-X and Deposit-X send the prompt's amount", () => {
     assert.deepEqual(depositX, [{kind: "bank_deposit", id: 20, amount: AMOUNT_X, uncert: false}]);
 });
 
+void test("the prompt's last withdrawal is offered again, All then before All-But-1", () => {
+    const ui = {...newUi(), lastXAmount: 7};
+    const m = model(BANK);
+    const [bx, by] = bankSlot(0);
+    const line = (i: number): Command[] => {
+        frame(ui, m, bx, by, 2);
+        return frame(ui, m, bx + 5, by + 20 + i * 14 + 7, 1).sent;
+    };
+    assert.deepEqual(line(4), [{kind: "bank_withdraw", id: 10, amount: 7, noted: false}]);
+    assert.deepEqual(line(5), [{kind: "bank_withdraw", id: 10, amount: AMOUNT_X, noted: false}]);
+    assert.deepEqual(line(6), [{kind: "bank_withdraw", id: 10, amount: 500, noted: false}]);
+    assert.deepEqual(line(7), [{kind: "bank_withdraw", id: 10, amount: 499, noted: false}]);
+    ui.lastXAmount = 10;
+    assert.deepEqual(
+        line(4),
+        [{kind: "bank_withdraw", id: 10, amount: AMOUNT_X, noted: false}],
+        "one of the menu's own",
+    );
+});
+
 void test("Withdraw as Certificate withdraws noted, where the realm sends the byte; Item withdraws items", () => {
     const ui = newUi();
     const m = model(BANK);

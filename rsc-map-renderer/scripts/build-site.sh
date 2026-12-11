@@ -90,9 +90,14 @@ else
 fi
 
 echo "==> [4/5] building the viewer (static JS/HTML)"
-# The bake's stamp versions every /api URL the viewer fetches.
-BAKE="$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1])).baked)' \
-  "$OUT/api/world3d/manifest.json")"
+# The bake's stamp versions every /api URL the viewer fetches: a hash of the 3D world's manifest, which names its
+# bake, when there is one, of the world's data, and of the route planner's files, which --no-bake replaces.
+mapfile -t stamped < <(find "$OUT/api/world" -type f | sort)
+stamped+=("$OUT/api/nav/world.snap.gz" "$OUT/api/nav/nav.wasm" "$OUT/api/nav/wasm-gc-module-runtime.js")
+if [[ -f "$OUT/api/world3d/manifest.json" ]]; then
+  stamped=("$OUT/api/world3d/manifest.json" "${stamped[@]}")
+fi
+BAKE="$(cat "${stamped[@]}" | sha256sum | cut -c1-16)"
 ( cd "$ROOT/viewer" && npm ci --no-audit --no-fund && VITE_BAKE="$BAKE" npm run build )
 
 echo "==> [5/5] assembling site"

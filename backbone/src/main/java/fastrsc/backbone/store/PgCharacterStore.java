@@ -2040,6 +2040,16 @@ public final class PgCharacterStore implements WorldStore {
      */
     @Override
     public CompletableFuture<Optional<CharacterRow>> claim(CharacterRow loaded) {
+        return claim(loaded, false);
+    }
+
+    /**
+     * {@link #claim(CharacterRow)}, the session marked held for a map login or not ({@code game_sessions.via_map}); a
+     * session another world holds for a map login fails the claim with {@link fastrsc.server.persist.HeldByMap}, nothing
+     * written. A deliberate deviation (design §2, D-map-control).
+     */
+    @Override
+    public CompletableFuture<Optional<CharacterRow>> claim(CharacterRow loaded, boolean viaMap) {
         long hash = hash(loaded.username());
         return login("claim", () -> {
             Seen s = seenBy(loaded);
@@ -2048,8 +2058,8 @@ public final class PgCharacterStore implements WorldStore {
             boolean retake = !held.containsKey(loaded.id());
             Held h;
             try {
-                h = take(loaded, hash, s, retake);
-            } catch (fastrsc.server.persist.OnlineLimitReached e) {
+                h = take(loaded, hash, s, retake, viaMap);
+            } catch (fastrsc.server.persist.OnlineLimitReached | fastrsc.server.persist.HeldByMap e) {
                 // Refused before any write: nothing to release.
                 throw e;
             } catch (RuntimeException | Error e) {
@@ -2133,25 +2143,25 @@ public final class PgCharacterStore implements WorldStore {
      * holder's saves is written after it: a group of its, one member's session taken, commits no member. Refused should
      * the holder have beaten again, or another stale holder have taken the session.
      */
-    private Held claimAfterReap(CharacterRow loaded, long hash, StaleHolder st, boolean retake) {
+    private Held claimAfterReap(CharacterRow loaded, long hash, StaleHolder st, boolean retake, boolean viaMap) {
         if (node.deployment().reapStale(st.world, st.instance)) {
             node.logLine("a claim of " + loaded.username() + " reaped world " + st.world + " (instance " + st.instance
                     + "), its heartbeat older than the expiry");
         }
         try {
-            return fullClaim(loaded, hash, retake);
+            return fullClaim(loaded, hash, retake, viaMap);
         } catch (StaleHolder again) {
             return null;
         }
     }
 
     /** The claim's statements, the stale holder reaped first: null when refused. */
-    private Held take(CharacterRow loaded, long hash, Seen s, boolean retake) {
+    private Held take(CharacterRow loaded, long hash, Seen s, boolean retake, boolean viaMap) {
         try {
-            return s != null && s.row() == loaded ? quickClaim(loaded, hash, s, retake)
-                    : fullClaim(loaded, hash, retake);
+            return s != null && s.row() == loaded ? quickClaim(loaded, hash, s, retake, viaMap)
+                    : fullClaim(loaded, hash, retake, viaMap);
         } catch (StaleHolder st) {
-            return node.reaps() ? claimAfterReap(loaded, hash, st, retake) : null;
+            return node.reaps() ? claimAfterReap(loaded, hash, st, retake, viaMap) : null;
         }
     }
 
@@ -2269,7 +2279,7 @@ public final class PgCharacterStore implements WorldStore {
 
     /** What a claim's statement saw and did. */
     private record Claimed(long account, long epochBefore, boolean free, boolean held, boolean stale, int world, long instance,
-            boolean up, long epoch, long seq, boolean full) {}
+            boolean up, long epoch, long seq, boolean full, boolean viaMap) {}
 
     /**
      * The claim of a character the login read just before, in one statement and its commit: the character's session in
@@ -2281,24 +2291,25 @@ public final class PgCharacterStore implements WorldStore {
      * or the character's save sequence has; then the character is read again, under the claim now taken, which no other
      * world can write past.
      */
-    private Held quickClaim(CharacterRow loaded, long hash, Seen s, boolean retake) {
+    private Held quickClaim(CharacterRow loaded, long hash, Seen s, boolean retake, boolean viaMap) {
         Claimed got = loginLine.autoCommit(c -> {
-            try (PreparedStatement p = c.prepareStatement("WITH s AS (SELECT account_id, epoch, world, instance FROM game_sessions"
+            try (PreparedStatement p = c.prepareStatement("WITH s AS (SELECT account_id, epoch, world, instance, via_map FROM game_sessions"
                     + " WHERE account_id = (SELECT id FROM accounts WHERE lower(username) = lower(?)) AND realm = ? FOR UPDATE),"
                     + " k AS (SELECT s.*, (SELECT w.heartbeat > now() - make_interval(secs => ?) FROM worlds w"
                     + " WHERE w.number = s.world AND w.instance = s.instance AND w.up) AS fresh FROM s),"
                     + " v AS (SELECT k.account_id, k.epoch, k.world IS NULL AS free,"
                     + " CASE WHEN (k.world, k.instance) = (?, ?) THEN NOT ? ELSE coalesce(k.fresh, false) END AS held,"
                     + " NOT coalesce(k.fresh, true) AND (k.world, k.instance) <> (?, ?) AS stale, k.world, k.instance,"
-                    + " EXISTS (SELECT 1 FROM worlds w WHERE w.number = ? AND w.instance = ? AND w.up) AS up FROM k),"
+                    + " EXISTS (SELECT 1 FROM worlds w WHERE w.number = ? AND w.instance = ? AND w.up) AS up, k.via_map FROM k),"
                     + " o AS (SELECT online_admits(v.account_id, ?, ?) AS admits FROM v WHERE NOT v.held AND NOT v.stale AND v.up),"
-                    + " u AS (UPDATE game_sessions t SET epoch = v.epoch + 1, world = ?, instance = ?, claimed_at = now(), token_hash = NULL"
+                    + " u AS (UPDATE game_sessions t SET epoch = v.epoch + 1, world = ?, instance = ?, claimed_at = now(), token_hash = NULL,"
+                    + " via_map = ?"
                     + " FROM v, o"
                     + " WHERE t.account_id = v.account_id AND t.realm = ? AND o.admits RETURNING t.account_id, t.epoch),"
                     + " h AS (UPDATE characters ch SET holder = u.epoch FROM u"
                     + " WHERE ch.account_id = u.account_id AND ch.realm = ? RETURNING ch.save_seq)"
                     + " SELECT v.account_id, v.epoch, v.free, v.held, v.stale, v.world, v.instance, v.up, (SELECT epoch FROM u),"
-                    + " (SELECT save_seq FROM h), coalesce((SELECT NOT admits FROM o), false) FROM v")) {
+                    + " (SELECT save_seq FROM h), coalesce((SELECT NOT admits FROM o), false), v.via_map FROM v")) {
                 double expiry = node.deployment().expiry().toMillis() / 1000.0;
                 int i = 1;
                 p.setString(i++, loaded.username());
@@ -2315,6 +2326,7 @@ public final class PgCharacterStore implements WorldStore {
                 p.setDouble(i++, expiry);
                 p.setInt(i++, node.number());
                 p.setLong(i++, node.instance());
+                p.setBoolean(i++, viaMap);
                 p.setShort(i++, realmId);
                 p.setShort(i, realmId);
                 try (ResultSet rs = p.executeQuery()) {
@@ -2323,14 +2335,17 @@ public final class PgCharacterStore implements WorldStore {
                     }
                     return new Claimed(rs.getLong(1), rs.getLong(2), rs.getBoolean(3), rs.getBoolean(4), rs.getBoolean(5), rs.getInt(6),
                             rs.getLong(7), rs.getBoolean(8), rs.getObject(9) == null ? -1 : rs.getLong(9),
-                            rs.getObject(10) == null ? -1 : rs.getLong(10), rs.getBoolean(11));
+                            rs.getObject(10) == null ? -1 : rs.getLong(10), rs.getBoolean(11), rs.getBoolean(12));
                 }
             }
         });
         if (got == null) {
-            return fullClaim(loaded, hash, retake);
+            return fullClaim(loaded, hash, retake, viaMap);
         }
         if (got.held()) {
+            if (got.viaMap() && got.world() != node.number()) {
+                throw new fastrsc.server.persist.HeldByMap(got.world());
+            }
             return null;
         }
         if (got.stale()) {
@@ -2370,7 +2385,7 @@ public final class PgCharacterStore implements WorldStore {
      * liveness and this instance's tested, the next epoch taken and put on the character as its holder, and the character
      * read under the lock, or stored when this is its first login in this realm.
      */
-    private Held fullClaim(CharacterRow loaded, long hash, boolean retake) {
+    private Held fullClaim(CharacterRow loaded, long hash, boolean retake, boolean viaMap) {
         return loginLine.tx(c -> {
             long account;
             try (PreparedStatement p = c.prepareStatement("SELECT id FROM accounts WHERE lower(username) = lower(?)")) {
@@ -2392,8 +2407,9 @@ public final class PgCharacterStore implements WorldStore {
             long epoch;
             Integer world = null;
             long instance = 0;
-            try (PreparedStatement p = c.prepareStatement("SELECT epoch, world, instance FROM game_sessions WHERE account_id = ? AND realm = ?"
-                    + " FOR UPDATE")) {
+            boolean heldByMap;
+            try (PreparedStatement p = c.prepareStatement("SELECT epoch, world, instance, via_map FROM game_sessions"
+                    + " WHERE account_id = ? AND realm = ? FOR UPDATE")) {
                 p.setLong(1, account);
                 p.setShort(2, realmId);
                 try (ResultSet rs = p.executeQuery()) {
@@ -2402,6 +2418,7 @@ public final class PgCharacterStore implements WorldStore {
                         throw new IllegalStateException("no character of " + loaded.username() + " in realm " + realm);
                     }
                     epoch = rs.getLong(1);
+                    heldByMap = rs.getBoolean(4);
                     int w = rs.getInt(2);
                     if (!rs.wasNull()) {
                         world = w;
@@ -2411,6 +2428,9 @@ public final class PgCharacterStore implements WorldStore {
             }
             boolean ours = world != null && world == node.number() && instance == node.instance();
             if (ours ? !retake : world != null && alive(c, world, instance, true)) {
+                if (heldByMap && world != node.number()) {
+                    throw new fastrsc.server.persist.HeldByMap(world);
+                }
                 return null;
             }
             if (world != null && !ours && alive(c, world, instance, false)) {
@@ -2434,12 +2454,13 @@ public final class PgCharacterStore implements WorldStore {
                 tookBack(loaded, epoch);
             }
             try (PreparedStatement p = c.prepareStatement("UPDATE game_sessions SET epoch = ?, world = ?, instance = ?, claimed_at = now(),"
-                    + " token_hash = NULL WHERE account_id = ? AND realm = ?")) {
+                    + " token_hash = NULL, via_map = ? WHERE account_id = ? AND realm = ?")) {
                 p.setLong(1, epoch + 1);
                 p.setInt(2, node.number());
                 p.setLong(3, node.instance());
-                p.setLong(4, account);
-                p.setShort(5, realmId);
+                p.setBoolean(4, viaMap);
+                p.setLong(5, account);
+                p.setShort(6, realmId);
                 p.executeUpdate();
             }
             try (PreparedStatement p = c.prepareStatement("UPDATE characters SET holder = ? WHERE account_id = ? AND realm = ?")) {

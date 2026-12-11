@@ -107,9 +107,9 @@ public final class WorldEntry {
         p.send(gameSettings(p));
         sendWorldInfo(p);
         p.send(quests(p));
-        p.send(new Outbound.OnTutorial(p.inBounds(190, 720, 240, 770) && world.showTutorialSkipOption.getAsBoolean()));
+        p.sendOnTutorial(p.inBounds(190, 720, 240, 770) && world.showTutorialSkipOption.getAsBoolean());
         p.send(welcomeInfo(p));
-        p.send(new Outbound.OnBlackHole(p.inBounds(303, 3298, 307, 3302)));
+        p.sendOnBlackHole(p.inBounds(303, 3298, 307, 3302));
         p.send(new Outbound.UnlockedAppearances(p.unlockedSkinColours));
         boolean tutorialLanding = p.inBounds(214, 739, 221, 747);
         if (reattach) {

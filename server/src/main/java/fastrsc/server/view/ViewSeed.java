@@ -50,16 +50,17 @@ public final class ViewSeed {
     public static final int FORMAT = 3;
 
     /**
-     * The packets the page's client state reads, by the custom client's opcode: logout, quests, duel items, trade accept,
-     * trade confirm, duel rules, experience, bank, privacy, inventory, friend list, death, woken, small box, inventory
-     * slot, trade window, trade items, shop, ignores, fatigue, sleep, inventory slot removed, trade closed, combat style,
-     * message, shop closed, friend, bank preset, equipment stats, stats, stat, trade's other accept, duel confirm, duel
-     * window, no logout, wrong sleep word, bank closed, prayers, duel accept, big box, duel closed, game settings,
-     * sleep fatigue, option menu, bank slot, option menu closed, duel's other accept, equipment, equipment slot.
+     * The packets the page's client state reads, by the custom client's opcode: logout, quests, duel items, trade
+     * accept, trade confirm, duel rules, experience, bank, privacy, inventory, friend list, death, woken, private
+     * message sent, small box, inventory slot, trade window, trade items, shop, ignores, tutorial, fatigue, black hole,
+     * party, sleep, private message, inventory slot removed, trade closed, combat style, message, shop closed, kills,
+     * friend, bank preset, equipment stats, stats, stat, trade's other accept, duel confirm, duel window, no logout, wrong
+     * sleep word, bank closed, prayers, duel accept, big box, duel closed, ignore renamed, game settings, sleep fatigue,
+     * option menu, bank slot, option menu closed, duel's other accept, equipment, equipment slot.
      */
-    static final int[] STATE = {4, 5, 6, 15, 20, 30, 33, 42, 51, 53, 71, 83, 84, 89, 90, 92, 97, 101, 109, 114, 117, 123, 128,
-        129, 131, 137, 149, 150, 153, 156, 159, 162, 172, 176, 183, 194, 203, 206, 210, 222, 225, 240, 244, 245, 249, 252,
-        253, 254, 255};
+    static final int[] STATE = {4, 5, 6, 15, 20, 30, 33, 42, 51, 53, 71, 83, 84, 87, 89, 90, 92, 97, 101, 109, 111, 114,
+        115, 116, 117, 120, 123, 128, 129, 131, 137, 147, 149, 150, 153, 156, 159, 162, 172, 176, 183, 194, 203, 206, 210,
+        222, 225, 237, 240, 244, 245, 249, 252, 253, 254, 255};
 
     private static final byte[] NONE = new byte[0];
 

@@ -10,9 +10,10 @@ const HEIGHT = 346;
 const ITEMS = [10, 1277, 373, 546, 33, 197, 0, 1, 81, 117, 1289, 207];
 const TERRAIN = 285;
 
-function scene(): Surface {
+function scene(interlace = false): Surface {
     const a = stockAssets();
     const s = new Surface(WIDTH, HEIGHT, a.fonts);
+    s.interlace = interlace;
     s.drawBox(0, 0, WIDTH, HEIGHT, 0x203040);
     s.drawBoxAlpha(4, 4, 120, 40, 0xb5b5b5, 128);
     s.drawBoxAlpha(60, 24, 120, 40, 0xff0000, 160);
@@ -78,12 +79,13 @@ function pattern(): Sprite {
     };
 }
 
-void test("the port draws the client's primitives as the client's own surface does, pixel for pixel", () => {
-    const want = readPng(new URL("capture.png", STOCK_DIR));
+/** The scene against the client's capture of it, the pixels that differ (at most 10). */
+function differences(file: string, interlace: boolean): string[] {
+    const want = readPng(new URL(file, STOCK_DIR));
     assert.equal(want.width, WIDTH);
     assert.equal(want.height, HEIGHT);
     const got = new Uint8ClampedArray(WIDTH * HEIGHT * 4);
-    scene().toRgba(got);
+    scene(interlace).toRgba(got);
     const wrong: string[] = [];
     for (let i = 0; i < WIDTH * HEIGHT; i++) {
         const o = i * 4;
@@ -95,7 +97,15 @@ void test("the port draws the client's primitives as the client's own surface do
             }
         }
     }
-    assert.deepEqual(wrong, []);
+    return wrong;
+}
+
+void test("the port draws the client's primitives as the client's own surface does, pixel for pixel", () => {
+    assert.deepEqual(differences("capture.png", false), []);
+});
+
+void test("interlaced, as F1 leaves it, the port draws them as the client's own surface does", () => {
+    assert.deepEqual(differences("capture-interlace.png", true), []);
 });
 
 void test("over nothing, a translucent box keeps its coverage for the map under it", () => {
@@ -109,4 +119,25 @@ void test("over nothing, a translucent box keeps its coverage for the map under 
     assert.ok(out[4] > 0 && out[6] > out[4], "the second box over the first");
     assert.equal(out[11], 128);
     assert.equal(out[15], 0);
+});
+
+void test("interlaced, a scaled sprite keeps the even rows, with the call's dummy 0 every other from its first", () => {
+    const solid: Sprite = {
+        width: 2,
+        height: 2,
+        requiresShift: false,
+        xShift: 0,
+        yShift: 0,
+        boxWidth: 2,
+        boxHeight: 2,
+        pixels: new Int32Array([0x808080, 0x808080, 0x808080, 0x808080]),
+    };
+    const rows = (dummy: number): number[] => {
+        const s = new Surface(8, 8, stockAssets().fonts);
+        s.interlace = true;
+        s.drawSpriteClipping(solid, 0, 1, 4, 5, 0, 0, dummy);
+        return Array.from({length: 8}, (_, y) => s.cover[y * 8]);
+    };
+    assert.deepEqual(rows(1), [0, 0, 256, 0, 256, 0, 0, 0], "rows 2 and 4 of 1 to 5");
+    assert.deepEqual(rows(0), [0, 256, 0, 256, 0, 256, 0, 0], "rows 1, 3 and 5");
 });

@@ -82,6 +82,14 @@ public final class Outbox {
     }
 
     /**
+     * The tutorial and black hole flags as the client was last told them (Player.sendOnTutorial, sendOnBlackHole), which
+     * it holds until told again: a map link's seed carries them (fastrsc.server.player.ClientState).
+     * A deliberate deviation (design §2, D-map-link).
+     */
+    public boolean toldOnTutorial;
+    public boolean toldOnBlackHole;
+
+    /**
      * {@link #send} of {@code p}, a message every generator sends as its one frame, whose payload a generator writes
      * from the message alone: the payload this client's generator wrote for an equal message into another outbox is
      * copied from {@code kept}, and one written here is kept there.

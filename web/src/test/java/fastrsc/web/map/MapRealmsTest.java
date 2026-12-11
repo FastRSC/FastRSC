@@ -6,6 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import fastrsc.tools.realmbake.NavFiles;
+import fastrsc.tools.realmbake.Rebake;
 import java.io.ByteArrayInputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -15,7 +17,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Properties;
 import java.util.zip.GZIPInputStream;
@@ -44,6 +48,10 @@ class MapRealmsTest {
     private static final HttpClient HTTP = HttpClient.newHttpClient();
     private static final ObjectMapper MAPPER = JsonMapper.builder().build();
 
+    /** The route planner's files, which Uranium's bake holds as mapBake adds them. */
+    private static final List<String> NAV =
+            List.of(NavFiles.WASM, NavFiles.RUNTIME, NavFiles.SNAPSHOT, NavFiles.CROSSINGS);
+
     /** One staff member, {@code Kestrel}, and one player, {@code Wren}. */
     private static final FakeSessions ONE_STAFF =
             new FakeSessions().staff("Kestrel", 1, "Admin").player("Wren", List.of("Wren"));
@@ -51,6 +59,11 @@ class MapRealmsTest {
     @BeforeAll
     static void start() throws Exception {
         bake(dir.resolve("bake-uranium"), "uranium", true);
+        Map<String, Path> nav = new LinkedHashMap<>();
+        for (String f : NAV) {
+            nav.put(f, Files.writeString(dir.resolve(f.substring(f.lastIndexOf('/') + 1)), f + " of uranium"));
+        }
+        Rebake.add(dir.resolve("bake-uranium"), nav, null, s -> {});
         bake(dir.resolve("bake-coleslaw"), "coleslaw", false);
         Properties p = new Properties();
         p.setProperty("listen", "127.0.0.1:0");
@@ -192,6 +205,23 @@ class MapRealmsTest {
                 get(root("uranium") + "/api/world3d/bundle/f0_0.bin").body(),
                 "a bundle as it is stored, gzipped, with no encoding");
         assertKept(CachePolicy.NEVER, 404, get(root("coleslaw") + "/api/world3d/manifest.json"), "a bake without it");
+    }
+
+    @Test
+    void theRoutePlannersFilesAreServedUnderTheRealmsRootAsTheirTypes() throws Exception {
+        Map<String, String> types = Map.of(
+                NavFiles.WASM, "application/wasm",
+                NavFiles.RUNTIME, "text/javascript",
+                NavFiles.SNAPSHOT, "application/gzip",
+                NavFiles.CROSSINGS, "application/json");
+        for (String path : NAV) {
+            HttpResponse<byte[]> r = get(root("uranium") + "/" + path);
+            assertKept(CachePolicy.FOREVER, 200, r, path);
+            assertEquals(types.get(path), r.headers().firstValue("Content-Type").orElse(""), path);
+            assertFalse(r.headers().firstValue("Content-Encoding").isPresent(), path + " as it is stored");
+            assertEquals(path + " of uranium", text(r));
+        }
+        assertKept(CachePolicy.NEVER, 404, get(root("coleslaw") + "/" + NavFiles.WASM), "a bake without them");
     }
 
     @Test

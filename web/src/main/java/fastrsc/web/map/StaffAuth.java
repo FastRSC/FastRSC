@@ -233,6 +233,14 @@ public final class StaffAuth {
         }
     }
 
+    /**
+     * Whether {@code s} was answered for by the logins within {@link #CHECKED_MS}: not a session held to an older answer
+     * while they cannot be asked.
+     */
+    public boolean current(Session s) {
+        return clock.getAsLong() - s.checkedMs < CHECKED_MS;
+    }
+
     /** Whether {@code s} is still a live session of this service's. */
     public boolean live(Session s) {
         return sessions.get(s.token) == s;
@@ -302,6 +310,7 @@ public final class StaffAuth {
     static boolean sameScope(StaffLogins.Login a, StaffLogins.Login b) {
         return a.staff() == b.staff()
                 && a.characters().equals(b.characters())
+                && a.banned() == b.banned()
                 && (!a.staff() || (a.group() == b.group() && a.reads().equals(b.reads())));
     }
 

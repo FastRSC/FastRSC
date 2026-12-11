@@ -1,6 +1,7 @@
 // The friends and options panels (docs/2026-12-09-map-client.md §13.4), as Client_Base's mudclient draws them with
 // C_CUSTOM_UI off, clans off and authenticSettings on (orsc/mudclient.java; line numbers are that file's).
-import type {Friend} from "./model.ts";
+import {CustomSettings, type OptionsUi} from "./customSettings.ts";
+import type {Friend, Ignore} from "./model.ts";
 import {drawScrollingList, type ListScroll} from "./panel.ts";
 import type {Frame} from "./screen.ts";
 import {rgb, type Surface} from "./surface.ts";
@@ -44,11 +45,22 @@ export function sortFriends(friends: readonly Friend[], sameWorld: readonly numb
         .map((e) => e.f);
 }
 
-/** The top-left line over a hovered friend (createTopMouseMenu, :2529), without the former name, which is not kept. */
+/** " (formerly X)" for a name renamed, as the hover lines add it (:2543-2554, :2563-2572). */
+function formerly(formerName: string | undefined): string {
+    return formerName !== undefined && formerName.length > 0 ? ` (formerly ${formerName})` : "";
+}
+
+/** The top-left line over a hovered friend (createTopMouseMenu, :2529-2557). */
 export function friendHoverLine(f: Friend, status: number, remove: boolean): string {
-    if (remove) return `Click to remove ${f.name}`;
-    if ((status & 4) === 0) return `${f.name} is offline`;
-    return typeof f.world === "string" ? `Click to message ${f.name} on ${f.world}` : `Click to message ${f.name}`;
+    if (remove) return `Click to remove ${f.name}${formerly(f.formerName)}`;
+    if ((status & 4) === 0) return `${f.name}${formerly(f.formerName)} is offline`;
+    const on = typeof f.world === "string" ? ` on ${f.world}` : "";
+    return `Click to message ${f.name}${formerly(f.formerName)}${on}`;
+}
+
+/** The top-left line over a hovered ignored name (:2559-2574). */
+export function ignoreHoverLine(i: Ignore, remove: boolean): string {
+    return `${remove ? "Click to remove" : "Ignoring"} ${i.name}${formerly(i.formerName)}`;
 }
 
 /** A name cut to 120 pixels of font 1 with "..." (:8527). */
@@ -96,7 +108,7 @@ export class FriendsTab {
         const entries =
             this.socialTab === 0
                 ? friends.map((fr) => friendColour(friendStatus(fr, this.sameWorld)) + fitName(s, fr.name) + remove)
-                : model.ignores.map((name) => "@yel@" + fitName(s, name) + remove);
+                : model.ignores.map((i) => "@yel@" + fitName(s, i.name) + remove);
         // The social panel's list (:17728, repositioned at :11631).
         const box = {x, y: y + 40, width: 196, height: 126, font: 1, alternativeColour: true};
         const up = a.gui("GUIutil:0");
@@ -123,7 +135,7 @@ export class FriendsTab {
             const fr = friends[hovered];
             line = friendHoverLine(fr, friendStatus(fr, this.sameWorld), onRemove);
         } else if (hovered >= 0) {
-            line = onRemove ? `Click to remove ${model.ignores[hovered]}` : `Ignoring ${model.ignores[hovered]}`;
+            line = ignoreHoverLine(model.ignores[hovered], onRemove);
         }
         if (line !== null) s.drawString(line, 6, 14, 0xffff00, 1);
 
@@ -143,7 +155,7 @@ export class FriendsTab {
                 if (onRemove) f.host.command({kind: "friend_remove", name: fr.name});
                 else if ((friendStatus(fr, this.sameWorld) & 4) !== 0) f.host.command({kind: "message", name: fr.name});
             } else if (onRemove) {
-                f.host.command({kind: "ignore_remove", name: model.ignores[hovered]});
+                f.host.command({kind: "ignore_remove", name: model.ignores[hovered].name});
             }
         }
         if (ry > 166 && f.click === 1) f.host.command({kind: this.socialTab === 0 ? "friend_add" : "ignore_add"});
@@ -159,12 +171,21 @@ export class FriendsTab {
 /**
  * drawUiTabOptions (:9311) with authenticSettings: drawAuthenticSettingsOptions (:10743) and
  * handleAuthenticSettingsClicks (:10903). The account is the website's, as every fastrsc player's is, so the security
- * settings are left out and their rows left blank (websiteAccount, :14494). No tutorial or black hole row: the model
- * does not say the character is in either.
+ * settings are left out and their rows left blank (websiteAccount, :14494).
  */
 export class OptionsTab {
+    /**
+     * The panel where the realm sends custom options, and always on touch, as the Android client draws it
+     * (authenticSettings off, PacketHandler.java:1329-1341).
+     */
+    readonly custom = new CustomSettings();
+
     /** One frame; `mustDrawMenu` false while a menu is open, which leaves the pointer to it (:7657). */
-    draw(f: Frame, mustDrawMenu = true): void {
+    draw(f: Frame, mustDrawMenu: boolean, ui: OptionsUi): void {
+        if (ui.android || !f.model.flags.authenticSettings) {
+            this.custom.draw(f, mustDrawMenu, ui);
+            return;
+        }
         const {s, a, model, pointer} = f;
         const baseX = s.width - 199;
         const width = 196;
@@ -172,7 +193,8 @@ export class OptionsTab {
         s.drawBoxAlpha(baseX, 36, width, 65, rgb(181, 181, 181), 160);
         s.drawBoxAlpha(baseX, 101, width, 65, rgb(201, 201, 201), 160);
         s.drawBoxAlpha(baseX, 166, width, 95, rgb(181, 181, 181), 160);
-        s.drawBoxAlpha(baseX, 261, width, 40, rgb(201, 201, 201), 160);
+        const leave = model.tutorial ? "Skip the tutorial" : model.blackHole ? "Exit the black hole" : null;
+        s.drawBoxAlpha(baseX, 261, width, leave !== null ? 55 : 40, rgb(201, 201, 201), 160);
 
         // The client's own values until the server sends its (:584, :585, :71, :638-641).
         const cameraAuto = (model.settings?.camera ?? 1) === 1;
@@ -208,11 +230,18 @@ export class OptionsTab {
         s.drawString(`Allow trade requests: ${allow(trade)}`, x, y, 0xffffff, 1);
         y += 15;
         if (members) s.drawString(`Allow duel requests: ${allow(duel)}`, x, y, 0xffffff, 1);
+        const hovered = (rowY: number) =>
+            x < pointer.x && x + width > pointer.x && rowY - 12 < pointer.y && pointer.y < 4 + rowY;
+        if (leave !== null) {
+            y += 20;
+            s.drawString(leave, x, y, hovered(y) ? 0xffff00 : 0xffffff, 1);
+        }
+        const leaveY = y;
         y += 20;
         s.drawString("Always logout when you finish", x, y, 0, 1);
         y += 15;
-        const logoutHover = x < pointer.x && x + width > pointer.x && y - 12 < pointer.y && pointer.y < 4 + y;
-        s.drawString("Click here to logout", x, y, logoutHover ? 0xffff00 : 0xffffff, 1);
+        s.drawString("Click here to logout", x, y, hovered(y) ? 0xffff00 : 0xffffff, 1);
+        const logoutY = y;
 
         if (!mustDrawMenu) return;
         const rx = pointer.x - baseX;
@@ -236,7 +265,12 @@ export class OptionsTab {
                 // The client steps 0 on, 1 friends, 2 off (:10971).
                 if (shown && row(rowY)) f.host.command({kind: "privacy", setting, value: (value + 1) % 3});
             }
-            if (row(291)) f.host.command({kind: "logout"});
+            // Skip the tutorial and Exit the black hole ask first, the tab closed (:11006-11022).
+            if (leave !== null && row(leaveY)) {
+                f.host.command({kind: model.tutorial ? "skip_tutorial" : "exit_black_hole", confirmed: false});
+                ui.closeTab();
+            }
+            if (row(logoutY)) f.host.command({kind: "logout"});
         }
         f.click = 0;
     }

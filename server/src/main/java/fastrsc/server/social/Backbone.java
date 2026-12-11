@@ -91,6 +91,16 @@ public interface Backbone {
      */
     default void mapSessionReceiver(java.util.function.Consumer<MapSession> r) {}
 
+    /**
+     * Asks world {@code world} to log out its player {@code name}, should a map control play it: a direct login of the
+     * character here takes it over (docs/2026-11-24-world-map.md §7.8). One world's backbone has no other world to ask.
+     * A deliberate deviation (design §2, D-map-control).
+     */
+    default void mapYield(int world, String name) {}
+
+    /** What hears the other worlds' {@link #mapYield} for this one, at a tick boundary. One world's backbone gets none. */
+    default void mapYieldReceiver(java.util.function.Consumer<String> r) {}
+
     /** The clans this world's players see: the deployment's, or null for a world on its own, which keeps its own. */
     default ClanBook clans() {
         return null;

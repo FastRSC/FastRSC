@@ -140,6 +140,43 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
     private java.util.function.BiConsumer<Player, Boolean> sessionLost = (p, logout) -> {};
     /** Where a failure off the game thread is told; set by the server. */
     public java.util.function.Consumer<String> log = line -> {};
+
+    /**
+     * Asks the world to log out {@code p}, a session the map started, for a direct login of its character, which takes it
+     * over (docs/2026-11-24-world-map.md §7.8): its controls told so, then logged out as its own logout would.
+     * A deliberate deviation (design §2, D-map-control).
+     */
+    public java.util.function.Consumer<Player> yieldToLogin = p -> {};
+
+    /** Asks world {@code world} to do as {@link #yieldToLogin} for its player of the name, over the bus. */
+    public java.util.function.ObjIntConsumer<String> yieldElsewhere = (name, world) -> {};
+
+    /** How long a direct login waits for a map control's player to leave before it is answered as already logged in. */
+    public static final long YIELD_MS = 10_000;
+
+    private static final long YIELD_NANOS = java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(YIELD_MS);
+
+    /**
+     * A direct login waiting for a map control's player of its character to leave, here ({@code world} 0) or on another
+     * world: tried again each pass until the character is free, then answered as it would have been.
+     */
+    private static final class Yield {
+        final LoginRequest r;
+        final long since;
+        long hash;
+        int world;
+        boolean asked;
+        boolean late;
+
+        Yield(LoginRequest r, long since) {
+            this.r = r;
+            this.since = since;
+        }
+    }
+
+    private final List<Yield> yielding = new ArrayList<>();
+    /** The yielding logins in the lane again, by request. */
+    private final java.util.Map<LoginRequest, Yield> retrying = new java.util.IdentityHashMap<>();
     /** A privacy setting's cache key per setting (PlayerSettings.java:23-26). */
     private static final String[] BLOCK_ALL_CACHES = {
         "setting_block_all_chat", "setting_block_all_private", "setting_block_all_trade", "setting_block_all_duel"
@@ -629,9 +666,76 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
             }
             prefetch();
         }
+        if (idle && !yielding.isEmpty()) {
+            retryYielding();
+        }
         drainLane();
         world.metrics.loginQueue(queued.size() + lane.size() + (inFlight ? 1 : 0));
         world.audit.flush();
+    }
+
+    /**
+     * The direct logins waiting on a map control's player, back in the lane: each whose character has left this world,
+     * each waiting on another world's, and each past {@link #YIELD_NANOS}, whose turn answers it as already logged in
+     * should the character still be held. One whose connection has closed is dropped.
+     * A deliberate deviation (design §2, D-map-control).
+     */
+    private void retryYielding() {
+        long now = System.nanoTime();
+        for (java.util.Iterator<Yield> i = yielding.iterator(); i.hasNext(); ) {
+            Yield y = i.next();
+            if (y.r.session().closed) {
+                i.remove();
+                continue;
+            }
+            y.late = now - y.since >= YIELD_NANOS;
+            if (!y.late && y.world == 0 && fence.holds(y.hash)) {
+                continue;
+            }
+            i.remove();
+            retrying.put(y.r, y);
+            lane.add(y.r);
+        }
+    }
+
+    /**
+     * {@code r}, a direct login whose credentials match, meets its character held by a map control's player, here
+     * ({@code world} 0, {@code p}) or on another world: that player asked once to leave, and the login tried again each
+     * pass until it has; one past {@link #YIELD_NANOS} is answered as already logged in.
+     * A deliberate deviation (design §2, D-map-control).
+     */
+    private void yieldTo(LoginRequest r, String username, int world, Player p, Runnable done) {
+        Yield y = retrying.remove(r);
+        if (y == null) {
+            y = new Yield(r, System.nanoTime());
+        }
+        if (y.late) {
+            answer(r, ACCOUNT_LOGGEDIN, null, NOT_RENAMED);
+            done.run();
+            return;
+        }
+        y.hash = usernameToHash(username);
+        if (!y.asked || y.world != world) {
+            y.asked = true;
+            y.world = world;
+            log.accept("a login of " + username + " takes it over from the map" + (world == 0 ? "" : " on world " + world));
+            if (world == 0) {
+                yieldToLogin.accept(p);
+            } else {
+                yieldElsewhere.accept(username, world);
+            }
+        }
+        yielding.add(y);
+        done.run();
+    }
+
+    /**
+     * Whether {@code r}, a direct login, takes its character over from {@code holder}: a map control's player, the login's
+     * credentials matching and its account not banned. A map login never takes anything over.
+     */
+    private boolean beatsMap(LoginRequest r, Player holder, boolean matches, Optional<CharacterStore.LoginData> data) {
+        return holder != null && holder.mapControlled && !mapLogin(r) && matches
+                && !(data.isPresent() && banned(data.get().banned()) != 0);
     }
 
     /**
@@ -1126,7 +1230,14 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
                 };
                 try {
                     switch (r) {
-                        case LoginRequest l -> start(l, done);
+                        case LoginRequest l -> {
+                            if (retrying.containsKey(l)) {
+                                prefetched.remove(l);
+                                process(l, null, done);
+                            } else {
+                                start(l, done);
+                            }
+                        }
                         case RegisterRequest g -> register(g, done);
                         case AuthenticRegisterRequest a -> registerAuthentic(a, done);
                         case GenericRequest.BankPinVerify v -> verifyBankPin(v, done);
@@ -2653,6 +2764,9 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
      * in a link's HELLO alone (docs/bot-transport.md §12.3). Every other test, and every answer, is the password's.
      */
     private java.util.concurrent.CompletableFuture<Read> read(LoginRequest r, String username) {
+        if (mapLogin(r)) {
+            return store.loadForLogin(username, null).thenApply(read -> new Read(read, read.isPresent()));
+        }
         return store.loadForLogin(username, tokenOnly(r) ? SessionTokens.lookup(r.password()) : null).thenCompose(read -> read.isEmpty()
                 ? java.util.concurrent.CompletableFuture.completedFuture(new Read(read, false))
                 : read.get().token() ? java.util.concurrent.CompletableFuture.completedFuture(new Read(read, true))
@@ -2671,12 +2785,21 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
     }
 
     /**
-     * Whether {@code r}'s player is held to {@code max_players_per_ip} and counted in it: a socket's and a browser
-     * channel's, not a bot channel's (D-bot-per-ip, D-browser-link).
+     * A map control's login (docs/2026-11-24-world-map.md §7.8), which the map link's right opens: it reads no token and
+     * no password, counts no guess and makes no account; its account found is its to open.
+     * A deliberate deviation (design §2, D-map-control).
+     */
+    private static boolean mapLogin(LoginRequest r) {
+        return r.session().connection.mapChannel();
+    }
+
+    /**
+     * Whether {@code r}'s player is held to {@code max_players_per_ip} and counted in it: a socket's, a browser
+     * channel's and a map control's, not a bot channel's (D-bot-per-ip, D-browser-link, D-map-control).
      */
     private static boolean countsOnIp(LoginRequest r) {
         fastrsc.server.net.Connection c = r.session().connection;
-        return !c.botChannel() || c.browserChannel();
+        return !c.botChannel() || c.browserChannel() || c.mapChannel();
     }
 
     /**
@@ -2893,6 +3016,13 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
         } else if (data.isPresent() && banned(data.get().banned()) != 0) {
             refusal = banned(data.get().banned());
         }
+        if (refusal == ACCOUNT_LOGGEDIN) {
+            Player holder = fence.player(usernameToHash(username));
+            if (beatsMap(r, holder, matches, data)) {
+                yieldTo(r, username, 0, holder, done);
+                return;
+            }
+        }
         if (refusal != 0) {
             answer(r, refusal, null, NOT_RENAMED);
             done.run();
@@ -2953,9 +3083,18 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
         }
         long hash = usernameToHash(row.username());
         touch(hash);
-        handoff.then(store.claim(row), (claimed, e) -> {
+        handoff.then(store.claim(row, mapLogin(r)), (claimed, e) -> {
             touch(hash);
-            if (e != null && cause(e) instanceof fastrsc.server.persist.OnlineLimitReached) {
+            if (e != null && cause(e) instanceof fastrsc.server.persist.HeldByMap h) {
+                // Another world holds the character for a map login: a direct login takes it over once that world has
+                // logged it out, a map login is answered as already logged in. A deliberate deviation (design §2, D-map-control).
+                if (mapLogin(r)) {
+                    answer(r, ACCOUNT_LOGGEDIN, null, NOT_RENAMED);
+                    done.run();
+                } else {
+                    yieldTo(r, row.username(), h.world, null, done);
+                }
+            } else if (e != null && cause(e) instanceof fastrsc.server.persist.OnlineLimitReached) {
                 // The user has their online limit's characters logged in in this realm, which upstream has no per person:
                 // answered as the players per IP are, "You may only use 1 character at once."
                 // (mudclient.java:14916-14918), a deliberate deviation (design §2, D-online-limit).
@@ -3058,6 +3197,7 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
      * has no row here to load, where upstream loads the player anyway on its closed connection (LoginRequest.java:138-140).
      */
     private void answer(LoginRequest r, int response, CharacterRow row, int changeType) {
+        retrying.remove(r);
         Session s = r.session();
         boolean legacy = r.clientVersion() <= 204;
         int code = !legacy ? response : r.clientVersion() < 93 ? retroCode(response) : legacyCode(response);
@@ -3117,6 +3257,7 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
         }
         p.loginResponse = code;
         p.clientLimits = r.limits();
+        p.mapControlled = s.connection.mapChannel();
         p.isaacKeys = r.isaacKeys();
         p.sessionId = r.sessionId();
         fastrsc.server.player.PlayerEvents.loggedIn(world, p, skills, poison);

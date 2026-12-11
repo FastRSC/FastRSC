@@ -79,6 +79,7 @@ public final class SharedBackbone implements Backbone {
     private fastrsc.server.social.StaffOrder.Receiver staff = o -> {};
     private java.util.function.Consumer<fastrsc.server.market.AuctionNews> auction = n -> {};
     private java.util.function.Consumer<fastrsc.server.social.MapSession> mapSessions = s -> {};
+    private java.util.function.Consumer<String> mapYields = name -> {};
     /** The world's log once it has one; standard error before. */
     private java.util.function.Consumer<String> log = System.err::println;
     /** The message kinds passed over as unknown, each logged once. */
@@ -235,6 +236,17 @@ public final class SharedBackbone implements Backbone {
     @Override
     public void mapSessionReceiver(java.util.function.Consumer<fastrsc.server.social.MapSession> r) {
         this.mapSessions = r;
+    }
+
+    @Override
+    public void mapYieldReceiver(java.util.function.Consumer<String> r) {
+        this.mapYields = r;
+    }
+
+    /** A deliberate deviation (design §2, D-map-control). */
+    @Override
+    public void mapYield(int world, String name) {
+        endpoint.post(Wire.mapYield(world, name));
     }
 
     /**
@@ -630,6 +642,16 @@ public final class SharedBackbone implements Backbone {
                     return;
                 }
                 mapSessions.accept(s);
+            }
+            case Wire.MAP_YIELD -> {
+                String name;
+                try {
+                    name = Wire.mapYield(m.body());
+                } catch (java.io.UncheckedIOException e) {
+                    passOver(m);
+                    return;
+                }
+                mapYields.accept(name);
             }
             case Wire.CLAN, Wire.CLAN_INVITE, Wire.CLAN_NOTE -> {
                 if (clans != null) {

@@ -19,6 +19,8 @@ export interface BankUi {
     bankSelected: number;
     bankSearch: string;
     bankSearchFocused: boolean;
+    /** The amount the prompt last withdrew (CustomBankInterface.lastXAmount), which the custom bank's menu offers. */
+    lastXAmount?: number;
 }
 
 export type BankHost = Pick<GuiHost, "command" | "num">;

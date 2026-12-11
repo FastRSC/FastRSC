@@ -19,7 +19,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * write into their buffers at once, under one lock. With zstd granted, every byte after WELCOME is one zstd stream,
  * compressed and flushed a batch at a time on the writer's thread (§7).
  */
-final class BotLink {
+final class BotLink implements BotChannel.Carrier {
 
     /** The link's byte stream, whichever wire carries it. */
     interface Pipe {
@@ -139,8 +139,40 @@ final class BotLink {
     volatile Wire.Handshake upgrade;
 
     /** The link as the log names it. */
-    String label() {
+    @Override
+    public String label() {
         return (browser ? "browser link " : "bot link ") + id;
+    }
+
+    @Override
+    public String host() {
+        return host;
+    }
+
+    @Override
+    public boolean tls() {
+        return tls;
+    }
+
+    @Override
+    public String client() {
+        return client;
+    }
+
+    @Override
+    public boolean browser() {
+        return browser;
+    }
+
+    @Override
+    public Wire.Handshake upgrade() {
+        return upgrade;
+    }
+
+    /** Its session token checked again ({@link BotTransport#recheck}). */
+    @Override
+    public void notYours() {
+        transport.recheck(this);
     }
     private final AtomicBoolean lost = new AtomicBoolean();
     private volatile boolean dead;
@@ -250,11 +282,13 @@ final class BotLink {
         return opensInFlight.get();
     }
 
-    void openSent() {
+    @Override
+    public void openSent() {
         opensInFlight.incrementAndGet();
     }
 
-    void openAnswered() {
+    @Override
+    public void openAnswered() {
         opensInFlight.decrementAndGet();
     }
 
@@ -272,17 +306,20 @@ final class BotLink {
         return dead;
     }
 
-    void put(int channel, BotChannel c) {
+    @Override
+    public void put(int channel, BotChannel c) {
         channels.put(channel, c);
     }
 
     /** The channel's id free again on this link, if it still names {@code c}. */
-    void forget(int channel, BotChannel c) {
+    @Override
+    public void forget(int channel, BotChannel c) {
         channels.remove(channel, c);
     }
 
     /** The server ends channel {@code channel}, if it still names {@code c}: CLOSED with {@code reason}, after what was written. */
-    void closeChannel(int channel, BotChannel c, int reason) {
+    @Override
+    public void closeChannel(int channel, BotChannel c, int reason) {
         if (channels.get(channel) != c) {
             return;
         }
@@ -612,12 +649,14 @@ final class BotLink {
         }
     }
 
-    void opened(BotTransport.World w, int channel, int status, int code, int retryAfterMs) {
+    @Override
+    public void opened(BotTransport.World w, int channel, int status, int code, int retryAfterMs) {
         control(w, BotWire.OPENED, new BotWire.Out(16).uv(channel).u8(status).u8(code).uv(retryAfterMs));
     }
 
     /** {@code c}'s bytes as DATA on {@code channel}; past a socket's 4 MiB queued, the channel dropped instead. Under {@code c}. */
-    void data(BotChannel c, int channel, byte[] b, int off, int len) {
+    @Override
+    public void data(BotChannel c, int channel, byte[] b, int off, int len) {
         boolean drop = false;
         lock.lock();
         try {

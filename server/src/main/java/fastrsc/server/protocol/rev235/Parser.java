@@ -65,6 +65,18 @@ public final class Parser implements Decoder {
         };
     }
 
+    /** Every op the map or the shared opcodes' resolutions give. */
+    public static java.util.Set<Op> ops() {
+        java.util.Set<Op> out = java.util.EnumSet.of(Op.CAST_ON_INVENTORY_ITEM, Op.FORGOT_PASSWORD, Op.DUEL_FIRST_SETTINGS_CHANGED,
+                Op.RECOVERY_ATTEMPT, Op.DUEL_DECLINED, Op.CHANGE_RECOVERY_REQUEST, Op.GROUND_ITEM_TAKE, Op.CHANGE_DETAILS_REQUEST);
+        for (Op o : MAP) {
+            if (o != null) {
+                out.add(o);
+            }
+        }
+        return out;
+    }
+
     @Override
     public Inbound decode(Frame f, ParseContext c) {
         return parse(f.opcode(), f.payload(), f.length(), c);

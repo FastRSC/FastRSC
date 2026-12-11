@@ -31,7 +31,10 @@ import tools.jackson.databind.JsonNode;
  * {@code follow} names a character whose live record the token may follow, a staff read authorised and recorded by the
  * admin module ({@code character_live}: 403 below {@code character}, 404 for a character the realm has not), asked again
  * at most each {@link #AUTHORISED_FOR_NANOS} for one session, group and character, as the page renews its token every
- * minute. 404 for a realm the map has not. At most {@link SiteSettings.MapTokenLimits#perAddress} a minute of a client
+ * minute. A token of a session the logins answered for within {@link StaffAuth#current}, of a user not banned, names
+ * in {@code ctl} the characters its link may play from the map (docs/2026-11-24-world-map.md §7.8): an owner's its
+ * characters, a staff member's their own, never one they follow; a View as tab's session is the viewed login's, whose
+ * characters it names. A deliberate deviation (design §2, D-map-control). 404 for a realm the map has not. At most {@link SiteSettings.MapTokenLimits#perAddress} a minute of a client
  * address and {@link SiteSettings.MapTokenLimits#perLogin} of a login ({@link RateLimit}), then 429 {@code rate_limited}.
  */
 @RestController
@@ -89,24 +92,34 @@ class MapTokenEndpoint {
             if (!follow.isEmpty()) {
                 throw new SiteEndpoints.Unauthorized();
             }
-            minted = tokens.mint(realm, MapToken.Audience.PUBLIC, null, List.of(), null, -1, List.of(), null);
+            minted = tokens.mint(realm, MapToken.Audience.PUBLIC, null, List.of(), null, -1, List.of(), List.of(), null);
         } else if (!login.staff()) {
             if (!follow.isEmpty()) {
                 throw new Accounts.Refused(Accounts.Refusal.FORBIDDEN, "staff only");
             }
-            minted = tokens.mint(realm, MapToken.Audience.OWNER, login.username(), login.characters(), null, -1, List.of(), session);
+            minted = tokens.mint(realm, MapToken.Audience.OWNER, login.username(), login.characters(), null, -1, List.of(),
+                    control(session), session);
         } else {
             if (!follow.isEmpty()) {
                 authorise(session.token(), login.group(), realm, follow, request);
             }
             minted = tokens.mint(realm, MapToken.Audience.STAFF, login.username(), login.characters(), login.reads(),
-                    login.group(), follow.isEmpty() ? List.of() : List.of(follow), session);
+                    login.group(), follow.isEmpty() ? List.of() : List.of(follow), control(session), session);
         }
         if (session != null) {
             auth.mapped(session, minted.expires() * 1000);
         }
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
                 .body(Map.of("token", minted.token(), "expires", minted.expires()));
+    }
+
+    /**
+     * The characters a token of {@code session} may play from the map: the login's own, as the logins last answered for
+     * it, unless that answer is not current or its user is banned. A deliberate deviation (design §2, D-map-control).
+     */
+    private List<String> control(StaffAuth.Session session) {
+        StaffLogins.Login login = session.login();
+        return login.banned() || !auth.current(session) ? List.of() : login.characters();
     }
 
     private static ResponseEntity<Map<String, Object>> limited(long waitMs) {

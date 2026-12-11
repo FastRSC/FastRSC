@@ -269,9 +269,13 @@ public final class Packets {
     public void handle(Player p, Frame f) {
         context.p = p;
         Inbound in;
-        int duel = world.inbound != null && context.duelDeclinable() ? fastrsc.server.ops.InboundLog.DUEL_DECLINABLE : 0;
+        int duel = (world.inbound != null && context.duelDeclinable() ? fastrsc.server.ops.InboundLog.DUEL_DECLINABLE : 0)
+                | (f.map() ? fastrsc.server.ops.InboundLog.MAP : 0);
         try {
-            in = fastrsc.server.protocol.Codecs.decoder(p.profile.family()).decode(f, context);
+            // A map control's command is the custom client's, whatever the session's family:
+            // a deliberate deviation (design §2, D-map-control).
+            in = fastrsc.server.protocol.Codecs.decoder(f.map() ? fastrsc.server.protocol.ClientProfile.Family.CUSTOM
+                    : p.profile.family()).decode(f, context);
         } catch (MalformedPacket e) {
             inbound(p, f, fastrsc.server.ops.InboundLog.WITHHELD | fastrsc.server.ops.InboundLog.MALFORMED | duel);
             throw e;
@@ -281,7 +285,9 @@ public final class Packets {
         } finally {
             context.p = null;
         }
-        if (in == null) {
+        if (in == null || f.map() && !fastrsc.server.protocol.Codecs.sends(p.profile.family(), in.op())) {
+            // A map control's command of an op the session's own client never sends is dropped:
+            // a deliberate deviation (design §2, D-map-control).
             inbound(p, f, fastrsc.server.ops.InboundLog.WITHHELD | fastrsc.server.ops.InboundLog.IGNORED | duel);
             return;
         }
@@ -453,7 +459,7 @@ public final class Packets {
             var _ = items.carriedRemove(p, DISK_OF_RETURNING, 1, false, true);
             Items.message(p, "consuming your disk of returning");
         }
-        p.send(new fastrsc.server.protocol.Outbound.OnBlackHole(p.inBounds(303, 3298, 307, 3302)));
+        p.sendOnBlackHole(p.inBounds(303, 3298, 307, 3302));
     }
 
     /** {@code CarriedItems.hasCatalogID(id, Optional.of(false))}: an unnoted one in the inventory, or worn on a tab world. */

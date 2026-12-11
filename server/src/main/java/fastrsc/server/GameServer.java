@@ -111,6 +111,8 @@ public final class GameServer implements AutoCloseable {
     private final java.util.concurrent.atomic.AtomicBoolean loginPassQueued = new java.util.concurrent.atomic.AtomicBoolean();
     private final RsaKeys keys;
     private final byte[] configFrame;
+    /** The limitations a session the map starts logs in with (docs/2026-11-24-world-map.md §7.8). */
+    private final byte[] mapLimits;
     private final fastrsc.server.login.WorldEntry worldEntry;
     private final fastrsc.server.view.ViewUpdater viewUpdater;
     private final fastrsc.server.player.PlayerTick playerTick;
@@ -249,6 +251,7 @@ public final class GameServer implements AutoCloseable {
                 && Instant.ofEpochMilli(world.wallTime()).atZone(ZoneId.systemDefault()).getMonth() == Month.JUNE;
         this.keys = RsaKeys.load(dataRoot);
         this.configFrame = ServerConfigs.frame(config, prideMonth, keys.exponent(), keys.modulus());
+        this.mapLimits = fastrsc.server.login.LoginRequest.worldLimits(world.image.definitions(), SkillTable.of(config).count());
         this.viewUpdater = new fastrsc.server.view.ViewUpdater(world);
         viewUpdater.checkPacked(settings.testCapability());
         world.events.checkStops(settings.testCapability());
@@ -570,7 +573,10 @@ public final class GameServer implements AutoCloseable {
         if (botTransport != null) {
             listenEndpoint(botTransport.transport());
             backbone.mapSessionReceiver(botTransport.transport().maps()::session);
+            backbone.mapYieldReceiver(this::mapYield);
         }
+        logins.yieldToLogin = p -> takeOverFromMap(p, false);
+        logins.yieldElsewhere = (name, number) -> backbone.mapYield(number, name);
         // The world on the JVM's map links (docs/2026-11-24-world-map.md §7.3): its feed read on a thread of the map's.
         if (botTransport != null && worldFeed != null) {
             int number = host.worldNumber(config.game().worldNumber());
@@ -805,6 +811,31 @@ public final class GameServer implements AutoCloseable {
 
             public void log(String line) {
                 log.line(line);
+            }
+
+            public int clientVersion() {
+                return config.game().clientVersion();
+            }
+
+            public byte[] mapLimits() {
+                return mapLimits;
+            }
+
+            public void onGameThread(Runnable r) {
+                inbox.add(r);
+            }
+
+            public Connection online(long hash) {
+                Player p = byHash.get(hash);
+                if (p == null || !p.loggedIn || p.unregistering) {
+                    return null;
+                }
+                Session s = sessionOf.get(p);
+                return s == null || s.closed ? null : s.connection;
+            }
+
+            public void queue(Connection c, fastrsc.server.net.Frame f) {
+                preLogin.on(new NetEvent.Read(c, f));
             }
 
             public javax.net.ssl.SSLContext tls() {
@@ -1609,6 +1640,10 @@ public final class GameServer implements AutoCloseable {
         // deliberate deviation (design §2, D-public-clients).
         p.operatorLocal = settings.clientAddresses().publicOnly() && !fastrsc.server.net.ClientAddresses.isPublic(p.loginIp);
         p.linked = s.connection.botChannel();
+        if (botTransport != null) {
+            // A takeover's map controls control the session that follows: a deliberate deviation (design §2, D-map-control).
+            botTransport.controls().joined(p.usernameHash);
+        }
         logins.stampLogin(p);
         indexed(p);
         lifecycleFault.accept("admit:region");
@@ -1966,6 +2001,27 @@ public final class GameServer implements AutoCloseable {
     }
 
     /**
+     * {@code p}, a session the map started, logged out for a direct login of its character, here or with {@code elsewhere}
+     * on another world: its controls told, then its logout as its own and a lost connection would make it.
+     * A deliberate deviation (design §2, D-map-control).
+     */
+    private void takeOverFromMap(Player p, boolean elsewhere) {
+        if (botTransport != null) {
+            botTransport.controls().takenOver(p.usernameHash, elsewhere);
+        }
+        logOutThenClose(p);
+    }
+
+    /** Another world's direct login of {@code name}: its player here logged out, should the map have started its session. */
+    private void mapYield(String name) {
+        Player p = byHash.get(Logins.usernameToHash(name));
+        if (p != null && p.mapControlled) {
+            log.line("a login of " + p.username + " on another world takes it over from the map");
+            takeOverFromMap(p, true);
+        }
+    }
+
+    /**
      * Upstream's "Manual Unregister Player" event after a {@code ::kick} (Moderator.java:1057-1068): a second on, the
      * player of {@code hash}, should it still be here, unregistered at once.
      */
@@ -2119,6 +2175,12 @@ public final class GameServer implements AutoCloseable {
                 }
             },
             () -> world.events.stopPlayer(p),
+            () -> {
+                // Its map controls end with it: a deliberate deviation (design §2, D-map-control).
+                if (botTransport != null) {
+                    botTransport.controls().left(p.usernameHash);
+                }
+            },
             () -> filter.removeLoggedInPlayer(p.loginIp, p.usernameHash),
             () -> {
                 p.removed = true;

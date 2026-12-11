@@ -64,6 +64,30 @@ public final class BotTransport implements AutoCloseable {
         /** A line of the world's log. */
         void log(String line);
 
+        /**
+         * The world's {@code client_version}: the custom client's version a map control logs in at
+         * (docs/2026-11-24-world-map.md §7.8). A deliberate deviation (design §2, D-map-control).
+         */
+        int clientVersion();
+
+        /**
+         * The limitations a map control's login carries, as the custom client at {@link #clientVersion} sends them
+         * after its login (mudclient.java:15581-15605): those of a client built on the world's own definitions.
+         */
+        byte[] mapLimits();
+
+        /** {@code r} on the world's game thread, after what its inbox holds: how a map control reaches the world. */
+        void onGameThread(Runnable r);
+
+        /**
+         * The connection of the session of the character of {@code hash} in the world, a player logged in and not leaving;
+         * null for none. Game thread.
+         */
+        Connection online(long hash);
+
+        /** {@code f}, a map control's command, into {@code c}'s inbound path as a read of its own would go. Game thread. */
+        void queue(Connection c, Frame f);
+
         /** The secret of map token key {@code id} (docs/2026-11-24-world-map.md §7.2), null for none. */
         default java.util.concurrent.CompletableFuture<byte[]> mapKey(long id) {
             return java.util.concurrent.CompletableFuture.completedFuture(null);
@@ -107,6 +131,8 @@ public final class BotTransport implements AutoCloseable {
         private volatile boolean inTick;
         /** {@code public_clients_only} ({@link ClientAddresses#publicOnly}): which links may take a held channel up. */
         volatile boolean publicOnly;
+        /** Its map controls (docs/2026-11-24-world-map.md §7.8): a deliberate deviation (design §2, D-map-control). */
+        final MapControls controls = new MapControls(this);
 
         private World(Hooks hooks, Consumer<NetEvent> sink, IntSupplier ordinals, int slot) {
             this.hooks = hooks;
@@ -118,6 +144,11 @@ public final class BotTransport implements AutoCloseable {
 
         public BotTransport transport() {
             return BotTransport.this;
+        }
+
+        /** Its map controls, which the world tells of its players' comings and goings. */
+        public MapControls controls() {
+            return controls;
         }
 
         /**
@@ -258,6 +289,11 @@ public final class BotTransport implements AutoCloseable {
     /** The worlds attached, by number. */
     java.util.Collection<World> worlds() {
         return worlds.values();
+    }
+
+    /** World {@code number}, attached; null for none. */
+    World world(int number) {
+        return worlds.get(number);
     }
 
     /**
@@ -840,6 +876,23 @@ public final class BotTransport implements AutoCloseable {
         }
         c.start(loginFrame(version, username, l.sessionToken, uid,
                 family == fastrsc.server.protocol.ClientProfile.Family.CUSTOM ? limits : new byte[0]));
+    }
+
+    /**
+     * A session the map starts (docs/2026-11-24-world-map.md §7.8): a channel carried by {@code m}, logged in as the custom
+     * client at the world's {@code client_version} with no credential of its own ({@code Logins}' map login), counted in
+     * no host's bot channels. Null for a world whose {@code client_version} is no custom client's.
+     * A deliberate deviation (design §2, D-map-control).
+     */
+    static BotChannel startMap(World w, BotChannel.Carrier m, String name, String account) {
+        int version = w.hooks.clientVersion();
+        if (fastrsc.server.protocol.ClientProfile.Family.of(version) != fastrsc.server.protocol.ClientProfile.Family.CUSTOM) {
+            return null;
+        }
+        BotChannel c = new BotChannel(w, w.ordinals.getAsInt(), m, 0, account, new byte[0], version);
+        c.counted.set(false);
+        c.start(loginFrame(version, name, "", 0, w.hooks.mapLimits()));
+        return c;
     }
 
     /**

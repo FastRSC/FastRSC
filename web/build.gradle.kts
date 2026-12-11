@@ -35,6 +35,11 @@ dependencies {
     // MapEndpoint: the worlds' JVM endpoints the website and its pages read the map from.
     testImplementation(testFixtures(project(":server")))
     testImplementation(project(":test-inputs"))
+    // The route planner's files added to a bake as mapBake adds them (Rebake), for the realms' roots serving them.
+    testImplementation(project(":realm-bake"))
+    // The content, which a world a test boots finds at boot (server's action/Content): WalkToBrowserTest's doors. Its
+    // log4j-api at the BOM's version, as Spring Boot's log4j property source (in spring-boot's jar) needs.
+    testRuntimeOnly(project(":content"))
     // The live map's stream client on a fake socket, a viewer of the map's tests.
     testImplementation((testFixtures("openrsc.bot:live-map") as ModuleDependency).apply {
         exclude(group = "org.springframework.boot", module = "spring-boot-dependencies")
@@ -72,17 +77,20 @@ configurations.matching { it.name in setOf("runtimeClasspath", "testRuntimeClass
     }
 }
 
+/** A runtime classpath resolved on its own: a library's jars, as a JVM runs them. */
+fun AttributeContainer.javaRuntime() {
+    attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
+    attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.LIBRARY))
+    attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling.EXTERNAL))
+    attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements.JAR))
+    attribute(TargetJvmEnvironment.TARGET_JVM_ENVIRONMENT_ATTRIBUTE, objects.named(TargetJvmEnvironment.STANDARD_JVM))
+}
+
 // Backbone's runtime classpath as backbone resolves it on its own, against which this one is checked.
 val backbone = configurations.dependencyScope("backbone")
 val backboneRuntime = configurations.resolvable("backboneRuntime") {
     extendsFrom(backbone.get())
-    attributes {
-        attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
-        attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.LIBRARY))
-        attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling.EXTERNAL))
-        attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements.JAR))
-        attribute(TargetJvmEnvironment.TARGET_JVM_ENVIRONMENT_ATTRIBUTE, objects.named(TargetJvmEnvironment.STANDARD_JVM))
-    }
+    attributes { javaRuntime() }
 }
 dependencies {
     "backbone"(project(":backbone"))
@@ -195,11 +203,21 @@ tasks.register<JavaExec>("cardTool") {
 }
 
 // The realms' map bakes for a deployment (docs/deploy.md, Baking the map), each realm's into build/map-bakes/<key>/ by
-// rsc-map-renderer's map-bake.jar, the one this build's website reads: the realms -Pfastrsc.mapBake.realms=<key>:<conf>,…
-// names, from the deployment's data root (deploy.dataRoot, buildSrc's TestInputs) and the client's own cache, with each
-// realm's NPC spawns as its worlds place them (:server:npcSpawns), or, with -Pfastrsc.mapBake.npcSpawns=<dir>, the
-// <key>.json files there, written by the NpcSpawnsTool of the server commit the realms run.
-val mapBakeJar = renderer.resolve("map-bake/target/map-bake.jar")
+// :realm-bake: the bake of rsc-map-renderer's map-bake, the one this build's website reads, with the route planner the
+// pages run beside its files (api/nav/: nav-web's module, the world's snapshot and the crossings' sidecar). The realms
+// -Pfastrsc.mapBake.realms=<key>:<conf>,… names, from the deployment's data root (deploy.dataRoot, buildSrc's TestInputs)
+// and the client's own cache, with each realm's NPC spawns as its worlds place them (:server:npcSpawns), or, with
+// -Pfastrsc.mapBake.npcSpawns=<dir>, the <key>.json files there, written by the NpcSpawnsTool of the server commit the
+// realms run.
+val realmBake = configurations.dependencyScope("realmBake")
+val realmBakeClasspath = configurations.resolvable("realmBakeClasspath") {
+    extendsFrom(realmBake.get())
+    attributes { javaRuntime() }
+}
+dependencies {
+    "realmBake"(project(":realm-bake"))
+}
+val navWeb = renderer.resolve("nav-web/target/nav-web")
 val bakeRealms = providers.gradleProperty("fastrsc.mapBake.realms").getOrElse("")
     .split(',').map { it.trim() }.filter { it.isNotEmpty() }
     .map { it.substringBefore(':') to it.substringAfter(':', "") }
@@ -213,9 +231,9 @@ for ((key, conf) in bakeRealms) {
     val bake = tasks.register<JavaExec>("mapBake-$key") {
         description = "The map bake of the realm $key ($conf), in build/map-bakes/$key."
         group = "build"
-        dependsOn(gradle.includedBuild("rsc-map-renderer").task(":map-bake:shadowJar"))
-        classpath = files(mapBakeJar)
-        mainClass = "openrsc.mapbake.MapBakeMain"
+        dependsOn(gradle.includedBuild("rsc-map-renderer").task(":nav-web:assemble"))
+        classpath = realmBakeClasspath.get()
+        mainClass = "fastrsc.tools.realmbake.RealmBake"
         maxHeapSize = "1g"
         TestInputs.declare(this, "deploy.dataRoot") { withPathSensitivity(PathSensitivity.RELATIVE) }
         val dataRoot = TestInputs.path(project, "deploy.dataRoot")
@@ -229,10 +247,12 @@ for ((key, conf) in bakeRealms) {
         val out = layout.buildDirectory.dir("map-bakes/$key")
         inputs.file(spawns).withPropertyName("npcSpawns").withPathSensitivity(PathSensitivity.NONE)
         inputs.dir(cache).withPropertyName("clientCache").withPathSensitivity(PathSensitivity.RELATIVE)
+        inputs.dir(navWeb).withPropertyName("navWeb").withPathSensitivity(PathSensitivity.RELATIVE)
         outputs.dir(out).withPropertyName("bake")
         argumentProviders.add(CommandLineArgumentProvider {
             listOf("--out", out.get().asFile.absolutePath, "--data-root", dataRoot?.absolutePath ?: "", "--conf", conf,
-                "--client-cache", cache.absolutePath, "--key", key, "--npc-spawns", spawns.absolutePath)
+                "--client-cache", cache.absolutePath, "--key", key, "--npc-spawns", spawns.absolutePath,
+                "--nav-web", navWeb.absolutePath)
         })
         doFirst {
             check(conf.isNotEmpty()) { "the realm $key names no conf: -Pfastrsc.mapBake.realms=<key>:<conf>,…" }
@@ -257,6 +277,19 @@ val browserTest = tasks.register<Test>("browserTest") {
     inputs.property("chromium", chromium)
     inputs.property("chromiumFlags", flags)
     outputs.dir(layout.buildDirectory.dir("browser")).withPropertyName("captures")
+    // WalkToBrowserTest: radium's real bake with the route planner's module (WebFixture.radiumBake), made by :realm-bake
+    // in a JVM of its own as mapBake-<key> makes it, and a world of the realm in the JVM, whose content's scripts run on
+    // jdk.internal.vm.Continuation (design §5).
+    dependsOn(gradle.includedBuild("rsc-map-renderer").task(":nav-web:assemble"))
+    inputs.dir(navWeb).withPropertyName("navWeb").withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty("fastrsc.web.navWeb", navWeb.absolutePath)
+    val bakeClasspath = realmBakeClasspath
+    inputs.files(bakeClasspath).withPropertyName("realmBakeClasspath").withNormalizer(ClasspathNormalizer::class.java)
+    jvmArgumentProviders.add(CommandLineArgumentProvider {
+        listOf("-Dfastrsc.web.realmBakeClasspath=" + bakeClasspath.get().asPath)
+    })
+    jvmArgs("--add-exports", "java.base/jdk.internal.vm=ALL-UNNAMED")
+    maxHeapSize = "2g"
 }
 
 // The test classpath in build/e2e/classpath.txt, which web/frontend's browser checks run E2eHost on (e2e/jank.mjs): a

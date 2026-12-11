@@ -42,6 +42,41 @@ public final class Codecs {
         return f == Framing.ISAAC ? Framing.CLEAR : f;
     }
 
+    /** Each family's ops: what its client may ever send. */
+    private static final java.util.Map<ClientProfile.Family, java.util.Set<Inbound.Op>> OPS = new java.util.EnumMap<>(ClientProfile.Family.class);
+
+    static {
+        for (ClientProfile.Family f : ClientProfile.Family.values()) {
+            java.util.Set<Inbound.Op> ops = switch (f) {
+                case CUSTOM -> fastrsc.server.protocol.custom.Parser.ops();
+                case R235 -> fastrsc.server.protocol.rev235.Parser.ops();
+                default -> {
+                    java.util.Set<Inbound.Op> s = java.util.EnumSet.noneOf(Inbound.Op.class);
+                    for (int opcode = 0; opcode < 256; opcode++) {
+                        Inbound.Op o = switch (f) {
+                            case R196, R198, R199, R201, R202, R203 -> Revision.of(f).op(opcode);
+                            case R115, R140, R177 -> fastrsc.server.protocol.rev177.Revision.of(f).op(opcode);
+                            default -> fastrsc.server.protocol.rev69.Revision.op(opcode);
+                        };
+                        if (o != null) {
+                            s.add(o);
+                        }
+                    }
+                    yield s;
+                }
+            };
+            OPS.put(f, java.util.Collections.unmodifiableSet(ops));
+        }
+    }
+
+    /**
+     * Whether a client of {@code family} ever sends {@code op}: a map control's command is handled only then
+     * (docs/2026-11-24-world-map.md §7.8). A deliberate deviation (design §2, D-map-control).
+     */
+    public static boolean sends(ClientProfile.Family family, Inbound.Op op) {
+        return OPS.get(family).contains(op);
+    }
+
     public static Decoder decoder(ClientProfile.Family family) {
         return switch (family) {
             case CUSTOM -> fastrsc.server.protocol.custom.Parser.INSTANCE;

@@ -95,6 +95,15 @@ public interface Connection {
         return false;
     }
 
+    /**
+     * Whether the connection is a map control (docs/2026-11-24-world-map.md §7.8): a bot channel a map link's right opened,
+     * the character played from the map, logged in with no credential of its own, its player held to {@code
+     * max_players_per_ip} and counted in it, as a socket's. A deliberate deviation (design §2, D-map-control).
+     */
+    default boolean mapChannel() {
+        return false;
+    }
+
     /** Whether the connection came over WebSocket. */
     default boolean webSocket() {
         return false;

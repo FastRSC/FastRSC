@@ -58,15 +58,17 @@ function playerUpdates(v: OwnView, r: Bytes): void {
             case 0:
                 v.bubble(index, r.u16());
                 break;
-            case 1:
-                r.i32();
-                v.chat(false, index, r.line());
+            case 1: {
+                const crown = r.i32();
+                v.chat(false, index, r.line(), "public", -1, {crown, muted: false, tutorial: false});
                 break;
+            }
             case 7: {
-                r.i32();
-                r.skip(2);
+                const crown = r.i32();
+                const muted = r.u8() > 0;
+                const tutorial = r.u8() > 0;
                 const text = r.line();
-                v.chat(false, index, text === "" ? null : text);
+                v.chat(false, index, text === "" ? null : text, "public", -1, {crown, muted, tutorial});
                 break;
             }
             case 6:
@@ -86,9 +88,11 @@ function playerUpdates(v: OwnView, r: Bytes): void {
                 const colours: [number, number, number, number] = [r.u8(), r.u8(), r.u8(), r.u8()];
                 const combat = r.u8();
                 const skulled = r.u8() !== 0;
-                if (r.u8() === 1) r.line();
-                r.skip(3);
+                const clanTag = r.u8() === 1 ? r.line() : null;
+                r.skip(2);
+                const group = r.s8();
                 r.i32();
+                v.rank(index, {group, clanTag});
                 v.look(index, {name, combat, skulled, sprites, colours});
                 break;
             }

@@ -8,7 +8,16 @@
  */
 
 import {type Bits, Bytes} from "./bytes.ts";
-import {applyClient, type ClientState, emptyClient, type ItemLookup} from "./client.ts";
+import {
+    applyClient,
+    CHAT,
+    type ClientState,
+    emptyClient,
+    type ItemLookup,
+    pushShown,
+    QUEST,
+    type Shown,
+} from "./client.ts";
 import {packets} from "./frames.ts";
 import {tileDirection} from "./landscape.ts";
 
@@ -65,6 +74,21 @@ export interface Look {
     /** Hair, top, trousers, skin. */
     colours: [number, number, number, number];
 }
+
+/** A custom client's player's group and clan tag, which its appearance block also carries. */
+export interface Rank {
+    group: number;
+    clanTag: string | null;
+}
+
+/** What a custom client's player chat carries besides the line: its crown, muted and on Tutorial Island. */
+export interface ChatMeta {
+    crown: number;
+    muted: boolean;
+    tutorial: boolean;
+}
+
+const PLAIN: ChatMeta = {crown: 0, muted: false, tutorial: false};
 
 export interface Mob {
     /** A player's server index; an NPC's index as the client knows it. */
@@ -159,6 +183,8 @@ export class OwnView {
     npcs: Npc[] = [];
     /** By player index, the look last sent. */
     readonly looks = new Map<number, Look>();
+    /** By player index, the custom client's group and clan tag last sent. */
+    readonly ranks = new Map<number, Rank>();
     items: Thing[] = [];
     /** By tile. */
     readonly scenery = new Map<number, Thing>();
@@ -181,9 +207,11 @@ export class OwnView {
     readonly client: ClientState = emptyClient();
     /** The family's opcode of each packet {@link client} reads, to the custom client's, as the seed maps them. */
     readonly stateOps = new Map<number, number>();
+    /** Told each packet of a tick in order before it is read: what follows the client's own reading (play/clientWorld.ts). */
+    onPacket: ((opcode: number, payload: Uint8Array) => void) | null = null;
     private itemDefs: ItemLookup | null = null;
-    /** The client state's packets while the item definitions are not yet at hand, in order. */
-    private pending: {op: number; payload: Uint8Array}[] = [];
+    /** The client state's packets and lines while the item definitions are not yet at hand, in order. */
+    private pending: ({op: number; payload: Uint8Array} | Shown)[] = [];
 
     constructor(version: number, family: number, viewDistance: number, notes: boolean, layout: Layout, self: Mob) {
         this.version = version;
@@ -203,6 +231,7 @@ export class OwnView {
         this.teleports = [];
         const bubble = this.layout.opcodes[OP.teleBubble];
         for (const p of packets(bytes, this.layout.framing)) {
+            this.onPacket?.(p.opcode, p.payload);
             const r = new Bytes(p.payload);
             const op = this.stateOps.get(p.opcode);
             if (p.opcode === bubble && bubble !== 255) this.teleportBubble(r);
@@ -217,7 +246,10 @@ export class OwnView {
         this.itemDefs = items;
         const held = this.pending;
         this.pending = [];
-        for (const p of held) this.clientPacket(p.op, p.payload);
+        for (const p of held) {
+            if ("op" in p) this.clientPacket(p.op, p.payload);
+            else pushShown(this.client, p);
+        }
     }
 
     /** A packet of the client state, `op` the custom client's opcode; throws on one it cannot read. */
@@ -228,6 +260,12 @@ export class OwnView {
         }
         const r = new Bytes(payload);
         applyClient(this.client, {family: this.family, notes: this.notes, items: this.itemDefs}, op, r);
+    }
+
+    /** A line the client shows, after the client state's packets before it. */
+    private shown(s: Shown): void {
+        if (this.itemDefs === null || this.pending.length > 0) this.pending.push(s);
+        else pushShown(this.client, s);
     }
 
     /** Whether the client is sent boundaries' removals: the custom client alone. */
@@ -274,9 +312,51 @@ export class OwnView {
         return m;
     }
 
-    chat(npc: boolean, index: number, text: string | null, kind: Line["kind"] = "public", to = -1): void {
+    chat(npc: boolean, index: number, text: string | null, kind: Line["kind"] = "public", to = -1, meta = PLAIN): void {
         this.marks(npc, index).chat = {text, tick: this.tick};
         this.lines.push({npc, index, text, kind, to});
+        if (text !== null) this.showLine(npc, index, text, kind, to, meta);
+    }
+
+    /**
+     * The line as the client's chat box shows it: an NPC's to the character itself (PacketHandler.java:1894-1904), a
+     * player's public line (:2646-2662), the character's own side of a dialogue (:2664-2673); none for a mob the client
+     * does not hold.
+     */
+    private showLine(npc: boolean, index: number, text: string, kind: Line["kind"], to: number, meta: ChatMeta): void {
+        if (npc) {
+            const n = this.npcOf(index);
+            if (n === undefined || to !== this.self.index) return;
+            this.shown({type: QUEST, text, sender: null, colour: "@yel@", crown: 0, formerName: null, npc: n.id});
+            return;
+        }
+        if (this.playerOf(index) === undefined) return;
+        if (kind === "quest" && index !== this.self.index) return;
+        const name = this.lookOf(index)?.name ?? null;
+        const rank = this.ranks.get(index);
+        const player = {
+            group: rank?.group ?? null,
+            clanTag: rank?.clanTag ?? null,
+            muted: meta.muted,
+            tutorial: meta.tutorial,
+        };
+        const quest = kind === "quest";
+        this.shown({
+            type: quest ? QUEST : CHAT,
+            text,
+            sender: name,
+            colour: null,
+            crown: quest ? 0 : meta.crown,
+            formerName: name,
+            player,
+        });
+    }
+
+    rank(index: number, r: Rank): void {
+        this.ranks.set(index, r);
+        if (index === this.self.index && this.client.self !== null) {
+            this.client.self = {...this.client.self, group: r.group, clanTag: r.clanTag};
+        }
     }
 
     bubble(index: number, id: number): void {
@@ -299,7 +379,11 @@ export class OwnView {
 
     look(index: number, l: Look): void {
         this.looks.set(index, l);
-        if (index === this.self.index) this.selfLook = l;
+        if (index === this.self.index) {
+            this.selfLook = l;
+            const r = this.ranks.get(index);
+            this.client.self = {name: l.name, group: r?.group ?? null, clanTag: r?.clanTag ?? null};
+        }
     }
 
     /** Player `index`'s look, the self's included; null for none sent. */

@@ -28,6 +28,8 @@ public final class InboundLog {
     public static final int IGNORED = 4;
     /** A duel was open to decline as the packet came, which decides what its opcode means to the custom parser. */
     public static final int DUEL_DECLINABLE = 8;
+    /** A map control sent it, a custom client's packet whatever the session's family: a deliberate deviation (design §2, D-map-control). */
+    public static final int MAP = 16;
 
     /** The longest payload a record keeps; a longer one is cut there, its length recorded whole. */
     static final int MAX_PAYLOAD = 5_000;

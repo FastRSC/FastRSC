@@ -11,8 +11,10 @@ import java.util.function.Function;
 
 /**
  * What a player's client holds for its panels and screens, as the packets that told it: the login's (WorldEntry.send's
- * order: privacy, game settings, quests, inventory, stats, equipment stats, the equipment tab's slots, prayers, fatigue,
- * combat style, the bank presets where the realm has them, friends, ignores), then those of each screen open now: the
+ * order: privacy, game settings, quests, the tutorial and black hole flags as last sent, inventory, stats, equipment
+ * stats, the equipment tab's slots, prayers, fatigue, the kill counts as the last kill's packet left them, combat style,
+ * the bank presets where the realm has them, friends, ignores, the party where the player is in one), then those of each
+ * screen open now: the
  * bank, the shop, the trade and the duel with their offers and accepts, at the confirm screen its packet after them, the
  * option menu, the sleep screen. A map link's seed carries them (docs/2026-11-24-world-map.md §7.5). It reads the player
  * and changes nothing, nor sends anything. A deliberate deviation (design §2, D-map-link).
@@ -40,6 +42,8 @@ public final class ClientState implements Function<Player, List<Outbound>> {
         out.add(entry.privacySettings(p));
         out.add(entry.gameSettings(p));
         out.add(entry.quests(p));
+        out.add(new Outbound.OnTutorial(p.out.toldOnTutorial));
+        out.add(new Outbound.OnBlackHole(p.out.toldOnBlackHole));
         out.add(entry.inventory(p));
         out.add(entry.stats(p));
         out.add(entry.equipmentStats(p));
@@ -48,6 +52,7 @@ public final class ClientState implements Function<Player, List<Outbound>> {
         }
         out.add(new Outbound.PrayersActive(p.prayers.clone()));
         out.add(new Outbound.Fatigue(p.fatigue));
+        out.add(new Outbound.NpcKills(p.npcKills, p.lastNpcKilledId, p.kills.getOrDefault(p.lastNpcKilledId, 0)));
         out.add(new Outbound.CombatStyle(p.combatStyle));
         if (world.config.custom().wantBankPresets()) {
             for (int i = 0; i < Player.BANK_PRESETS; i++) {
@@ -56,6 +61,9 @@ public final class ClientState implements Function<Player, List<Outbound>> {
         }
         out.add(friends.friendList(p));
         out.add(friends.ignoreList(p));
+        if (p.party != null) {
+            out.add(Parties.partyInfo(world, p));
+        }
         if (p.accessingBank) {
             out.add(Items.bankOpen(world, p, p.bank));
         }

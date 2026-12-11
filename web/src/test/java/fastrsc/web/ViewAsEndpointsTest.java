@@ -116,6 +116,8 @@ class ViewAsEndpointsTest {
         String token = json(mint, 200).path("token").asString();
         JsonNode claims = WebFixture.MAPPER.readTree(new String(Base64.getUrlDecoder().decode(token.split("\\.")[2]), StandardCharsets.UTF_8));
         assertEquals(key, claims.path("s").asString(), "the tab's map token is its session's");
+        // As the login would play, a deliberate deviation (design §2, D-map-control).
+        assertEquals("[\"Wren\"]", claims.path("ctl").toString(), "and plays as the login would");
 
         for (String[] r : List.of(new String[] {"/api/me/logout-everywhere", "{}"}, new String[] {"/api/me/sessions/x/revoke", "{}"},
                 new String[] {"/api/me/launchers/x/revoke", "{}"}, new String[] {"/api/launcher/link", "{\"userCode\":\"BCDF-GHJK\"}"},

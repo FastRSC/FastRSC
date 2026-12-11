@@ -105,6 +105,17 @@ void test("the tab draws its dots, the character's circle and the compass, with 
     assert.equal(s.pixels[(36 + 140) * W + W - 159 + 10], 0x204020, "the terrain");
 });
 
+void test("an online party member is blue, over its friend's green, its circle under the cross", () => {
+    const v = view({players: [{x: 121, z: 645, friend: true, party: true}]});
+    const {s} = frame(new MinimapTab(), model({minimap: v}));
+    const at = dotAt(W, v.rotation, 128, -3 * 128);
+    assert.equal(s.pixels[at.y * W + at.x], 0x0b5394);
+    assert.equal(s.pixels[at.y * W + at.x + 1], 0x0b5394);
+    assert.notEqual(s.pixels[(at.y + 1) * W + at.x + 1], 0, "the circle, where the cross is not");
+    const plain = frame(new MinimapTab(), model({minimap: view({players: [{x: 121, z: 645, friend: false}]})})).s;
+    assert.equal(plain.pixels[(at.y + 1) * W + at.x + 1], 0, "no circle for another player");
+});
+
 void test("a click outside the box is left for the map; one inside is the tab's, with or without a view", () => {
     const outside = frame(new MinimapTab(), model({minimap: view()}), W - 170, 100, 1);
     assert.deepEqual(outside.sent, []);

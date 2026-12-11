@@ -130,6 +130,9 @@ import {type OwnCharacter, ownCharactersOf} from "./ownCharacters";
 import {itemLookup} from "./own/client";
 import {OwnStreams} from "./own/streams";
 import {StockGuiFor, type StockSubject} from "./stock/StockGuiFor";
+import {PLAY_PARAM, usePlay} from "./play/usePlay";
+import {useWalkTo, useWalkToRoutes, WalkToBar, WalkToRoute2D, type WalkToRoutes} from "./play/WalkToUi";
+import {useOwnOffline} from "./play/ownOffline";
 import {readStockScale, STOCK_SCALES, type StockScale, writeStockScale} from "./stock/scale";
 import {
     BakedPlaces,
@@ -151,6 +154,8 @@ import {FogTuner, fogTunerWanted} from "./FogTuner";
 import {ChatFeed} from "./chatFeed";
 import {PlayerList} from "./PlayerList";
 import {WorldChat} from "./WorldChat";
+import {sceneryAt} from "./stock/camera";
+import type {CameraMove} from "./stock/keys";
 import {MapWorlds} from "./MapWorlds";
 import {worldRows} from "./worldRows";
 import {loginFromSession} from "./loginState";
@@ -235,6 +240,10 @@ const TERRAIN_ROWS: SwitchRow<keyof Layers>[] = [
 
 /** The 2D map's camera for the minimap: north up. */
 const NORTH_UP = {current: null};
+/** C_LAST_ZOOM's default, which F3 puts the zoom back to (keys.ts). */
+const CLIENT_ZOOM = 75;
+/** ORSCharacterDirection's rotations (orsc/enumerations/ORSCharacterDirection.java:4-13), by the direction sent. */
+const DIRECTION_ROTATIONS = [128, 96, 64, 32, 0, 224, 192, 160, 128, 0];
 const EMPTY_WORLD: WorldPools = {npcs: [], players: [], objects: [], wallObjects: [], groundItems: []};
 // The INTEREST's reach past the camera's height, tiles; how often it is looked at again, and how long a stream that
 // failed to read is left out of it, ms.
@@ -333,6 +342,7 @@ type EndPanel = "layers" | "players" | null;
 declare global {
     interface Window {
         __mapTileMenu?: TileMenu | null;
+        __mapTilePoint?: ((x: number, z: number) => [number, number]) | null;
     }
 }
 
@@ -808,6 +818,23 @@ export default function App({
     const ownSlotsRef = useRef<string[]>([]);
     // The same names, for what is drawn from a stream: the stock GUI's character.
     const [ownSlotNames, setOwnSlotNames] = useState<readonly string[]>([]);
+    // The character the page plays (§7.8), on the watched world.
+    const play = usePlay({
+        world: watching,
+        flags: realmOf(realms, watching).client,
+        streams: ownStreams,
+        names: ownSlotNames,
+        landed: ownLanded,
+        drawn: world,
+        touch: !hover,
+        told: (text) => toast({key: "play", kind: "error", text}),
+        initial: embedded ? null : address.get(PLAY_PARAM),
+        root: realm.root,
+    });
+    const walkStatus = useWalkTo(play.walk);
+    const walkRoutes = useWalkToRoutes(walkStatus);
+    const playedName = play.playing?.name ?? null;
+    const playHover = play.onHoverPick;
     const followedName = (() => {
         const key = following ? selectedPlayerKey(selection) : null;
         const name = key == null ? null : world.players.find((p) => p.serverIndex === key)?.name;
@@ -818,7 +845,7 @@ export default function App({
         [ownOnline, liveWorld.players, ownNames],
     );
     useEffect(() => {
-        if (ownCandidates.length === 0 && ownSlotsRef.current.length === 0) return;
+        if (ownCandidates.length === 0 && ownSlotsRef.current.length === 0 && playedName == null) return;
         const ask = () => {
             const cam = sharedViewRef.current;
             const reach = (cam?.zoom ?? 0) + OWN_NEAR_TILES;
@@ -834,9 +861,8 @@ export default function App({
                     Math.abs(c.x - cam.x) <= reach &&
                     Math.abs((c.z % FLOOR_ROWS) - (cam.z % FLOOR_ROWS)) <= reach,
             );
-            const wanted = [...(followedName ? [followedName] : []), ...near.map((c) => c.name)].filter(
-                (n) => !broken.has(n.toLowerCase()),
-            );
+            const first = [...new Set([playedName, followedName].filter((n): n is string => n != null))];
+            const wanted = [...first, ...near.map((c) => c.name)].filter((n) => !broken.has(n.toLowerCase()));
             const slots = interestSlots(ownSlotsRef.current, wanted);
             if (slots.join("\n") === ownSlotsRef.current.join("\n")) return;
             ownSlotsRef.current = slots;
@@ -846,7 +872,18 @@ export default function App({
         ask();
         const timer = setInterval(ask, OWN_ASK_MS);
         return () => clearInterval(timer);
-    }, [ownCandidates, followedName, send, ownLanded]);
+    }, [ownCandidates, followedName, playedName, send, ownLanded]);
+    // The played character's stream, seeded before the page's client world could follow it: let go and asked for
+    // again, so it seeds afresh.
+    const reseed = play.reseed;
+    useEffect(() => {
+        if (reseed == null) return;
+        const lc = reseed.toLowerCase();
+        const slots = ownSlotsRef.current;
+        if (!slots.some((n) => n.toLowerCase() === lc)) return;
+        send({op: "interest", names: slots.map((n) => (n.toLowerCase() === lc ? "" : n))});
+        send({op: "interest", names: slots});
+    }, [reseed, send]);
     // Where the world's players and ground items are, for a headless check to find them.
     useEffect(() => {
         window.__mapPlaces = () => ({
@@ -862,6 +899,19 @@ export default function App({
         window.__mapBust = async (appearance: string) =>
             (await portrait({kind: "player", appearance, bust: true}))?.canvas.toDataURL() ?? null;
     }, [world]);
+    // Where a tile's middle (z absolute) is on the 2D map, in the page's pixels: for a headless check to point at one.
+    useEffect(() => {
+        if (!leaflet) return;
+        window.__mapTilePoint = (x, z) => {
+            const f = Math.floor(z / FLOOR_HEIGHT);
+            const p = leaflet.latLngToContainerPoint(L.latLng(z - f * FLOOR_HEIGHT + 0.5, WORLD_WIDTH - x - 0.5));
+            const r = leaflet.getContainer().getBoundingClientRect();
+            return [r.left + p.x, r.top + p.y];
+        };
+        return () => {
+            window.__mapTilePoint = null;
+        };
+    }, [leaflet]);
     const watchedRow = useMemo(
         () => worldRows(realms, worlds).find((r) => r.world === watching),
         [realms, worlds, watching],
@@ -944,6 +994,8 @@ export default function App({
             writeThing(p, selection?.thing);
             if (following) p.set(FOLLOW_PARAM, "1");
             else p.delete(FOLLOW_PARAM);
+            if (playedName != null) p.set(PLAY_PARAM, playedName);
+            else p.delete(PLAY_PARAM);
             const url = `${location.pathname}?${p}`;
             if (url === written) return;
             written = url;
@@ -955,7 +1007,18 @@ export default function App({
             clearInterval(timer);
             window.removeEventListener(FLUSH_URL_EVENT, write);
         };
-    }, [embedded, shownView, watching, floor, viewOptions, selectedNpc, selectedPlayer, selection, following]);
+    }, [
+        embedded,
+        shownView,
+        watching,
+        floor,
+        viewOptions,
+        selectedNpc,
+        selectedPlayer,
+        selection,
+        following,
+        playedName,
+    ]);
 
     const [filter, setFilter] = useState("");
     const playersShown = end === "players" && isStaff;
@@ -1170,8 +1233,9 @@ export default function App({
             if (p?.kind === "player" && p.serverIndex != null) peek(p.serverIndex);
             onHoverTransports(p, at, tile);
             if (embedded) setEmbedTile(tile);
+            playHover(p, tile);
         },
-        [embedded, peek, onHoverTransports],
+        [embedded, peek, onHoverTransports, playHover],
     );
     const [marks, setMarks] = useState<SearchMarks>(NO_MARKS);
     const searchMarks3d = useMemo(() => searchOverlay({left: 380, top: 60}), []);
@@ -1502,27 +1566,61 @@ export default function App({
             window.__mapTileMenu = null;
         };
     }, [tileMenu]);
-    // The named player's ghost, drawn as an offline bot is, its last look kept.
+    // The named player's ghost, drawn as an offline bot is, its last look kept; on the map page, the owner's offline
+    // characters' too, where their saves stand (§7.8).
+    const offlineOwn = useOwnOffline(
+        realm.key,
+        !embedded && staff != null,
+        ownOnline
+            .map((c) => c.name.toLowerCase())
+            .sort()
+            .join(","),
+    );
     const ghosts = useMemo<Observer[]>(
         () =>
-            ghostAt && named
-                ? [
-                      {
-                          username: named.label,
-                          status: "",
-                          scriptClass: null,
-                          description: null,
-                          serverTick: null,
-                          position: {x: ghostAt.x, z: ghostAt.z, floor: Math.floor(ghostAt.z / FLOOR_HEIGHT)},
-                          offline: true,
-                          fatiguePercent: null,
-                          sleeping: null,
-                          inCombat: null,
-                          appearance: ghostAt.appearance,
-                      },
-                  ]
-                : NO_BOTS,
-        [ghostAt, named],
+            offlineOwn.length > 0
+                ? offlineOwn.map((c) => ({
+                      username: c.name,
+                      status: "",
+                      scriptClass: null,
+                      description: null,
+                      serverTick: null,
+                      position: {x: c.x, z: c.z, floor: Math.floor(c.z / FLOOR_HEIGHT)},
+                      offline: true,
+                      fatiguePercent: null,
+                      sleeping: null,
+                      inCombat: null,
+                      appearance: null,
+                  }))
+                : ghostAt && named
+                  ? [
+                        {
+                            username: named.label,
+                            status: "",
+                            scriptClass: null,
+                            description: null,
+                            serverTick: null,
+                            position: {x: ghostAt.x, z: ghostAt.z, floor: Math.floor(ghostAt.z / FLOOR_HEIGHT)},
+                            offline: true,
+                            fatiguePercent: null,
+                            sleeping: null,
+                            inCombat: null,
+                            appearance: ghostAt.appearance,
+                        },
+                    ]
+                  : NO_BOTS,
+        [ghostAt, named, offlineOwn],
+    );
+    // A view's pick: none while the page plays, whose clicks are the character's; an owner's ghost picks its character.
+    const {onPickInView} = transports;
+    const playGranted = play.granted;
+    const viewPick = useCallback(
+        (p: PickedEntity | null) => {
+            if (playGranted) return;
+            const own = p?.kind === "bot" ? offlineOwn.find((c) => c.name === p.name) : undefined;
+            onPickInView(own ? {kind: "player", name: own.name, npcId: null, serverIndex: null, inCombat: false} : p);
+        },
+        [playGranted, offlineOwn, onPickInView],
     );
     // The ghosts the 3D view is handed, for a headless check to find each one's look.
     useEffect(() => {
@@ -1581,6 +1679,125 @@ export default function App({
             serverIndex: index,
         };
     }, [stockOf, holdingsOf, pickedLive, ownStreams, ownSlotNames, ownLanded, world]);
+    // The played character drawn where the world shows it, under the key the views draw it by.
+    const playedLc = playedName?.toLowerCase() ?? null;
+    const playedLive = useMemo(
+        () => (playedLc == null ? null : (world.players.find((p) => p.name?.toLowerCase() === playedLc) ?? null)),
+        [playedLc, world.players],
+    );
+    // While the page plays, the GUI is the played character's, whatever is selected.
+    const playView = play.view;
+    const playedSubject = useMemo(
+        (): StockSubject | null =>
+            playedName != null && watching != null && playView
+                ? {
+                      id: `play:${watching}:${playedName}`,
+                      source: null,
+                      client: playView.client,
+                      family: playView.family,
+                      landed: ownLanded,
+                      combatLevel: playView.selfLook?.combat ?? null,
+                      at: {x: playView.self.x, z: playView.self.y},
+                      world,
+                      serverIndex: playedLive?.serverIndex ?? null,
+                      inCombat: playedLive?.inCombat === true,
+                  }
+                : null,
+        [playedName, watching, playView, ownLanded, world, playedLive],
+    );
+    // The camera follows the played character once it is granted, and again from the indicator (§8.3).
+    const followPlayed = useCallback(() => {
+        if (!playedLive) return;
+        setFollowFor(
+            pick({
+                kind: "player",
+                name: playedLive.name,
+                npcId: null,
+                serverIndex: playedLive.serverIndex,
+                inCombat: playedLive.inCombat,
+            }),
+        );
+    }, [playedLive, pick]);
+    // The client's camera keys turn and zoom the 3D view. Its zoom is read back from the view, in the client's steps:
+    // the view's zoom at the grant's first zoom key is C_LAST_ZOOM's 75, and whatever zooms the view after moves it.
+    const zoomStepRef = useRef<number | null>(null);
+    // F1's interlace, the 3D view's while the page plays; with the client's Fog option on, its nearer fog too
+    // (mudclient.java:5346-5357).
+    const [interlace, setInterlace] = useState(false);
+    const interlaced = interlace && play.granted;
+    const interlaceFog = interlaced && play.view?.client.options?.hideFog === true;
+    // The pitch first person left, which leaving it gives back.
+    const thirdPitchRef = useRef<number | null>(null);
+    const playSprite = play.view?.self.sprite ?? null;
+    const onPlayCamera = useCallback(
+        (move: CameraMove) => {
+            if (move.kind === "interlace") {
+                setInterlace(move.on);
+                return;
+            }
+            if (shownView !== "world") return;
+            const cam = sharedViewRef.current;
+            if (!cam) return;
+            if (move.kind === "turn") {
+                sharedViewRef.current = {...cam, yaw: (cam.yaw ?? 0) + move.degrees};
+                w3dRef.current?.adoptShared();
+                return;
+            }
+            if (move.kind === "pitch") {
+                // cameraPitch up is the view's pitch, its look down, less.
+                sharedViewRef.current = {...cam, pitch: (cam.pitch ?? 0) - (move.by * 360) / 1024};
+                w3dRef.current?.adoptShared();
+                return;
+            }
+            const step = zoomStepRef.current ?? cam.zoom / CLIENT_ZOOM;
+            zoomStepRef.current = step;
+            if (!(step > 0) || !(cam.zoom > 0)) return;
+            // The client's cameraRotation as the view's yaw (rotationOf's inverse), the way round nearer the yaw now.
+            const yawOf = (rotation: number) => {
+                const now = cam.yaw ?? 0;
+                const to = ((128 - rotation) * 360) / 256;
+                return now + ((((to - now) % 360) + 540) % 360) - 180;
+            };
+            if (move.kind === "angle") {
+                // The auto camera's eighth: cameraRotation eases to cameraAngle * 32 (mudclient.java:1511-1550).
+                void w3dRef.current?.easeTo({...cam, yaw: yawOf(move.angle * 32)});
+                return;
+            }
+            if (move.kind === "first_person") {
+                // toggleFirstPersonView (mudclient.java:18938-18943): zoom 75, the character's direction, level in first
+                // person.
+                if (move.on) thirdPitchRef.current = cam.pitch ?? null;
+                const pitch = move.on ? 0 : (thirdPitchRef.current ?? cam.pitch);
+                const rotation = playSprite === null ? null : DIRECTION_ROTATIONS[playSprite];
+                void w3dRef.current?.easeTo({
+                    ...cam,
+                    zoom: CLIENT_ZOOM * step,
+                    pitch,
+                    ...(rotation == null ? {} : {yaw: yawOf(rotation)}),
+                });
+                return;
+            }
+            const from = cam.zoom / step;
+            const to = move.kind === "zoom" ? Math.max(1, from + move.by) : CLIENT_ZOOM;
+            if (to !== from) w3dRef.current?.zoomBy(to / from);
+        },
+        [shownView, playSprite],
+    );
+    const onPlayScale = useCallback((sc: StockScale) => {
+        writeStockScale(sc);
+        setStockScale(sc);
+    }, []);
+    const playWorld = play.clientWorld;
+    const playScenery = useMemo(() => (playWorld ? sceneryAt(playWorld) : undefined), [playWorld]);
+    const npcName = useCallback((id: number) => defs?.get(id)?.name ?? null, [defs]);
+    const followedGrantRef = useRef<number | null>(null);
+    const grantId = play.granted ? (play.playing?.id ?? null) : null;
+    useEffect(() => {
+        if (grantId == null || followedGrantRef.current === grantId || !playedLive) return;
+        followedGrantRef.current = grantId;
+        zoomStepRef.current = null;
+        followPlayed();
+    }, [grantId, playedLive, followPlayed]);
     // The one selection both views draw, by the key they draw it under.
     const selectedKey = selection?.npc
         ? focusKey(selection.npc)
@@ -1677,8 +1894,35 @@ export default function App({
     // the map's: it opens under the world button, over whatever the map shows.
     const startShows: "search" | "inspector" | null =
         start === "search" && searchHasQuery ? "search" : picked ? "inspector" : null;
-    const pickedName = picked?.kind === "player" ? picked.name?.toLowerCase() : undefined;
+    // A player picked by its index (`pl=`) has its name from the world once it shows it.
+    const pickedLabel = picked?.kind === "player" ? (picked.name ?? pickedLive?.name ?? null) : null;
+    const pickedName = pickedLabel?.toLowerCase();
     const exactHits = isStaff || picked?.kind !== "player" || (pickedName != null && ownNames.has(pickedName));
+    // Play on an owned character's card: offline, the world logs it in; online on the watched world, the page joins its
+    // session (§7.8).
+    const playable =
+        !embedded &&
+        watching != null &&
+        pickedLabel != null &&
+        pickedName !== playedName?.toLowerCase() &&
+        (offlineOwn.some((c) => c.name.toLowerCase() === pickedName) ||
+            (pickedName != null && ownNames.has(pickedName) && pickedLive != null));
+    const playButton = playable ? (
+        <button type="button" className="btn primary" data-control="play" onClick={() => play.play(pickedLabel)}>
+            Play
+        </button>
+    ) : null;
+    const staffButton =
+        isStaff && pickedLabel && watchedRow ? (
+            <a
+                className="btn"
+                href={`/staff/c/${encodeURIComponent(watchedRow.realm.key)}/${encodeURIComponent(pickedLabel)}`}
+                data-control="staff-character"
+            >
+                <Icon name="user" />
+                Staff page
+            </a>
+        ) : null;
     const inspector: ReactNode = picked ? (
         <Inspector
             pick={picked}
@@ -1698,15 +1942,11 @@ export default function App({
             onFollow={() => setFollowFor(following ? null : selection)}
             onCopyLink={copyLink}
             actions={
-                isStaff && picked.kind === "player" && picked.name && watchedRow ? (
-                    <a
-                        className="btn"
-                        href={`/staff/c/${encodeURIComponent(watchedRow.realm.key)}/${encodeURIComponent(picked.name)}`}
-                        data-control="staff-character"
-                    >
-                        <Icon name="user" />
-                        Staff page
-                    </a>
+                playButton || staffButton ? (
+                    <>
+                        {playButton}
+                        {staffButton}
+                    </>
                 ) : undefined
             }
             onClose={() => setSelection(null)}
@@ -1888,6 +2128,8 @@ export default function App({
                 {cameraReady && (
                     <RealmViews
                         on3dFailed={() => setFailed3d(true)}
+                        interlace={interlaced}
+                        interlaceFog={interlaceFog}
                         key={realm.root}
                         realm={realm}
                         view={shownView}
@@ -1910,9 +2152,9 @@ export default function App({
                         follow={followGoing ? followKey : null}
                         followAt={followGoing ? followHeld : null}
                         ghosts={ghosts}
-                        tileMenu={tileMenu}
+                        tileMenu={playGranted ? undefined : tileMenu}
                         onFollowBreak={() => setFollowFor(null)}
-                        onPick={transports.onPickInView}
+                        onPick={viewPick}
                         onHoverText={setHoverText}
                         onLoading={onLoading}
                         compassHost={compassHost}
@@ -1928,6 +2170,7 @@ export default function App({
                         onHoverPick={onHoverPick}
                         onPressPick={onPressPick}
                         staticPickAt={transports.staticPickAt}
+                        walkRoutes={walkRoutes}
                     />
                 )}
             </div>
@@ -1952,7 +2195,7 @@ export default function App({
                     <div className="ov ov-grid map-card-layer" data-layout={layout}>
                         {transports.card}
                     </div>
-                    <div className="ov ov-grid" data-layout={layout}>
+                    <div className="ov ov-grid" data-layout={layout} data-interlace={interlaced ? "" : undefined}>
                         <header className="r-top topbar surface" data-region="top">
                             <SiteBrand inApp={false} />
                             <SiteNav tab="map" inApp={false} />
@@ -1976,6 +2219,19 @@ export default function App({
                                 )}
                                 <Icon name="chev" />
                             </button>
+                            {/* The character played from this page; a click follows it again. */}
+                            {play.playing && (
+                                <button
+                                    type="button"
+                                    className="btn"
+                                    data-control="playing"
+                                    data-state={play.playing.state.state}
+                                    onClick={followPlayed}
+                                >
+                                    <Icon name="follow" />
+                                    <b>{play.playing.name}</b>
+                                </button>
+                            )}
                             <div className="field search" data-control="search-field">
                                 <Icon name="search" />
                                 <SearchBox
@@ -2057,6 +2313,9 @@ export default function App({
                                     </div>
                                 </div>
                             )}
+                            {walkStatus && (
+                                <WalkToBar status={walkStatus} onCancel={play.cancelWalk} onDismiss={play.dropWalk} />
+                            )}
                             <Toasts toasts={toasts} onDismiss={dismiss} />
                         </div>
                         {/*
@@ -2077,13 +2336,29 @@ export default function App({
                                 {endPanel}
                             </div>
                         )}
-                        {stockSubject && (
+                        {playedSubject ? (
                             <StockGuiFor
-                                subject={stockSubject}
+                                key={playedSubject.id}
+                                subject={playedSubject}
                                 camera={shownView === "world" ? sharedViewRef : NORTH_UP}
                                 flags={realmOf(realms, watching).client}
                                 scale={stockScale}
+                                play={play.gui}
+                                playing={play.granted}
+                                onCamera={onPlayCamera}
+                                onScale={onPlayScale}
+                                npcName={npcName}
+                                scenery={playScenery}
                             />
+                        ) : (
+                            stockSubject && (
+                                <StockGuiFor
+                                    subject={stockSubject}
+                                    camera={shownView === "world" ? sharedViewRef : NORTH_UP}
+                                    flags={realmOf(realms, watching).client}
+                                    scale={stockScale}
+                                />
+                            )
                         )}
                         <CameraRail
                             view={shownView}
@@ -2224,6 +2499,8 @@ function useFirstPaint(): boolean {
  */
 function RealmViews({
     on3dFailed,
+    interlace,
+    interlaceFog,
     realm,
     view,
     floor,
@@ -2263,7 +2540,13 @@ function RealmViews({
     onHoverPick,
     onPressPick,
     staticPickAt,
+    walkRoutes,
 }: {
+    /** F1's interlace while the page plays, and the client's fog with it. */
+    interlace: boolean;
+    interlaceFog: boolean;
+    /** The played character's Walk to: the route still to walk and the planner's. */
+    walkRoutes: WalkToRoutes;
     /** Told once the 3D view has failed and left the page. */
     on3dFailed: () => void;
     realm: Realm;
@@ -2389,10 +2672,12 @@ function RealmViews({
                         imageSet={publicImages ? "public" : undefined}
                         hiddenBox={isStaff ? null : (floors.hidden ?? EVERY_TILE)}
                         plainLabels={!isStaff}
-                        bots={NO_BOTS}
+                        bots={ghosts}
                         objectDefs={objectDefs}
                         selectedBot={null}
-                        onSelectBot={noop}
+                        onSelectBot={(name) =>
+                            onPick({kind: "bot", name, npcId: null, serverIndex: null, inCombat: false})
+                        }
                         followBot={false}
                         followAt={followAt ?? null}
                         followKey={follow}
@@ -2429,6 +2714,12 @@ function RealmViews({
                                 />
                                 <SearchMarks2D
                                     marks={marks}
+                                    width={ctx.width}
+                                    floorHeight={ctx.floorHeight}
+                                    floor={ctx.floor}
+                                />
+                                <WalkToRoute2D
+                                    routes={walkRoutes}
                                     width={ctx.width}
                                     floorHeight={ctx.floorHeight}
                                     floor={ctx.floor}
@@ -2477,6 +2768,8 @@ function RealmViews({
                     <ViewBoundary onError={on3dFailed}>
                         <World3DView
                             ref={w3dRef}
+                            interlace={interlace}
+                            interlaceFog={interlaceFog}
                             visible={view === "world"}
                             toolbar={false}
                             writeUrl={false}
@@ -2498,6 +2791,8 @@ function RealmViews({
                             stepTiles={glide.stepTiles}
                             entitiesEpoch={epoch}
                             overlays={overlays3d}
+                            route={walkRoutes.route}
+                            plan={walkRoutes.plan}
                             projectiles={projectiles}
                             onLoading={onLoading}
                             onHoverText={onHoverText}

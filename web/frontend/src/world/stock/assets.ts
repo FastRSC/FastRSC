@@ -40,6 +40,8 @@ export interface DefsJson {
     prayers: PrayerDef[];
     /** By item id: its description. */
     itemDescriptions: string[];
+    /** By item id: ItemDef.hasNoteType, whether a noted one is its note (ItemDef.java:153-155). */
+    itemNoteTypes: boolean[];
 }
 
 export interface FontsJson {
@@ -57,8 +59,11 @@ export interface StockAssets {
     gui(location: string): Sprite;
     /** An item's art, or null for an id the client has none for. */
     item(id: number): ItemArt | null;
-    /** An item's description, "" for none. */
-    description(id: number): string;
+    /**
+     * An item's description, "" for none: a noted slot's that of its note or certificate, where it has one
+     * (getItemDef of the slot's negative id, EntityHandler.java:63-74 and :83-95, ItemDef.asNote, ItemDef.java:87-99).
+     */
+    description(id: number, noted: boolean, certAsNotes: boolean): string;
     note: ItemArt;
     certificate: ItemArt;
     fonts: Int8Array[];
@@ -92,6 +97,11 @@ export function spritesOf(json: AtlasJson, rgba: Uint8ClampedArray): Map<string,
 }
 
 /** A font's bytes, signed as the client reads them. */
+/** EntityHandler.crowns (com/openrsc/client/entityhandling/EntityHandler.java:506-510): the five a line can name. */
+export function crownsOf(a: StockAssets): Sprite[] {
+    return [0, 1, 2, 3, 4].map((i) => a.gui(`crowns:${i}`));
+}
+
 export function fontOf(base64: string): Int8Array {
     const bin = atob(base64);
     const out = new Int8Array(bin.length);
@@ -120,7 +130,12 @@ export function assetsOf(
             return s;
         },
         item: (id) => byId[id] ?? null,
-        description: (id) => defs.itemDescriptions[id] ?? "",
+        description: (id, noted, certAsNotes) => {
+            if (!noted || !defs.itemNoteTypes[id]) return defs.itemDescriptions[id] ?? "";
+            return certAsNotes
+                ? "Swap this note at any bank for the equivalent item."
+                : "Each certificate exchangable at any bank for the equivalent item";
+        },
         note: art(items.note, 0, 0),
         certificate: art(items.certificate, 0, 0),
         fonts: fonts.fonts.map((f) => fontOf(f.data)),

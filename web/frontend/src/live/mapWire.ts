@@ -19,6 +19,9 @@ export const MSG = 18;
 export const INTEREST = 19;
 export const OWN = 20;
 export const TOKEN = 21;
+export const CONTROL = 22;
+export const COMMAND = 23;
+export const CONTROLLED = 24;
 
 /** A MAP frame's kinds: a world frame, and an event. */
 export const MAP_FRAME = 0;
@@ -84,6 +87,20 @@ export const watch = (world: number): Uint8Array => control(WATCH, new Out().uv(
 export const msg = (m: object): Uint8Array => control(MSG, UTF8_OUT.encode(JSON.stringify(m)));
 export const renew = (token: string): Uint8Array => control(TOKEN, new Out().str(token));
 export const ping = (n: number): Uint8Array => control(PING, new Out().uv(n));
+
+/** CONTROL (§7.8): control `name` on `world` as the link's control `id`. */
+export const controlFrame = (id: number, world: number, name: string): Uint8Array =>
+    control(CONTROL, new Out().uv(id).uv(world).str(name));
+
+/** COMMAND: the custom client's packets for the link's control `id`, framed as a bot channel's DATA carries them. */
+export const commandFrame = (id: number, packets: Uint8Array): Uint8Array =>
+    control(COMMAND, new Out().uv(id).raw(packets));
+
+/** CONTROLLED: a control's state, 0 granted, 1 refused, 2 ended, and its code (the login's answer, or why it ended). */
+export function readControlled(payload: Uint8Array): {id: number; state: number; code: number} {
+    const i = new In(payload);
+    return {id: i.uv(), state: i.u8(), code: i.u8()};
+}
 
 /** INTEREST: the names of the token's characters whose streams the page takes, each at its slot; "" keeps a slot free. */
 export function interest(names: readonly string[]): Uint8Array {

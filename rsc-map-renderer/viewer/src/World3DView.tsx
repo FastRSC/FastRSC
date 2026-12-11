@@ -29,6 +29,14 @@ import {dangerOverlay} from "./World3DDanger";
 import {componentsOverlay} from "./World3DComponents";
 import {WildernessLayer, wildernessStrideFor} from "./World3DWilderness";
 import {fogLook} from "./fog";
+import {
+    CLIENT_EYE_UNITS,
+    INTERLACE_DRAW_DISTANCE,
+    INTERLACE_FOG_START,
+    clientDepth,
+    clientLookAlong,
+    withinDrawDistance,
+} from "./interlace";
 import {ProjectileLayer, ProjectileFlight, PROJECTILE_FLIGHT_MS} from "./World3DProjectiles";
 import {type WorldProjectiles} from "./worldProjectiles";
 import {CompassGizmo, dragPad, pointerLockTrusted} from "./World3DCompass";
@@ -274,6 +282,13 @@ float groundAt(vec2 c) {
     return h11 + (h01 - h11) * f.x + (h10 - h11) * f.y;
 }
 #endif
+#ifdef CLIENT_FOG
+// The camera's depth less this is the game client's: its camera stands nearer than the view's.
+uniform float clientDepthOffset;
+// Above 0 across a triangle with a vertex nearer than the draw distance: the client draws a face whole if any vertex is.
+// https://gitlab.com/openrsc/openrsc/-/blob/273e630b6/Client_Base/src/orsc/graphics/three/Scene.java#L2610-L2616
+out float vDrawn;
+#endif
 out float vShade;
 out vec3 vBase;
 out vec2 vUv;
@@ -307,6 +322,11 @@ void main() {
     p.y -= groundAt(corner);
 #endif
     gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+#ifdef CLIENT_FOG
+    float clientDepth = -(modelViewMatrix * vec4(p, 1.0)).z - clientDepthOffset;
+    vShade += max(0.0, clientDepth - ${INTERLACE_FOG_START}.0);
+    vDrawn = clientDepth < ${INTERLACE_DRAW_DISTANCE}.0 ? 1.0 : 0.0;
+#endif
 }`;
 
 // The water texture, which scrolls.
@@ -482,6 +502,9 @@ in float vShade;
 in vec3 vBase;
 in vec2 vUv;
 in vec4 vPickId;
+#ifdef CLIENT_FOG
+in float vDrawn;
+#endif
 // Two outputs, so one pick pass writes both the id and the depth: the same rasterisation through the
 // same 1px sub-frustum, to two attachments of an MRT target. Attachment 1 has no counterpart on the
 // default framebuffer, so during the on-screen pass its draw buffer is NONE and GLES 3.0 discards the write.
@@ -498,6 +521,9 @@ vec4 packDepth() {
     return vec4(r8 / 255.0, g8 / 255.0, b8 / 255.0, 1.0);
 }
 void main() {
+#ifdef CLIENT_FOG
+    if (vDrawn <= 0.0) discard;
+#endif
     float s = clamp(vShade, 0.0, 255.0);
     if (textured) {
         float scroll = abs(vLayer - scrollLayer) < 0.5 ? vScroll : 0.0;
@@ -669,6 +695,23 @@ export interface World3DViewProps {
     plainLabels?: boolean;
     /** Hits bars only as the client draws them, for a while after each hit ({@link EntityLayer.barsAfterHits}). */
     barsAfterHits?: boolean;
+    /**
+     * The game client's interlace mode, which F1 toggles: every other row of the canvas's own pixels drawn in the
+     * background's colour, the top row kept, as the client keeps the even rows of its canvas. Nothing else changes, as
+     * in the client with its fog option off. Default false.
+     *
+     * @see https://gitlab.com/openrsc/openrsc/-/blob/273e630b6/PC_Client/src/orsc/ORSCApplet.java#L792 F1
+     * @see https://gitlab.com/openrsc/openrsc/-/blob/273e630b6/Client_Base/src/orsc/graphics/three/Scene.java#L1914-L1928 every other scanline
+     * @see https://gitlab.com/openrsc/openrsc/-/blob/273e630b6/Client_Base/src/orsc/mudclient.java#L5177-L5179 the screen cleared first
+     */
+    interlace?: boolean;
+    /**
+     * The interlaced client's fog and draw distance, as with its fog option on: the world fogged from
+     * {@link INTERLACE_FOG_START} and cut off at {@link INTERLACE_DRAW_DISTANCE}, sprites, projectiles and windmill
+     * sails with it, measured from a camera standing where the client's would, {@link CLIENT_EYE_UNITS} short of the
+     * point it looks at ({@link clientLookAlong}). Turning it on or off recompiles the world's shaders. Default false.
+     */
+    interlaceFog?: boolean;
     /**
      * The entity drawn selected, by key (`npc:<index>`, which is the live NPC while it is in the world and its spawn's
      * ghost while not, or `pl:<index>`): the host's selection, which a click on an entity or on empty ground reports
@@ -1413,12 +1456,45 @@ export function World3DView(props: World3DViewProps) {
         const scene = new THREE.Scene();
         // Drawn after the scene, over it: what must lie over everything the scene draws, against its depth.
         const postScene = new THREE.Scene();
+        // Interlaced, drawn over everything: the background's colour on every other row of the drawing buffer's pixels,
+        // the top row left as the scene drew it.
+        const interlaceScene = new THREE.Scene();
+        const interlaceUniforms = {
+            height: {value: 1},
+            color: {value: new THREE.Vector3()},
+        };
+        const interlaceMask = new THREE.Mesh(
+            new THREE.PlaneGeometry(2, 2),
+            new THREE.ShaderMaterial({
+                uniforms: interlaceUniforms,
+                vertexShader: "void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }",
+                fragmentShader: `uniform float height;
+uniform vec3 color;
+void main() {
+    if (mod(floor(height - gl_FragCoord.y), 2.0) < 1.0) discard;
+    gl_FragColor = vec4(color, 1.0);
+}`,
+                depthTest: false,
+                depthWrite: false,
+            }),
+        );
+        interlaceMask.frustumCulled = false;
+        interlaceScene.add(interlaceMask);
+        const interlaceRgb = {r: 0, g: 0, b: 0};
         const drawFrame = () => {
             renderer.render(scene, camera);
-            if (postScene.children.length === 0) return;
+            const interlaced = propsRef.current.interlace === true;
+            if (postScene.children.length === 0 && !interlaced) return;
             const auto = renderer.autoClear;
             renderer.autoClear = false;
-            renderer.render(postScene, camera);
+            if (postScene.children.length > 0) renderer.render(postScene, camera);
+            if (interlaced) {
+                interlaceUniforms.height.value = renderer.getContext().drawingBufferHeight;
+                // The canvas takes the scene's shaders' colours as they are, sRGB.
+                (scene.background as THREE.Color).getRGB(interlaceRgb, THREE.SRGBColorSpace);
+                interlaceUniforms.color.value.set(interlaceRgb.r, interlaceRgb.g, interlaceRgb.b);
+                renderer.render(interlaceScene, camera);
+            }
             renderer.autoClear = auto;
         };
         scene.background = new THREE.Color(0x10101a);
@@ -3470,7 +3546,7 @@ export function World3DView(props: World3DViewProps) {
         const tileKeyOf = (plane: number, x: number, z: number) => `${plane}:${x},${z}`;
 
         // Windmill sails get a pivot each, their geometry recentred on the hub to spin in place.
-        const windmillMeshes = new Map<string, {group: THREE.Group; axis: THREE.Vector3}[]>();
+        const windmillMeshes = new Map<string, {group: THREE.Group; axis: THREE.Vector3; discs: THREE.Mesh[]}[]>();
         const disposeSceneryCell = (key: string) => {
             sceneryInstances.removeCell(key);
             batches.remove(`s${key}`);
@@ -3613,7 +3689,7 @@ export function World3DView(props: World3DViewProps) {
                 batches.add(`s${key}`, group, liveRegionOf(key, "scenery"), plane, "scenery");
             }
             if (windmills.length > 0) {
-                const mills: {group: THREE.Group; axis: THREE.Vector3}[] = [];
+                const mills: {group: THREE.Group; axis: THREE.Vector3; discs: THREE.Mesh[]}[] = [];
                 for (const pl of windmills) {
                     const hub = sceneryHub(lib, pl, worldWidthUnits, cellHeightAt);
                     if (!hub) continue;
@@ -3623,6 +3699,7 @@ export function World3DView(props: World3DViewProps) {
                     pivot.userData.baseY = hub.y;
                     pivot.position.copy(hub);
                     const yawR = (pl.dir * 32 * 2 * Math.PI) / 256;
+                    const discs: THREE.Mesh[] = [];
                     // The model's local x, turned by the placement's yaw as assembleCell turns it, x mirrored.
                     const axis = new THREE.Vector3(-Math.cos(yawR), 0, -Math.sin(yawR)).normalize();
                     for (const {tex, translucent, geometry} of assembleCell(
@@ -3645,6 +3722,7 @@ export function World3DView(props: World3DViewProps) {
                             sailCover = swept.cover;
                             sailRadius = Math.max(sailRadius, swept.radius);
                             const disc = new THREE.Mesh(new THREE.CircleGeometry(swept.radius, 32), sailDiscMat);
+                            discs.push(disc);
                             disc.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), axis);
                             disc.layers.set(UNPICKED_LAYER);
                             pivot.add(disc);
@@ -3657,7 +3735,7 @@ export function World3DView(props: World3DViewProps) {
                         );
                     }
                     pivot.visible = plane === activePlane;
-                    mills.push({group: pivot, axis});
+                    mills.push({group: pivot, axis, discs});
                     scene.add(pivot);
                 }
                 windmillMeshes.set(key, mills);
@@ -4629,6 +4707,9 @@ export function World3DView(props: World3DViewProps) {
         // The longest sail's reach in engine units, for how fast its tip sweeps the screen.
         let sailRadius = 0;
         const scrollLayerU: THREE.IUniform<number> = {value: WATER_TEX};
+        // With props.interlaceFog, every world material is compiled with CLIENT_FOG, whose depths this offsets.
+        let clientFog = false;
+        const clientDepthOffsetU: THREE.IUniform<number> = {value: 0};
         const materialFor = (
             tex: number,
             baked: number,
@@ -4647,6 +4728,7 @@ export function World3DView(props: World3DViewProps) {
                 vScroll: vScrollU,
                 scrollLayer: scrollLayerU,
                 pickMode: {value: 0},
+                clientDepthOffset: clientDepthOffsetU,
                 ...(sail ? {sailMean: sailMeanU, sailBlend: sailBlendU} : {}),
                 ...(frame
                     ? {
@@ -4665,6 +4747,7 @@ export function World3DView(props: World3DViewProps) {
                     ...(frame ? {FLATTEN: 1} : {}),
                     ...(instanced ? {INSTANCED: 1} : {}),
                     ...(sail ? {SAIL: 1} : {}),
+                    ...(clientFog ? {CLIENT_FOG: 1} : {}),
                 },
             });
             m.userData.desc = {tex: textured ? 0 : -1, baked, translucent, instanced};
@@ -5744,6 +5827,14 @@ export function World3DView(props: World3DViewProps) {
                 }
                 entityLayer.plainPlates = propsRef.current.plainLabels === true;
                 entityLayer.barsAfterHits = propsRef.current.barsAfterHits === true;
+                if ((propsRef.current.interlaceFog === true) !== clientFog) {
+                    clientFog = !clientFog;
+                    for (const m of materials.values()) {
+                        if (clientFog) m.defines.CLIENT_FOG = 1;
+                        else delete m.defines.CLIENT_FOG;
+                        m.needsUpdate = true;
+                    }
+                }
                 if (snapNextRef.current) {
                     snapNextRef.current = false;
                     pendingSnap = true;
@@ -5951,6 +6042,21 @@ export function World3DView(props: World3DViewProps) {
                 // The client scrolls the water texture a row per frame, https://gitlab.com/openrsc/openrsc/-/blob/df86308af/Client_Base/src/orsc/mudclient.java#L12308
                 // and a frame is 20 ms, so its 64 rows loop in 1280 ms. https://gitlab.com/openrsc/openrsc/-/blob/df86308af/Client_Base/src/orsc/mudclient.java#L397
                 vScrollU.value = -((t / 1280) % 1);
+                const camToward = new THREE.Vector3(
+                    Math.cos(pitch) * Math.sin(yaw),
+                    Math.sin(pitch),
+                    Math.cos(pitch) * Math.cos(yaw),
+                );
+                let fogCentre: THREE.Vector3 | null = null;
+                if (clientFog) {
+                    const rise = clientLookAlong(target, camToward, (x, z) =>
+                        heightAt((worldWidthUnits - x - 64) / 128, (z - 64) / 128),
+                    );
+                    fogCentre = target.clone().addScaledVector(camToward, rise);
+                    clientDepthOffsetU.value = DIST - rise - CLIENT_EYE_UNITS;
+                }
+                const drawnAt = (p: THREE.Vector3) =>
+                    fogCentre == null || clientDepth(p, fogCentre, camToward) < INTERLACE_DRAW_DISTANCE;
                 const flights = flightsAt(t);
                 if (flights.length > 0) {
                     // Live mobs only, mid-glide: a spawn's marker is no projectile's end. A live NPC drawn apart from
@@ -5985,6 +6091,7 @@ export function World3DView(props: World3DViewProps) {
                             const h = id == null ? null : npcSprites.dims(id)?.h;
                             return h == null ? null : h / 2;
                         },
+                        drawnAt,
                     );
                 } else {
                     projectilesDrawn = projectileLayer.frame(
@@ -6003,10 +6110,14 @@ export function World3DView(props: World3DViewProps) {
                 sailDiscMat.opacity = sailBlendU.value * sailCover;
                 sailDiscMat.visible = sailDiscMat.opacity > 0;
                 for (const [, mills] of windmillMeshes) {
-                    for (const {group, axis} of mills) {
+                    for (const {group, axis, discs} of mills) {
                         if (group.visible) {
                             group.quaternion.setFromAxisAngle(axis, millAngle);
                         }
+                        // The client draws the sails' faces, each cut on its own; the disc standing in for them goes
+                        // with its hub. Set on a hidden mill too, which a cull may show before the next frame.
+                        const drawn = drawnAt(group.position);
+                        for (const disc of discs) disc.visible = drawn;
                     }
                 }
                 entityLayer.groundRev = heightsRev;
@@ -6017,18 +6128,23 @@ export function World3DView(props: World3DViewProps) {
                 // enough to bring in what the last placing left out, and when their entities have moved half a pixel
                 // or their frames are due.
                 const e = viewProj.elements;
-                const spriteKey =
-                    `${yaw}|${pitch}|${viewHeightUnits}|${renderer.domElement.width}|${renderer.domElement.height}` +
-                    `|${heightsRev}|${st.floor}|${npcSprites.highlightKey}|${playerSprites.highlightKey}` +
-                    `|${npcSprites.revision}|${playerSprites.revision}|${groundItems.revision}|${entityLayer.revision}` +
-                    `|${entityLayer.hoverKey}|${entityLayer.selectedEntityKey}`;
-                const spriteView = inViewOf(
+                let spriteView = inViewOf(
                     viewProj,
                     worldWidthUnits,
                     camera.right - camera.left,
                     viewHeightUnits,
                     SPRITE_PAN_SHARE,
                 );
+                let fogKey = "";
+                if (fogCentre) {
+                    spriteView = withinDrawDistance(spriteView, toWorld, fogCentre, camToward);
+                    fogKey = `|${Math.round(fogCentre.x / 16)},${Math.round(fogCentre.y / 16)},${Math.round(fogCentre.z / 16)}`;
+                }
+                const spriteKey =
+                    `${yaw}|${pitch}|${viewHeightUnits}|${renderer.domElement.width}|${renderer.domElement.height}` +
+                    `|${heightsRev}|${st.floor}|${npcSprites.highlightKey}|${playerSprites.highlightKey}` +
+                    `|${npcSprites.revision}|${playerSprites.revision}|${groundItems.revision}|${entityLayer.revision}` +
+                    `|${entityLayer.hoverKey}|${entityLayer.selectedEntityKey}${fogKey}`;
                 const placeSprites =
                     spriteKey !== placed.key ||
                     st.entitiesRev !== placed.entitiesRev ||
@@ -6054,11 +6170,6 @@ export function World3DView(props: World3DViewProps) {
                     entityLayer.drawPending();
                 }
                 const {right: screenRight, up: camU} = screenBasis();
-                const camToward = new THREE.Vector3(
-                    Math.cos(pitch) * Math.sin(yaw),
-                    Math.sin(pitch),
-                    Math.cos(pitch) * Math.cos(yaw),
-                );
                 const lift = 160 * Math.sin(pitch);
                 const pixel = viewHeightUnits / Math.max(1, renderer.domElement.height);
                 if (placeSprites) {

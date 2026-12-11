@@ -77,6 +77,24 @@ public final class MapEndpoint implements AutoCloseable {
                 log.accept(line);
             }
 
+            public int clientVersion() {
+                return 10009;
+            }
+
+            public byte[] mapLimits() {
+                return new byte[0];
+            }
+
+            public void onGameThread(Runnable r) {
+                r.run();
+            }
+
+            public @Nullable Connection online(long hash) {
+                return null;
+            }
+
+            public void queue(Connection c, Frame f) {}
+
             public CompletableFuture<byte[]> mapKey(long id) {
                 return CompletableFuture.supplyAsync(() -> keys.apply(id));
             }

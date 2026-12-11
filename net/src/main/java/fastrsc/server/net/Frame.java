@@ -9,8 +9,14 @@ package fastrsc.server.net;
  *     payload's length, but for an authentic frame with a one-byte length the opcode's byte too, as the decoder
  *     sizes that buffer before it reads the opcode out of it (RSCProtocolDecoder.java:56-66, :166-172)
  * @param head how it was framed on the wire; null for a frame not read off one
+ * @param map whether a map control sent it (docs/2026-11-24-world-map.md §7.8): a custom client's packet whatever the
+ *     session's family, read with the custom parser. A deliberate deviation (design §2, D-map-control).
  */
-public record Frame(int opcode, byte[] payload, int wireBytes, boolean joined, int length, FrameReader.Head head) {
+public record Frame(int opcode, byte[] payload, int wireBytes, boolean joined, int length, FrameReader.Head head, boolean map) {
+
+    public Frame(int opcode, byte[] payload, int wireBytes, boolean joined, int length, FrameReader.Head head) {
+        this(opcode, payload, wireBytes, joined, length, head, false);
+    }
 
     public Frame(int opcode, byte[] payload, int wireBytes, boolean joined, int length) {
         this(opcode, payload, wireBytes, joined, length, null);

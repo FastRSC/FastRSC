@@ -89,6 +89,16 @@ public interface CharacterStore extends AutoCloseable {
         return CompletableFuture.completedFuture(Optional.of(loaded));
     }
 
+    /**
+     * {@link #claim(CharacterRow)} for a login that is a map login ({@code viaMap}), a character played from the map, or
+     * not: the session marked as held by one or not. One that keeps sessions for several worlds fails a claim with {@link
+     * HeldByMap} while another world holds the session for a map login. A deliberate deviation (design §2, D-map-control).
+     */
+    @CheckResult
+    default CompletableFuture<Optional<CharacterRow>> claim(CharacterRow loaded, boolean viaMap) {
+        return claim(loaded);
+    }
+
     /** The logout's final save and the session's release, in one transaction. */
     @CheckResult
     default CompletableFuture<Void> saveAndRelease(CharacterRow row) {

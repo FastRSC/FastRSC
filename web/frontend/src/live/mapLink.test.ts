@@ -5,11 +5,24 @@ import {
     followCharacter,
     type FollowState,
     type LinkSocket,
+    MapPlay,
     type MapRoute,
     mapLinkTransport,
     TokenRefused,
 } from "./mapLink.ts";
-import {control, FrameReader, hello, msg, Out, ping, renew, watch} from "./mapWire.ts";
+import {
+    commandFrame,
+    control,
+    controlFrame,
+    FrameReader,
+    hello,
+    msg,
+    Out,
+    ping,
+    readControlled,
+    renew,
+    watch,
+} from "./mapWire.ts";
 
 const UTF8 = new TextEncoder();
 
@@ -418,4 +431,127 @@ void test("a follow the website refuses ends with its status", async () => {
     await flush();
     assert.deepEqual(states, [{kind: "refused", status: 404}]);
     assert.equal(s.all.length, 0);
+});
+
+const controlled = (id: number, state: number, code: number) =>
+    control(24, new Out().uv(id).raw(new Uint8Array([state, code])));
+const HEARTBEAT = new Uint8Array([0, 1, 67]);
+
+/** A feed on world 1's link with its own MapPlay, and the control states it told. */
+async function playing(worlds = [1, 2]) {
+    const s = sockets();
+    const play = new MapPlay();
+    const told: string[] = [];
+    play.subscribe((id, st) => told.push(`${id} ${JSON.stringify(st)}`));
+    const feed = mapLinkTransport({
+        route: (n) => Promise.resolve(ROUTES[n ?? 1] ?? null),
+        token: () => Promise.resolve({token: "t", expires: 0}),
+        open: s.open,
+        play,
+    })(() => ({world: "1"}), feedLog().handler);
+    await flush();
+    s.last().open();
+    s.last().receive(welcome(worlds));
+    return {s, play, told, feed};
+}
+
+void test("the control frames are encoded and read as §7.8 lays them out", () => {
+    assert.deepEqual([...controlFrame(3, 2, "Ab")], [45, 5, 3, 2, 2, 0x41, 0x62]);
+    assert.deepEqual([...commandFrame(3, HEARTBEAT)], [47, 4, 3, 0, 1, 67]);
+    assert.deepEqual(readControlled(new Uint8Array([0x81, 0x01, 2, 3])), {id: 129, state: 2, code: 3});
+});
+
+void test("a control is asked on the link of its world's JVM, and sends commands once granted", async () => {
+    const {s, play, told, feed} = await playing();
+    const id = play.control(2, "Zezima");
+    const ws = s.last();
+    assert.deepEqual(ws.frames().slice(2), ["22 <1><2><6>Zezima"]);
+    assert.equal(play.command(id, new Uint8Array([0, 2, 216, 0])), false, "nothing before the grant");
+    ws.receive(controlled(1, 0, 0));
+    assert.deepEqual(play.state(id), {state: "granted"});
+    assert.ok(play.command(id, new Uint8Array([0, 1, 102])));
+    assert.equal(ws.frames().at(-1), "23 <1><0><1>f");
+    const other = play.control(9, "Elsewhere");
+    assert.equal(ws.frames().length, 4, "a world of no link's JVM waits");
+    ws.receive(controlled(2, 1, 4));
+    assert.deepEqual(play.state(other), {state: "asking"}, "a CONTROLLED for no control of the link is dropped");
+    ws.receive(controlled(1, 2, 0));
+    assert.deepEqual(play.state(id), {state: "ended", code: 0});
+    assert.equal(play.command(id, HEARTBEAT), false, "nothing after the end");
+    assert.deepEqual(told, [
+        '1 {"state":"asking"}',
+        '1 {"state":"granted"}',
+        '2 {"state":"asking"}',
+        '1 {"state":"ended","code":0}',
+    ]);
+    feed.close();
+});
+
+void test("a refused control is final; a released one is not heard again", async () => {
+    const {s, play, feed} = await playing();
+    const a = play.control(1, "Alpha");
+    const b = play.control(1, "Bravo");
+    s.last().receive(controlled(1, 1, 4));
+    assert.deepEqual(play.state(a), {state: "refused", code: 4});
+    play.release(b);
+    s.last().receive(controlled(2, 0, 0));
+    assert.equal(play.state(b), null);
+    assert.deepEqual(
+        play.controls().map((c) => c.name),
+        ["Alpha"],
+    );
+    s.last().drop();
+    mock.timers.tick(1_300);
+    await flush();
+    s.last().open();
+    s.last().receive(welcome([1, 2]));
+    assert.deepEqual(s.last().frames().slice(1), ["16 <1>"], "neither asked again");
+    feed.close();
+});
+
+void test("a dropped link's controls are lost, then asked again on the next link with its own ids", async () => {
+    const {s, play, told, feed} = await playing();
+    const a = play.control(1, "Alpha");
+    const b = play.control(2, "Bravo");
+    s.last().receive(controlled(1, 0, 0), controlled(2, 0, 0));
+    s.last().drop();
+    assert.deepEqual(play.state(a), {state: "ended", code: "lost"});
+    assert.deepEqual(play.state(b), {state: "ended", code: "lost"});
+    assert.equal(play.command(a, HEARTBEAT), false);
+    mock.timers.tick(1_300);
+    await flush();
+    const two = s.last();
+    two.open();
+    assert.deepEqual(two.frames(), ["0 <11>fastrsc-map<1>t<0>"], "nothing before WELCOME");
+    const charlie = play.control(3, "Charlie");
+    two.receive(welcome([1, 2]));
+    assert.deepEqual(two.frames().slice(1), ["16 <1>", "22 <1><1><5>Alpha", "22 <2><2><5>Bravo"]);
+    assert.deepEqual(play.state(a), {state: "asking"});
+    assert.deepEqual(play.state(charlie), {state: "asking"}, "a world of another JVM waits for its link");
+    assert.equal(play.command(a, HEARTBEAT), false, "nothing before the new grant");
+    two.receive(controlled(2, 0, 0));
+    assert.ok(play.command(b, new Uint8Array([0, 1, 102])));
+    assert.equal(two.frames().at(-1), "23 <2><0><1>f");
+    assert.deepEqual(told.slice(-3), ['1 {"state":"asking"}', '2 {"state":"asking"}', '2 {"state":"granted"}']);
+    feed.close();
+    assert.deepEqual(play.state(b), {state: "ended", code: "lost"}, "a closed feed loses its controls too");
+});
+
+void test("a granted control sends the client's heartbeat once nothing went for 5 s", async () => {
+    const {s, play, feed} = await playing();
+    const id = play.control(1, "Alpha");
+    const ws = s.last();
+    ws.receive(controlled(1, 0, 0));
+    mock.timers.tick(4_000);
+    play.command(id, new Uint8Array([0, 1, 102]));
+    mock.timers.tick(4_999);
+    assert.equal(ws.frames().filter((f) => f.startsWith("23 ")).length, 1, "a command puts the heartbeat off");
+    mock.timers.tick(1);
+    assert.equal(ws.frames().at(-1), "23 <1><0><1>C");
+    mock.timers.tick(5_000);
+    assert.equal(ws.frames().filter((f) => f === "23 <1><0><1>C").length, 2, "and again each 5 s");
+    ws.receive(controlled(1, 2, 1));
+    mock.timers.tick(10_000);
+    assert.equal(ws.frames().filter((f) => f.startsWith("23 ")).length, 3, "none once ended");
+    feed.close();
 });

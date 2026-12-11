@@ -3,7 +3,7 @@
 // a comment names another file.
 import type {StockAssets} from "./assets.ts";
 import {drawItem, itemName} from "./items.ts";
-import type {Command, GuiModel, InvSlot} from "./model.ts";
+import {AMOUNT_X, type Command, type GuiModel, type InvSlot} from "./model.ts";
 import type {Frame} from "./screen.ts";
 import {rgb, type Sprite, type Surface} from "./surface.ts";
 
@@ -29,6 +29,7 @@ export function equipSlotSprite(a: StockAssets, slot: number): Sprite {
  * GraphicsController.drawSpriteClipping (:2501) with a colourTransform of opacity `opacity` and white
  * (plot_tran_scale_with_mask, :2774-2800), for a sprite drawn at its own box size, as every caller of the equipment tab
  * and the custom bank draws one. Over a pixel drawn translucent or not at all it keeps its coverage, as the surface does.
+ * `dummy` is the call's last int, which picks the rows an interlaced surface draws (Surface.skipsRow).
  */
 export function drawSpriteTransform(
     s: Surface,
@@ -38,6 +39,7 @@ export function drawSpriteTransform(
     colorMask: number,
     blueMask: number,
     opacity: number,
+    dummy = 1,
 ): void {
     if (colorMask === 0) colorMask = 0xffffff;
     if (blueMask === 0) blueMask = 0xffffff;
@@ -64,6 +66,7 @@ export function drawSpriteTransform(
     if (first + count >= s.clipRight) count -= count + first - s.clipRight;
     const inverse = 256 - opacity;
     for (let r = 0; r < rows; r++) {
+        if (s.skipsRow(y + r, y, dummy)) continue;
         const row = src + r * sprite.width + skip;
         for (let c = 0; c < count; c++) {
             const v = sprite.pixels[row + c];
@@ -131,16 +134,40 @@ export function inventorySlotAt(model: GuiModel, width: number, x: number, y: nu
     return index < model.inventory.length ? index : -1;
 }
 
-/** The right-click entries of inventory slot `index`, as drawUiTab1 adds them (:8237-8280). */
+/** Low and high level alchemy, which nature rune protection keeps off the nature runes (:8228). */
+const ALCHEMY = new Set([10, 28]);
+
+/**
+ * The right-click entries of inventory slot `index`, as drawUiTab1 adds them (:8221-8285): with an item or a spell
+ * chosen, its use or cast on this one. `android` for the Android client's, which is never authenticSettings.
+ */
 export function inventoryMenu(
     model: GuiModel,
     index: number,
     add: (label: string, actor: string, priority: number, command: Command) => void,
+    android = false,
 ): void {
     const slot = model.inventory[index];
     const info = model.item(slot.id);
     const actor = "@lre@" + itemName(info, false, true);
     const actorNoted = "@lre@" + itemName(info, slot.noted, model.flags.certAsNotes);
+    const t = model.targeting ?? null;
+    if (t?.kind === "spell") {
+        // Curse and enfeeble on talismans, where the realm has runecraft (:8224-8226).
+        if (t.type === 3 || (model.flags.runecraft && (t.spell === 9 || t.spell === 44))) {
+            // Nature rune protection, off where the settings are the authentic ones; on until the options say (:8227-8230,
+            // Config.java:47).
+            const guarded =
+                !(model.flags.authenticSettings && !android) && model.settings?.natureRuneProtection !== false;
+            if (guarded && ALCHEMY.has(t.spell) && info?.name === "Nature-Rune") return;
+            add(`Cast ${t.name} on`, actor, 600, {kind: "cast_item", spell: t.spell, slot: index});
+        }
+        return;
+    }
+    if (t?.kind === "item") {
+        add(`Use ${t.name} with`, actorNoted, 610, {kind: "use_on_item", slot: t.index, target: index});
+        return;
+    }
     if (slot.wielded && !model.flags.equipmentTab) {
         add("Remove", actor, 620, {kind: "inv_unequip", slot: index});
     } else if (info?.wearable === true && !slot.noted) {
@@ -158,7 +185,7 @@ export function inventoryMenu(
     add("Use", actorNoted, 650, {kind: "inv_use", slot: index});
     add("Drop", actorNoted, 660, {kind: "inv_drop", slot: index});
     if (model.flags.dropX) {
-        add("Drop X", actorNoted, 661, {kind: "inv_drop_x", slot: index});
+        add("Drop X", actorNoted, 661, {kind: "inv_drop_x", slot: index, amount: AMOUNT_X});
         add("Drop All", actorNoted, 662, {kind: "inv_drop_all", slot: index});
     }
     add("Examine", actorNoted, 3600, {kind: "inv_examine", id: slot.id, noted: slot.noted});
@@ -177,6 +204,8 @@ export function inventoryTabCloses(width: number, x: number, y: number, equipmen
 export class EquipmentInventory {
     /** 0 the inventory, 1 the equipment. */
     tabEquipmentIndex = 0;
+    /** Driven by touch: the Android client's menus. */
+    android = false;
 
     draw(f: Frame): void {
         const {s, a, model} = f;
@@ -186,7 +215,7 @@ export class EquipmentInventory {
         if (this.tabEquipmentIndex === 0) {
             drawInventoryGrid(s, a, model, left, top);
             const index = inventorySlotAt(model, s.width, f.pointer.x, f.pointer.y, top);
-            if (index !== -1) inventoryMenu(model, index, (l, actor, p, c) => f.menu(l, actor, p, c));
+            if (index !== -1) inventoryMenu(model, index, (l, actor, p, c) => f.menu(l, actor, p, c), this.android);
         } else {
             this.drawEquipment(f, left, top);
         }

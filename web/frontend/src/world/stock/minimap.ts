@@ -32,7 +32,7 @@ function idiv(a: number, b: number): number {
 }
 
 /** The client's loaded region (loadNextRegion, mudclient.java:14983-15008), absolute tiles. */
-interface Region {
+export interface Region {
     plane: number;
     baseX: number;
     baseZ: number;
@@ -145,9 +145,18 @@ export class MinimapTab {
         for (const i of view.items) dot(i.x, i.z, 0xff0000);
         for (const n of view.npcs) dot(n.x, n.z, 0xffff00);
         // The character first, as the client creates its own player first (PacketHandler.java:1380); a friend online
-        // green (:9240-9247); clan and party members' circles are the custom client's.
+        // green (:9240-9247); an online member of the party blue, its circle drawn under its cross (:9256-9263). The
+        // clans' circles are the custom client's too, which neither realm has.
         dot(view.self.x, view.self.z, 0xffffff);
-        for (const p of view.players) dot(p.x, p.z, p.friend ? 0x00ff00 : 0xffffff);
+        for (const p of view.players) {
+            let colour = p.friend ? 0x00ff00 : 0xffffff;
+            if (p.party === true) {
+                colour = 0x0b5394;
+                const c = dotAt(s.width, rotation, (p.x - view.self.x) * 128, (p.z - view.self.z) * 128);
+                s.drawCircle(c.x, c.y, 2, colour, 255);
+            }
+            dot(p.x, p.z, colour);
+        }
         s.drawCircle(x + WIDTH / 2, HEIGHT / 2 + y, 2, 0xffffff, 255);
         s.drawMinimapSprite(a.gui("GUI:21"), y + 19, x + 19, 128, 255 & (rotation + 128));
         s.resetBounds();

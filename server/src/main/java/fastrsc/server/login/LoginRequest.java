@@ -66,6 +66,44 @@ public record LoginRequest(Session session, boolean reconnecting, int clientVers
             int maxProjectileSprite, int maxSkinColor, int maxHairColor, int maxClothingColor, int maxQuestId, int numberOfSounds,
             int supportsModSprites, int maxDialogueOptions, int maxBankItems, String mapHash, boolean androidClient) {}
 
+    /**
+     * The limitations a custom client built on the world's own definitions sends after its login (mudclient.java:15581-15605),
+     * in {@link ClientLimits}' order: the highest id it can show of each kind the world defines, so none is refused, and a
+     * desktop client's fixed lengths for the rest. A map control's login carries them (docs/2026-11-24-world-map.md §7.8).
+     */
+    public static byte[] worldLimits(fastrsc.world.defs.Definitions d, int skills) {
+        java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream(80);
+        java.io.DataOutputStream o = new java.io.DataOutputStream(b);
+        try {
+            o.writeShort(1000);
+            o.writeInt(d.items().size() - 1);
+            o.writeInt(d.npcs().size() - 1);
+            o.writeInt(d.gameObjects().size() - 1);
+            o.writeShort(d.prayers().size() - 1);
+            o.writeShort(d.spells().size() - 1);
+            o.writeByte(skills - 1);
+            o.writeShort(100);
+            o.writeShort(100);
+            o.writeShort(d.tiles().size() - 1);
+            o.writeInt(d.doors().size() - 1);
+            o.writeByte(1);
+            o.writeShort(10);
+            o.writeInt(4);
+            o.writeInt(9);
+            o.writeInt(14);
+            o.writeShort(60);
+            o.writeInt(40);
+            o.writeByte(1);
+            o.writeByte(20);
+            o.writeInt(1200);
+            o.writeByte('\n');
+            o.writeByte(0);
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+        return b.toByteArray();
+    }
+
     /** The client's profile: its version's family, with a custom client's limits; null for a version of no family. */
     public fastrsc.server.protocol.ClientProfile profile() {
         return profileAs(clientVersion);

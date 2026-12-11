@@ -50,9 +50,9 @@ class StockGuiBrowserTest {
 
     private static final Path SHOTS = Path.of(System.getProperty("fastrsc.browserShots", "build/browser")).resolve("stock-gui");
     /** Kestrel's own character, which the page's own stream is asked for by name. */
-    private static final String NAME = "Kestrel";
+    static final String NAME = "Kestrel";
     /** The character's index in the world, and so its key in the feed: staff are sent the feed's keys. */
-    private static final int INDEX = 5;
+    static final int INDEX = 5;
     private static final int X = 122;
     private static final int Y = 648;
     private static final int CUSTOM = 10010;
@@ -246,7 +246,7 @@ class StockGuiBrowserTest {
         browser.send("Emulation.setTouchEmulationEnabled", Map.of("enabled", true, "maxTouchPoints", 5));
         browser.navigate(map);
         until(GUI + "?.dataset.scale != null");
-        // Each a tap, lifted at once: a press held 250 ms is the right button, whose lift off a menu closes everything.
+        // Each a tap, lifted at once: a press held 250 ms is the right button, whose lift off the menu puts it down.
         tap(point("w - 19", "19"));
         until(opens("inventory"));
         browser.eval("new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))");
@@ -377,7 +377,7 @@ class StockGuiBrowserTest {
      * stands on, its holdings sent when the map watches it. A test's change of the world is made on that thread between
      * ticks ({@link #act}).
      */
-    private static final class Game implements AutoCloseable {
+    static final class Game implements AutoCloseable {
 
         final TapWorld w;
         final Player self;

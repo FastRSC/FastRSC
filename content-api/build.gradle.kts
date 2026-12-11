@@ -39,6 +39,9 @@ dependencies {
     testImplementation(project(":backbone"))
     testImplementation(testFixtures(project(":backbone")))
     testImplementation(project(":test-inputs"))
+    // A map link's play of a world with its content (MapPlayContentLiveTest).
+    testImplementation(testFixtures(project(":server")))
+    testImplementation(project(":map"))
 }
 
 // Scripts run on jdk.internal.vm.Continuation (design §5).

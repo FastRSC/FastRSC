@@ -21,7 +21,8 @@ import tools.jackson.databind.JsonNode;
  * A page's live map of the JVM's worlds (docs/2026-11-24-world-map.md §7.1): the bot transport's framing, signed in by
  * a map token the website minted, sent the map hub's frames and events of the world it watches as its token's audience
  * is sent them. It opens no channel, and what it sends reaches no world: OPEN, DATA and BATCH are protocol errors.
- * A deliberate deviation (design §2, D-map-link).
+ * A deliberate deviation (design §2, D-map-link). The characters its token's {@code ctl} names it may play, each a
+ * control ({@link MapControl}, §7.8): CONTROL, COMMAND and CONTROLLED. A deliberate deviation (design §2, D-map-control).
  *
  * <p>Its reader is a virtual thread; its writer is a shard of the transport's ({@link ChannelLink}). What it is sent
  * waits as whole WebSocket frames, a frame of the hub's made once for every link it goes to ({@link #frame}), in a
@@ -89,6 +90,8 @@ final class MapLink implements MapHub.Sink, OwnTaps.Out {
     volatile List<String> interest = List.of();
     /** What it asks of its world's owner taps (§7.5). */
     final OwnTaps.Viewer viewer = new OwnTaps.Viewer(this);
+    /** The characters it plays (§7.8). */
+    final MapControl control = new MapControl(this);
     /** The world whose OWN frames it takes, under {@link #lock}. */
     private int ownWorld = -1;
     /** Each slot's stream as the page holds it, under {@link #lock}: none, seeded, or broken by a frame dropped. */
@@ -121,6 +124,20 @@ final class MapLink implements MapHub.Sink, OwnTaps.Out {
 
     void start() {
         Thread.ofVirtual().name("map-link-" + id + "-read").start(this::readLoop);
+    }
+
+    BotTransport transport() {
+        return links.transport;
+    }
+
+    /** What its WebSocket upgrade said of the page's browser. */
+    Wire.Handshake handshake() {
+        return pipe.handshake();
+    }
+
+    /** CONTROLLED: what became of control {@code id}, queued whatever the bound. A deliberate deviation (design §2, D-map-control). */
+    void controlled(int id, int state, int code) {
+        control(MapControl.CONTROLLED, new BotWire.Out(8).uv(id).u8(state).u8(code));
     }
 
     // ---- the hub's side: any thread, never blocking ----
@@ -367,7 +384,8 @@ final class MapLink implements MapHub.Sink, OwnTaps.Out {
                     throw new BotWire.ProtocolException(BotWire.PROTOCOL_ERROR, "DATA on a map link");
                 }
                 BotWire.In p = new BotWire.In(f.payload());
-                if (f.type() != BotWire.PING && f.type() != BotWire.PONG && controls.take() > 0) {
+                // A COMMAND is the game's to limit, as a channel's DATA is.
+                if (f.type() != BotWire.PING && f.type() != BotWire.PONG && f.type() != MapControl.COMMAND && controls.take() > 0) {
                     throw new BotWire.ProtocolException(BotWire.TOO_MANY, "too many frames: at most " + CONTROL_REFILL
                             + " a second, " + CONTROL_BURST + " at once");
                 }
@@ -376,6 +394,8 @@ final class MapLink implements MapHub.Sink, OwnTaps.Out {
                     case MSG -> message(f.payload());
                     case INTEREST -> interest(p);
                     case TOKEN -> renew(verify(p.str(MapToken.MAX_LENGTH)));
+                    case MapControl.CONTROL -> control.control(p.uvInt(Integer.MAX_VALUE >> 1), p.uvInt(Integer.MAX_VALUE), p.str(64), token);
+                    case MapControl.COMMAND -> control.command(p.uvInt(Integer.MAX_VALUE >> 1), p.rest());
                     case BotWire.PING -> control(BotWire.PONG, new BotWire.Out(10).uv(p.uv()));
                     case BotWire.PONG -> {}
                     case BotWire.ERROR -> {
@@ -561,6 +581,8 @@ final class MapLink implements MapHub.Sink, OwnTaps.Out {
         }
         token = t;
         refuse(t);
+        // A character the renewed token no longer names is controlled no more: a deliberate deviation (design §2, D-map-control).
+        control.signOut(t::mayControl);
         boolean scope = !t.characters().equals(was.characters()) || t.group() != was.group() || t.chat() != was.chat()
                 || t.pms() != was.pms() || t.details() != was.details();
         if (!t.characters().equals(was.characters())) {
@@ -680,8 +702,18 @@ final class MapLink implements MapHub.Sink, OwnTaps.Out {
         pipe.abort();
     }
 
-    /** The reader is done: the hub lets the link go, and so do the counts. */
+    /**
+     * The link's session ended (§7.2): its controls ended, CONTROLLED 2, 2, a session the map started that no other link
+     * controls logged out, and the link ended with ERROR 11. A deliberate deviation (design §2, D-map-control).
+     */
+    void signOut(String why) {
+        control.signOutAll();
+        fail(BotWire.SESSION_REJECTED, why);
+    }
+
+    /** The reader is done: the hub lets the link go, and so do the counts; its controls held as a lost link's. */
     private void lost() {
+        control.lost();
         MapHub.Watcher w = watcher;
         if (w != null) {
             links.hub.leave(w);

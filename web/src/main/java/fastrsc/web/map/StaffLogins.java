@@ -17,8 +17,9 @@ public interface StaffLogins {
     /**
      * A session the API started, and the account it is of: whether it is sent the staff's view ({@link fastrsc.map.StaffScope}, and
      * then what of it its group's capabilities let it read, {@code reads}), and the names of the characters it owns,
-     * which a session that is not staff's is sent in full; and whether it is a View as session, which a staff member
-     * started to use the website as this account, in a tab of their own ({@link StaffAuth#HEADER}).
+     * which a session that is not staff's is sent in full; whether it is a View as session, which a staff member
+     * started to use the website as this account, in a tab of their own ({@link StaffAuth#HEADER}); and whether its user
+     * is banned now, whose session plays no character from the map (docs/2026-11-24-world-map.md §7.8).
      */
     record Login(
             String session,
@@ -28,15 +29,16 @@ public interface StaffLogins {
             boolean staff,
             List<String> characters,
             Reads reads,
-            boolean viewAs) {
+            boolean viewAs,
+            boolean banned) {
 
         public Login {
             reads = staff ? reads : Reads.NONE;
         }
 
-        /** A session a sign-in started. */
+        /** A session a sign-in started, of a user not banned. */
         public Login(String session, String username, int group, String groupName, boolean staff, List<String> characters, Reads reads) {
-            this(session, username, group, groupName, staff, characters, reads, false);
+            this(session, username, group, groupName, staff, characters, reads, false, false);
         }
     }
 

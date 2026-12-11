@@ -144,14 +144,7 @@ function equipmentStake(model: GuiModel, id: number): Command | null {
 /** The item under the pointer's line at the foot of the offer screens (:4528-4533), its description the client's. */
 function describe(a: StockAssets, model: GuiModel, o: Offer): string {
     const name = itemName(model.item(o.id), o.noted, model.flags.certAsNotes);
-    // ItemDef.asNote's descriptions (com/openrsc/client/entityhandling/defs/ItemDef.java:90-94).
-    let description = a.description(o.id);
-    if (o.noted) {
-        description = model.flags.certAsNotes
-            ? "Swap this note at any bank for the equivalent item."
-            : "Each certificate exchangable at any bank for the equivalent item";
-    }
-    return `${name}: @whi@${description}`;
+    return `${name}: @whi@${a.description(o.id, o.noted, model.flags.certAsNotes)}`;
 }
 
 /** An offer's items in a grid of 4 columns from `x`, `y`; answers the line naming the item under the pointer. */
@@ -504,8 +497,9 @@ export class DuelScreen {
         if (model.flags.equipmentTab) {
             s.drawBoxAlpha(xr + 320, yr + 239, 28, 28, this.equipMode ? CLEAR_BOX : SELECTED_BOX, ALPHA);
             s.drawBoxAlpha(xr + 348, yr + 239, 28, 28, this.equipMode ? SELECTED_BOX : CLEAR_BOX, ALPHA);
-            s.drawSpriteClipping(f.a.gui("GUI:40"), xr + 320, yr + 239, 28, 28, 0, 0);
-            s.drawSpriteClipping(f.a.gui("GUI:41"), xr + 348, yr + 239, 28, 28, 0, 0);
+            // Their dummy 0 (:3373-3374).
+            s.drawSpriteClipping(f.a.gui("GUI:40"), xr + 320, yr + 239, 28, 28, 0, 0, 0);
+            s.drawSpriteClipping(f.a.gui("GUI:41"), xr + 348, yr + 239, 28, 28, 0, 0, 0);
         }
         if (this.equipMode) this.drawEquipment(f, xr, yr);
         else drawInventory(f, xr, yr);

@@ -60,11 +60,7 @@ final class Wire {
      * definitions shows every one.
      */
     static byte[] limitations(fastrsc.world.defs.Definitions d, int skills) {
-        Out o = out().s(1000).i(d.items().size() - 1).i(d.npcs().size() - 1).i(d.gameObjects().size() - 1).s(d.prayers().size() - 1)
-                .s(d.spells().size() - 1).b(skills - 1).s(100).s(100).s(d.tiles().size() - 1).i(d.doors().size() - 1).b(1).s(10)
-                .i(4).i(9).i(14).s(60).i(40).b(1).b(20).i(1200);
-        o.bytes(new byte[] {10}).b(0);
-        return o.done();
+        return fastrsc.server.login.LoginRequest.worldLimits(d, skills);
     }
 
     /** A payload under construction. */
