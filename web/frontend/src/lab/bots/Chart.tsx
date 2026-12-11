@@ -1,10 +1,11 @@
-// A workflow as a flow chart: the same program, drawn as a spine of conditions top to bottom, one per row. A
-// condition's "yes" edge goes right to its row's Then; its "no" edge goes down to the next condition, and the last
-// one's to "nothing to do". A workflow's node opens its sub-chart in place, under it, starting with its Done when.
-// Everything the list edits, the chart edits: rows move by their grip, the library drops onto nodes and edges (a "no"
-// edge takes a new row), clauses open on a click.
+// The editor: a workflow as a flow chart, drawn as a lane down the left with a dot beside each condition, one per
+// row. A condition that holds is entered from its dot and left on the right for its row's Then; one that fails passes
+// the evaluation on down the lane to the next, and the last to "nothing to do". A workflow's Then opens its sub-chart
+// in place, under it, its lane starting with its Done when.
+// Rows move by their grip, the library drops onto nodes and edges (a "no" edge takes a new row), clauses open on a
+// click.
 
-import {Fragment, type CSSProperties} from "react";
+import {Fragment, useState} from "react";
 import {
     condText,
     defaultAct,
@@ -15,19 +16,41 @@ import {
     type Flow,
     type Row,
     type RowTrace,
+    type Trace,
 } from "./program.ts";
 import {moveRow, nameCond, type Target} from "./edit.ts";
 import {useDnd} from "./dnd.tsx";
 import {CondView, type Ctx} from "./Cond.tsx";
-import {capital, Memo, Params, Progress, RowHandle, ThenView, WarnIcon, type View} from "./Editor";
-
-/** A spine's column, by depth: a sub-chart sits right of its parent's spine, so it has less room. */
-const COND_W = [300, 230, 180, 160];
+import {capital, Memo, Params, Progress, RowHandle, ThenView, WarnIcon, type Opened, type View} from "./Editor";
 
 /** Past this depth a sub-chart no longer narrows further; a marker shows its depth instead. */
 const DEPTH_MARK = 3;
 
-export function ChartFlow({
+/** The opened workflow, its called workflows opened in place as deep as the user opens them. */
+export function FlowEditor(
+    props: Omit<View, "frames" | "expanded" | "toggle"> & {
+        opened: Opened;
+        trace: Trace | null;
+    },
+) {
+    const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
+    const frames = new Map((props.trace?.chain ?? []).map((f) => [f.path, f]));
+    const toggle = (k: string) => {
+        const n = new Set(expanded);
+        if (n.has(k)) n.delete(k);
+        else n.add(k);
+        setExpanded(n);
+    };
+    const view: View = {...props, frames, expanded, toggle};
+    const key = props.opened.path ?? `~${props.opened.flow}`;
+    return (
+        <div className="bl-editor">
+            <ChartFlow view={view} name={props.opened.flow} path={props.opened.path} edKey={key} depth={0} />
+        </div>
+    );
+}
+
+function ChartFlow({
     view,
     name,
     path,
@@ -55,9 +78,8 @@ export function ChartFlow({
     const uses = flowUses(program, flow.name);
     const hasDone = flow.done.items.length > 0;
     const done = frame?.done;
-    const style = {"--cw": `${COND_W[Math.min(depth, COND_W.length - 1)]}px`} as CSSProperties;
     return (
-        <section className={`bl-chart${depth ? " nested" : ""}`} style={style}>
+        <section className={`bl-chart${depth ? " nested" : ""}`}>
             <div className="bl-flowhead">
                 <span className="bl-flowname">{flow.name}</span>
                 {depth === 0 && !readOnly && <Params flow={flow} onChange={setFlow} />}
@@ -78,8 +100,9 @@ export function ChartFlow({
                 </div>
                 {hasDone && (
                     <>
-                        <Edge label="" />
+                        <Edge />
                         <div className={`bl-crung donerow${done ? (done.holds ? " fires" : " no") : ""}`}>
+                            <span className="bl-cdot" />
                             <div className="bl-cnode done" data-cdone={path ?? undefined}>
                                 <CondView
                                     ctx={ctx}
@@ -90,16 +113,14 @@ export function ChartFlow({
                                     onChange={(d) => setFlow({...flow, done: d})}
                                 />
                             </div>
-                            <div className="bl-cyes">
-                                <span className="bl-clabel">yes</span>
-                            </div>
+                            <div className="bl-cyes" />
                             <div className="bl-cterm">Done</div>
                         </div>
                     </>
                 )}
                 {flow.rows.map((row, i) => (
                     <Fragment key={row.id}>
-                        <Edge label={i > 0 || hasDone ? "no" : ""} drop={edge(i)} hot={hot(i)} />
+                        <Edge drop={edge(i)} hot={hot(i)} />
                         <Rung
                             view={view}
                             ctx={ctx}
@@ -116,11 +137,7 @@ export function ChartFlow({
                         />
                     </Fragment>
                 ))}
-                <Edge
-                    label={flow.rows.length > 0 || hasDone ? "no" : ""}
-                    drop={edge(flow.rows.length)}
-                    hot={hot(flow.rows.length)}
-                />
+                <Edge drop={edge(flow.rows.length)} hot={hot(flow.rows.length)} />
                 <div className="bl-cend">
                     <span data-cend={path ?? undefined}>Nothing to do</span>
                 </div>
@@ -141,12 +158,8 @@ export function ChartFlow({
 }
 
 /** A spine edge: a "no" between two conditions, or the way in. A row dropped on it goes in there. */
-function Edge({label, drop, hot = ""}: {label: string; drop?: Target; hot?: string}) {
-    return (
-        <div className={`bl-cedge${drop ? " drop" : ""}${hot}`} data-drop={drop && JSON.stringify(drop)}>
-            {label && <span className="bl-clabel">{label}</span>}
-        </div>
-    );
+function Edge({drop, hot = ""}: {drop?: Target; hot?: string}) {
+    return <div className={`bl-cedge${drop ? " drop" : ""}${hot}`} data-drop={drop && JSON.stringify(drop)} />;
 }
 
 function Rung(props: {
@@ -174,6 +187,7 @@ function Rung(props: {
     const state = trace ? ` ${trace.verdict}${trace.waiting ? " waiting" : ""}` : "";
     return (
         <div className={`bl-crung${state}`} data-row>
+            <span className="bl-cdot" />
             <div className="bl-cnode" data-cnode={key}>
                 {!ctx.readOnly && <RowHandle flow={flow} row={row} n={props.n} onMove={props.onMove} />}
                 <CondView
@@ -194,9 +208,7 @@ function Rung(props: {
                     </button>
                 )}
             </div>
-            <div className="bl-cyes">
-                <span className="bl-clabel">yes</span>
-            </div>
+            <div className="bl-cyes" />
             <div className="bl-tnode" data-tnode={key}>
                 <ThenView
                     ctx={ctx}

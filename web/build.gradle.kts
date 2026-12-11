@@ -283,10 +283,11 @@ val browserTest = tasks.register<Test>("browserTest") {
     dependsOn(gradle.includedBuild("rsc-map-renderer").task(":nav-web:assemble"))
     inputs.dir(navWeb).withPropertyName("navWeb").withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("fastrsc.web.navWeb", navWeb.absolutePath)
-    val bakeClasspath = realmBakeClasspath
+    // A file collection, not the configuration's provider: the configuration cache stores the one, not the other.
+    val bakeClasspath: FileCollection = files(realmBakeClasspath)
     inputs.files(bakeClasspath).withPropertyName("realmBakeClasspath").withNormalizer(ClasspathNormalizer::class.java)
     jvmArgumentProviders.add(CommandLineArgumentProvider {
-        listOf("-Dfastrsc.web.realmBakeClasspath=" + bakeClasspath.get().asPath)
+        listOf("-Dfastrsc.web.realmBakeClasspath=" + bakeClasspath.asPath)
     })
     jvmArgs("--add-exports", "java.base/jdk.internal.vm=ALL-UNNAMED")
     maxHeapSize = "2g"

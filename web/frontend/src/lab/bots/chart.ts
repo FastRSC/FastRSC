@@ -35,6 +35,12 @@ export interface ChartBoxes {
 const cx = (r: Rect) => r.x + r.w / 2;
 const cy = (r: Rect) => r.y + r.h / 2;
 
+/** Where a hung Then's "yes" edge meets it, down from its top: the middle of its chip's first line. */
+export const YES_Y = 12;
+
+/** How far left of a hung Then its "yes" edge comes down from its condition. */
+export const HANG_X = 9;
+
 /** The gap above a sub-chart's start where the link from its workflow's node turns. */
 export const LINK_TURN = 8;
 
@@ -43,7 +49,8 @@ export const LINK_TURN = 8;
  * start's x as far as the node spans it, then across, then down onto the start.
  */
 export function linkPoints(then: Rect, start: Rect): {x: number; y: number}[] {
-    const x = Math.min(Math.max(cx(start), then.x + 12), then.x + then.w - 12);
+    // Inset past the chip's rounded corner, but not past an opened workflow's lane, which runs under the chip's left.
+    const x = Math.min(Math.max(cx(start), then.x + 8), then.x + then.w - 8);
     const turn = start.y - LINK_TURN;
     const pts = [
         {x, y: then.y + then.h},
@@ -55,53 +62,58 @@ export function linkPoints(then: Rect, start: Rect): {x: number; y: number}[] {
 }
 
 /**
- * The orb's way through the chart for a trace: down each spine from its start, onto each condition it checked (resting
- * on one that failed, then hopping to its "no" edge), right along the "yes" edge of the row that holds into its Then,
- * and, where that Then's sub-chart is shown, down the link into it and through it the same way. It stops where the
- * evaluation acted, or at a spine's end when no row held.
+ * The orb's way through the chart for a trace: down each lane from its start, resting beside each condition that
+ * failed, right into the condition of the row that holds, through it (a hop) and on into its Then, and, where that
+ * Then's sub-chart is shown, down the link into it and through it the same way. It stops where the evaluation acted,
+ * or at a lane's end when no row held.
  */
 export function chartStops(trace: Trace, boxes: ChartBoxes): Stop[] {
     const out: Stop[] = [];
     let via: Rect | null = null;
     const to = (x: number, y: number, pause = false, jump = false) => {
         const last = out.at(-1);
-        // Spines and links are straight up and down, edges straight across: an offset gets an elbow.
+        // Lanes and links are straight up and down, edges straight across: an offset gets an elbow.
         if (last && !jump && last.x !== x && last.y !== y) out.push({x: last.x, y, pause: false});
         out.push(jump ? {x, y, pause, jump} : {x, y, pause});
     };
     for (const f of trace.chain) {
         const start = boxes.start(f.path);
         if (!start) return out;
+        const lane = cx(start);
         if (via) {
             const [first, ...rest] = linkPoints(via, start);
             to(first.x, first.y, false, true);
             for (const p of rest) to(p.x, p.y);
         }
-        to(cx(start), cy(start));
+        to(lane, cy(start));
         const done = boxes.done(f.path);
-        if (done) {
-            to(cx(done), done.y, true);
-            to(cx(done), done.y + done.h, false, true);
-        }
+        if (done) to(lane, cy(done), true);
         const rows = f.fired == null ? f.rows : f.rows.slice(0, f.fired + 1);
         for (const [i, r] of rows.entries()) {
             const c = boxes.cond(f.path, r.id);
             if (!c) return out;
-            const fires = f.fired === i;
-            to(cx(c), c.y, r.verdict === "no");
-            if (!fires) {
-                to(cx(c), c.y + c.h, false, true);
-                continue;
-            }
-            to(c.x + c.w, cy(c), false, true);
+            to(lane, cy(c), r.verdict === "no");
+            if (f.fired !== i) continue;
             const t = boxes.then(f.path, r.id);
             if (!t) return out;
-            to(t.x, cy(t));
+            to(c.x, cy(c));
+            if (t.y >= c.y + c.h - 1) {
+                // A narrow chart hangs the Then under its condition: out of its lower edge, down, and right onto it.
+                to(t.x - HANG_X, c.y + c.h, false, true);
+                to(t.x - HANG_X, t.y + YES_Y);
+                to(t.x, t.y + YES_Y);
+            } else {
+                to(c.x + c.w, cy(c), false, true);
+                to(t.x, cy(t));
+            }
             via = t;
         }
         if (f.fired == null) {
             const end = boxes.end(f.path);
-            if (end) to(cx(end), end.y);
+            if (end) {
+                to(lane, cy(end));
+                to(end.x, cy(end));
+            }
             return out;
         }
     }

@@ -113,12 +113,6 @@ body {
 .bl-editor {
     position: relative;
 }
-.bl-flow {
-    border: 0;
-    margin: 0;
-    padding: 0;
-    min-width: 0;
-}
 .bl-flowhead {
     display: flex;
     flex-wrap: wrap;
@@ -129,9 +123,6 @@ body {
 .bl-flowname {
     font-size: var(--ov-fs-title);
     font-weight: 600;
-}
-.bl-flow.nested .bl-flowname {
-    font-size: var(--ov-fs-body);
 }
 .bl-uses {
     font-size: var(--ov-fs-meta);
@@ -155,55 +146,6 @@ body {
     margin-left: 4px;
     color: var(--ov-text-3);
 }
-
-.bl-rows {
-    list-style: none;
-    margin: 0;
-    padding: 0 0 0 22px;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-}
-.bl-row {
-    position: relative;
-    border: 1px solid var(--ov-line);
-    border-left: 3px solid var(--ov-line-strong);
-    border-radius: var(--ov-r-ctl);
-    background: var(--ov-raised);
-    padding: 5px 8px 5px 4px;
-    transition:
-        border-color var(--ov-t-fast) var(--ov-ease-out),
-        background var(--ov-t-fast) var(--ov-ease-out),
-        opacity var(--ov-t-fast) var(--ov-ease-out);
-}
-.bl-row.active {
-    border-color: rgb(233 185 73 / 0.5);
-    border-left-color: var(--ov-accent);
-    background: linear-gradient(90deg, var(--ov-selected), transparent 70%), var(--ov-raised);
-}
-.bl-row.active.waiting {
-    border-left-color: var(--ov-warn);
-}
-.bl-row.cant {
-    border-left-color: var(--ov-warn);
-}
-/* Dimmed on the row's line, not the row: an opacity on the row would trap its lane node under the lane. */
-.bl-row.below > .bl-rowline {
-    opacity: 0.45;
-}
-.bl-row.no > .bl-rowline {
-    opacity: 0.65;
-}
-.bl-row.done .bl-thenbox .bl-chip {
-    opacity: 0.6;
-}
-.bl-rowline {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-    min-height: 28px;
-}
 .bl .bl-handle {
     width: 18px;
     height: 26px;
@@ -219,32 +161,16 @@ body {
 .bl .bl-handle svg {
     fill: currentColor;
 }
-.bl-n {
-    min-width: 14px;
-    color: var(--ov-text-3);
-    font-size: var(--ov-fs-meta);
-    font-variant-numeric: tabular-nums;
-    text-align: right;
-}
-.bl-kw,
-.bl-arrow {
+.bl-kw {
     color: var(--ov-text-3);
     font-size: var(--ov-fs-meta);
 }
-.bl-arrow {
-    font-size: var(--ov-fs-body);
-}
-.bl-whenbox,
 .bl-thenbox {
     display: inline-flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 4px;
     min-width: 0;
-}
-.bl-whenbox:has(.bl-namedbody) {
-    flex: 1 1 0;
-    min-width: 320px;
 }
 .bl-cond {
     display: inline-flex;
@@ -260,9 +186,6 @@ body {
     color: var(--ov-accent-text);
     font-variant-numeric: tabular-nums;
 }
-.bl-row.waiting .bl-why {
-    color: var(--ov-warn);
-}
 .bl-until {
     font-size: var(--ov-fs-meta);
     color: var(--ov-text-3);
@@ -271,7 +194,6 @@ body {
     margin-left: auto;
     opacity: 0;
 }
-.bl-row:hover > .bl-rowline > .bl-del,
 .bl .bl-del:focus-visible {
     opacity: 1;
 }
@@ -280,13 +202,6 @@ body {
     background: transparent;
     border-style: dashed;
     color: var(--ov-text-2);
-}
-.bl-empty {
-    padding: 8px 12px;
-    border: 1px dashed var(--ov-line-strong);
-    border-radius: var(--ov-r-ctl);
-    color: var(--ov-text-3);
-    position: relative;
 }
 
 /* Chips: a clause, a named condition, a Then. */
@@ -404,10 +319,6 @@ body {
 .bl .bl-nameit {
     border-radius: 11px;
 }
-.bl-row:not(:hover) .bl-whenbox .bl-nameit,
-.bl-row:not(:hover) .bl-whenbox .bl-plus {
-    opacity: 0;
-}
 .bl .bl-x,
 .bl .bl-then {
     height: 22px;
@@ -471,22 +382,6 @@ body {
     display: inline-flex;
     align-items: center;
     gap: 3px;
-}
-.bl-done {
-    margin: 10px 0 0 22px;
-    padding: 6px 8px;
-    border: 1px dashed var(--ov-line-strong);
-    border-radius: var(--ov-r-ctl);
-}
-
-/* An expanded workflow, under the row that runs it. */
-.bl-nest {
-    position: relative;
-    margin: 6px 0 2px 16px;
-    padding: 8px 0 4px;
-}
-.bl-nest.flat {
-    margin-left: 0;
 }
 .bl-depth {
     position: absolute;
@@ -618,17 +513,6 @@ body {
 .bl-memo {
     font-variant-numeric: tabular-nums;
 }
-
-/* The acting row, as its action takes effect. */
-.bl-pulse {
-    position: absolute;
-    inset: -1px;
-    border-radius: var(--ov-r-ctl);
-    pointer-events: none;
-    box-shadow: 0 0 0 2px var(--ov-accent);
-    opacity: 0;
-    animation: bl-pulse 380ms ease-out both;
-}
 @keyframes bl-pulse {
     0% {
         opacity: 0.9;
@@ -656,6 +540,7 @@ body {
 .bl-trail .track {
     stroke: var(--ov-line-strong);
     stroke-width: 2;
+    stroke-linecap: butt;
 }
 .bl-trail .prev {
     stroke: var(--ov-accent);
@@ -667,46 +552,6 @@ body {
     stroke: var(--ov-accent);
     stroke-width: 3;
     filter: drop-shadow(0 0 3px rgb(233 185 73 / 0.6));
-}
-.bl-node {
-    position: absolute;
-    z-index: 3;
-    left: -21px;
-    top: 12px;
-    width: 14px;
-    height: 14px;
-    box-sizing: border-box;
-    border-radius: 50%;
-    border: 2px solid var(--ov-line-strong);
-    background: var(--ov-surface-solid);
-    color: var(--ov-text-2);
-    font-size: 8px;
-    font-style: normal;
-    line-height: 10px;
-    text-align: center;
-    pointer-events: none;
-}
-.bl-node.no {
-    border-color: var(--ov-text-3);
-}
-.bl-node.below {
-    border-style: dashed;
-    opacity: 0.5;
-}
-.bl-node.done {
-    border-color: var(--ov-live);
-}
-.bl-node.cant {
-    border-color: var(--ov-warn);
-}
-.bl-node.fires {
-    border-color: var(--ov-accent);
-    background: var(--ov-accent);
-    box-shadow: 0 0 8px 2px rgb(233 185 73 / 0.55);
-}
-.bl-node.fires.waiting {
-    border-color: var(--ov-warn);
-    background: var(--ov-warn);
 }
 .bl-orb {
     position: absolute;
@@ -794,30 +639,6 @@ body {
     background: var(--ov-raised);
     color: var(--ov-text-3);
     border: 1px solid var(--ov-line-strong);
-}
-.bl-row.gap-before::before,
-.bl-row.gap-after::after,
-.bl-empty.gap-before::before {
-    content: "";
-    position: absolute;
-    left: -2px;
-    right: -2px;
-    height: 3px;
-    border-radius: 2px;
-    background: var(--ov-accent);
-    box-shadow: 0 0 6px rgb(233 185 73 / 0.7);
-}
-.bl-row.gap-before::before,
-.bl-empty.gap-before::before {
-    top: -5px;
-}
-.bl-row.gap-after::after {
-    bottom: -5px;
-}
-.bl-rows.drop-no .bl-row.gap-before::before,
-.bl-rows.drop-no .bl-row.gap-after::after {
-    background: var(--ov-danger);
-    box-shadow: none;
 }
 .over-ok {
     outline: 2px solid var(--ov-accent);
@@ -1157,90 +978,84 @@ body {
     font-variant-numeric: tabular-nums;
 }
 
-/* The flow chart: a spine of conditions in a column of width --cw, each "yes" edge right to its Then. The page draws
-   the spine and edges; the orb's trail (z 2) runs over them and under the nodes (z 3). */
+/* The flow chart: a lane down the left with a dot beside each condition. The orb runs down the lane, rests on the
+   dot of each condition that fails, and turns right into the one that holds, through it to its Then. An opened
+   workflow hangs under its Then with a lane of its own. One grid per chart, its columns shared by every row
+   (subgrid): the lane, the conditions (as wide as the widest), a short "yes" stub, the Thens. A "no" edge is the lane
+   between two dots; it opens when something is dragged over it. The page draws the lane and edges; the orb's trail
+   (z 2) runs over them and under the nodes (z 3). */
 .bl-chart {
     --edge: var(--ov-line-strong);
+    --lane: 18px;
+    container: chart / inline-size;
 }
 .bl-spine {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: var(--lane) fit-content(min(360px, 50%)) 14px minmax(0, 1fr);
 }
-.bl-cstart,
-.bl-cend {
-    width: var(--cw);
+.bl-cstart {
+    grid-column: 1;
     display: flex;
     justify-content: center;
 }
 .bl-cstart span {
     position: relative;
     z-index: 3;
-    width: 10px;
-    height: 10px;
+    width: 6px;
+    height: 6px;
     border-radius: 50%;
     background: var(--edge);
 }
-.bl-cend span {
+.bl-cedge,
+.bl-crung,
+.bl-cend {
     position: relative;
-    z-index: 3;
-    padding: 1px 10px;
-    border-radius: 11px;
-    border: 1px dashed var(--ov-line-strong);
-    background: var(--ov-surface-solid);
-    color: var(--ov-text-3);
-    font-size: var(--ov-fs-meta);
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
 }
 .bl-cedge {
-    position: relative;
-    width: var(--cw);
-    height: 20px;
+    height: 4px;
+    transition: height var(--ov-t-fast) var(--ov-ease-out);
 }
-.bl-cedge::before {
+/* The lane, down the first column of every edge and row. */
+.bl-cedge::before,
+.bl-crung::before {
     content: "";
-    position: absolute;
-    left: calc(var(--cw) / 2 - 1px);
-    top: 0;
-    bottom: 0;
+    grid-column: 1;
+    grid-row: 1 / -1;
+    justify-self: center;
+    align-self: stretch;
     width: 2px;
     background: var(--edge);
 }
-.bl-cedge .bl-clabel {
-    position: absolute;
-    left: calc(var(--cw) / 2 + 6px);
-    top: 2px;
-}
-.bl-clabel {
-    font-size: var(--ov-fs-label);
-    color: var(--ov-text-3);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    line-height: 1;
-}
 .bl-cedge.over-ok,
 .bl-cedge.over-no {
+    height: 18px;
     outline: none;
     background: none;
 }
 .bl-cedge.over-ok::before {
     width: 4px;
-    left: calc(var(--cw) / 2 - 2px);
     background: var(--ov-accent);
     box-shadow: 0 0 6px rgb(233 185 73 / 0.7);
 }
 .bl-cedge.over-ok::after,
 .bl-cedge.over-no::after {
     content: "+";
-    position: absolute;
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: center;
+    align-self: center;
+    position: relative;
     z-index: 3;
-    left: calc(var(--cw) / 2 - 9px);
-    top: 1px;
-    width: 18px;
-    height: 18px;
+    width: 16px;
+    height: 16px;
     border-radius: 50%;
     background: var(--ov-accent);
     color: var(--ov-on-accent);
     font-weight: 700;
-    line-height: 18px;
+    line-height: 16px;
     text-align: center;
 }
 .bl-cedge.over-no::after {
@@ -1248,62 +1063,91 @@ body {
     background: var(--ov-danger);
 }
 .bl-crung {
-    position: relative;
-    display: grid;
-    grid-template-columns: var(--cw) 34px minmax(0, 1fr);
+    grid-template-rows: auto auto;
     align-items: center;
 }
-.bl-crung::before {
+/* A row's dot on the lane, and the short way right from it into the condition. */
+.bl-cdot {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: center;
+    position: relative;
+    z-index: 3;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ov-surface-solid);
+    border: 2px solid var(--edge);
+    box-sizing: border-box;
+}
+.bl-cdot::after {
     content: "";
     position: absolute;
-    left: calc(var(--cw) / 2 - 1px);
-    top: 0;
-    bottom: 0;
-    width: 2px;
+    left: 6px;
+    top: 1px;
+    width: calc(var(--lane) / 2 - 3px);
+    height: 2px;
     background: var(--edge);
+}
+.bl-crung.fires > .bl-cdot {
+    border-color: var(--ov-accent);
+    background: var(--ov-accent);
 }
 .bl-cnode,
 .bl-tnode {
     position: relative;
     z-index: 3;
+    grid-row: 1;
     box-sizing: border-box;
-    border: 1px solid var(--ov-line-strong);
-    background: var(--ov-surface-solid);
     transition:
         border-color var(--ov-t-fast) var(--ov-ease-out),
         opacity var(--ov-t-fast) var(--ov-ease-out);
 }
+/* Every condition as wide as the widest, so each "yes" leaves from the same edge. */
 .bl-cnode {
-    justify-self: center;
-    width: calc(var(--cw) - 8px);
+    grid-column: 2;
+    justify-self: stretch;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 2px 4px;
-    padding: 4px 6px 4px 2px;
+    margin: 1px 0;
+    padding: 1px 4px;
+    border: 1px solid var(--ov-line-strong);
     border-radius: 12px;
+    background: var(--ov-surface-solid);
 }
 /* A row's When needs no "When" in its node: the node is the question. */
 .bl-cnode:not(.done) > .bl-cond > .bl-kw:first-child {
     display: none;
 }
 .bl-cnode.done {
-    padding-left: 10px;
+    padding-left: 8px;
     border-style: dashed;
 }
 .bl-cnode .bl-cond {
     flex: 1;
     min-width: 0;
 }
+/* The grip, the ×, adding a clause and naming the condition sit outside the node or on its edge, shown on hover, so
+   they take no room. The grip goes over the row's dot. */
 .bl .bl-cnode .bl-handle {
+    position: absolute;
+    left: calc(-1 * var(--lane));
+    top: calc(50% - 11px);
+    width: var(--lane);
     height: 22px;
+    background: var(--ov-surface-solid);
+}
+.bl .bl-crung:not(:hover) > .bl-cnode > .bl-handle:not(:focus-visible) {
+    opacity: 0;
 }
 .bl .bl-cnode .bl-del {
     position: absolute;
-    top: -9px;
-    right: -9px;
-    width: 18px;
-    height: 18px;
+    top: -8px;
+    right: -8px;
+    width: 16px;
+    height: 16px;
     padding: 0;
     border-radius: 50%;
     background: var(--ov-surface-solid);
@@ -1314,7 +1158,6 @@ body {
 .bl .bl-cnode .bl-del:focus-visible {
     opacity: 1;
 }
-/* Adding a clause and naming the condition sit on the node's lower edge, shown on hover, so they take no room. */
 .bl .bl-cnode > .bl-cond > .bl-plus,
 .bl .bl-cnode > .bl-cond > .bl-nameit {
     position: absolute;
@@ -1336,81 +1179,194 @@ body {
     opacity: 0;
 }
 .bl-cyes {
+    grid-column: 3;
+    grid-row: 1;
     position: relative;
     align-self: stretch;
 }
 .bl-cyes::before {
     content: "";
     position: absolute;
-    left: -4px;
+    left: -2px;
     right: 0;
     top: calc(50% - 1px);
     height: 2px;
     background: var(--edge);
 }
-.bl-cyes .bl-clabel {
-    position: absolute;
-    left: 4px;
-    bottom: calc(50% + 4px);
-}
+/* A Then is its chip: no box of its own around it. */
 .bl-tnode {
+    grid-column: 4;
     justify-self: start;
     max-width: 100%;
-    margin: 4px 0;
-    padding: 4px 6px;
-    border-radius: var(--ov-r-ctl);
+    margin: 1px 0;
     display: flex;
-    flex-direction: column;
-    gap: 2px;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 8px;
+}
+/* A Then's Change and Open float right of its chip on its row's hover, so they take no room. */
+.bl-tnode .bl-thenbox {
+    position: relative;
+    flex-wrap: nowrap;
+    max-width: 100%;
+}
+.bl-tnode .bl-anchor {
+    position: static;
+}
+.bl-tnode .bl-change,
+.bl-tnode .bl-open {
+    position: absolute;
+    z-index: 4;
+    top: 50%;
+    translate: 0 -50%;
+    line-height: 20px;
+    white-space: nowrap;
+    background: var(--ov-surface-solid);
+}
+.bl-tnode .bl-change {
+    left: calc(100% + 2px);
+}
+.bl-tnode .bl-anchor:has(.bl-change) + .bl-open {
+    left: calc(100% + 52px);
+}
+.bl-tnode .bl-open {
+    left: calc(100% + 2px);
+}
+.bl-crung:not(:hover):not(:focus-within) > .bl-tnode .bl-change,
+.bl-crung:not(:hover):not(:focus-within) > .bl-tnode .bl-open {
+    visibility: hidden;
+}
+/* On a narrow page a Then's chip wraps its words rather than run off the edge. */
+.bl .bl-tnode .bl-chip.then {
+    height: auto;
+    min-height: 24px;
+    max-width: 100%;
+    white-space: normal;
+    text-align: left;
 }
 .bl-tnode .bl-why {
     margin: 0;
+    font-size: var(--ov-fs-meta);
+}
+/* An opened workflow's lane drops from under the chip's left: what wraps under the chip stands clear of it. */
+.bl-crung:has(> .bl-cnest) > .bl-tnode > :not(.bl-thenbox) {
+    padding-left: 16px;
 }
 .bl-tmeta {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 6px;
+    font-size: var(--ov-fs-meta);
 }
-.bl-cterm {
-    justify-self: start;
+.bl-cterm,
+.bl-cend > span {
     position: relative;
     z-index: 3;
-    padding: 1px 10px;
-    border-radius: 11px;
+    justify-self: start;
+    padding: 0 8px;
+    border-radius: 9px;
     border: 1px dashed var(--ov-line-strong);
     background: var(--ov-surface-solid);
     color: var(--ov-text-3);
-    font-size: var(--ov-fs-meta);
+    font-size: var(--ov-fs-label);
+    line-height: 16px;
 }
-/* A sub-chart, under its workflow's node, right of the parent's spine. */
+.bl-cterm {
+    grid-column: 4;
+    grid-row: 1;
+}
+/* The lane's end: its last "no", into "nothing to do". */
+.bl-cend {
+    align-items: center;
+}
+.bl-cend::before {
+    content: "";
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: center;
+    align-self: start;
+    width: 2px;
+    height: 50%;
+    background: var(--edge);
+}
+.bl-cend > span {
+    grid-column: 2 / -1;
+    grid-row: 1;
+    margin-left: -4px;
+}
+.bl-cend > span::before {
+    content: "";
+    position: absolute;
+    right: 100%;
+    top: calc(50% - 1px);
+    width: calc(var(--lane) / 2 - 4px);
+    height: 2px;
+    background: var(--edge);
+}
+/* An opened workflow, under its Then, its lane straight down from the Then's left. */
 .bl-cnest {
     position: relative;
-    grid-column: 2 / 4;
-    padding: 18px 0 6px;
+    grid-column: 4 / -1;
+    grid-row: 2;
+    padding: 4px 0 2px;
 }
 .bl-cnest > .bl-depth {
-    top: 18px;
+    top: 4px;
     left: 0;
 }
-/* Right of the sub-chart's spine, which the link from its workflow's node comes down. */
 .bl-chart.nested > .bl-flowhead {
-    margin-bottom: 4px;
-    padding-left: calc(var(--cw) / 2 + 10px);
+    display: none;
 }
-.bl-chart.nested .bl-flowname {
-    font-size: var(--ov-fs-body);
+/* Narrow (a phone, an opened workflow): each Then hangs just under its condition, so both keep their width, and its
+   opened workflow under it. */
+@container chart (max-width: 520px) {
+    .bl-spine {
+        grid-template-columns: var(--lane) minmax(0, 1fr) 0 0;
+    }
+    .bl-crung {
+        grid-template-rows: auto auto auto;
+    }
+    .bl-cnode {
+        justify-self: start;
+    }
+    .bl-cyes {
+        display: none;
+    }
+    .bl-tnode,
+    .bl-cterm {
+        grid-column: 2 / -1;
+        grid-row: 2;
+        justify-self: start;
+        margin: 2px 0 1px 16px;
+    }
+    /* Down from the condition's lower edge and right onto the Then. */
+    .bl-tnode::before,
+    .bl-cterm::before {
+        content: "";
+        position: absolute;
+        left: -10px;
+        top: -4px;
+        width: 8px;
+        height: 17px;
+        border-left: 2px solid var(--edge);
+        border-bottom: 2px solid var(--edge);
+    }
+    .bl-cterm::before {
+        height: 14px;
+    }
+    .bl-cnest {
+        grid-column: 2 / -1;
+        grid-row: 3;
+        margin-left: 16px;
+    }
 }
 
 /* What the evaluation did. */
-.bl-crung.fires > .bl-cnode,
-.bl-crung.fires > .bl-tnode {
+.bl-crung.fires > .bl-cnode {
     border-color: var(--ov-accent);
 }
-.bl-crung.fires > .bl-tnode {
-    box-shadow: 0 0 0 1px rgb(233 185 73 / 0.35);
-}
-.bl-crung.fires.waiting > .bl-tnode {
+.bl .bl-crung.fires.waiting > .bl-tnode .bl-chip.then {
     border-color: var(--ov-warn);
 }
 /* Dimmed inside the node, not the node: a see-through node would show the spine and the trail across it. */
@@ -1422,14 +1378,9 @@ body {
 .bl-crung.no > .bl-tnode > * {
     opacity: 0.45;
 }
-.bl-crung.cant > .bl-tnode {
+.bl .bl-crung.cant > .bl-tnode .bl-chip.then {
     border-color: var(--ov-warn);
 }
 .bl-crung.done > .bl-tnode > * {
     opacity: 0.6;
-}
-.bl-trail.chart .track {
-    stroke: var(--ov-line-strong);
-    stroke-width: 2;
-    stroke-linecap: butt;
 }

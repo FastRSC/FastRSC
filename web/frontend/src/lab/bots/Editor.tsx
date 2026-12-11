@@ -1,4 +1,4 @@
-import {useState, type ReactNode} from "react";
+import {useState} from "react";
 import {
     ACT_KINDS,
     ACT_LABEL,
@@ -18,7 +18,6 @@ import {
     paletteLabel,
     PROPS,
     RESOURCES,
-    rowId,
     SHIPPED,
     SHIPPED_CONDS,
     thenText,
@@ -29,13 +28,12 @@ import {
     type ParamKind,
     type Program,
     type Row,
-    type RowTrace,
     type Then,
     type Trace,
 } from "./program.ts";
-import {moveRow, nameCond, type Target} from "./edit.ts";
+import {type Target} from "./edit.ts";
 import {useDnd, useOver} from "./dnd.tsx";
-import {CondView, Num, Pop, SpotPick, ValPick, type Ctx, type Pick} from "./Cond.tsx";
+import {Num, Pop, SpotPick, ValPick, type Ctx, type Pick} from "./Cond.tsx";
 import {ItemGlyph} from "./ItemGlyph";
 import {TICK_MS} from "./sim.ts";
 
@@ -46,9 +44,6 @@ export interface Opened {
     flow: string;
     path: string | null;
 }
-
-/** Past this depth an expanded workflow no longer indents further; a marker shows its depth instead. */
-const INDENT_LEVELS = 3;
 
 /** The active chain, main first, each a link to its rows, and what the deepest is doing. */
 export function Breadcrumb({
@@ -100,134 +95,6 @@ export interface View {
     pulse: {key: string; delay: number};
 }
 
-/** The opened workflow, its called workflows expanded in place as deep as the user opens them. */
-export function FlowEditor(
-    props: Omit<View, "frames" | "expanded" | "toggle"> & {
-        opened: Opened;
-        trace: Trace | null;
-        /** Draws the workflow another way (the flow chart), with the same view and expansions. */
-        chart?: (view: View, name: string, path: string | null, edKey: string) => ReactNode;
-    },
-) {
-    const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
-    const frames = new Map((props.trace?.chain ?? []).map((f) => [f.path, f]));
-    const toggle = (k: string) => {
-        const n = new Set(expanded);
-        if (n.has(k)) n.delete(k);
-        else n.add(k);
-        setExpanded(n);
-    };
-    const view: View = {...props, frames, expanded, toggle};
-    const key = props.opened.path ?? `~${props.opened.flow}`;
-    return (
-        <div className={`bl-editor${props.chart ? " chart" : ""}`}>
-            {props.chart ? (
-                props.chart(view, props.opened.flow, props.opened.path, key)
-            ) : (
-                <FlowView view={view} name={props.opened.flow} path={props.opened.path} edKey={key} depth={0} />
-            )}
-        </div>
-    );
-}
-
-function FlowView({
-    view,
-    name,
-    path,
-    edKey,
-    depth,
-}: {
-    view: View;
-    name: string;
-    path: string | null;
-    edKey: string;
-    depth: number;
-}) {
-    const {program} = view;
-    const flow = flowOf(program, name);
-    const {drag} = useDnd();
-    if (!flow) return null;
-    const readOnly = isShipped(flow.name);
-    const frame = path != null ? (view.frames.get(path) ?? null) : null;
-    const ctx: Ctx = {program, params: flow.params, readOnly, onProgram: view.onProgram, setPick: view.setPick};
-    const setFlow = (f: Flow) => view.onProgram({...program, flows: {...program.flows, [f.name]: f}});
-    const setRows = (rows: Row[]) => setFlow({...flow, rows});
-    const over = drag?.over && "at" in drag.over && drag.over.flow === flow.name ? drag.over : null;
-    const gap = (i: number) =>
-        over && !readOnly
-            ? over.at === i
-                ? " gap-before"
-                : over.at === flow.rows.length && i === flow.rows.length - 1
-                  ? " gap-after"
-                  : ""
-            : "";
-    const uses = flowUses(program, flow.name);
-    return (
-        <section className={`bl-flow${depth ? " nested" : ""}`}>
-            <div className="bl-flowhead">
-                <span className="bl-flowname">{flow.name}</span>
-                {depth === 0 && !readOnly && <Params flow={flow} onChange={setFlow} />}
-                {(depth > 0 || readOnly) &&
-                    flow.params.map((p) => (
-                        <span key={p.name} className="bl-param">
-                            {p.name}
-                        </span>
-                    ))}
-                <span className="bl-uses">
-                    {readOnly ? "shipped · " : ""}
-                    {flow.name === program.main ? "main" : `used in ${uses} ${uses === 1 ? "place" : "places"}`}
-                </span>
-            </div>
-            <ol
-                className={`bl-rows${over && !readOnly ? (drag?.result ? " drop-ok" : " drop-no") : ""}`}
-                data-drop-list={readOnly ? undefined : flow.name}
-                data-lane
-            >
-                {flow.rows.map((row, i) => (
-                    <RowCard
-                        key={row.id}
-                        view={view}
-                        ctx={ctx}
-                        flow={flow}
-                        row={row}
-                        n={i}
-                        path={path}
-                        edKey={`${edKey}/${row.id}`}
-                        depth={depth}
-                        gap={gap(i)}
-                        trace={frame?.rows.find((r) => r.id === row.id) ?? null}
-                        onChange={(r) => setRows(flow.rows.map((x) => (x === row ? r : x)))}
-                        onMove={(to) => setRows(moveRow(flow.rows, i, to))}
-                        onDelete={() => setRows(flow.rows.filter((x) => x !== row))}
-                    />
-                ))}
-                {flow.rows.length === 0 && <li className={`bl-empty${gap(0) ? " gap-before" : ""}`}>No rows</li>}
-            </ol>
-            {!readOnly && (
-                <button
-                    type="button"
-                    className="bl-add"
-                    onClick={() =>
-                        setRows([...flow.rows, {id: rowId(), when: {items: []}, then: {act: defaultAct("stop")}}])
-                    }
-                >
-                    + Row
-                </button>
-            )}
-            <div className="bl-done">
-                <CondView
-                    ctx={ctx}
-                    c={flow.done}
-                    trace={frame?.done ?? null}
-                    lead="Done when"
-                    drop={{flow: flow.name, slot: "done"}}
-                    onChange={(done) => setFlow({...flow, done})}
-                />
-            </div>
-        </section>
-    );
-}
-
 export function Params({flow, onChange}: {flow: Flow; onChange: (f: Flow) => void}) {
     const [adding, setAdding] = useState(false);
     const [name, setName] = useState("");
@@ -272,122 +139,6 @@ export function Params({flow, onChange}: {flow: Flow; onChange: (f: Flow) => voi
                 </button>
             )}
         </span>
-    );
-}
-
-function RowCard(props: {
-    view: View;
-    ctx: Ctx;
-    flow: Flow;
-    row: Row;
-    n: number;
-    path: string | null;
-    edKey: string;
-    depth: number;
-    gap: string;
-    trace: RowTrace | null;
-    onChange: (r: Row) => void;
-    onMove: (to: number) => void;
-    onDelete: () => void;
-}) {
-    const {view, ctx, row, trace, flow} = props;
-    const fires = trace?.verdict === "fires";
-    const call = "call" in row.then ? row.then : null;
-    const open = call != null && view.expanded.has(props.edKey);
-    const node = props.path != null ? `${props.path}|${row.id}` : undefined;
-    const cls = [
-        "bl-row",
-        fires ? (trace.waiting ? "active waiting" : "active") : "",
-        trace?.verdict === "below" ? "below" : "",
-        trace?.verdict === "no" ? "no" : "",
-        trace?.verdict === "cant" ? "cant" : "",
-        trace?.verdict === "done" ? "done" : "",
-        props.gap,
-    ].join(" ");
-    const callee = call ? flowOf(view.program, call.call) : null;
-    const memo = trace?.memo;
-    return (
-        <li className={cls} data-row>
-            {trace && (
-                <span
-                    className={`bl-node ${trace.verdict}${trace.waiting ? " waiting" : ""}`}
-                    data-node={node}
-                    aria-hidden="true"
-                >
-                    {trace.verdict === "no" ? "✗" : ""}
-                </span>
-            )}
-            <div className="bl-rowline">
-                {!ctx.readOnly && <RowHandle flow={flow} row={row} n={props.n} onMove={props.onMove} />}
-                <span className="bl-n">{props.n + 1}</span>
-                <span className="bl-whenbox">
-                    <CondView
-                        ctx={ctx}
-                        c={row.when}
-                        trace={trace?.when ?? null}
-                        lead="When"
-                        drop={{flow: flow.name, row: row.id, slot: "when"}}
-                        onChange={(when) => props.onChange({...row, when})}
-                        onName={(name) => {
-                            const p = nameCond(view.program, flow.name, row.id, name);
-                            if (p) view.onProgram(p);
-                        }}
-                    />
-                </span>
-                <span className="bl-arrow">→</span>
-                <ThenView
-                    ctx={ctx}
-                    flow={flow}
-                    t={row.then}
-                    drop={{flow: flow.name, row: row.id, slot: "then"}}
-                    on={fires}
-                    open={open}
-                    onToggle={() => view.toggle(props.edKey)}
-                    onOpen={
-                        call
-                            ? () =>
-                                  view.onOpen({
-                                      flow: call.call,
-                                      path: props.path != null ? `${props.path}/${row.id}` : null,
-                                  })
-                            : undefined
-                    }
-                    onChange={(then) => props.onChange({...row, then})}
-                />
-                {fires && trace.progress && <Progress p={trace.progress} />}
-                {fires && (
-                    <span key={view.pulse.key} className="bl-pulse" style={{animationDelay: `${view.pulse.delay}ms`}} />
-                )}
-                {fires && callee && callee.done.items.length > 0 && (
-                    <span className="bl-until">until {condText(callee.done, call?.args)}</span>
-                )}
-                {trace?.verdict === "cant" && (
-                    <span className="bl-warn">
-                        <WarnIcon />
-                        {capital(trace.why)}
-                    </span>
-                )}
-                {memo && <Memo memo={memo} tick={view.tick} />}
-                {!ctx.readOnly && (
-                    <button type="button" className="bl-x bl-del" aria-label="Delete row" onClick={props.onDelete}>
-                        ×
-                    </button>
-                )}
-            </div>
-            {fires && <div className="bl-why">{trace.waiting ? `Waiting: ${trace.why}` : capital(trace.why)}</div>}
-            {call && open && (
-                <div className={`bl-nest${props.depth + 1 >= INDENT_LEVELS ? " flat" : ""}`}>
-                    {props.depth + 1 >= INDENT_LEVELS && <span className="bl-depth">{props.depth + 2}</span>}
-                    <FlowView
-                        view={view}
-                        name={call.call}
-                        path={props.path != null ? `${props.path}/${row.id}` : null}
-                        edKey={props.edKey}
-                        depth={props.depth + 1}
-                    />
-                </div>
-            )}
-        </li>
     );
 }
 
