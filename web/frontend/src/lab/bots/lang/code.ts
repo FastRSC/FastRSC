@@ -29,24 +29,21 @@ export interface Note {
     text: string;
 }
 
-/** Code tinted: faded, as not run this tick; a condition, green as it held or red as not; the calls the tick's action came through; an error. */
+/**
+ * Code tinted: faded, as not run this tick; a condition, green as it held or red as not; the calls the tick's action
+ * came through; a called function's name, coloured by what the call came to; an error. `hover` says it in words.
+ */
 export interface Tint extends Span {
-    cls: "faded" | "held" | "not" | "acting" | "error";
+    cls: "faded" | "held" | "not" | "acting" | "met" | "sent" | "idle" | "warn" | "error";
+    hover?: string;
 }
 
-/** A short note right after a piece of code: what it came to. */
-export interface Hint {
-    at: number;
-    cls: "info" | "done" | "act" | "warn";
-    text: string;
-}
-
-/** What a call came to, as the icon after it. */
+/** What a call came to: its name's tint and the words its hover shows. */
 const OUTCOME = {
-    met: {cls: "done", text: "✓"},
-    run: {cls: "act", text: "▶"},
-    wait: {cls: "act", text: "⏸"},
-    warn: {cls: "warn", text: "⚠"},
+    met: {cls: "met", hover: "Done"},
+    run: {cls: "sent", hover: "Sent a command"},
+    wait: {cls: "idle", hover: "Idle"},
+    warn: {cls: "warn", hover: "Done with a warning"},
 } as const;
 
 const key = (x: Span) => `${x.at}:${x.end}`;
@@ -55,8 +52,9 @@ const key = (x: Span) => `${x.at}:${x.end}`;
  * A tick on the code, one meaning to each look:
  * - faded: did not run this tick (a statement, a branch or rung not reached, a function not called);
  * - a condition: a green background when it held, red when not;
- * - grey, after code: a loop ran ×n, a switch → its value;
- * - an icon after a call, what it came to: done ✓ (green), sent ▶ or idle ⏸ (gold), a warning ⚠ (orange);
+ * - grey, at the line's end: a loop ran ×n, a switch → its value;
+ * - a called function's name, coloured by what the call came to: done (green), sent or idle (gold), a warning
+ *   (orange), said in words on hover;
  * - gold: the calls the tick's action came through, and at the line's end what it sends;
  * - at the line's end, a done's note (grey), and a warning's why (orange);
  * - red: errors.
@@ -69,11 +67,10 @@ export function marksOn(
     program: Compiled | null,
     /** Whether `src` is the library's: the marks shown are those in it. */
     library = false,
-): {notes: Note[]; tints: Tint[]; hints: Hint[]} {
+): {notes: Note[]; tints: Tint[]} {
     const starts = lineStarts(src);
     const notes: Note[] = [];
     const tints: Tint[] = [];
-    const hints: Hint[] = [];
     const note = (at: number, cls: Note["cls"], text: string) => {
         const line = lineOf(starts, at);
         if (!notes.some((n) => n.line === line && n.text === text)) notes.push({line, cls, text});
@@ -82,9 +79,12 @@ export function marksOn(
         tints.push({at: e.at, end: Math.max(e.end, e.at + 1), cls: "error"});
         note(e.at, "error", e.message);
     }
-    if (!run) return {notes, tints, hints};
+    if (!run) return {notes, tints};
     const mine = run.marks.filter((m) => m.lib === library);
-    if (program) fadeNotRun(program, library, new Set(mine.filter((m) => m.k === "ran").map(key)), tints);
+    // A bare done() the tick reached is marked as a call done is; done(note) and done(WARNING) mark themselves.
+    const reachedDone = (x: Span) =>
+        tints.push({at: x.at, end: x.at + "done".length, cls: "met", hover: OUTCOME.met.hover});
+    if (program) fadeNotRun(program, library, new Set(mine.filter((m) => m.k === "ran").map(key)), tints, reachedDone);
     // A place marked again later in the tick (a loop, a function called twice) shows its latest.
     const latest = new Map<string, Mark>();
     for (const m of mine) if (m.k !== "ran") latest.set(`${m.k}:${key(m)}`, m);
@@ -98,16 +98,25 @@ export function marksOn(
                 yesNo(m, m.holds);
                 break;
             case "loop":
-                hints.push({at: m.end, cls: "info", text: `×${m.n}`});
+                note(m.at, "info", `×${m.n}`);
                 break;
             case "case":
-                hints.push({at: m.end, cls: "info", text: `→ ${m.value}`});
+                note(m.at, "info", `→ ${m.value}`);
                 break;
-            case "step":
-                hints.push({at: m.end, ...OUTCOME[m.state]});
+            case "step": {
+                const o = OUTCOME[m.state];
+                // The name called: the function's, a command's, or done's for a done(note).
+                const name = /^[A-Za-z_$][\w$]*/.exec(src.slice(m.at, m.end))?.[0].length ?? m.end - m.at;
+                tints.push({
+                    at: m.at,
+                    end: m.at + name,
+                    cls: o.cls,
+                    hover: m.why === "" ? o.hover : `${o.hover}: ${m.why}`,
+                });
                 if (m.state === "warn") note(m.end, "warn", m.why);
                 else if (m.state === "met" && m.why !== "") note(m.end, "info", m.why);
                 break;
+            }
         }
     }
     // The calls the tick's first command came from, as far as they are this script's, noted with what it sends.
@@ -120,11 +129,21 @@ export function marksOn(
         tints.push({at: run.error.at, end: run.error.end, cls: "error"});
         note(run.error.at, "error", run.error.message);
     }
-    return {notes, tints, hints};
+    return {notes, tints};
 }
 
-/** Fades what did not run: statements, operands that may not be evaluated, and functions not called. */
-function fadeNotRun(p: Compiled, library: boolean, ran: Set<string>, tints: Tint[]) {
+/**
+ * Fades what did not run: statements, operands that may not be evaluated, and functions not called; and hands on each
+ * bare done() that was evaluated.
+ */
+function fadeNotRun(
+    p: Compiled,
+    library: boolean,
+    ran: Set<string>,
+    tints: Tint[],
+    /** A bare done() that was evaluated. */
+    reachedDone: (x: Span) => void,
+) {
     const fade = (x: Span) => {
         tints.push({at: x.at, end: x.end, cls: "faded"});
     };
@@ -217,6 +236,7 @@ function fadeNotRun(p: Compiled, library: boolean, ran: Set<string>, tints: Tint
                 break;
             case "done":
                 if (e.msg) expr(e.msg);
+                else if (!e.warning) reachedDone(e);
                 break;
             default:
                 break;

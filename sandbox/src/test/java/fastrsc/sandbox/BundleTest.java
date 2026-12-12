@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import fastrsc.server.PluginCensus;
+import fastrsc.testing.TestInputs;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -57,7 +58,7 @@ class BundleTest {
     /** The census a bundle carries in place of the data root's plugins.jar reads back as the jar's, triggers in order. */
     @Test
     void carriesTheJarsCensus() throws IOException {
-        try (var roots = Files.list(Path.of(Played.property("sandbox.recordings")).resolve("data-roots"))) {
+        try (var roots = Files.list(TestInputs.dir("sandbox.recordings", "data-roots"))) {
             for (Path root : roots.sorted().toList()) {
                 List<PluginCensus.Instance> jar = PluginCensus.instances(root.resolve(WorldBundle.PLUGINS));
                 assertFalse(jar.isEmpty(), root + " has plugins");

@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 import fastrsc.harness.rrec.RecordCodec;
+import fastrsc.testing.TestInputs;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -25,9 +26,10 @@ class DeterminismTest {
 
     /** Plays {@code recording}, under the recordings input's {@code recordings/}, both ways and compares every tick. */
     static void agrees(String recording, Path dir) throws Exception {
-        Path in = Path.of(Played.property("sandbox.recordings"));
+        Path played = TestInputs.file("sandbox.recordings", "recordings/" + recording);
+        Path roots = TestInputs.dir("sandbox.recordings", "data-roots");
         long t0 = System.nanoTime();
-        RecordedScript rs = RecordedScript.of(in.resolve("recordings").resolve(recording), in.resolve("data-roots"),
+        RecordedScript rs = RecordedScript.of(played, roots,
                 Files.createDirectories(dir.resolve("conf")));
         // The recording's own conf and keys: its clients' logins were sealed to that pair. A test bundle, never shipped.
         Path confFile = Files.writeString(dir.resolve("conf").resolve(RecordedScript.CONF), rs.conf());

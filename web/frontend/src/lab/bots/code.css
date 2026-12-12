@@ -20,7 +20,6 @@
     color: var(--ov-text-3);
 }
 .bl .bl-files button.bl-format {
-    margin-left: auto;
     border-radius: var(--ov-r-ctl);
     height: 22px;
     color: var(--ov-text-2);
@@ -28,6 +27,26 @@
 .bl .bl-files button.bl-format:hover {
     background: var(--ov-raised);
     color: var(--ov-text);
+}
+.bl .bl-files button.bl-step {
+    width: 24px;
+    height: 22px;
+    padding: 0;
+    border-radius: var(--ov-r-ctl);
+    color: var(--ov-text-2);
+}
+.bl-steps {
+    display: flex;
+    gap: 2px;
+    margin: 0 4px 0 auto;
+}
+.bl .bl-files button.bl-step:hover:enabled {
+    background: var(--ov-raised);
+    color: var(--ov-text);
+}
+.bl .bl-files button.bl-step:disabled {
+    color: var(--ov-text-3);
+    opacity: 0.4;
 }
 .bl .bl-files button.on {
     background: var(--ov-raised);
@@ -37,8 +56,9 @@
     height: calc(100vh - var(--ov-top-h) - 150px);
     min-height: 320px;
 }
-/* The trace: faded = did not run; a condition green or red as it held or not; grey = loops and switches;
-   an icon = what a call came to (green done, gold the action, orange a warning); red underline = error. */
+/* The trace: faded = did not run; a condition green or red as it held or not; gold = the action's calls; a called
+   function's name coloured by what it came to (green done, gold sent or idle, orange a warning); grey line-end notes
+   = loops and switches; red underline = error. */
 .bl-code .tn-faded {
     opacity: 0.4;
 }
@@ -51,27 +71,35 @@
 .bl-code .tn-acting {
     background: rgb(233 185 73 / 0.24);
 }
+.bl-code .tn-met,
+.bl-code .tn-sent,
+.bl-code .tn-idle,
+.bl-code .tn-warn {
+    text-decoration-skip-ink: none;
+}
+.bl-code .tn-met {
+    color: rgb(90 200 120);
+    text-decoration: underline 2px rgb(90 200 120 / 0.7);
+    text-underline-offset: 3px;
+}
+.bl-code .tn-sent,
+.bl-code .tn-idle {
+    text-decoration: underline 2px var(--ov-accent-text);
+    text-underline-offset: 3px;
+}
+.bl-code .tn-idle {
+    text-decoration-style: dotted;
+}
+.bl-code .tn-warn {
+    color: var(--ov-warn);
+    text-decoration: underline 2px var(--ov-warn);
+    text-underline-offset: 3px;
+}
 .bl-code .tn-error {
     text-decoration: wavy underline var(--ov-danger);
     text-underline-offset: 3px;
 }
-.bl-hint {
-    margin: 0 0.6ch 0 0.4ch;
-    font-family: var(--ov-font);
-    font-size: 11px;
-    color: var(--ov-text-3);
-}
-.bl-hint.done {
-    color: rgb(90 200 120);
-}
-.bl-hint.act {
-    color: var(--ov-accent-text);
-}
-.bl-hint.warn {
-    color: var(--ov-warn);
-}
 .bl-tracenote {
-    margin-left: 2ch;
     font-family: var(--ov-font);
     font-size: 12px;
 }

@@ -541,11 +541,13 @@ function unused(): Action {
     const program = compiled(src, LIB);
     const r = tick(program, LIB, {}, {}, hostOf(view(s)));
     const m = marksOn(src, r, [], program);
-    const hints = m.hints.map((h) => `${src.slice(0, h.at).split("\n").at(-1)?.trim()} ${h.text}`);
-    assert.deepEqual(hints, ["for (const x of [1, 2, 3] ×3", "switch (n → 6"]);
+    const lines = src.split("\n");
+    const counts = m.notes.filter((n) => n.cls === "info").map((n) => `${lines[n.line].trim()} ${n.text}`);
+    assert.deepEqual(counts, ["for (const x of [1, 2, 3]) n += x; ×3", "switch (n) { → 6"]);
     const tinted = (cls: string) => m.tints.filter((t) => t.cls === cls).map((t) => src.slice(t.at, t.end));
     assert.deepEqual(tinted("held"), ["n > 5", "n == 6"]);
     assert.deepEqual(tinted("not"), ["n < 3"]);
+    assert.deepEqual(tinted("met"), ["done"], "the done() returned is marked done");
     const faded = m.tints.filter((t) => t.cls === "faded").map((t) => src.slice(t.at, t.end).split("\n")[0]);
     assert.deepEqual(faded, ["bot.x > 0", "return idle();", "idle()", "function unused(): Action {"]);
 });

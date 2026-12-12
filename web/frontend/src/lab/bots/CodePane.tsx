@@ -7,7 +7,9 @@ import {exportsOf, importEdit, importedFrom, type Export} from "./lang/imports.t
 import type {Compiled, CompileError} from "./lang/ir.ts";
 import type {TickResult} from "./lang/run.ts";
 import {API_SOURCE, LIBRARY_ITEMS, LIBRARY_SOURCE, NAMES_SOURCE, SCRIPT_LIB_SOURCE} from "./scriptSources.ts";
+import {Tooltip} from "@world3d";
 import "./code.css";
+import {History, type Place} from "./history.ts";
 import EditorWorker from "monaco-editor/editor/editor.worker.js?worker";
 import TsWorker from "monaco-editor/language/typescript/ts.worker.js?worker";
 
@@ -45,6 +47,38 @@ function importInto(model: monaco.editor.ITextModel, e: Export): monaco.language
  * Imports as an editor adds them: completions of the names not imported yet, which add the import, and a quick fix
  * on an unknown name. Monaco's TypeScript offers neither for modules.
  */
+/** Where TypeScript's worker found something. */
+interface Located {
+    fileName: string;
+    textSpan: {start: number; length: number};
+}
+
+/**
+ * TypeScript's references, without the declaration when the editor asks for that: with one use left, Go to References
+ * and a ctrl-click on a declaration go straight to it, as in VS Code.
+ */
+function references() {
+    monaco.languages.registerReferenceProvider("typescript", {
+        async provideReferences(model, position, context) {
+            const worker = await (await monaco.typescript.getTypeScriptWorker())(model.uri);
+            const file = model.uri.toString();
+            const at = model.getOffsetAt(position);
+            const [refs, defs] = (await Promise.all([
+                worker.getReferencesAtPosition(file, at),
+                context.includeDeclaration ? [] : worker.getDefinitionAtPosition(file, at),
+            ])) as [Located[] | undefined, Located[] | undefined];
+            const declared = new Set((defs ?? []).map((d) => `${d.fileName}:${d.textSpan.start}`));
+            return (refs ?? []).flatMap((r) => {
+                const m = monaco.editor.getModel(monaco.Uri.parse(r.fileName));
+                if (!m || declared.has(`${r.fileName}:${r.textSpan.start}`)) return [];
+                const from = m.getPositionAt(r.textSpan.start);
+                const to = m.getPositionAt(r.textSpan.start + r.textSpan.length);
+                return [{uri: m.uri, range: monaco.Range.fromPositions(from, to)}];
+            });
+        },
+    });
+}
+
 function importHelp() {
     // Nothing to free: the actions are plain data.
     const dispose = () => undefined;
@@ -113,17 +147,24 @@ function setUp() {
         noLib: true,
         strict: true,
         allowNonTsExtensions: true,
+        // A model's file name is its URI, which Monaco writes with the package's "@" as "%40": the packages resolve to
+        // those names, or the open library tab would be a second copy of the library that no script imports.
+        baseUrl: "file:///",
+        paths: {"@fastrsc/*": ["node_modules/%40fastrsc/*"]},
     });
     ts.typescriptDefaults.setEagerModelSync(true);
-    // Imports are fixed and code formatted by the lab's own providers: TypeScript's quick fixes offer the same imports
-    // again, laid out wrongly, and its formatter is not Prettier.
+    // Imports are fixed, code formatted and references found by the lab's own providers: TypeScript's quick fixes offer
+    // the same imports again, laid out wrongly, its formatter is not Prettier, and its references always include the
+    // declaration.
     ts.typescriptDefaults.setModeConfiguration({
         ...ts.typescriptDefaults.modeConfiguration,
         codeActions: false,
+        references: false,
         documentRangeFormattingEdits: false,
         onTypeFormattingEdits: false,
     });
     importHelp();
+    references();
     monaco.languages.registerDocumentFormattingEditProvider("typescript", {
         async provideDocumentFormattingEdits(model) {
             if (model.uri.path !== `/${SCRIPT}`) return [];
@@ -179,6 +220,14 @@ export function CodePane(props: {
     const traceRef = useRef<monaco.editor.IEditorDecorationsCollection | null>(null);
     const onTextRef = useRef(props.onText);
     const [shown, setShown] = useState(SCRIPT);
+    const historyRef = useRef(new History());
+    const [nav, setNav] = useState({back: false, forward: false});
+    /** Shows a file, at `where` if given; set up with the editor. */
+    const goRef = useRef<((model: monaco.editor.ITextModel, where?: monaco.IRange | monaco.IPosition) => void) | null>(
+        null,
+    );
+    /** Goes back or forward; set up with the editor. */
+    const stepRef = useRef<((back: boolean) => void) | null>(null);
 
     useEffect(() => {
         onTextRef.current = props.onText;
@@ -212,23 +261,73 @@ export function CodePane(props: {
             stickyScroll: {enabled: false},
         });
         const sub = model.onDidChangeContent(() => onTextRef.current?.(model.getValue()));
+        const history = historyRef.current;
+        const views = new Map<monaco.editor.ITextModel, monaco.editor.ICodeEditorViewState | null>();
+        const place = (): Place => {
+            const p = editor.getPosition() ?? {lineNumber: 1, column: 1};
+            return {file: editor.getModel()?.uri.path.slice(1) ?? SCRIPT, line: p.lineNumber, column: p.column};
+        };
+        const showNav = () => setNav({back: history.canBack, forward: history.canForward});
+        // While the editor is moved here, its cursor moves are not the user's.
+        let moving = false;
+        const go = (target: monaco.editor.ITextModel, where?: monaco.IRange | monaco.IPosition) => {
+            moving = true;
+            const from = editor.getModel();
+            if (target !== from) {
+                if (from) views.set(from, editor.saveViewState());
+                show(editor, target, onTextRef.current != null);
+                const view = views.get(target);
+                if (view) editor.restoreViewState(view);
+                setShown(target.uri.path.slice(1));
+            }
+            if (where && "startLineNumber" in where) {
+                editor.setSelection(where);
+                editor.revealRangeInCenter(where);
+            } else if (where) {
+                editor.setPosition(where);
+                editor.revealPositionInCenterIfOutsideViewport(where);
+            }
+            moving = false;
+        };
+        goRef.current = (target, where) => {
+            go(target, where);
+            history.moved(place());
+            showNav();
+        };
+        stepRef.current = (back) => {
+            const p = back ? history.goBack() : history.goForward();
+            const target = p && monaco.editor.getModel(uri(p.file));
+            if (target) go(target, {lineNumber: p.line, column: p.column});
+            showNav();
+            editor.focus();
+        };
+        history.clear();
+        history.moved(place());
+        const cursor = editor.onDidChangeCursorPosition((e) => {
+            if (moving) return;
+            const R = monaco.editor.CursorChangeReason;
+            const edited = [R.ContentFlush, R.Paste, R.Undo, R.Redo].includes(e.reason) || e.source === "modelChange";
+            if (edited) history.settle(place());
+            else history.moved(place());
+            showNav();
+        });
+        editor.addCommand(monaco.KeyMod.Alt | monaco.KeyCode.LeftArrow, () => stepRef.current?.(true));
+        editor.addCommand(monaco.KeyMod.Alt | monaco.KeyCode.RightArrow, () => stepRef.current?.(false));
+        // The mouse's back and forward buttons, over the editor: its history, not the page's.
+        const sideButton = (e: MouseEvent) => {
+            if (e.button !== 3 && e.button !== 4) return;
+            e.preventDefault();
+            if (e.type === "mouseup") stepRef.current?.(e.button === 3);
+        };
+        host.addEventListener("mousedown", sideButton);
+        host.addEventListener("mouseup", sideButton);
         // Ctrl-click into the library or the API: shown in this editor, read-only.
         const opener = monaco.editor.registerEditorOpener({
             openCodeEditor: (source, resource, where) => {
                 if (source !== editor) return false;
                 const target = monaco.editor.getModel(resource);
                 if (!target) return false;
-                if (target !== editor.getModel()) {
-                    show(editor, target, onTextRef.current != null);
-                    setShown(resource.path.slice(1));
-                }
-                if (where && "startLineNumber" in where) {
-                    editor.setSelection(where);
-                    editor.revealRangeInCenter(where);
-                } else if (where) {
-                    editor.setPosition(where);
-                    editor.revealPositionInCenter(where);
-                }
+                goRef.current?.(target, where ?? undefined);
                 return true;
             },
         });
@@ -237,6 +336,9 @@ export function CodePane(props: {
         traceRef.current = editor.createDecorationsCollection();
         return () => {
             opener.dispose();
+            cursor.dispose();
+            host.removeEventListener("mousedown", sideButton);
+            host.removeEventListener("mouseup", sideButton);
             sub.dispose();
             editor.dispose();
             model.dispose();
@@ -252,6 +354,8 @@ export function CodePane(props: {
         const model = scriptRef.current;
         if (!model || model.getValue() === text) return;
         model.setValue(text);
+        historyRef.current.clear();
+        setNav({back: false, forward: false});
     }, [text]);
 
     // The bot compiler's errors, beside TypeScript's.
@@ -295,31 +399,33 @@ export function CodePane(props: {
         };
         const decos: monaco.editor.IModelDeltaDecoration[] = m.tints
             .filter((x) => x.at < x.end)
-            .map((x) => ({range: range(x.at, x.end), options: {inlineClassName: `tn-${x.cls}`}}));
-        for (const h of m.hints) {
-            const p = at(h.at);
-            decos.push({
-                range: new monaco.Range(p.lineNumber, p.column, p.lineNumber, p.column),
-                options: {showIfCollapsed: true, after: {content: h.text, inlineClassName: `bl-hint ${h.cls}`}},
-            });
-        }
+            .map((x) => ({
+                range: range(x.at, x.end),
+                options: {inlineClassName: `tn-${x.cls}`, hoverMessage: x.hover ? {value: x.hover} : undefined},
+            }));
         for (const n of m.notes) {
             const line = n.line + 1;
             const end = model.getLineMaxColumn(line);
             decos.push({
                 range: new monaco.Range(line, end, line, end),
-                options: {showIfCollapsed: true, after: {content: n.text, inlineClassName: `bl-tracenote ${n.cls}`}},
+                options: {
+                    showIfCollapsed: true,
+                    // The caret stays at the code's end, never past the note; the gap is in the note, so the caret
+                    // stands against the code.
+                    after: {
+                        content: `\u00a0\u00a0${n.text}`,
+                        inlineClassName: `bl-tracenote ${n.cls}`,
+                        cursorStops: monaco.editor.InjectedTextCursorStops.Left,
+                    },
+                },
             });
         }
         trace.set(decos);
     }, [run, program, libraryProgram, text, shown]);
 
     const open = (name: string) => {
-        const editor = editorRef.current;
         const model = monaco.editor.getModel(uri(name));
-        if (!editor || !model) return;
-        show(editor, model, props.onText != null);
-        setShown(name);
+        if (model) goRef.current?.(model);
     };
 
     return (
@@ -335,6 +441,30 @@ export function CodePane(props: {
                         {f.label}
                     </button>
                 ))}
+                <span className="bl-steps">
+                    <Tooltip content="Alt+←">
+                        <button
+                            type="button"
+                            className="bl-step"
+                            aria-label="Back"
+                            disabled={!nav.back}
+                            onClick={() => stepRef.current?.(true)}
+                        >
+                            ←
+                        </button>
+                    </Tooltip>
+                    <Tooltip content="Alt+→">
+                        <button
+                            type="button"
+                            className="bl-step"
+                            aria-label="Forward"
+                            disabled={!nav.forward}
+                            onClick={() => stepRef.current?.(false)}
+                        >
+                            →
+                        </button>
+                    </Tooltip>
+                </span>
                 {props.onText && shown === SCRIPT && (
                     <button
                         type="button"
@@ -345,7 +475,8 @@ export function CodePane(props: {
                     </button>
                 )}
             </nav>
-            <div className="bl-monaco" ref={hostRef} />
+            {/* monaco-component: Monaco scopes its theme colours to it, and draws its menus outside the editor. */}
+            <div className="bl-monaco monaco-component" ref={hostRef} />
         </div>
     );
 }
