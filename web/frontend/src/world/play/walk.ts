@@ -261,6 +261,18 @@ export function walkCommand(world: ClientWorld, target: WalkTarget): Command | n
     }
 }
 
+/**
+ * The client's findPath has a way from where the character stands to the tile, else to beside it: the two tries of
+ * walkToGroundItem (mudclient.java:18149-18159), without its walk to a tile it cannot reach.
+ */
+export function reaches(world: ClientWorld, tileX: number, tileZ: number): boolean {
+    if (!world.worldDrawn()) return false;
+    const x = tileX - world.midRegionBaseX;
+    const z = tileZ - world.midRegionBaseZ;
+    const from = [world, world.playerLocalX, world.playerLocalZ, x, x, z, z] as const;
+    return findPath(...from, false) !== -1 || findPath(...from, true) !== -1;
+}
+
 /** walkToObject (mudclient.java:18161-18205): to the footprint's edge, or a gate's (types 2 and 3) either side. */
 function walkToObject(world: ClientWorld, destX: number, destZ: number, dir: number, id: number): Command | null {
     const def = world.objectDef(id);

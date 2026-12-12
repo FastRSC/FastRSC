@@ -75,6 +75,35 @@ final class MemoryStore implements WorldStore {
         return CompletableFuture.completedFuture(new ChangeOutcome(Changed.MADE, was, now, 0, 0));
     }
 
+    /**
+     * Holds {@code c} as a save of it would have left it, in place of any character of its name: a new character's
+     * stats but for {@code c}'s levels, each at the experience its level starts at, and its items.
+     */
+    void put(Character c, fastrsc.server.login.SkillTable skills) {
+        int[] level = skills.minLevels().clone();
+        int[] xp = skills.newXp();
+        for (Map.Entry<Integer, Integer> e : c.levels().entrySet()) {
+            level[e.getKey()] = e.getValue();
+            xp[e.getKey()] = fastrsc.server.login.SkillTable.experienceForLevel(e.getValue());
+        }
+        List<CharacterRow.Slot> inventory = slots(c.inventory());
+        List<CharacterRow.Slot> bank = slots(c.bank());
+        // Logged in before, so that its login is no new character's, which the world would move and kit out.
+        CharacterRow row = new CharacterRow(nextId++, c.username(), c.password(), c.group(), c.x(), c.y(), 1, 1, "0.0.0.0", 0, 0, 0,
+                level, level.clone(), CharacterRow.xp(xp), inventory, List.of(), bank, new TreeMap<>(), new LinkedHashMap<>(),
+                new LinkedHashMap<>(), NEW_APPEARANCE, new CharacterRow.Counts(0, 0, 0), CharacterRow.Settings.DEFAULT, null, List.of(),
+                List.of(), CharacterRow.noPresets(fastrsc.server.model.player.Player.BANK_PRESETS), null);
+        rows.put(c.username().toLowerCase(Locale.ROOT), row);
+    }
+
+    private static List<CharacterRow.Slot> slots(List<Character.Item> items) {
+        List<CharacterRow.Slot> out = new ArrayList<>();
+        for (Character.Item i : items) {
+            out.add(new CharacterRow.Slot(out.size(), i.id(), i.amount(), false, i.wielded()));
+        }
+        return out;
+    }
+
     @Override
     public CompletableFuture<CharacterRow> create(NewCharacter n) {
         CharacterRow row = new CharacterRow(nextId++, n.username(), n.password(), n.groupId(), n.x(), n.y(), n.createdAt(), n.lastLogin(),
@@ -112,6 +141,17 @@ final class MemoryStore implements WorldStore {
     @Override
     public CompletableFuture<Void> save(CharacterRow row) {
         rows.put(row.username().toLowerCase(Locale.ROOT), withAccount(row));
+        return CompletableFuture.completedFuture(null);
+    }
+
+    /** The character's tile, the rest of its row as stored, as the deployment's store moves one (PgCharacterStore). */
+    @Override
+    public CompletableFuture<Void> moveCharacter(String username, long characterId, int x, int y) {
+        rows.computeIfPresent(username.toLowerCase(Locale.ROOT), (k, r) -> r.id() != characterId ? r
+            : new CharacterRow(r.id(), r.username(), r.password(), r.groupId(), x, y, r.createdAt(), r.lastLogin(), r.lastIp(),
+                r.fatigue(), r.combatStyle(), r.questPoints(), r.level(), r.maxLevel(), r.xp(), r.inventory(), r.equipment(), r.bank(),
+                r.cache(), r.quests(), r.kills(), r.appearance(), r.counts(), r.settings(), r.ironMan(), r.friends(), r.ignores(),
+                r.presets(), r.expCaps(), r.accountVersion(), r.accountBanned(), r.userFlags(), r.recoveryChangeSet()));
         return CompletableFuture.completedFuture(null);
     }
 

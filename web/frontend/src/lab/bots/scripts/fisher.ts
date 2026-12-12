@@ -6,8 +6,8 @@ import {bankDeposit, breakOff, buyOne, fish, have, inventoryFull, walkNear, walk
 const tackle: Items = "Net";
 const method = "Net";
 const haul: Items = ["Raw Shrimp", "Raw Anchovies"];
-const spotX = 9;
-const spotY = 14;
+const spotX = 221;
+const spotY = 660;
 
 let banking = false;
 
@@ -28,8 +28,8 @@ function retreat(): Action {
 /** The tackle: from the bank when it may have it, else bought at the general store. */
 function getTackle(): Action {
     if (bot.count(tackle) > 0) return done();
-    if (bot.banked(tackle) != 0) return walkNear("Banker", 3, 9) ?? have(1, tackle, false);
-    return buyOne(tackle, "Shopkeeper", 25, 5);
+    if (bot.banked(tackle) != 0) return walkNear("Banker", 219, 637) ?? have(1, tackle, false);
+    return buyOne(tackle, "Shopkeeper", 134, 643);
 }
 
 /** Banks the catch once the pack is full, until none is left. */
@@ -40,5 +40,5 @@ function bank(): Action {
         banking = false;
         return done();
     }
-    return walkNear("Banker", 3, 9) ?? bankDeposit(haul);
+    return walkNear("Banker", 219, 637) ?? bankDeposit(haul);
 }

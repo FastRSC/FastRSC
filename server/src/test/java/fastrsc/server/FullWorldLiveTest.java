@@ -16,6 +16,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
@@ -38,7 +39,8 @@ class FullWorldLiveTest {
         int slots = PidOrder.SLOTS;
         try (LiveWorld live = LiveWorld.boot(dir, "uranium.conf", Map.of("max_players", Integer.toString(slots),
                 "max_logins_per_second", "100000", "max_logins_per_server_per_tick", "5000"), store -> characters(store, slots))) {
-            List<LiveWorld.Client> in = new ArrayList<>();
+            List<LiveWorld.Client> in = new CopyOnWriteArrayList<>();
+            Thread keeper = Thread.ofVirtual().start(() -> heartbeats(in));
             try {
                 List<Socket> fill = new ArrayList<>();
                 for (int i = 0; i < slots - 1; i++) {
@@ -91,10 +93,32 @@ class FullWorldLiveTest {
                 assertFalse(log.contains("exception in server tick"), "no tick failed:\n" + tail(log));
                 assertEquals(slots, online(live), "the world list full again");
             } finally {
+                keeper.interrupt();
                 for (LiveWorld.Client c : in) {
                     c.close();
                 }
             }
+        }
+    }
+
+    /**
+     * A heartbeat every 5 s from every client in, as a client sends one: a fill slowed past the 30 s a player stays with no
+     * packet ({@link fastrsc.server.player.PlayerEvents#CLIENT_TIMEOUT_MS}) would lose its first fillers.
+     */
+    private static void heartbeats(List<LiveWorld.Client> in) {
+        try {
+            while (true) {
+                Thread.sleep(5_000);
+                for (LiveWorld.Client c : in) {
+                    try {
+                        c.send(67);
+                    } catch (IOException e) {
+                        // closed
+                    }
+                }
+            }
+        } catch (InterruptedException e) {
+            // the test is done
         }
     }
 

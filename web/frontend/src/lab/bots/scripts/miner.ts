@@ -25,13 +25,13 @@ const ores: Items = ["iron ore", "copper ore"];
 const fiveMinutes = 469; // ticks of 0.64 s
 
 export function onTick(): Action {
-    return heal() ?? fight() ?? getPickaxe() ?? giveUp() ?? bank() ?? gather("Iron rocks") ?? walkTo(22, 14);
+    return heal() ?? fight() ?? getPickaxe() ?? giveUp() ?? bank() ?? gather("Iron rocks") ?? walkTo(75, 544);
 }
 
 /** Eats when low, fetching food from the bank when out. */
 function heal(): Action {
     if (!lowHP()) return done();
-    if (bot.count(food) == 0) return walkNear("Banker", 3, 9) ?? have(5, food, false);
+    if (bot.count(food) == 0) return walkNear("Banker", 102, 513) ?? have(5, food, false);
     return eat(food);
 }
 
@@ -43,9 +43,9 @@ function fight(): Action {
 /** A pickaxe: from the bank when it may have one, else bought from Bob with coins from goblins (a bronze one is 1). */
 function getPickaxe(): Action {
     if (bot.count(pickaxes) > 0) return done();
-    if (bot.banked(pickaxes) != 0) return walkNear("Banker", 3, 9) ?? have(1, pickaxes, false);
+    if (bot.banked(pickaxes) != 0) return walkNear("Banker", 102, 513) ?? have(1, pickaxes, false);
     // Without a pickaxe there is nothing else to do: wait for something to change.
-    return haveCoins(1) ?? walkNear("Bob", 7, 5) ?? shopBuy(1, pickaxes, "Bob") ?? idle();
+    return haveCoins(1) ?? walkNear("Bob", 124, 669) ?? shopBuy(1, pickaxes, "Bob") ?? idle();
 }
 
 /** Stops when the ore carried has not changed for 5 minutes. */
@@ -68,5 +68,5 @@ function bank(): Action {
         banking = false;
         return done();
     }
-    return walkNear("Banker", 3, 9) ?? bankDeposit(ores);
+    return walkNear("Banker", 102, 513) ?? bankDeposit(ores);
 }

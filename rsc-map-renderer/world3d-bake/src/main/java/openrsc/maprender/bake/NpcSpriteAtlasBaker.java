@@ -7,12 +7,13 @@ import com.openrsc.client.entityhandling.defs.extras.AnimationDef;
 import com.openrsc.client.model.Sprite;
 import java.awt.image.BufferedImage;
 import java.io.File;
-import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Consumer;
 import openrsc.bot.render.WorldRenderer;
 import orsc.graphics.two.HeadlessSurface;
@@ -111,29 +112,22 @@ public final class NpcSpriteAtlasBaker {
      * @throws IllegalStateException when the cache has no custom sprite archive
      */
     public static void export(EntityHandler defs, File outDir, Consumer<String> log) throws Exception {
-        export(defs, List.of(Sheet.all(outDir.toPath())), log);
-    }
+        Set<Integer> ids = new LinkedHashSet<>();
+        for (int id = 0; id < defs.npcCount(); id++) {
+            ids.add(id);
+        }
 
-    /**
-     * Bakes {@code defs}' NPCs into each of {@code sheets}, each frame drawn once; a sheet holds its NPCs' frames and
-     * descriptions alone.
-     *
-     * @throws IllegalStateException when the cache has no custom sprite archive
-     */
-    public static void export(EntityHandler defs, List<Sheet> sheets, Consumer<String> log) throws Exception {
         HeadlessSurface surface = surface(defs);
 
+        record Frame(int id, int order, int frame, BufferedImage img, int ax, int ay) {}
         List<Frame> frames = new ArrayList<>();
         List<NpcMeta> meta = new ArrayList<>();
-        List<Integer> skipped = new ArrayList<>();
+        int skipped = 0;
 
-        for (int id = 0; id < defs.npcCount(); id++) {
-            if (!Sheet.anyTakes(sheets, id)) {
-                continue;
-            }
+        for (int id : ids) {
             NPCDef def = defs.getNpcDef(id);
             if (def == null) {
-                skipped.add(id);
+                skipped++;
                 continue;
             }
             boolean any = false;
@@ -164,25 +158,10 @@ public final class NpcSpriteAtlasBaker {
                         cmd2 == null || cmd2.isBlank() ? null : cmd2,
                         def.getName()));
             } else {
-                skipped.add(id);
+                skipped++;
             }
         }
 
-        for (Sheet sheet : sheets) {
-            Files.createDirectories(sheet.dir());
-            writeAtlas(
-                    frames.stream().filter(f -> sheet.only().test(f.id())).toList(),
-                    meta.stream().filter(m -> sheet.only().test(m.id())).toList(),
-                    (int) skipped.stream().filter(sheet.only()::test).count(),
-                    sheet.dir().toFile(),
-                    log);
-        }
-    }
-
-    private record Frame(int id, int order, int frame, BufferedImage img, int ax, int ay) {}
-
-    private static void writeAtlas(
-            List<Frame> frames, List<NpcMeta> meta, int skipped, File outDir, Consumer<String> log) throws Exception {
         // One place per distinct image: many defs share their sprites and colours.
         Map<PixelKey, Integer> uniqueByPixels = new HashMap<>();
         List<BufferedImage> unique = new ArrayList<>();
@@ -241,8 +220,7 @@ public final class NpcSpriteAtlasBaker {
                 new File(outDir, "npc-atlas.json"),
                 new Atlas(System.currentTimeMillis(), SCALE, ATLAS_WIDTH, atlasH, LOW_FACTOR, meta, frameMeta));
         log.accept("npc sprite atlas: " + meta.size() + " npcs, " + frames.size() + " frames (" + unique.size()
-                + " distinct), " + ATLAS_WIDTH + "x" + atlasH + (skipped > 0 ? ", skipped " + skipped : "") + " -> "
-                + outDir);
+                + " distinct), " + ATLAS_WIDTH + "x" + atlasH + (skipped > 0 ? ", skipped " + skipped : ""));
     }
 
     private static int alignUp(int v) {

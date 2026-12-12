@@ -55,8 +55,6 @@ def scriptDir = buildscript.sourceFile.parentFile
 // each other, on its 4 processors) and a sixth of its test classes' seconds (up to 16 test JVMs, mostly waiting).
 double PROCESSORS = 4.0d
 double PARALLEL = 6.0d
-// The test JVMs of one test task (build.gradle.kts).
-double FORKS = Double.parseDouble(gradle.startParameter.projectProperties['fastrsc.testForks'] ?: '1')
 
 allprojects {
     tasks.withType(Test).configureEach { outputs.doNotCacheIf('a check runs every test') { true } }
@@ -266,7 +264,7 @@ if (gradle.parent == null) gradle.taskGraph.whenReady { graph ->
     units.sort { a, b -> (b.weight + alone[b.needs]) <=> (a.weight + alone[a.needs]) ?: a.id <=> b.id }
 
     // Gradle runs one task of a project at a time: a shard's test tasks of one project run one after another, each for
-    // about its classes' seconds over its JVMs, or its longest class.
+    // about its classes' seconds over its JVMs (its maxParallelForks: :web:browserTest one), or its longest class.
     def chains = (0..<shards).collect { [:] }
     def ran = { u -> u.cls ? [(u.task): [u.weight * PARALLEL, info[u.task].spans[u.cls] as double]]
         : (u.tasks ?: []).collectEntries { t -> [t, [info[t].weight * PARALLEL, (info[t].spans.values().max() ?: 0.0d) as double]] } }
@@ -278,7 +276,7 @@ if (gradle.parent == null) gradle.taskGraph.whenReady { graph ->
             ((mine.keySet() + adds.keySet().findAll { it.project.path == p }) as Set).each { t ->
                 def was = mine[t] ?: [0.0d, 0.0d]
                 def add = adds[t] ?: [0.0d, 0.0d]
-                sum += Math.max((was[0] + add[0]) / FORKS, Math.max(was[1], add[1]))
+                sum += Math.max((was[0] + add[0]) / t.maxParallelForks, Math.max(was[1], add[1]))
             }
             worst = Math.max(worst, sum)
         }

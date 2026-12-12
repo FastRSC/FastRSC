@@ -25,8 +25,6 @@ export default defineConfig({
             {find: /^@livemap\/(.*)$/, replacement: `${RENDERER}/live-map-web/src/$1`},
             // The stock game GUI's assets, which Gradle's :web:frontend:stockAssets copies there.
             {find: /^@stock\/(.*)$/, replacement: fileURLToPath(new URL("target/stock/$1", import.meta.url))},
-            // The world's WebAssembly module and its runtime, which Gradle's :web:frontend:worldModule copies there.
-            {find: /^@sandbox\/(.*)$/, replacement: fileURLToPath(new URL("target/sandbox/$1", import.meta.url))},
         ],
         // One copy of each, this package's, for the libraries' sources and the pages alike.
         dedupe: [

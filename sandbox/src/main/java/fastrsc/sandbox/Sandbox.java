@@ -25,11 +25,13 @@ public final class Sandbox implements AutoCloseable {
 
     private final GameServer server;
     private final MemoryTransport net;
+    private final MemoryStore store;
     private final List<MemoryTransport.Memory> connections = new ArrayList<>();
 
-    private Sandbox(GameServer server, MemoryTransport net) {
+    private Sandbox(GameServer server, MemoryTransport net, MemoryStore store) {
         this.server = server;
         this.net = net;
+        this.store = store;
     }
 
     /**
@@ -47,7 +49,7 @@ public final class Sandbox implements AutoCloseable {
         settings.put("test_capability", "true");
         SandboxHost host = new SandboxHost();
         GameServer server = GameServer.boot(host, dataRoot, conf, settings, logDir);
-        return new Sandbox(server, host.platform.memory());
+        return new Sandbox(server, host.platform.memory(), host.store);
     }
 
     /** A new client's connection, accepted now: its number, the world's accept ordinal. */
@@ -78,6 +80,24 @@ public final class Sandbox implements AutoCloseable {
     /** What the world wrote to connection {@code conn} since the last drain. */
     public byte[] drain(int conn) {
         return connection(conn).drain();
+    }
+
+    /**
+     * Holds {@code c} in the world's store, in place of any character of its name, for its next login: a character set up
+     * as the test capability's store allows, which nothing a client sends can do.
+     */
+    public void character(Character c) {
+        store.put(c, fastrsc.server.login.SkillTable.of(server.config()));
+    }
+
+    /** What a custom client on the world's own definitions logs in with after its credentials ({@link GameServer#loginLimits}). */
+    public byte[] loginLimits() {
+        return server.loginLimits();
+    }
+
+    /** The flags the world's config packet gives its custom client, as JSON ({@link fastrsc.server.protocol.ClientFlags}). */
+    public String clientFlags() {
+        return fastrsc.server.protocol.ClientFlags.json(server.config());
     }
 
     /** The connections made so far. */

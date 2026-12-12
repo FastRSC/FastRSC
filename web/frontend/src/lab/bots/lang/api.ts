@@ -63,6 +63,7 @@ export const BOT_PROPS = new Set([
     "deaths",
     "lastMessage",
     "lastMessageAt",
+    "stillTicks",
     "inventory",
     "freeSlots",
     "scenery",

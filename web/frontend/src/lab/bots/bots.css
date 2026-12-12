@@ -83,6 +83,16 @@ body {
     background: var(--ov-selected);
     color: var(--ov-accent-text);
 }
+.bl-seed {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--ov-text-2);
+}
+.bl-seed input {
+    width: 190px;
+    font-variant-numeric: tabular-nums;
+}
 .bl-clock {
     margin-left: auto;
     font-variant-numeric: tabular-nums;
@@ -220,14 +230,15 @@ body {
 }
 .bl-map {
     position: relative;
-    line-height: 0;
+    aspect-ratio: 4 / 3;
     border: 1px solid var(--ov-line-strong);
     border-radius: var(--ov-r-ctl);
     overflow: hidden;
 }
-.bl-map canvas {
-    width: 100%;
-    display: block;
+.bl-booting {
+    margin: 0;
+    padding: 12px;
+    color: var(--ov-text-2);
 }
 
 .bl-inject {

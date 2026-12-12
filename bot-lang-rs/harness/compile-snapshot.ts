@@ -4,8 +4,9 @@
 //
 //   cd web/frontend && node ../../bot-lang-rs/harness/compile-snapshot.ts
 //
-// It compiles with the lab's compiler.ts, the compiler built for WebAssembly: build that first
-// (`:web:frontend:compilerWasm`). The sources: the library, the lab's scripts and every script the runtime's corpus runs
+// It compiles with the lab's compiler.ts, the compiler built for WebAssembly, and the lab's tests boot the world's
+// module on the lab's bundle: build those first (`:web:frontend:compilerWasm`, `:web:frontend:worldModule`,
+// `:web:frontend:labBundle`). The sources: the library, the lab's scripts and every script the runtime's corpus runs
 // (sources.ts); every source the lab's tests compile, taken as they run; and a catalogue reaching every error the
 // compiler makes and the TypeScript it reads otherwise than TypeScript's own parser would.
 
@@ -71,12 +72,18 @@ export function compile(src, library) {
         return {format: "module", source: body, shortCircuit: true};
     },
 });
-const tests = ["lang/lang.test.ts", "lang/export.test.ts", "lang/imports.test.ts", "lang/optional.test.ts", "sim.test.ts"].map(
+const tests = ["lang/lang.test.ts", "lang/export.test.ts", "lang/imports.test.ts", "lang/optional.test.ts"].map(
     (f) => new URL(`src/lab/bots/${f}`, FRONTEND).pathname,
 );
 let failed = 0;
+// Every test enqueued has ended: the run does not, while lang.test.ts's world keeps Node running.
+let open = 0;
+let ended = 0;
 for await (const event of run({files: tests, isolation: "none"})) {
     if (event.type === "test:fail") failed++;
+    if (event.type === "test:enqueue") open++;
+    if (event.type === "test:complete") ended++;
+    if (ended > 0 && ended === open) break;
 }
 if (failed > 0) throw new Error(`${failed} of the lab's tests failed`);
 if (tapped.length === 0) throw new Error("no source tapped from the lab's tests");
@@ -585,7 +592,6 @@ for (const prefix of ["// é\n", "// 日本\n", "// 😀😀\n", "/* 𐐨 */ ", 
     }
 }
 
-
 /**
  * JSON laid out to be read and diffed: a value on one line when it fits in 120 columns, else its items or fields one a
  * line, each laid out so.
@@ -619,3 +625,5 @@ console.log(
     `${entries.length} sources (${tapped.length} compiles tapped from the lab's tests), ${ok} of them compiled, in ` +
         `${SNAPSHOT.pathname}; ${readdirSync(SEEDS).length} seeds in ${SEEDS.pathname}`,
 );
+// lang.test.ts's world keeps Node running.
+process.exit(0);

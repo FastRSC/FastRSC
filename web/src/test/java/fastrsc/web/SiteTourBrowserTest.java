@@ -38,16 +38,17 @@ import tools.jackson.databind.JsonNode;
  * is taken whole, scrolled a screen at a time under the top bar, into {@code web/build/browser/tour/<width>/}; its
  * geometry checks (sideways scroll, the content's edges against the top bar's, boxes overflowing or overlapping,
  * one-line labels wrapping, controls of a row at uneven heights, icons off their text's centre) are listed in
- * {@code audit.txt} beside them. No page scrolls sideways at any width; at 1440 by 900 the worlds, play, hiscores, news,
- * FAQ, rules and login pages, signed out and in, are one screen high, and on a 390 by 844 phone the news, FAQ, rules,
- * login and first-character pages.
+ * {@code audit-<class>.txt} beside them. No page scrolls sideways at any width; at 1440 by 900 the worlds, play,
+ * hiscores, news, FAQ, rules and login pages, signed out and in, are one screen high, and on a 390 by 844 phone the
+ * news, FAQ, rules, login and first-character pages. The widths are in three parts, each a top-level class with a site of
+ * its own, which the checks deal out apart (SiteTourWideBrowserTest, SiteTourMiddleBrowserTest,
+ * SiteTourNarrowBrowserTest).
  */
 @Tag("browser")
-class SiteTourBrowserTest {
+abstract class SiteTourBrowserTest {
 
     private static final Path SHOTS =
             Path.of(System.getProperty("fastrsc.browserShots", "build/browser")).resolve("tour");
-    private static final int[] WIDTHS = {1440, 1280, 1240, 1239, 1100, 1099, 1024, 1023, 800, 720, 719, 390, 360};
     private static final String[] OTHERS = {"Zezima", "Lynx", "Durial321", "Rabbit", "Kittyfox", "Bluerose", "Ironhide",
         "Saradom", "Mithril", "Ghostly", "Paladin", "Hawkeye"};
     private static final String[] MINE = {"Mossy", "Pebble", "Bramble", "Tinder", "Quill", "Fennel", "Sorrel",
@@ -68,6 +69,12 @@ class SiteTourBrowserTest {
     private @Nullable FakeWorlds worlds;
     private final List<String> audit = new ArrayList<>();
     private String site;
+    private final List<String> widths;
+
+    /** Each width the pages' dark scheme, or {@code <width>-light} the light one. */
+    SiteTourBrowserTest(String... widths) {
+        this.widths = List.of(widths);
+    }
 
     @AfterEach
     void down() throws Exception {
@@ -105,19 +112,19 @@ class SiteTourBrowserTest {
             site = "http://127.0.0.1:" + Objects.requireNonNull(f.web).port();
             browser = Chromium.launch(Files.createDirectories(dir.resolve("profile")));
 
-            for (String w : widths()) {
+            for (String w : widths) {
                 viewport(w);
                 signedOut(w);
             }
             f.signIn(browser, site, "Wren", "/news");
-            for (String w : widths()) {
+            for (String w : widths) {
                 viewport(w);
                 signedIn(w, detail);
             }
             assertEquals(200, browser.eval("fetch('/api/auth/logout', {method: 'POST', headers: {'Content-Type':"
                     + " 'application/json'}, body: '{}'}).then(r => r.status)").asInt());
             f.signIn(browser, site, "Kestrel", "/news");
-            for (String w : widths()) {
+            for (String w : widths) {
                 viewport(w);
                 staff(w);
             }
@@ -130,13 +137,13 @@ class SiteTourBrowserTest {
                     "Fresh");
             browser.navigate(site + back);
             browser.waitFor("location.pathname === '/welcome'");
-            for (String w : widths()) {
+            for (String w : widths) {
                 viewport(w);
                 page(w, "new-welcome", "/welcome", "document.querySelector('.wc-card .ch-new input') != null");
             }
         } finally {
             Files.createDirectories(SHOTS);
-            Files.write(SHOTS.resolve("audit.txt"), audit);
+            Files.write(SHOTS.resolve("audit-" + getClass().getSimpleName() + ".txt"), audit);
         }
     }
 
@@ -214,16 +221,6 @@ class SiteTourBrowserTest {
         browser.eval("document.querySelector('[data-control=world-button]').click()");
         browser.waitFor("document.querySelector('[data-control=worlds] .wl-row.on') != null");
         shot(w, who + "-map-worlds", true);
-    }
-
-    /** Each width in the dark scheme, the pages' own, then the widest and a phone's in the light one. */
-    private static List<String> widths() {
-        List<String> out = new ArrayList<>();
-        for (int w : WIDTHS) {
-            out.add(String.valueOf(w));
-        }
-        out.addAll(List.of("1440-light", "390-light"));
-        return out;
     }
 
     private void viewport(String shown) throws Exception {

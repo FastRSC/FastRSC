@@ -215,13 +215,19 @@ val labBundle = tasks.register<JavaExec>("labBundle") {
     val root = fastrsc.gradle.TestInputs.path(project, "fastrsc.dataRoot")
     val out = layout.buildDirectory.dir("lab-bundle")
     argumentProviders.add(CommandLineArgumentProvider { listOf(root?.path ?: "", out.get().asFile.path, "uranium.conf") })
-    outputs.dir(out)
-    // In the public mode, with no test data root, there is no bundle: the task is skipped, as the tests that need the
-    // root are.
-    if (fastrsc.gradle.TestInputs.publicMode(project)) {
-        onlyIf("the test data root is there") { root?.isDirectory == true }
+    outputs.dir(out).withPropertyName("bundle")
+    outputs.cacheIf { true }
+    // A public build's empty folder is no strict build's result.
+    val publicMode = fastrsc.gradle.TestInputs.publicMode(project)
+    inputs.property("public", publicMode)
+    doFirst {
+        // The folder holds this bundle alone, so that no earlier one is read in its place.
+        out.get().asFile.deleteRecursively()
+        // In the public mode, with no test data root, there is no bundle, and the tests that need the root skip
+        // (web/frontend's lab tests among them, nodeWorld.ts).
+        if (publicMode && root?.isDirectory != true) throw StopExecutionException("no test data root (-Pfastrsc.public)")
+        check(root != null && root.isDirectory) { "no test data root: -Pfastrsc.dataRoot=<dir>" }
     }
-    doFirst { check(root != null && root.isDirectory) { "no test data root: -Pfastrsc.dataRoot=<dir>" } }
     maxHeapSize = "512m"
     jvmArgs(worldJvm)
 }
@@ -250,6 +256,8 @@ tasks.named<org.teavm.gradle.tasks.GenerateWasmGCTask>("generateWasmGC") {
     // of the class path that has it.
     val rest = classpath.from.toList()
     classpath.setFrom(classlib, rest, pluginList.map { layout.buildDirectory.dir("generated/plugin-list").get() })
+    // Its inputs are the class path and the plugin's options, so a module built from the same ones comes from the cache.
+    outputs.cacheIf { true }
 }
 
 tasks.test {

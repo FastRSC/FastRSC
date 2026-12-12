@@ -32,8 +32,6 @@ val rendererConfig = tasks.register("renderer") {
     val root = renderer.absolutePath
     val stock = layout.buildDirectory.dir("stock").get().asFile
     inputs.property("stock", stock.absolutePath)
-    val sandbox = layout.buildDirectory.dir("sandbox").get().asFile
-    inputs.property("sandbox", sandbox.absolutePath)
     val out = rendererDir
     val declarations = files(viewer.resolve("src"), liveMap.resolve("src")).asFileTree.matching { include("**/*.d.ts") }
     inputs.property("root", root)
@@ -49,7 +47,6 @@ val rendererConfig = tasks.register("renderer") {
             "@livemap" to listOf("$root/live-map-web/src/index.ts"),
             "@livemap/*" to listOf("$root/live-map-web/src/*"),
             "@stock/*" to listOf("${stock.absolutePath}/*"),
-            "@sandbox/*" to listOf("${sandbox.absolutePath}/*"),
         )
         val tsconfig = mapOf(
             "compilerOptions" to mapOf("paths" to aliases),
@@ -85,10 +82,9 @@ val compilerWasm = tasks.register<Sync>("compilerWasm") {
     into(layout.buildDirectory.dir("wasm"))
 }
 
-// The game world built for WebAssembly by :sandbox (docs/wasm-sandbox.md), in target/sandbox/: the module and its
-// runtime, which the lab page loads as its assets (@sandbox/<file>); and in target/lab-bundle/ the bundle of radium's
-// world on the test data root, which the lab's tests boot (lab/bots/game). A page boots its realm's bundle, from the
-// realm's bake.
+// The game world built for WebAssembly by :sandbox (docs/wasm-sandbox.md), for the lab's tests (lab/bots/game): in
+// target/sandbox/ the module and its runtime, and in target/lab-bundle/ the bundle of radium's world on the test data
+// root. The page runs its realm's, from the realm's bake.
 val worldModuleScope = configurations.dependencyScope("worldModule")
 val worldModuleFiles = configurations.resolvable("worldModuleFiles") { extendsFrom(worldModuleScope.get()) }
 val labBundleScope = configurations.dependencyScope("labBundle")
@@ -98,7 +94,7 @@ dependencies {
     "labBundle"(project(":sandbox", "labBundle"))
 }
 val worldModule = tasks.register<Sync>("worldModule") {
-    description = "Copies the world's WebAssembly module and its runtime into target/sandbox, for the lab page."
+    description = "Copies the world's WebAssembly module and its runtime into target/sandbox, for the lab's tests."
     from(worldModuleFiles)
     into(layout.buildDirectory.dir("sandbox"))
 }
@@ -133,7 +129,16 @@ fun npmRun(name: String, script: String, what: String): TaskProvider<NpmTask> {
 val lint = npmRun("lint", "lint", "prettier and eslint")
 val typecheck = npmRun("typecheck", "typecheck", "tsc")
 val test = npmRun("test", "test", "The unit tests (node --test)")
-test.configure { inputs.files(worldModule, labBundle).withPropertyName("world").withPathSensitivity(PathSensitivity.RELATIVE) }
+test.configure {
+    inputs.files(worldModule, labBundle).withPropertyName("world").withPathSensitivity(PathSensitivity.RELATIVE)
+    // The public mode's skips (lab/bots/game/nodeWorld.ts), listed where buildSrc's MissingInputsReport reads a test
+    // task's: relative, as the environment is the task's input.
+    val missing = layout.buildDirectory.dir("missing-inputs/test")
+    environment.put("FASTRSC_PUBLIC", fastrsc.gradle.TestInputs.publicMode(project).toString())
+    environment.put("FASTRSC_MISSING_INPUTS", missing.get().asFile.relativeTo(projectDir).path)
+    outputs.dir(missing).withPropertyName("missingInputs")
+    doFirst { missing.get().asFile.deleteRecursively() }
+}
 val checks = listOf(lint, typecheck, test)
 tasks.check { dependsOn(checks) }
 
@@ -144,7 +149,7 @@ val bundles = pages.map { (page, path) ->
         description = "The $page page's production bundle, served at $path."
         group = "build"
         usesService(nodeSlots())
-        dependsOn(ci, sourcePackagesCi, rendererConfig, stockAssets, checks)
+        dependsOn(ci, sourcePackagesCi, rendererConfig, stockAssets, lint, typecheck)
         workingDir.set(projectDir)
         command.set("vite")
         args.set(listOf("build"))
@@ -157,7 +162,6 @@ val bundles = pages.map { (page, path) ->
         inputs.files(sources).withPropertyName("sources").withPathSensitivity(PathSensitivity.RELATIVE)
         inputs.files(stockAssets).withPropertyName("stock").withPathSensitivity(PathSensitivity.RELATIVE)
         inputs.files(compilerWasm).withPropertyName("compiler").withPathSensitivity(PathSensitivity.RELATIVE)
-        inputs.files(worldModule).withPropertyName("world").withPathSensitivity(PathSensitivity.RELATIVE)
         outputs.dir(pagesDir.map { it.dir(page) }).withPropertyName("bundle")
         outputs.cacheIf { true }
     }

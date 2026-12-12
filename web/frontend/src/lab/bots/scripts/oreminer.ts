@@ -21,7 +21,7 @@ const pickaxes: Items = ["Iron Pickaxe", "Bronze Pickaxe"];
 const ores: Items = ["iron ore", "copper ore"];
 
 export function onTick(): Action {
-    return heal() ?? flee() ?? getPickaxe() ?? provision() ?? bank() ?? mineBest() ?? walkTo(22, 14);
+    return heal() ?? flee() ?? getPickaxe() ?? provision() ?? bank() ?? mineBest() ?? walkTo(75, 544);
 }
 
 /** Out of a fight, eats when below half. */
@@ -31,20 +31,20 @@ function heal(): Action {
 
 /** Attacked, walks on to where it was going, which ends the fight once the game allows. */
 function flee(): Action {
-    return banking ? breakOff(3, 9) : breakOff(22, 14);
+    return banking ? breakOff(102, 513) : breakOff(75, 544);
 }
 
 /** A pickaxe: from the bank when it may have one, else bought from Bob. */
 function getPickaxe(): Action {
     if (bot.count(pickaxes) > 0) return done();
-    if (bot.banked(pickaxes) != 0) return walkNear("Banker", 3, 9) ?? have(1, pickaxes, false);
-    return buyOne(pickaxes, "Bob", 7, 5);
+    if (bot.banked(pickaxes) != 0) return walkNear("Banker", 102, 513) ?? have(1, pickaxes, false);
+    return buyOne(pickaxes, "Bob", 124, 669);
 }
 
 /** Some food carried, from the bank while it may have some. */
 function provision(): Action {
     if (bot.count(food) > 0 || bot.banked(food) == 0) return done();
-    return walkNear("Banker", 3, 9) ?? have(5, food, false);
+    return walkNear("Banker", 102, 513) ?? have(5, food, false);
 }
 
 /** Banks the ore once the pack is full, until none is left. */
@@ -55,7 +55,7 @@ function bank(): Action {
         banking = false;
         return done();
     }
-    return walkNear("Banker", 3, 9) ?? bankDeposit(ores);
+    return walkNear("Banker", 102, 513) ?? bankDeposit(ores);
 }
 
 /** Iron when the Mining level allows it and a rock has some, else copper. */

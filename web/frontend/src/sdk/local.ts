@@ -4,8 +4,8 @@
 //     node src/sdk/local.ts --bake <a realm's bake folder> [--port 4873]
 //     npm create @fastrsc/bot@latest my-bots --registry http://127.0.0.1:4873
 //
-// The packages need nothing outside @fastrsc, so the registry serves only theirs. The page draws the game's sprites from a
-// realm's map bake (docs/deploy.md, Baking the map), its lab sheet: the bake's folder, whose bake.json names the bake.
+// The packages need nothing outside @fastrsc, so the registry serves only theirs. The page runs the realm's world and draws
+// it from a realm's map bake (docs/deploy.md, Baking the map): the bake's folder, whose bake.json names the bake.
 
 import {spawnSync} from "node:child_process";
 import {createHash} from "node:crypto";
@@ -31,7 +31,7 @@ function arg(name: string): string | undefined {
 const BAKE =
     arg("--bake") ??
     (() => {
-        throw new Error("--bake <folder>: a realm's map bake, for the page's sprites");
+        throw new Error("--bake <folder>: a realm's map bake, for the page's world");
     })();
 
 /** Each build is a version of its own, so npx and npm's cache never take an earlier one for it. */
@@ -69,7 +69,7 @@ function bot(dir: string) {
         STATIC_OUT: join(dir, "page"),
     });
     const {hash} = JSON.parse(readFileSync(join(BAKE, "bake.json"), "utf8")) as {hash: string};
-    cpSync(join(BAKE, hash, "lab/api/world3d"), join(dir, "page/api/world3d"), {
+    cpSync(join(BAKE, hash, "api"), join(dir, "page/api"), {
         recursive: true,
         filter: (f) => !f.endsWith(".gz"),
     });

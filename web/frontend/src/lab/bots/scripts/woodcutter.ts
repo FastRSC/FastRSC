@@ -33,14 +33,14 @@ export function onTick(): Action {
         giveUp() ??
         bank() ??
         gather("Willow Tree") ??
-        walkTo(19, 7)
+        walkTo(506, 440)
     );
 }
 
 /** Eats when low, fetching food from the bank when out. */
 function heal(): Action {
     if (!lowHP()) return done();
-    if (bot.count(food) == 0) return walkNear("Banker", 3, 9) ?? have(5, food, false);
+    if (bot.count(food) == 0) return walkNear("Banker", 501, 450) ?? have(5, food, false);
     return eat(food);
 }
 
@@ -52,9 +52,9 @@ function fight(): Action {
 /** An axe: from the bank when it may have one, else bought from Bob with coins from goblins (a bronze axe is 16). */
 function getAxe(): Action {
     if (bot.count(axes) > 0) return done();
-    if (bot.banked(axes) != 0) return walkNear("Banker", 3, 9) ?? have(1, axes, false);
+    if (bot.banked(axes) != 0) return walkNear("Banker", 501, 450) ?? have(1, axes, false);
     // Without an axe there is nothing else to do: wait for something to change.
-    return haveCoins(16) ?? walkNear("Bob", 7, 5) ?? shopBuy(1, axes, "Bob") ?? idle();
+    return haveCoins(16) ?? walkNear("Bob", 124, 669) ?? shopBuy(1, axes, "Bob") ?? idle();
 }
 
 /** Stops when the logs carried have not changed for 5 minutes. */
@@ -77,5 +77,5 @@ function bank(): Action {
         banking = false;
         return done();
     }
-    return walkNear("Banker", 3, 9) ?? bankDeposit(logs);
+    return walkNear("Banker", 501, 450) ?? bankDeposit(logs);
 }

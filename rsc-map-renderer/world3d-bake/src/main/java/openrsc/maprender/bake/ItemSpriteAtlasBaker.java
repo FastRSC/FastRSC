@@ -5,7 +5,6 @@ import com.openrsc.client.entityhandling.defs.ItemDef;
 import com.openrsc.client.model.Sprite;
 import java.awt.image.BufferedImage;
 import java.io.File;
-import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -86,52 +85,28 @@ public final class ItemSpriteAtlasBaker {
      * @throws IllegalStateException when the cache has no custom sprite archive
      */
     public static void export(EntityHandler defs, File outDir, Consumer<String> log) throws Exception {
-        export(defs, List.of(Sheet.all(outDir.toPath())), log);
-    }
-
-    /**
-     * Bakes {@code defs}' items into each of {@code sheets}, each item drawn once; every sheet gets the GUI sprites.
-     *
-     * @throws IllegalStateException when the cache has no custom sprite archive
-     */
-    public static void export(EntityHandler defs, List<Sheet> sheets, Consumer<String> log) throws Exception {
         HeadlessSurface surface = new HeadlessSurface(defs.config, 512, 512, 4501);
         if (!surface.fillSpriteTree()) {
             throw new IllegalStateException("Custom_Sprites.osar missing — item frames unavailable");
         }
 
+        record Frame(int id, BufferedImage img, int ax, int ay) {}
         List<Frame> frames = new ArrayList<>();
-        List<Integer> skipped = new ArrayList<>();
+        int skipped = 0;
         for (int id = 0; id < defs.itemCount(); id++) {
-            if (!Sheet.anyTakes(sheets, id)) {
+            ItemDef def = defs.getItemDef(id);
+            if (def == null) {
+                skipped++;
                 continue;
             }
-            ItemDef def = defs.getItemDef(id);
-            Composed c = def == null ? null : compose(surface, def);
+            Composed c = compose(surface, def);
             if (c == null) {
-                skipped.add(id);
+                skipped++;
                 continue;
             }
             frames.add(new Frame(id, c.img(), c.ax(), c.ay()));
         }
-        Map<String, BufferedImage> sprites = sprites(surface, log);
-        for (Sheet sheet : sheets) {
-            Files.createDirectories(sheet.dir());
-            File outDir = sheet.dir().toFile();
-            writeAtlas(
-                    frames.stream().filter(f -> sheet.only().test(f.id())).toList(),
-                    (int) skipped.stream().filter(sheet.only()::test).count(),
-                    outDir,
-                    log);
-            writeSprites(sprites, outDir);
-        }
-    }
 
-    private record Frame(int id, BufferedImage img, int ax, int ay) {}
-
-    private static void writeAtlas(List<Frame> sheetFrames, int skipped, File outDir, Consumer<String> log)
-            throws Exception {
-        List<Frame> frames = new ArrayList<>(sheetFrames);
         frames.sort((a, b) -> b.img().getHeight() - a.img().getHeight());
         int penX = PADDING;
         int penY = PADDING;
@@ -163,10 +138,8 @@ public final class ItemSpriteAtlasBaker {
         BakeJson.MAPPER.writeValue(
                 new File(outDir, "item-atlas.json"), new Atlas(System.currentTimeMillis(), ATLAS_WIDTH, atlasH, meta));
         log.accept("item sprite atlas: " + frames.size() + " items, " + ATLAS_WIDTH + "x" + atlasH
-                + (skipped > 0 ? ", skipped " + skipped : "") + " -> " + outDir);
-    }
+                + (skipped > 0 ? ", skipped " + skipped : ""));
 
-    private static Map<String, BufferedImage> sprites(HeadlessSurface surface, Consumer<String> log) {
         Map<String, BufferedImage> sprites = new LinkedHashMap<>();
         sprites.put("splat-red", bakeGuiSprite(surface, "GUI:8"));
         sprites.put("splat-blue", bakeGuiSprite(surface, "GUI:9"));
@@ -198,7 +171,7 @@ public final class ItemSpriteAtlasBaker {
                         skillSprite(standIn.getKey()), fitSquare(crop(bakeGuiSprite(surface, sprite)), iconSize));
             }
         }
-        return sprites;
+        writeSprites(sprites, outDir);
     }
 
     /**

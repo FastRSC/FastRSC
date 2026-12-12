@@ -96,7 +96,10 @@ export interface Npc extends Seen {
      * a wall not. A stall's owner and its guards catch a thief they see.
      */
     sees(x: number, y: number): boolean;
-    /** What its shop asks for `item` at its usual stock; NaN when it keeps no such shop or the shop no such item. */
+    /**
+     * What its shop asks for `item` at its usual stock, as the bot saw it last; NaN when it keeps no such shop, the shop
+     * no such item, or the bot has not seen it.
+     */
     shopPrice(item: ItemName): number;
 }
 
@@ -167,6 +170,8 @@ export interface Bot {
     readonly combatStyle: CombatStyle;
     /** The prayer is on. */
     prayer(prayer: PrayerName): boolean;
+    /** The ticks out of a fight since it last moved: the game warns at 500 and logs it out 100 later. */
+    readonly stillTicks: number;
     /** A walk the bot sent is not finished. */
     readonly walking: boolean;
     /** The client's map has a way from here to the tile, or next to it when something stands on it. */

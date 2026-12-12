@@ -130,8 +130,6 @@ public final class WorldMeshExporter {
                 : landscapeFile.toAbsolutePath().normalize().toString();
     }
 
-    private static final String PLAYER_LAYERS = "player-layers";
-
     // Kind 3 is never written: the viewer places scenery from the model library. Kinds 4 to 7 are
     // the walls and roofs of floors 1 and 2 as the ground floor's load builds them, at their height.
     private static final String[] KIND_NAMES = {
@@ -183,27 +181,6 @@ public final class WorldMeshExporter {
             LandscapeSource landscape,
             Path landscapeFile)
             throws Exception {
-        export(cacheDir, outDir, log, conf, world, landscape, landscapeFile, Map.of());
-    }
-
-    /**
-     * Bakes {@code world} on {@code landscape}, and each of {@code sets}' item, NPC and player layer atlases into the
-     * directory it maps to, laid out as in {@code outDir}; a sprite any of them wants is drawn once. Object previews
-     * are {@link ObjectPreviewBaker}'s.
-     *
-     * @param landscapeFile the file {@code landscape} was opened from when it is not the world's own,
-     *     else {@code null}; the manifest records it for {@link #bakeIsCurrent}
-     */
-    public static void export(
-            String cacheDir,
-            File outDir,
-            Consumer<String> log,
-            ServerConf conf,
-            WorldProfile world,
-            LandscapeSource landscape,
-            Path landscapeFile,
-            Map<SpriteSet, Path> sets)
-            throws Exception {
         outDir.mkdirs();
         Files.deleteIfExists(outDir.toPath().resolve("manifest.json"));
         // Loose cell files another format left here: nothing reads them, and they are most of a bake's size.
@@ -223,7 +200,7 @@ public final class WorldMeshExporter {
         }
 
         log.accept("terrain source: " + landscape.describe());
-        export(cacheDir, outDir, log, world, stamp(landscapeFile), landscape, scenery, boundaries, sets);
+        export(cacheDir, outDir, log, world, stamp(landscapeFile), landscape, scenery, boundaries);
     }
 
     private static void export(
@@ -234,8 +211,7 @@ public final class WorldMeshExporter {
             String landscapeFile,
             LandscapeSource landscape,
             List<SceneryLocs.Loc> scenery,
-            List<BoundaryLocs.Loc> boundaries,
-            Map<SpriteSet, Path> sets)
+            List<BoundaryLocs.Loc> boundaries)
             throws Exception {
         WorldRenderer r = new WorldRenderer(cacheDir, 512, 512);
         LandscapeSectorProvider provider = new LandscapeSectorProvider(landscape);
@@ -252,18 +228,10 @@ public final class WorldMeshExporter {
         r.loadRegion(51 * 48 + 23, 50 * 48 + 23, 0);
         ObjectLibExporter.export(r, outDir, log);
         DoorLibExporter.export(r.defs(), boundaries, outDir, log);
-        List<Sheet> npcs = new ArrayList<>(List.of(Sheet.all(outDir.toPath())));
-        List<Sheet> items = new ArrayList<>(npcs);
-        List<Sheet> anims = new ArrayList<>(List.of(Sheet.all(outDir.toPath().resolve(PLAYER_LAYERS))));
-        sets.forEach((set, dir) -> {
-            npcs.add(new Sheet(dir, set.npcs()::contains));
-            items.add(new Sheet(dir, set.items()::contains));
-            anims.add(new Sheet(dir.resolve(PLAYER_LAYERS), set.anims()::contains));
-        });
-        NpcSpriteAtlasBaker.export(r.defs(), npcs, log);
-        ItemSpriteAtlasBaker.export(r.defs(), items, log);
+        NpcSpriteAtlasBaker.export(r.defs(), outDir, log);
+        ItemSpriteAtlasBaker.export(r.defs(), outDir, log);
         FontAtlasBaker.export(cacheDir, outDir, log);
-        PlayerLayerAtlasBaker.export(r.defs(), anims, log);
+        PlayerLayerAtlasBaker.export(r.defs(), new File(outDir, "player-layers").toPath(), log);
 
         List<Cell> manifestCells = new ArrayList<>();
         List<Bundle> bundles = new ArrayList<>();

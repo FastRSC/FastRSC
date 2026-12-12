@@ -83,6 +83,9 @@
 :server:test fastrsc.server.player.FormFittingBankEquipTest
 :server:test fastrsc.server.player.WalkingFullPathTest
 :web:browserTest fastrsc.web.RealmCardsBrowserTest
+:web:browserTest fastrsc.web.SiteTourMiddleBrowserTest
+:web:browserTest fastrsc.web.SiteTourNarrowBrowserTest
+:web:browserTest fastrsc.web.SiteTourWideBrowserTest
 :web:browserTest fastrsc.web.WalkToBrowserTest$Cancel
 :web:browserTest fastrsc.web.WalkToBrowserTest$ThroughADoor
 :web:test fastrsc.web.StaffSortTest$Lists

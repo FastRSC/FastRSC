@@ -49,6 +49,7 @@
 #       files at their paths. Prints each test task's counts, each failed test, and each shard whose Gradle failed;
 #       exits 1 on any, and when the run failed: it fails only when its machinery did (checks.yml), never for a test.
 #       An --installer run's: its conclusion; its jobs' and the installer's logs and screenshots in DIR/installer-logs.
+#       A CI run of a snapshot on main (ci.yml's Checks) is fetched by its id the same way.
 #   gh-check list [N]
 #       The workflow's last runs.
 #   gh-check inputs [--check]
@@ -59,10 +60,13 @@
 #   gh-check times [RUN|DIR]
 #       Rewrites tools/checks/test-times.tsv, the class weights shard.init.gradle deals by, and
 #       gradle/long-test-classes.txt, the classes each test task starts first, from a fetched full run: the classes
-#       origin/main has.
+#       origin/main has, of the test tasks it ran; another test task's lines stay.
 #   gh-check clean
 #       Deletes the scratch repository's src/ and sel/ branches older than a day, and the recordings repository's ref/
 #       branches older than 7 days.
+#   gh-check snapshot-files SNAPSHOT TAR
+#       TAR, the files a GitHub snapshot leaves out (tree/<path>, tools/publish-fastrsc ship), to src/snap-<SNAPSHOT's
+#       first 12 digits>, which the snapshot's CI run lays over its checkout (checks.yml).
 #
 # GH_REPLAYS_REPO, RECORDINGS_URL, SCRATCH_URL and FASTRSC_REPLAYS_KEY as for gh-replays (tools/gh/lib.sh). Needs gh,
 # logged in with Actions access, git, age, xz, zstd, tar and python3.
@@ -175,7 +179,7 @@ fetch() {
   done < <(find "$enc" -name 'shard-*.tar.zst.age' -print0)
   local said conclusion shards line got rc=0
   said=$(gh run view "$run" -R "$REPO" --json conclusion,displayTitle,url,jobs --jq '[.conclusion,
-    ([.jobs[] | select(.name | startswith("Shard "))] | length | tostring),
+    ([.jobs[] | select(.name | test("^(Checks / )?Shard "))] | length | tostring),
     "\(.displayTitle): \(.conclusion), \(.url)"] | join("\t")')
   IFS=$'\t' read -r conclusion shards line <<< "$said"
   echo "run $run: $line"
@@ -372,6 +376,9 @@ times() {
   tmp=$(mktemp -d -p "$SCRATCH")
   git -C "$top" ls-tree -r --name-only origin/main > "$tmp/paths"
   python3 -I "$here/checks.py" times "$dir" "$top" "$tmp/paths" > "$tmp/times.tsv"
+  # A test task the run had no report of (:web:browserTest, which the full check leaves out) keeps its classes' lines.
+  awk -F'\t' 'NR == FNR { if ($0 !~ /^#/) ran[$1] = 1; next } $0 !~ /^#/ && $2 != "+" && !($1 in ran)' \
+    "$tmp/times.tsv" "$here/test-times.tsv" >> "$tmp/times.tsv"
   python3 -I "$here/checks.py" long "$dir" "$top" "$tmp/paths" > "$tmp/long.txt"
   mv "$tmp/times.tsv" "$here/test-times.tsv"
   mv "$tmp/long.txt" "$top/gradle/long-test-classes.txt"
@@ -390,5 +397,12 @@ case $cmd in
   inputs) inputs "$@" ;;
   times) times "$@" ;;
   clean) clean ;;
+  snapshot-files)
+    [ $# -eq 2 ] && [[ $1 =~ ^[0-9a-f]{40}$ ]] && [ -f "$2" ] || usage
+    push_private "src/snap-${1:0:12}" "The files snapshot $1 leaves out" "tree.tar=$2"
+    # Not a run's: kept until clean sweeps it.
+    touch "$SCRATCH/dispatched"
+    echo "src/snap-${1:0:12}"
+    ;;
   *) usage ;;
 esac

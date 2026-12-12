@@ -16,28 +16,35 @@ import openrsc.mapbake.WorldBake;
  * <pre>
  * java -cp … fastrsc.tools.realmbake.RealmBake --out &lt;bake dir&gt; --data-root &lt;dir&gt; --conf &lt;realm conf&gt;
  *     [--client-cache &lt;dir&gt;] --key &lt;key&gt; --npc-spawns &lt;file.json&gt; --nav-web &lt;dir&gt;
- *     --lab-sprites &lt;lab-sprites.json&gt; --world-bundle &lt;dir&gt;
+ *     [--world-bundle &lt;dir&gt; --world-module &lt;dir&gt;]
  * </pre>
  *
  * {@code --conf} is relative to the data root; {@code --nav-web} is rsc-map-renderer nav-web's build folder, holding
- * {@code nav.wasm} and {@code wasm-gc-module-runtime.js}; {@code --lab-sprites} lists the bot lab's sprite sheet
- * ({@link LabSprites}), baked with the 3D world; {@code --world-bundle} is the folder of the realm's world bundle
- * ({@code :sandbox}'s {@code WorldBundle}, its one {@code world-*.bundle}), which the lab boots the realm's world from
- * ({@link #WORLD_BUNDLE}). Exits 0 when baked or already current, 2 on arguments it
- * cannot use, 1 when the bake failed. Without {@code --client-cache}, the bake has no 3D world.
+ * {@code nav.wasm} and {@code wasm-gc-module-runtime.js}. The bot lab runs the realm's world from the bake: {@code
+ * --world-bundle} is the folder of its world bundle ({@code :sandbox}'s {@code WorldBundle}, its one {@code
+ * world-*.bundle}), {@code --world-module} the folder of the world's module and its runtime ({@code :sandbox}'s {@code
+ * world.wasm} and {@code world-runtime.js}). Exits 0 when baked or already current, 2 on arguments it cannot use, 1 when
+ * the bake failed. Without {@code --client-cache}, the bake has no 3D world; without the lab's two, no lab.
  */
 public final class RealmBake {
 
     private static final List<String> OPTIONS =
             List.of(
-            "--out", "--data-root", "--conf", "--client-cache", "--key", "--npc-spawns", "--nav-web", "--lab-sprites",
-            "--world-bundle");
+            "--out", "--data-root", "--conf", "--client-cache", "--key", "--npc-spawns", "--nav-web",
+            "--world-bundle", "--world-module");
 
     /** Where the bake keeps the realm's world bundle, which the bot lab fetches from the realm's root. */
     public static final String WORLD_BUNDLE = "api/lab/world.bundle";
+    /** What the lab boots of the bundle: {@code {"conf": <the realm's conf, by its path in the bundle>}}. */
+    public static final String WORLD_JSON = "api/lab/world.json";
+    /** The world's module and the runtime that loads it, which the lab runs the bundle in. */
+    public static final String WORLD_MODULE = "api/lab/world.wasm";
+    public static final String WORLD_RUNTIME = "api/lab/world-runtime.js";
 
-    /** The option a bake may go without: the client's cache, without which it has no 3D world. */
-    private static final String OPTIONAL = "--client-cache";
+    /** The options a bake may go without: the client's cache, without which it has no 3D world. */
+    private static final List<String> OPTIONAL = List.of("--client-cache", "--world-bundle", "--world-module");
+    /** The lab's options, given both or neither. */
+    private static final List<String> LAB = List.of("--world-bundle", "--world-module");
 
     private RealmBake() {}
 
@@ -63,9 +70,12 @@ public final class RealmBake {
                 o.put(args[i], Path.of(args[i + 1]));
             }
             for (String option : OPTIONS) {
-                if (!o.containsKey(option) && !option.equals(OPTIONAL)) {
+                if (!o.containsKey(option) && !OPTIONAL.contains(option)) {
                     throw new IllegalArgumentException("no " + option);
                 }
+            }
+            if (LAB.stream().filter(o::containsKey).count() == 1) {
+                throw new IllegalArgumentException("the lab's " + LAB + " given both or neither");
             }
         } catch (IllegalArgumentException e) {
             System.err.println("realm bake: " + e.getMessage());
@@ -77,8 +87,7 @@ public final class RealmBake {
             Path dataRoot = o.get("--data-root");
             Path realmConf = dataRoot.resolve(o.get("--conf"));
             Path spawns = o.get("--npc-spawns");
-            Path labSprites = o.get("--lab-sprites");
-            for (Path file : List.of(realmConf, spawns, labSprites)) {
+            for (Path file : List.of(realmConf, spawns)) {
                 if (!Files.isRegularFile(file)) {
                     throw new IllegalArgumentException("no file " + file);
                 }
@@ -89,14 +98,24 @@ public final class RealmBake {
                     realmConf,
                     o.get("--client-cache"),
                     null,
-                    spawns,
-                    List.of(LabSprites.read(labSprites)));
+                    spawns);
             Path out = o.get("--out");
             BakedTree.Info before = BakedTree.info(out);
             WorldBake.bake(in, out, false, System.out::println);
             String keep = before == null ? null : before.hash();
             NavFiles.add(out, in, o.get("--nav-web"), keep, System.out::println);
-            Rebake.add(out, java.util.Map.of(WORLD_BUNDLE, worldBundle(o.get("--world-bundle"))), keep, System.out::println);
+            if (o.containsKey("--world-bundle")) {
+                Path world = Files.createTempFile("world", ".json");
+                try {
+                    Files.writeString(world, "{\"conf\":\"" + o.get("--conf").toString().replace("\\", "/") + "\"}\n");
+                    Path module = o.get("--world-module");
+                    Rebake.add(out, Map.of(WORLD_BUNDLE, worldBundle(o.get("--world-bundle")), WORLD_JSON, world,
+                            WORLD_MODULE, module.resolve("world.wasm"), WORLD_RUNTIME, module.resolve("world-runtime.js")), keep,
+                            System.out::println);
+                } finally {
+                    Files.deleteIfExists(world);
+                }
+            }
         } catch (Exception e) {
             System.err.println("realm bake: the bake failed");
             e.printStackTrace();

@@ -626,6 +626,25 @@
 :sleepwords:test	fastrsc.tools.sleepwords.SleepwordPicturesTest	27.5
 :stock-ui:stockUi	+	240.2
 :test-inputs:test	fastrsc.testing.TestInputsTest	0.1
+:web:browserTest	fastrsc.web.AuctionsBrowserTest	7.2
+:web:browserTest	fastrsc.web.CharactersBrowserTest	18.5
+:web:browserTest	fastrsc.web.HiscoresBrowserTest	4.6
+:web:browserTest	fastrsc.web.HomePageBrowserTest	82.2
+:web:browserTest	fastrsc.web.LinkPageBrowserTest	25.6
+:web:browserTest	fastrsc.web.PageStateBrowserTest	20.4
+:web:browserTest	fastrsc.web.PlaceholdersBrowserTest	16.5
+:web:browserTest	fastrsc.web.PlayBrowserTest	9.8
+:web:browserTest	fastrsc.web.RealmCardsBrowserTest	130.0
+:web:browserTest	fastrsc.web.SiteTourMiddleBrowserTest	136.8
+:web:browserTest	fastrsc.web.SiteTourNarrowBrowserTest	149.5
+:web:browserTest	fastrsc.web.SiteTourWideBrowserTest	178.5
+:web:browserTest	fastrsc.web.StaffEditBrowserTest	11.6
+:web:browserTest	fastrsc.web.StaffOnlineBrowserTest	10.3
+:web:browserTest	fastrsc.web.StaffPageBrowserTest	83.1	61.8
+:web:browserTest	fastrsc.web.StaffSortBrowserTest	3.5
+:web:browserTest	fastrsc.web.StockGuiBrowserTest	16.5
+:web:browserTest	fastrsc.web.ViewAsBrowserTest	49.4
+:web:browserTest	fastrsc.web.WalkToBrowserTest	98.2	49.6
 :web:compileJava	+	6.5
 :web:compileTestJava	+	1.8
 :web:frontend:bundleHome	+	2.8

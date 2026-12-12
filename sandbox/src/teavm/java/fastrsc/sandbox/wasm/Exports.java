@@ -78,6 +78,24 @@ public final class Exports {
         });
     }
 
+    /** Holds a character for its next login ({@link fastrsc.sandbox.Character#parse}'s text). */
+    @JSExport
+    public static void character(String text) {
+        world().character(fastrsc.sandbox.Character.parse(text));
+    }
+
+    /** What a custom client logs in with after its credentials: the world's limits. */
+    @JSExport
+    public static Int8Array loginLimits() {
+        return Int8Array.copyFromJavaArray(world().loginLimits());
+    }
+
+    /** The flags the world's custom client draws and sends by, as JSON. */
+    @JSExport
+    public static String clientFlags() {
+        return world().clientFlags();
+    }
+
     /** A new client's connection: its number. */
     @JSExport
     public static int connect() {

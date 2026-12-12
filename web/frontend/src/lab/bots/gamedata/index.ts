@@ -84,7 +84,7 @@ export interface SpellData {
 
 const SKILL_OF = (id: number) => SKILLS.at(id) ?? "";
 
-/** One record per id, made the first time it is asked for: the sim asks per tile per tick. */
+/** One record per id, made the first time it is asked for: a bot's view (game/facts.ts) asks per thing in view per tick. */
 function once<T>(make: (id: number) => T): (id: number) => T {
     const made = new Map<number, T>();
     return (id) => {

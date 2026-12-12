@@ -18,8 +18,8 @@ const targets: NpcNames = "Goblin";
 const loot: Items = ["Coins", "Bones"];
 const bones: Items = "Bones";
 const food: Items = ["Shark", "Lobster", "Trout"];
-const campX = 14;
-const campY = 14;
+const campX = 114;
+const campY = 632;
 const campRadius = 5;
 
 export function onTick(): Action {
@@ -40,13 +40,13 @@ function ambushed(): Action {
 /** A goblin's fight is fought out, eating when in danger, or leaving for the bank with nothing to eat. */
 function fighting(): Action {
     if (!bot.inCombat) return done();
-    if (inDanger()) return eat(food) ?? breakOff(3, 9);
+    if (inDanger()) return eat(food) ?? breakOff(219, 637);
     return idle();
 }
 
 /** Eats when low; with no food carried, fetches some from the bank while it may have some. */
 function heal(): Action {
-    if (bot.count(food) == 0 && bot.banked(food) != 0) return walkNear("Banker", 3, 9) ?? have(5, food, false);
+    if (bot.count(food) == 0 && bot.banked(food) != 0) return walkNear("Banker", 219, 637) ?? have(5, food, false);
     return lowHP() ? eat(food) : done();
 }
 

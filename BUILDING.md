@@ -49,15 +49,15 @@ A test whose input is missing fails, naming the input, so a build that passes ha
 command line that is missing fails its task as it starts. The importer's MariaDB tests also need MariaDB4j's linux-amd64
 binaries or an installed MariaDB 11.4 (`-Pbackbone.mariadbBase=<dir>`), and `WebsiteExportTest` needs `gpg`.
 
-Without those files, as on GitHub's CI, `-Pfastrsc.public` skips the tests whose inputs are missing instead, and the
-build ends with the list of what it skipped and for want of what:
+Without those files, as for a pull request on GitHub, `-Pfastrsc.public` skips the tests whose inputs are missing
+instead, and the build ends with the list of what it skipped and for want of what:
 
 ```sh
 ./gradlew build -Pfastrsc.public
 ```
 
-The lab's branches build and run every test strictly on GitHub's runners, their trees and private inputs encrypted
-(`tools/checks/gh-check`, `docs/checks.md`).
+The lab's branches, and each snapshot pushed to GitHub's `main`, build and run every test strictly on GitHub's runners,
+their trees and private inputs encrypted, the tests' output too (`tools/checks/gh-check`, `.github/workflows/ci.yml`).
 
 - **Large data** (benches, scratch, the embedded MariaDB's binaries for the importer tests) goes in the directory
   `FASTRSC_DATA` names when it exists, else in the build.

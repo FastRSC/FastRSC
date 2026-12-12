@@ -7,7 +7,7 @@
  */
 export interface Ref {
     kind: "scenery" | "wall" | "npc" | "player" | "ground" | "slot" | "item";
-    /** The sim's own index of it; -1 for one not found. */
+    /** The client's own handle on it (game/facts.ts's `Refs`); -1 for one not found. */
     id: number;
 }
 

@@ -631,6 +631,14 @@ public final class GameServer implements AutoCloseable {
         return settings;
     }
 
+    /**
+     * What a custom client built on the world's own definitions sends after its login, its limitations
+     * ({@link fastrsc.server.login.LoginRequest#worldLimits}): what a host's own client logs in with.
+     */
+    public byte[] loginLimits() {
+        return mapLimits.clone();
+    }
+
     /** The view's self-checks, on with the test capability; a host turns them off to run the view as a live world does. */
     public void viewChecks(boolean on) {
         viewUpdater.checkPacked(on);

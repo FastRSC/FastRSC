@@ -2,15 +2,17 @@ package fastrsc.tools.deviations;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.SimpleFileVisitor;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Stream;
 
 /**
  * The deviation markers in the repository's Java sources. A marker sits in the comment at the code that deviates, on
@@ -24,6 +26,9 @@ public final class Markers {
     public static final Pattern MARKER = Pattern.compile("[Dd]eliberate deviations? \\(design §2, (" + ONE + "(?:, " + ONE + ")*)\\)");
     private static final Pattern PHRASE = Pattern.compile("deliberate\\s+deviation", Pattern.CASE_INSENSITIVE);
     private static final Pattern BROKEN = Pattern.compile("deliberate\\s*$|^\\s*(?://|\\*)?\\s*deviations? \\(design", Pattern.CASE_INSENSITIVE);
+
+    /** The folders the walk leaves out: worktrees, version control, and build output. */
+    private static final Set<String> OUTSIDE = Set.of(".worktrees", ".git", "build", "target", "node_modules");
 
     /** The checkers themselves, which spell the marker out. */
     private static final Set<String> SKIPPED = Set.of("tools/deviations/", "content/src/test/java/fastrsc/content/HandEditsTest.java");
@@ -46,16 +51,26 @@ public final class Markers {
     public static Scan scan(Path repo) throws IOException {
         List<Marker> markers = new ArrayList<>();
         List<Malformed> malformed = new ArrayList<>();
-        List<Path> files;
-        try (Stream<Path> s = Files.walk(repo)) {
-            files = s.filter(p -> p.toString().endsWith(".java"))
-                .filter(p -> {
-                    String r = rel(repo, p);
-                    return (r.contains("/src/main/java/") || r.contains("/src/test/java/")) && !r.startsWith(".worktrees/")
-                        && !r.contains("/build/") && SKIPPED.stream().noneMatch(r::startsWith);
-                })
-                .sorted().toList();
-        }
+        List<Path> files = new ArrayList<>();
+        Files.walkFileTree(repo, new SimpleFileVisitor<>() {
+            @Override
+            public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) {
+                // Build output, which other tasks write as this one walks, holds no sources.
+                return OUTSIDE.contains(dir.getFileName().toString()) && !dir.equals(repo)
+                    ? FileVisitResult.SKIP_SUBTREE : FileVisitResult.CONTINUE;
+            }
+
+            @Override
+            public FileVisitResult visitFile(Path p, BasicFileAttributes attrs) {
+                String r = rel(repo, p);
+                if (r.endsWith(".java") && (r.contains("/src/main/java/") || r.contains("/src/test/java/"))
+                    && SKIPPED.stream().noneMatch(r::startsWith)) {
+                    files.add(p);
+                }
+                return FileVisitResult.CONTINUE;
+            }
+        });
+        files.sort(null);
         for (Path f : files) {
             String file = rel(repo, f);
             boolean test = file.contains("/src/test/java/");

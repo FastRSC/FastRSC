@@ -3,8 +3,8 @@
 import {bot, done, stop, type Action, type Items} from "@fastrsc/bot";
 import {inventoryFull, pickUp, walkTo} from "@fastrsc/library";
 
-const spotX = 20;
-const spotY = 1;
+const spotX = 216;
+const spotY = 396;
 /** How far around the spot it looks, and how far a pile spreads. */
 const sight = 10;
 const pile = 2;

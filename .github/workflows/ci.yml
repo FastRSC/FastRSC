@@ -1,7 +1,19 @@
-# The build and its tests on GitHub's runners, with nothing that is not public: no data root, no recordings, no secrets.
-# -Pfastrsc.public skips the tests whose inputs a runner does not have (BUILDING.md): the suites that boot a world, the
-# ones that read upstream's checkout, the reference server's schema or jar, the archived sleep words and the rscplus
-# archives. The build ends with the list of what it skipped and for want of what.
+# The build and its tests on GitHub's runners.
+#
+# A snapshot pushed to main, or a dispatch on main, gets the lab's own check (checks.yml, called): the snapshot's
+# checkout with the files it leaves out laid over it, every private input the tests read, strict, so nothing skips: the
+# full check with every part, and the browser tests. Everything Gradle and the tests print, their reports and anything
+# they write goes age-encrypted into the run's artifacts, which only the maintainers' key reads (tools/checks/gh-check
+# fetch <run>); the public log has each shard's counts and Gradle's exit status, and a failed build or test fails the
+# run. The job below that builds the snapshot without its tests fills the caches every check restores, from the public
+# tree alone.
+#
+# A pull request, or a push to another branch, builds in public mode (-Pfastrsc.public, BUILDING.md), with nothing that is
+# not public: no secrets, no data root, no recordings. It skips the tests whose inputs a runner does not have (the suites
+# that boot a world, the ones that read upstream's checkout, the reference server's schema or jar, the archived sleep
+# words, the rscplus archives, the design notes) and ends with the list of what it skipped and for want of what. A fork's
+# code never runs beside the private inputs: GitHub gives a fork's pull request no secrets, and the `replays`
+# environment, which holds the keys, deploys from main only.
 name: CI
 
 on:
@@ -20,6 +32,15 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
+  checks:
+    name: Checks
+    if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+    uses: ./.github/workflows/checks.yml
+    with:
+      args: '{"gradle": ["--continue", "build", ":content-api:cabbageTest", ":server:differentialTest", ":world:differentialTest", ":web:browserTest"]}'
+      shards: "16"
+    secrets: inherit
+
   build:
     name: Build and unit tests
     runs-on: ubuntu-latest
@@ -56,8 +77,16 @@ jobs:
             ~/.gradle/caches/*/kotlin-dsl
             ~/.npm/_cacache
           key: checks-deps-${{ hashFiles('**/*.gradle.kts', 'gradle/**', '**/gradle.properties', '**/*.versions.toml', '**/package-lock.json', 'clients/idlersc/**/*.gradle', 'clients/idlersc/gradle/wrapper/gradle-wrapper.properties') }}
+      # On main the check below runs the tests, strict: here only the build, for the caches.
       - name: Build
-        run: ./gradlew build --continue -Pfastrsc.testForks=2 -Pfastrsc.public
+        env:
+          TESTS: ${{ github.ref != 'refs/heads/main' || github.event_name == 'pull_request' }}
+        run: |
+          if [ "$TESTS" = true ]; then
+            ./gradlew build --continue -Pfastrsc.testForks=2 -Pfastrsc.public
+          else
+            ./gradlew build --continue -Pfastrsc.public -x test
+          fi
       # IdleRSC's own build is not in `build`, and its build cache entry would skip it: run, so that its wrapper's Gradle,
       # its plugins and its dependencies are in the saved dependencies. When it fails nothing is saved, and the next push
       # tries again.
@@ -95,6 +124,7 @@ jobs:
 
   web:
     name: Website, its pages and their tests
+    if: ${{ github.ref != 'refs/heads/main' || github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -125,6 +155,7 @@ jobs:
 
   browser:
     name: Browser tests (headless Chrome)
+    if: ${{ github.ref != 'refs/heads/main' || github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:

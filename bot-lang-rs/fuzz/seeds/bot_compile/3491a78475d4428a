@@ -1,0 +1,14 @@
+import {bot, done, idle, walk, WARNING, type Action} from "@fastrsc/bot";
+export function onTick(): Action {
+    return first() ?? second() ?? third() ?? walk(1, 2);
+}
+function first(): Action {
+    return done("Nothing first");
+}
+function second(): Action {
+    if (bot.x > 10) return done(WARNING, "Too far east");
+    return done();
+}
+function third(): Action {
+    return bot.x > 512 ? idle() : done(WARNING);
+}

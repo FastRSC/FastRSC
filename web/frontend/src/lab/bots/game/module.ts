@@ -1,0 +1,133 @@
+// The game world compiled to WebAssembly (:sandbox, docs/wasm-sandbox.md): its runtime and module loaded, the same in a
+// browser's worker and on Node. One world a module.
+
+/** The module's exports (fastrsc.sandbox.wasm.Exports), the world's only way in. */
+export interface WorldExports {
+    boot(bundle: Int8Array, conf: string, overrides: string): Promise<void>;
+    /** Holds a character for its next login: `key=value` lines (fastrsc.sandbox.Character). */
+    character(text: string): void;
+    /** What the custom client sends after its credentials: the world's limits. */
+    loginLimits(): Int8Array;
+    /** The flags the world's custom client draws and sends by, as JSON. */
+    clientFlags(): string;
+    connect(): number;
+    send(conn: number, bytes: Int8Array): void;
+    close(conn: number): void;
+    closed(conn: number): boolean;
+    tick(): Promise<void>;
+    drain(conn: number): Int8Array;
+    seed(seed: string): Promise<void>;
+    digest(): Int8Array;
+}
+
+interface Imports {
+    teavmConsole: {putcharStdout(c: number): void; putcharStderr(c: number): void};
+}
+
+interface TeaVM {
+    wasmGC: {
+        load(
+            module: Int8Array,
+            options: {installImports(imports: Imports): void},
+        ): Promise<{exports: WorldExports & {main(args: string[]): void}}>;
+    };
+}
+
+/** Where the world's standard output and error go, a line at a time. */
+export interface WorldConsole {
+    out: (line: string) => void;
+    err: (line: string) => void;
+}
+
+const CONSOLE: WorldConsole = {out: (l) => console.log(l), err: (l) => console.error(l)};
+
+/** A stream of the world's characters, `print` told each line. */
+function lines(print: (line: string) => void): (c: number) => void {
+    let line = "";
+    return (c) => {
+        if (c !== 10) line += String.fromCharCode(c);
+        else {
+            print(line);
+            line = "";
+        }
+    };
+}
+
+/** The message channels the runtimes made, which a dispose closes: an open one keeps Node running. */
+const channels: MessageChannel[] = [];
+const runtimes = new Map<string, TeaVM>();
+
+/** The modules compiled so far, by the bytes they came from: each load of one is a fresh instance of the same module. */
+const modules = new WeakMap<ArrayBufferLike, Map<string, Promise<WebAssembly.Module>>>();
+
+/** WebAssembly as the runtime sees it: its compile answering from `modules`, all else WebAssembly's own. */
+const KEEPING = Object.create(WebAssembly, {
+    compile: {
+        value: (bytes: ArrayBufferView, options?: object) => {
+            const byBuffer = modules.get(bytes.buffer) ?? new Map<string, Promise<WebAssembly.Module>>();
+            modules.set(bytes.buffer, byBuffer);
+            const at = `${String(bytes.byteOffset)}:${String(bytes.byteLength)}`;
+            let module = byBuffer.get(at);
+            if (!module) {
+                module = WebAssembly.compile(bytes as BufferSource, options);
+                byBuffer.set(at, module);
+            }
+            return module;
+        },
+    },
+}) as typeof WebAssembly;
+
+/**
+ * TeaVM's runtime, evaluated once for each source: it resumes its green threads through a message channel of its own,
+ * kept here to close, and compiles through `KEEPING`.
+ */
+function runtimeOf(source: string): TeaVM {
+    const had = runtimes.get(source);
+    if (had) return had;
+    class Kept extends MessageChannel {
+        constructor() {
+            super();
+            channels.push(this);
+        }
+    }
+    const g = globalThis as {TeaVM?: TeaVM};
+    const before = g.TeaVM;
+    delete g.TeaVM;
+    // The runtime is a script that sets globalThis.TeaVM.
+    // eslint-disable-next-line @typescript-eslint/no-implied-eval
+    const run = new Function("MessageChannel", "WebAssembly", source) as (
+        channel: typeof MessageChannel,
+        wasm: typeof WebAssembly,
+    ) => void;
+    run(Kept, KEEPING);
+    const made = g.TeaVM as TeaVM | undefined;
+    if (before === undefined) delete g.TeaVM;
+    else g.TeaVM = before;
+    if (!made) throw new Error("the world's runtime set no TeaVM");
+    runtimes.set(source, made);
+    return made;
+}
+
+/**
+ * A fresh instance of a world's module, its runtime `runtime`'s text, what it prints going to `print`; the module
+ * compiled once for `wasm`.
+ */
+export async function loadWorld(runtime: string, wasm: Uint8Array, print = CONSOLE): Promise<WorldExports> {
+    const teavm = await runtimeOf(runtime).wasmGC.load(new Int8Array(wasm.buffer, wasm.byteOffset, wasm.byteLength), {
+        installImports(imports) {
+            imports.teavmConsole.putcharStdout = lines(print.out);
+            imports.teavmConsole.putcharStderr = lines(print.err);
+        },
+    });
+    teavm.exports.main([]);
+    return teavm.exports;
+}
+
+/** Closes the runtimes' channels: no world loaded so far runs again. */
+export function disposeRuntimes(): void {
+    for (const c of channels.splice(0)) {
+        c.port1.close();
+        c.port2.close();
+    }
+    runtimes.clear();
+}

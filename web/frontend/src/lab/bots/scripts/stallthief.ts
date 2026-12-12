@@ -12,7 +12,7 @@ import {
     type NpcNames,
     type SceneryNames,
 } from "@fastrsc/bot";
-import {bankDeposit, breakOff, eat, inventoryFull, lowHP, walkNear, walkTo} from "@fastrsc/library";
+import {bankDeposit, breakOff, eat, inventoryFull, lowHP, moveOn, walkNear, walkTo} from "@fastrsc/library";
 
 const stalls: SceneryNames = ["Bakers Stall", "empty stall"];
 const haul: Items = "Cake";
@@ -21,15 +21,15 @@ const food: Items = ["Cake", "Shark", "Lobster", "Trout"];
 // Functions.java:614-616), and one more for a watcher stepping in.
 const watchers: NpcNames = ["Baker", "Guard"];
 const ranges = [8, 5];
-const stallX = 32;
-const stallY = 6;
+const stallX = 544;
+const stallY = 599;
 const fleeDistance = 5;
 const fleeSearch = 8;
 
 let banking = false;
 
 export function onTick(): Action {
-    return flee() ?? heal() ?? bank() ?? steal();
+    return flee() ?? heal() ?? (bot.stillTicks >= 450 ? moveOn() : done()) ?? bank() ?? steal();
 }
 
 /** Caught, it fights out the rounds the game holds it, then walks to the nearest tile 5 from the foe. */
@@ -78,7 +78,7 @@ function bank(): Action {
         banking = false;
         return done();
     }
-    return walkNear("Banker", 3, 9) ?? bankDeposit(haul);
+    return walkNear("Banker", 551, 607) ?? bankDeposit(haul);
 }
 
 /** From the nearest tile beside the stall no watcher sees, steals; with every tile watched, waits on the nearest. */

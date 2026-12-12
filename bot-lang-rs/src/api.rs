@@ -36,6 +36,7 @@ names! {
         Deaths = "deaths",
         LastMessage = "lastMessage",
         LastMessageAt = "lastMessageAt",
+        StillTicks = "stillTicks",
         Inventory = "inventory",
         FreeSlots = "freeSlots",
         Scenery = "scenery",

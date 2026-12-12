@@ -1,6 +1,11 @@
 # A lab branch's build and tests on GitHub's runners, strict: every input the tests read is there (BUILDING.md),
 # so nothing skips. Started and read with tools/checks/gh-check.
 #
+# ci.yml calls it too, for a snapshot pushed to main (its `source` none): the tree is then this commit's checkout with the
+# files the snapshot leaves out (tools/publish/exclude.txt: the design notes, the inputs table and its defaults among
+# them) laid over it, from src/snap-<the snapshot's first 12 digits> of the scratch repository, which
+# tools/publish-fastrsc ship pushes before the snapshot (tools/checks/snapshot-files); its arguments are plain.
+#
 # The branch is not public. Its tree is age-encrypted on src/<id> of the private scratch repository (gh-check run,
 # which deletes it once it has fetched the run), cloned with SCRATCH_DEPLOY_KEY; the Gradle arguments are age-encrypted
 # in the `args` input, and both are decrypted in the `replays` environment, which deploys from main only, with its
@@ -93,6 +98,21 @@ on:
         required: false
         default: ""
 
+  workflow_call:
+    inputs:
+      args:
+        description: "The Gradle arguments, as gh-check encodes them before it encrypts them: {\"gradle\": [...]}"
+        type: string
+        required: true
+      shards:
+        description: "Shards (1 to 19)"
+        type: string
+        default: "16"
+      conclusion:
+        description: "As the dispatch's: a failed build or test fails the run"
+        type: string
+        default: tests
+
 permissions:
   contents: read
 
@@ -133,8 +153,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
-          [[ $SOURCE =~ ^src/[a-z0-9][a-z0-9.-]{0,79}$ ]] || { echo "source: src/<id>" >&2; exit 1; }
-          [[ $ARGS == "-----BEGIN AGE ENCRYPTED FILE-----"* ]] || { echo "args: age-encrypted, armoured" >&2; exit 1; }
+          if [ -n "$SOURCE" ]; then
+            [[ $SOURCE =~ ^src/[a-z0-9][a-z0-9.-]{0,79}$ ]] || { echo "source: src/<id>" >&2; exit 1; }
+            [[ $ARGS == "-----BEGIN AGE ENCRYPTED FILE-----"* ]] || { echo "args: age-encrypted, armoured" >&2; exit 1; }
+          else
+            [ "$GITHUB_REF" = refs/heads/main ] || { echo "a snapshot's check runs on main only" >&2; exit 1; }
+          fi
           n=${SHARDS_INPUT:-1}
           [[ $n =~ ^[1-9][0-9]?$ ]] && [ "$n" -le 19 ] || { echo "shards: 1 to 19" >&2; exit 1; }
           [ -z "$TAG" ] || [[ $TAG =~ ^[a-z0-9-]{1,32}$ ]] || { echo "tag: up to 32 of a-z, 0-9 and -" >&2; exit 1; }
@@ -209,12 +233,24 @@ jobs:
           trap 'rm -f "$key" "$scratch" "$identity"' EXIT
           (umask 077 && printf '%s\n' "$DEPLOY_KEY" > "$key" && printf '%s\n' "$SCRATCH_KEY" > "$scratch" &&
             printf '%s\n' "$AGE_KEY" > "$identity")
-          tools/replays/clone-recordings.sh "$scratch" "$SOURCE" "$RUNNER_TEMP/source"
-          tools/replays/open-recordings "$RUNNER_TEMP/source" --identity "$identity"
-          [ -f "$TREE/settings.gradle.kts" ] || { echo "$SOURCE holds no tree" >&2; exit 1; }
+          if [ -n "$SOURCE" ]; then
+            tools/replays/clone-recordings.sh "$scratch" "$SOURCE" "$RUNNER_TEMP/source"
+            tools/replays/open-recordings "$RUNNER_TEMP/source" --identity "$identity"
+            [ -f "$TREE/settings.gradle.kts" ] || { echo "$SOURCE holds no tree" >&2; exit 1; }
+            printf '%s\n' "$ARGS" | age -d -i "$identity" > "$RUNNER_TEMP/args.json"
+          else
+            # The snapshot: this checkout, and over it what it leaves out.
+            mkdir -p "$TREE"
+            tar -C "$GITHUB_WORKSPACE" --exclude=./.git -cf - . | tar -xf - -C "$TREE"
+            tools/replays/clone-recordings.sh "$scratch" "src/snap-${GITHUB_SHA:0:12}" "$RUNNER_TEMP/snap"
+            tools/replays/open-recordings "$RUNNER_TEMP/snap" --identity "$identity"
+            [ -f "$RUNNER_TEMP/snap/tree/ops/inputs.tsv" ] || { echo "src/snap-${GITHUB_SHA:0:12} holds no left-out files" >&2; exit 1; }
+            cp -a "$RUNNER_TEMP/snap/tree/." "$TREE/"
+            rm -rf "$RUNNER_TEMP/snap"
+            printf '%s\n' "$ARGS" > "$RUNNER_TEMP/args.json"
+          fi
           tools/replays/clone-recordings.sh "$key" enc/inputs "$RUNNER_TEMP/inputs"
           tools/replays/open-recordings "$RUNNER_TEMP/inputs" --identity "$identity"
-          printf '%s\n' "$ARGS" | age -d -i "$identity" > "$RUNNER_TEMP/args.json"
           python3 -I tools/checks/checks.py args "$RUNNER_TEMP/args.json" "$RUNNER_TEMP/gradle-args" "$RUNNER_TEMP/fetch-paths"
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:

@@ -9,7 +9,7 @@ const logs: Items = ["Willow Logs", "Oak Logs", "Logs"];
 const trees: SceneryNames = "Willow Tree";
 
 export function onTick(): Action {
-    return heal() ?? fight() ?? getAxe() ?? have(1, axes, true) ?? shed() ?? gather(trees) ?? walkTo(19, 7);
+    return heal() ?? fight() ?? getAxe() ?? have(1, axes, true) ?? shed() ?? gather(trees) ?? walkTo(506, 440);
 }
 
 /** Eats when low, while it has food. */
@@ -25,8 +25,8 @@ function fight(): Action {
 /** An axe: from the bank when it may have one, else bought from Bob. */
 function getAxe(): Action {
     if (bot.count(axes) > 0) return done();
-    if (bot.banked(axes) != 0) return walkNear("Banker", 3, 9) ?? have(1, axes, false);
-    return buyOne(axes, "Bob", 7, 5);
+    if (bot.banked(axes) != 0) return walkNear("Banker", 501, 450) ?? have(1, axes, false);
+    return buyOne(axes, "Bob", 124, 669);
 }
 
 /**

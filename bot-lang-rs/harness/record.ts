@@ -1,32 +1,26 @@
-// Records the lab's TypeScript runtime (web/frontend/src/lab/bots/lang/run.ts) running scenarios in the lab's sim, for
-// bot-lang-rs's differential test: each program's IR, and per tick every Host call with its answer, the whole
-// TickResult and the state when it was written. The Rust runtime replays the answers and must give the same.
+// Records the lab's TypeScript runtime (web/frontend/src/lab/bots/lang/run.ts) running scenarios in the lab's world,
+// the real game's compiled to WebAssembly (web/frontend/src/lab/bots/game), for bot-lang-rs's differential test: each
+// program's IR, and per tick every Host call with its answer, the whole TickResult and the state when it was written.
+// The Rust runtime replays the answers and must give the same.
 //
 //   node bot-lang-rs/harness/record.ts [corpus.json.gz]
 //
-// The scenarios: the woodcutter, the miner and a woodcutter that clicks every tick over thousands of ticks on several
-// seeds, the world disturbed at random (deaths, fights, felled trees, a blocked bridge, empty shops, teleports); the
-// scripts of lang.test.ts and sim.test.ts as those tests run them; and scripts/*.ts here, which reach every value, fault
-// and mark the runtime has. Beside them, text vectors: what JavaScript makes of numbers and strings the runtime shows.
+// It reads the world's module and bundle where Gradle's :web:frontend:test puts them (game/nodeWorld.ts). The scenarios,
+// together in one world, each bot at its template's place: the templates over thousands of ticks on several seeds,
+// some evaluated every tick, the world disturbed at random through an admin's staff commands as the lab's page does
+// (deaths, a mugger set on the bot, teleports, coins); the scripts of lang.test.ts as those tests run them; and
+// scripts/*.ts here, which reach every value, fault and mark the runtime has. Beside them, text vectors: what
+// JavaScript makes of numbers and strings the runtime shows.
 
-import {writeFileSync} from "node:fs";
-import {gzipSync} from "node:zlib";
-import {
-    attack,
-    die,
-    fell,
-    newSim,
-    resume,
-    setBlocked,
-    setOutOfStock,
-    shutDoors,
-    stepScript,
-    teleport,
-    view,
-    type Script,
-    type Sim,
-    type Slot,
-} from "../../web/frontend/src/lab/bots/sim.ts";
+import {createWriteStream} from "node:fs";
+import {finished} from "node:stream/promises";
+import {createGzip} from "node:zlib";
+import {itemId, SKILLS} from "../../web/frontend/src/lab/bots/gamedata/index.ts";
+import {clientView} from "../../web/frontend/src/lab/bots/game/facts.ts";
+import type {LabBot, Script, Setup} from "../../web/frontend/src/lab/bots/game/lab.ts";
+import {bootLabWorld} from "../../web/frontend/src/lab/bots/game/nodeWorld.ts";
+import {placeOf} from "../../web/frontend/src/lab/bots/game/places.ts";
+import {Stage} from "../../web/frontend/src/lab/bots/game/stage.ts";
 import {compile} from "../../web/frontend/src/lab/bots/lang/compiler.ts";
 import {irJson} from "../../web/frontend/src/lab/bots/lang/export.ts";
 import {hostOf} from "../../web/frontend/src/lab/bots/lang/host.ts";
@@ -42,7 +36,7 @@ import {
     type TickResult,
     type Value,
 } from "../../web/frontend/src/lab/bots/lang/run.ts";
-import {CLICKER, edgeScripts, LANG, source} from "./sources.ts";
+import {BANK, CLICKER, edgeScripts, LANG, lang, source, WILLOWS} from "./sources.ts";
 
 function compiled(src: string, lib: Compiled | null, name: string): Compiled {
     const r = compile(src, lib);
@@ -127,55 +121,134 @@ interface Recording {
     program: string;
     start: {calls: unknown[]; state: unknown; consts: unknown};
     ticks: {calls: unknown[]; result: unknown; state?: unknown}[];
-    /** The sim's ticks that ran nothing and sent the last run's commands again. */
+    /** The world's ticks that ran nothing and sent the last run's commands again. */
     skipped?: number;
 }
 
 const programs: Record<string, string> = {library: irJson(LIB)};
+const recordings: Recording[] = [];
 
-/** A scenario's script, started over `s`, and its recording. */
+const stage = await Stage.of(await bootLabWorld());
+let bots = 0;
+
+/** The template each program is, whose place its bot starts at. */
+const TEMPLATE: Record<string, string> = {
+    woodcutter: "Woodcutter script",
+    clicker: "Woodcutter script",
+    miner: "Miner script",
+    powerchopper: "Power chopper script",
+    oreminer: "Ore miner script",
+    fighter: "Fighter script",
+    shopper: "Shopper script",
+    lootrun: "Loot run script",
+    fisher: "Fisher script",
+    fishcook: "Fish cook script",
+    stallthief: "Stall thief script",
+    harvest: "Harvest script",
+    shearer: "Harvest script",
+    processor: "Processor script",
+};
+
+/** A bot of its own name, set up as `setup` says. */
+function join(setup: Omit<Setup, "name">): Promise<LabBot> {
+    bots++;
+    return stage.join({...setup, name: `Rec${String(bots)}`});
+}
+
+const placed = (programName: string): Omit<Setup, "name"> => placeOf(TEMPLATE[programName] ?? "");
+
+/** A scenario's script, started for a bot set up as `setup` says, and its recording. */
 class Rec {
+    bot: LabBot;
     readonly b: Script;
     readonly out: Recording;
+    readonly setup: Omit<Setup, "name">;
 
-    constructor(name: string, programName: string, src: string, s: Sim) {
+    private constructor(bot: LabBot, b: Script, out: Recording, setup: Omit<Setup, "name">) {
+        this.bot = bot;
+        this.b = b;
+        this.out = out;
+        this.setup = setup;
+    }
+
+    get home(): {x: number; y: number} {
+        return {x: this.setup.x, y: this.setup.y};
+    }
+
+    static async make(name: string, programName: string, src: string, setup: Omit<Setup, "name">): Promise<Rec> {
         const program = compiled(src, LIB, name);
         programs[programName] ??= irJson(program);
         if (programs[programName] !== irJson(program)) throw new Error(`${programName} compiled two ways`);
+        const bot = await join(setup);
         const calls: unknown[] = [];
-        const st = start(program, LIB, recorder(hostOf(view(s)), calls));
-        this.b = {program, library: LIB, ...st};
-        this.out = {
+        const st = start(program, LIB, recorder(hostOf(clientView(bot.client, bot.refs, bot.followed)), calls));
+        const out = {
             name,
             program: programName,
             start: {calls, state: encState(st.state), consts: encState(st.consts)},
-            ticks: [],
         };
+        const rec = new Rec(bot, {program, library: LIB, ...st}, {...out, ticks: []}, setup);
+        recordings.push(rec.out);
+        return rec;
     }
 
     private note(calls: unknown[], r: TickResult) {
-        this.out.ticks.push({calls, result: encResult(r), ...(r.wrote ? {state: encState(this.b.state)} : {})});
+        this.out.ticks.push({
+            calls,
+            result: encResult(r),
+            ...(r.wrote ? {state: encState(this.b.state)} : {}),
+        });
     }
 
     /** One tick of the script, the world not moving. */
-    once(s: Sim): TickResult {
+    once(): TickResult {
         const calls: unknown[] = [];
-        const r = tick(this.b.program, LIB, this.b.state, this.b.consts, recorder(hostOf(view(s)), calls));
+        const host = recorder(hostOf(clientView(this.bot.client, this.bot.refs, this.bot.followed)), calls);
+        const r = tick(this.b.program, LIB, this.b.state, this.b.consts, host);
         this.note(calls, r);
         return r;
     }
 
-    /** One game tick of the sim: the script runs when something it read or a variable changed. */
-    step(s: Sim) {
+    /** The script's part of a game tick, as the lab runs it: it runs when something it read or a variable changed. */
+    step() {
         const calls: unknown[] = [];
-        const before = s.run;
-        stepScript(s, this.b, (h) => recorder(h, calls));
-        if (s.run !== before && s.run) this.note(calls, s.run);
+        const before = this.bot.run;
+        const send = (bytes: Uint8Array) => stage.world.send(this.bot.client.conn, bytes);
+        this.bot.step(this.b, send, (h) => recorder(h, calls));
+        if (this.bot.run !== before && this.bot.run) this.note(calls, this.bot.run);
         else this.out.skipped = (this.out.skipped ?? 0) + 1;
     }
-}
 
-const recordings: Recording[] = [];
+    /**
+     * `n` game ticks; a stopped bot goes on, and one the world dropped (a character that does nothing for 5 minutes is
+     * logged out) logs in again as it was set up, its script running on.
+     */
+    async run(n: number, each: () => void = () => undefined) {
+        for (let i = 0; i < n; i++) {
+            if (stage.world.world.closed(this.bot.client.conn)) {
+                const always = this.bot.always;
+                stage.leave(this.bot);
+                this.bot = await join(this.setup);
+                this.bot.always = always;
+            }
+            each();
+            this.step();
+            if (this.bot.stopped) this.resume();
+            await stage.next();
+        }
+    }
+
+    resume() {
+        this.bot.stopped = null;
+        this.bot.reads = null;
+    }
+
+    /** Killed, and back at its start once it has respawned. */
+    async die() {
+        await stage.kill(this.bot);
+        await stage.teleport(this.bot, this.home.x, this.home.y);
+    }
+}
 
 function mulberry(seed: number) {
     let a = seed >>> 0;
@@ -188,220 +261,190 @@ function mulberry(seed: number) {
     };
 }
 
-/** Disturbs the world now and then: what a long run of a real bot meets. */
-function disturb(s: Sim, rnd: () => number) {
-    if (rnd() > 1 / 90) return;
-    const r = rnd();
-    if (r < 0.15) die(s);
-    else if (r < 0.3) attack(s);
-    else if (r < 0.45) fell(s);
-    else if (r < 0.55) teleport(s);
-    else if (r < 0.65) setBlocked(s, !s.blocked);
-    else if (r < 0.75) setOutOfStock(s, !s.outOfStock);
-    else if (r < 0.82) s.me.hp = Math.max(1, Math.floor(s.me.maxHp * rnd() * 0.6));
-    else if (r < 0.88) s.me.inv = s.me.inv.filter(() => rnd() < 0.5);
-    else if (r < 0.91) s.bank = {};
-    else if (r < 0.94) shutDoors(s);
-    else s.me.inv.push({item: "Coins", amount: 1 + Math.floor(rnd() * 60), worn: false});
+/**
+ * Disturbs the world now and then, as the lab's page can: what a long run of a real bot meets. The orders go to the
+ * admin's queue and are sent in turn, the bot running on meanwhile.
+ */
+function disturb(r: Rec, rnd: () => number) {
+    if (rnd() > 1 / 200) return;
+    const x = rnd();
+    const b = r.bot;
+    if (x < 0.25) {
+        stage.orderKill(b);
+        stage.orderTeleport(b, r.home.x, r.home.y);
+    } else if (x < 0.55) stage.orderAttack(b);
+    else if (x < 0.8) {
+        const to = Stage.somewhereNear(b, 8, 20, rnd);
+        if (to) stage.orderTeleport(b, to.x, to.y);
+    } else stage.orderCoins(b, 1 + Math.floor(rnd() * 60));
 }
 
 /** A script over `ticks` game ticks of a disturbed world; a stopped bot goes on. */
-function long(name: string, programName: string, src: string, seed: number, ticks: number, always = false) {
-    const s = newSim(seed);
-    s.always = always;
-    const rec = new Rec(name, programName, src, s);
+async function long(name: string, programName: string, src: string, seed: number, ticks: number, always = false) {
+    const r = await Rec.make(name, programName, src, placed(programName));
+    r.bot.always = always;
     const rnd = mulberry(seed * 7919 + ticks);
-    for (let i = 0; i < ticks; i++) {
-        disturb(s, rnd);
-        rec.step(s);
-        if (s.stopped) resume(s);
-    }
-    recordings.push(rec.out);
+    await r.run(ticks, () => disturb(r, rnd));
 }
+
+const scenarios: (() => Promise<void>)[] = [];
+const scenario = (f: () => Promise<void>) => scenarios.push(f);
 
 // The templates, long and disturbed, change-driven as the lab runs them and every tick.
 for (const seed of [1, 7, 31, 1234]) {
-    long(`woodcutter seed ${seed}`, "woodcutter", source("woodcutter.ts"), seed, 4000);
-    long(`miner seed ${seed}`, "miner", source("miner.ts"), seed, 4000);
+    scenario(() => long(`woodcutter seed ${seed}`, "woodcutter", source("woodcutter.ts"), seed, 2000));
+    scenario(() => long(`miner seed ${seed}`, "miner", source("miner.ts"), seed, 2000));
 }
-long("woodcutter every tick", "woodcutter", source("woodcutter.ts"), 99, 3000, true);
+scenario(() => long("woodcutter every tick", "woodcutter", source("woodcutter.ts"), 99, 3500, true));
 // A woodcutter that clicks its tree every tick, batching or not: the most a script asks of the runtime.
-long("clicker every tick", "clicker", CLICKER, 97, 3000, true);
-long("clicker seed 5", "clicker", CLICKER, 5, 4000);
-long("miner every tick", "miner", source("miner.ts"), 98, 3000, true);
+scenario(() => long("clicker every tick", "clicker", CLICKER, 97, 3500, true));
+scenario(() => long("clicker seed 5", "clicker", CLICKER, 5, 2000));
+scenario(() => long("miner every tick", "miner", source("miner.ts"), 98, 3500, true));
 
 // The lab's other scripts, the ports, long and disturbed: each reaches facts and commands the templates do not.
 const PORTS = ["fighter", "oreminer", "powerchopper", "shopper", "lootrun", "fisher", "fishcook", "stallthief"];
-for (const name of [...PORTS, "harvest", "processor"]) long(`${name} seed 3`, name, source(`${name}.ts`), 3, 2500);
-long("stallthief every tick", "stallthief", source("stallthief.ts"), 8, 1500, true);
-long("shearer seed 4", "shearer", source("harvest.ts").replace("const shear = false;", "const shear = true;"), 4, 2500);
-{
-    const s = newSim(3);
-    s.bank["uncut sapphire"] = 40;
-    s.bankSeen = {...s.bank};
-    const rec = new Rec("processor with sapphires", "processor", source("processor.ts"), s);
-    for (let i = 0; i < 600 && !s.stopped; i++) rec.step(s);
-    recordings.push(rec.out);
-}
-
-// sim.test.ts, as it runs.
-{
-    const s = newSim(17);
-    const rec = new Rec("sim: recovers after deaths", "woodcutter", source("woodcutter.ts"), s);
-    const run = (n: number) => {
-        for (let i = 0; i < n && !s.stopped; i++) rec.step(s);
-    };
-    run(40);
-    die(s);
-    run(300);
-    die(s);
-    run(1500);
-    recordings.push(rec.out);
-}
-{
-    const s = newSim(4);
-    const rec = new Rec("sim: out of stock", "woodcutter", source("woodcutter.ts"), s);
-    s.bank = {};
-    die(s);
-    s.me.inv = [{item: "Coins", amount: 30, worn: false}];
-    setOutOfStock(s, true);
-    for (let i = 0; i < 400 && !s.stopped; i++) rec.step(s);
-    setOutOfStock(s, false);
-    for (let i = 0; i < 400 && !s.stopped; i++) rec.step(s);
-    recordings.push(rec.out);
-}
-{
-    const s = newSim(31);
-    const rec = new Rec("sim: change-driven", "woodcutter", source("woodcutter.ts"), s);
-    for (let i = 0; i < 2500; i++) {
-        if (i === 400) die(s);
-        if (i === 900) attack(s);
-        if (i === 1200) setOutOfStock(s, true);
-        if (i === 1250) die(s);
-        if (i === 1700) setOutOfStock(s, false);
-        rec.step(s);
+const harvest = (shear: boolean) => {
+    const src = source("harvest.ts");
+    const flag = /const shear = (true|false);/;
+    if (!flag.test(src)) throw new Error("harvest.ts has no `const shear = …;` to set");
+    return src.replace(flag, `const shear = ${String(shear)};`);
+};
+for (const name of PORTS) scenario(() => long(`${name} seed 3`, name, source(`${name}.ts`), 3, 1500));
+scenario(() => long("harvest seed 3", "harvest", harvest(false), 3, 1500));
+scenario(() => long("processor seed 3", "processor", source("processor.ts"), 3, 1500));
+scenario(() => long("stallthief every tick", "stallthief", source("stallthief.ts"), 8, 1500, true));
+scenario(() => long("shearer seed 4", "shearer", harvest(true), 4, 1500));
+scenario(async () => {
+    const r = await Rec.make("processor with sapphires", "processor", source("processor.ts"), {
+        ...placed("processor"),
+        bank: [{id: itemId("uncut sapphire"), amount: 40}],
+    });
+    for (let i = 0; i < 600 && !r.bot.stopped; i++) {
+        r.step();
+        await stage.next();
     }
-    recordings.push(rec.out);
-}
-{
-    const s = newSim(1);
-    const rec = new Rec("sim: a warning logged once", "woodcutter", source("woodcutter.ts"), s);
-    s.bank = {};
-    s.bankSeen = {};
-    s.me.inv = [{item: "bronze Axe", amount: 1, worn: true}];
-    s.me.hp = 10;
-    for (let i = 0; i < 20; i++) {
-        rec.step(s);
-        s.me.x = 3;
-        s.me.y = 9;
-    }
-    recordings.push(rec.out);
-}
+});
 
-// lang.test.ts, as it runs: the world set for each tick.
-const WILLOWS = {x: 19, y: 7};
-const BANK = {x: 3, y: 9};
-const slot = (item: string, worn = false): Slot => ({item, amount: 1, worn});
-function ready(at: {x: number; y: number}, logs = 0, seed = 1): Sim {
-    const s = newSim(seed);
-    s.me.inv = [slot("bronze Axe", true), slot("Bronze Pickaxe"), slot("Trout"), slot("Trout"), slot("Trout")];
-    for (let i = 0; i < logs; i++) s.me.inv.push(slot("Willow Logs"));
-    s.me.x = at.x;
-    s.me.y = at.y;
-    return s;
-}
-{
-    const s = ready(WILLOWS);
-    const rec = new Rec("lang: rungs", "lang rungs", LANG.rungs, s);
-    rec.once(s);
-    s.me.x = 101;
-    rec.once(s);
-    recordings.push(rec.out);
-}
+// The world's own: deaths, a fight, and an axe bought with coins.
+scenario(async () => {
+    const r = await Rec.make(
+        "world: recovers after deaths",
+        "woodcutter",
+        source("woodcutter.ts"),
+        placed("woodcutter"),
+    );
+    await r.run(40);
+    await r.die();
+    await r.run(300);
+    await r.die();
+    await r.run(1500);
+});
+scenario(async () => {
+    // Where a death leaves it: Lumbridge, by Bob's axes, with coins and no axe.
+    const r = await Rec.make("world: buys an axe", "woodcutter", source("woodcutter.ts"), {
+        x: 120,
+        y: 648,
+        levels: {[SKILLS.indexOf("Woodcut")]: 30},
+        inventory: [{id: itemId("Coins"), amount: 30}],
+    });
+    await r.run(800);
+});
+scenario(async () => {
+    const r = await Rec.make("world: change-driven", "woodcutter", source("woodcutter.ts"), placed("woodcutter"));
+    await r.run(400);
+    await r.die();
+    await r.run(500);
+    await stage.attack(r.bot);
+    await r.run(350);
+    await r.die();
+    await r.run(1250);
+});
+scenario(async () => {
+    const r = await Rec.make("world: a warning logged once", "woodcutter", source("woodcutter.ts"), {
+        ...lang.ready(BANK),
+        inventory: [{id: itemId("bronze Axe"), amount: 1, w: true}],
+        bank: [],
+    });
+    await stage.damage(r.bot, 6);
+    await r.run(60);
+});
+
+// lang.test.ts, as it runs: the bot set up for each scenario, the world moved by staff commands between ticks.
+scenario(async () => {
+    const r = await Rec.make("lang: rungs", "lang rungs", LANG.rungs, lang.ready(WILLOWS));
+    r.once();
+    await stage.teleport(r.bot, lang.EAST.x, lang.EAST.y);
+    r.once();
+});
 for (const name of ["lists", "five", "forever", "hints", "chop"]) {
-    const s = ready(WILLOWS);
-    const rec = new Rec(`lang: ${name}`, `lang ${name}`, LANG[name], s);
-    rec.once(s);
-    recordings.push(rec.out);
+    scenario(async () => {
+        const r = await Rec.make(`lang: ${name}`, `lang ${name}`, LANG[name], lang.ready(WILLOWS));
+        r.once();
+    });
 }
-{
-    const s = ready(WILLOWS);
-    const rec = new Rec("lang: grid", "lang grid", LANG.grid, s);
-    for (let i = 0; i < 6; i++) rec.once(s);
-    recordings.push(rec.out);
-}
-{
-    const s = ready(WILLOWS);
-    const rec = new Rec("lang: shadow", "lang shadow", LANG.shadow, s);
-    rec.once(s);
-    s.me.x -= 1;
-    rec.once(s);
-    recordings.push(rec.out);
-}
-{
-    const s = ready(WILLOWS);
-    s.me.inv = [];
-    s.bankSeen = {};
-    const rec = new Rec("lang: explain", "lang explain", LANG.explain, s);
-    rec.once(s);
-    recordings.push(rec.out);
-}
-{
-    const s = newSim(1);
-    const rec = new Rec("lang: equip", "woodcutter", source("woodcutter.ts"), s);
-    rec.once(s);
-    recordings.push(rec.out);
-}
-{
-    const s = ready(WILLOWS, 24);
-    s.me.inv.push(slot("Oak Logs"));
-    const rec = new Rec("lang: banking", "woodcutter", source("woodcutter.ts"), s);
-    rec.once(s);
-    rec.once(s);
-    s.me.x = BANK.x;
-    s.me.y = BANK.y;
-    s.me.inv = s.me.inv.slice(0, 20);
-    s.me.inv.push(slot("Oak Logs"));
-    rec.once(s);
-    s.menu = {npc: 0, options: ["I'd like to access my bank account please", "What is this place?"]};
-    rec.once(s);
-    s.menu = null;
-    s.window = {k: "bank", npc: 0, at: s.tick};
-    rec.once(s);
-    s.me.inv = s.me.inv.filter((i) => !i.item.endsWith("Logs"));
-    rec.once(s);
-    while (s.me.inv.length < 30) s.me.inv.push(slot("Willow Logs"));
-    rec.once(s);
-    recordings.push(rec.out);
-}
-{
-    const s = ready(BANK);
-    s.me.inv = [slot("bronze Axe", true)];
-    s.me.hp = 10;
-    s.bank = {};
-    s.bankSeen = {};
-    const rec = new Rec("lang: a warning noted", "woodcutter", source("woodcutter.ts"), s);
-    rec.once(s);
-    recordings.push(rec.out);
-}
-{
-    const s = ready(BANK);
-    setBlocked(s, true);
-    const rec = new Rec("lang: blocked", "woodcutter", source("woodcutter.ts"), s);
-    rec.once(s);
-    while (!s.stopped && s.tick < 1000) rec.step(s);
-    recordings.push(rec.out);
-}
+scenario(async () => {
+    const r = await Rec.make("lang: grid", "lang grid", LANG.grid, lang.ready(WILLOWS));
+    for (let i = 0; i < 6; i++) r.once();
+});
+scenario(async () => {
+    const r = await Rec.make("lang: shadow", "lang shadow", LANG.shadow, lang.ready(WILLOWS));
+    r.once();
+    await stage.teleport(r.bot, WILLOWS.x - 1, WILLOWS.y);
+    r.once();
+});
+scenario(async () => {
+    // Nothing held, the bank seen without a rune axe: it opens the bank, then warns.
+    const r = await Rec.make("lang: explain", "lang explain", LANG.explain, {
+        ...lang.ready(WILLOWS),
+        inventory: [],
+    });
+    await r.run(60);
+});
+scenario(async () => {
+    const r = await Rec.make("lang: equip", "woodcutter", source("woodcutter.ts"), placed("woodcutter"));
+    r.once();
+});
+scenario(async () => {
+    const r = await Rec.make("lang: banking", "woodcutter", source("woodcutter.ts"), lang.ready(WILLOWS, 24, true));
+    r.once();
+    r.once();
+    await r.run(400);
+});
+scenario(async () => {
+    const r = await Rec.make("lang: a warning noted", "woodcutter", source("woodcutter.ts"), {
+        ...lang.ready(BANK),
+        inventory: [{id: itemId("bronze Axe"), amount: 1, w: true}],
+        bank: [],
+    });
+    await stage.damage(r.bot, 6);
+    r.once();
+    await r.run(40);
+});
+scenario(async () => {
+    // No willows within reach: it warns, and stops after 5 minutes without logs.
+    const r = await Rec.make("lang: no way to the willows", "woodcutter", source("woodcutter.ts"), {
+        ...lang.ready({x: 120, y: 648}),
+    });
+    r.once();
+    for (let i = 0; i < 1000 && !r.bot.stopped; i++) {
+        r.step();
+        await stage.next();
+    }
+});
 // The same scripts, long and disturbed, every tick.
 for (const name of ["rungs", "lists", "hints", "chop", "shadow", "explain"]) {
-    long(`lang ${name} long`, `lang ${name}`, LANG[name], 5, 1500, true);
+    scenario(() => long(`lang ${name} long`, `lang ${name}`, LANG[name], 5, 800, true));
 }
-long("lang grid long", "lang grid", LANG.grid, 5, 40, true);
+scenario(() => long("lang grid long", "lang grid", LANG.grid, 5, 40, true));
 
 // The edge scripts: every value, fault and mark.
 for (const [name, src] of edgeScripts()) {
-    for (const seed of [2, 3]) long(`edge ${name} seed ${seed}`, `edge ${name}`, src, seed, 700, true);
+    for (const seed of [2, 3]) scenario(() => long(`edge ${name} seed ${seed}`, `edge ${name}`, src, seed, 700, true));
 }
+
+const t0 = performance.now();
+await stage.act(...scenarios);
+const recordMs = performance.now() - t0;
 
 // Text as JavaScript makes it, beyond what the scripts reach: numbers as String() writes them (by their bits), names
 // in words, strings quoted, a "$" replaced, strings compared and searched, a first letter capitalised.
@@ -439,10 +482,25 @@ const vectors = {
 };
 
 const out = process.argv[2] ?? new URL("../tests/corpus.json.gz", import.meta.url).pathname;
-const json = JSON.stringify({programs, recordings, vectors});
-writeFileSync(out, gzipSync(json, {level: 9}));
+// Written a recording at a time: the whole corpus is more text than one string holds.
+const gz = createGzip({level: 9});
+const written = finished(gz.pipe(createWriteStream(out)));
+let bytes = 0;
+const put = (text: string) => {
+    bytes += text.length;
+    gz.write(text);
+};
+put(`{"programs":${JSON.stringify(programs)},"recordings":[`);
+recordings.forEach((r, i) => put((i > 0 ? "," : "") + JSON.stringify(r)));
+put(`],"vectors":${JSON.stringify(vectors)}}`);
+gz.end();
+await written;
 const ticks = recordings.reduce((n, r) => n + r.ticks.length, 0);
 const calls = recordings.reduce((n, r) => n + r.ticks.reduce((m, t) => m + t.calls.length, 0), 0);
+console.log(`${recordings.length} scenarios, ${ticks} ticks, ${calls} host calls; ${bytes} bytes, gzipped to ${out}`);
+const peak = Math.round(process.resourceUsage().maxRSS / 1024);
 console.log(
-    `${recordings.length} scenarios, ${ticks} ticks, ${calls} host calls; ${json.length} bytes, gzipped to ${out}`,
+    `recorded in ${(recordMs / 1000).toFixed(0)} s, ${String(stage.world.ticks)} world ticks; ${peak} MiB at most`,
 );
+// The world's timers would keep Node running.
+process.exit(0);

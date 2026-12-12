@@ -2,6 +2,11 @@
 // scripts/*.ts here.
 
 import {readdirSync, readFileSync} from "node:fs";
+import * as lang from "../../web/frontend/src/lab/bots/game/ready.ts";
+import {WILLOWS} from "../../web/frontend/src/lab/bots/game/ready.ts";
+
+export {BANK, WILLOWS} from "../../web/frontend/src/lab/bots/game/ready.ts";
+export {lang};
 
 const SCRIPTS = new URL("../../web/frontend/src/lab/bots/scripts/", import.meta.url);
 const EDGE = new URL("./scripts/", import.meta.url);
@@ -41,7 +46,7 @@ function chopNow(trees: SceneryNames): Action {
 }
 `;
 
-/** lang.test.ts's scripts, as record.ts runs them. */
+/** lang.test.ts's scripts, as record.ts runs them, staged at the willows (game/ready.ts). */
 const BOT = 'import {bot, done, idle, walk, WARNING, type Action} from "@fastrsc/bot";\n';
 export const LANG: Record<string, string> = {
     rungs: `${BOT}export function onTick(): Action {
@@ -55,7 +60,7 @@ function second(): Action {
     return done();
 }
 function third(): Action {
-    return bot.x > 100 ? idle() : done(WARNING);
+    return bot.x > ${WILLOWS.x} ? idle() : done(WARNING);
 }`,
     lists: `${BOT}export function onTick(): Action {\n    return [walk(1, 1), [done(), walk(2, 2)], done(WARNING), walk(3, 3)];\n}`,
     five: `${BOT}export function onTick(): Action {\n    return [walk(1, 1), walk(2, 2), walk(3, 3), walk(4, 4), walk(5, 5)];\n}`,
@@ -71,7 +76,7 @@ export function onTick(): Action {
     return inventoryFull() ? gather(["Willow Tree"]) : stop("not full");
 }
 function inventoryFull() {
-    return bot.x == 19;
+    return bot.x == ${WILLOWS.x};
 }`,
     explain: `${BOT}import {have} from "@fastrsc/library";
 export function onTick(): Action {

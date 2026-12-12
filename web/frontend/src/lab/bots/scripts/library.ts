@@ -88,8 +88,24 @@ export function choose(text: string): Action {
     return done(WARNING, `No "${text}" in the menu`);
 }
 
-/** Chops, mines or picks the nearest of `scenery` in view, batch after batch; never done. */
+/** Steps onto a free tile beside it: the game logs out a character that stands still too long. */
+export function moveOn(): Action {
+    return (
+        stepTo(bot.x + 1, bot.y) ??
+        stepTo(bot.x - 1, bot.y) ??
+        stepTo(bot.x, bot.y + 1) ??
+        stepTo(bot.x, bot.y - 1) ??
+        done(WARNING, "No free tile beside it")
+    );
+}
+
+function stepTo(x: number, y: number): Action {
+    return !bot.blocked(x, y) && bot.reachable(x, y) ? walk(x, y) : done();
+}
+
+/** Chops, mines or picks the nearest of `scenery` in view, batch after batch, stepping aside when told; never done. */
 export function gather(scenery: SceneryNames): Action {
+    if (bot.stillTicks >= 450) return moveOn();
     if (inventoryFull()) return done(WARNING);
     const target = bot.nearestScenery(scenery);
     if (!target.exists) return done(WARNING);
@@ -107,7 +123,8 @@ function cutIn(click: Action): Action {
 export function openBank(): Action {
     if (bot.bankOpen) return done();
     if (bot.menu.length > 0) return choose("access my bank");
-    const banker = bot.nearestNpc("Banker");
+    // Shilo Village's bankers have a name of their own.
+    const banker = bot.nearestNpc(["Banker", "Jungle Banker"]);
     if (!banker.exists) return done(WARNING);
     return cutIn(talkTo(banker));
 }
@@ -138,10 +155,18 @@ export function bankWithdraw(n: number, items: Items): Action {
 /** Opens the shop of the nearest of `keepers`. Done when it is open. */
 export function openShop(keepers: NpcNames): Action {
     if (bot.shopOpen) return done();
-    if (bot.menu.length > 0) return choose("sell");
+    if (bot.menu.length > 0) return choose(shopOption());
     const keeper = bot.nearestNpc(keepers);
     if (!keeper.exists) return done(WARNING);
     return cutIn(talkTo(keeper));
+}
+
+/** The keeper's option that opens the shop: "what are you selling?", or "Yes please!" to seeing its items. */
+function shopOption(): string {
+    for (const option of bot.menu) {
+        if (option.includes("sell")) return "sell";
+    }
+    return "Yes please";
 }
 
 /** Buys `n` of `items`, one at a time: the first the shop has and the bot can pay for. Done when holding them. */
@@ -192,19 +217,24 @@ export function haveCoins(amount: number): Action {
 export function buyOne(items: Items, keeper: NpcNames, x: number, y: number): Action {
     if (bot.count(items) > 0) return done();
     const shop = bot.nearestNpc(keeper);
-    let price = 1;
-    if (shop.exists) {
-        price = Infinity;
-        for (const item of list(items)) {
-            if (shop.shopPrice(item) < price) price = shop.shopPrice(item);
-        }
-        if (price == Infinity) return done(WARNING, "The shop sells none of them");
+    let price = Infinity;
+    for (const item of list(items)) {
+        if (shop.shopPrice(item) < price) price = shop.shopPrice(item);
+    }
+    // A shop not open has no prices till the bot has seen it: a coin takes the bot there to look.
+    if (price == Infinity) {
+        if (bot.shopOpen) return done(WARNING, "The shop sells none of them");
+        price = 1;
     }
     return haveCoins(price) ?? walkNear(keeper, x, y) ?? shopBuy(1, items, keeper) ?? idle();
 }
 
-/** Fishes with `command` (Net, Bait, Harpoon, Cage) at the nearest spot in view that has it, cast after cast. */
+/**
+ * Fishes with `command` (Net, Bait, Harpoon, Cage) at the nearest spot in view that has it, cast after cast, stepping
+ * aside when told.
+ */
 export function fish(command: string): Action {
+    if (bot.stillTicks >= 450) return moveOn();
     if (inventoryFull()) return done(WARNING);
     let nearest = Infinity;
     for (const spot of bot.scenery) {

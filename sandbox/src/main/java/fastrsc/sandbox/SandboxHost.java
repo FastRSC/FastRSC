@@ -19,7 +19,7 @@ import java.util.function.Supplier;
 final class SandboxHost implements WorldHost {
 
     final SandboxPlatform platform = new SandboxPlatform();
-    private final MemoryStore store = new MemoryStore();
+    final MemoryStore store = new MemoryStore();
 
     @Override
     public boolean hostsStore() {

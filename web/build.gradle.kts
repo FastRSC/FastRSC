@@ -227,11 +227,16 @@ val worldBundleToolClasspath = configurations.resolvable("worldBundleToolClasspa
 dependencies {
     "worldBundleTool"(project(":sandbox", "worldBundleTool"))
 }
-// The lab's tests' bundle, radium's on the test data root, which WebFixture's radium bake carries.
-val labBundle = configurations.dependencyScope("labBundle")
-val labBundleFiles = configurations.resolvable("labBundleFiles") { extendsFrom(labBundle.get()) }
+// The world's module and its runtime, which a realm's bake carries beside its bundle for the bot lab to run it in.
+val worldModuleScope = configurations.dependencyScope("worldModule")
+val worldModuleFiles = configurations.resolvable("worldModuleFiles") { extendsFrom(worldModuleScope.get()) }
 dependencies {
-    "labBundle"(project(":sandbox", "labBundle"))
+    "worldModule"(project(":sandbox", "worldModule"))
+}
+val worldModule = tasks.register<Sync>("worldModule") {
+    description = "The world's module and its runtime, in build/world-module, for the realms' bakes."
+    from(worldModuleFiles)
+    into(layout.buildDirectory.dir("world-module"))
 }
 val navWeb = renderer.resolve("nav-web/target/nav-web")
 val bakeRealms = providers.gradleProperty("fastrsc.mapBake.realms").getOrElse("")
@@ -255,11 +260,14 @@ for ((key, conf) in bakeRealms) {
         TestInputs.declare(this, "deploy.dataRoot") { withPathSensitivity(PathSensitivity.RELATIVE) }
         val dataRoot = TestInputs.path(project, "deploy.dataRoot")
         outputs.dir(bundleDir).withPropertyName("bundle")
+        outputs.cacheIf { true }
         argumentProviders.add(CommandLineArgumentProvider {
             listOf(dataRoot?.absolutePath ?: "", bundleDir.get().asFile.absolutePath, conf)
         })
         doFirst {
             check(dataRoot != null && dataRoot.isDirectory) { "no deployment data root: -Pdeploy.dataRoot=<dir>" }
+            // The folder holds this bundle alone, so that no earlier one is read in its place.
+            bundleDir.get().asFile.deleteRecursively()
         }
     }
     val bake = tasks.register<JavaExec>("mapBake-$key") {
@@ -278,19 +286,19 @@ for ((key, conf) in bakeRealms) {
             rootDir.resolve("server/build/npc-spawns/$key.json")
         }
         val cache = rootDir.resolve("clients/openrsc/Client_Base/Cache")
-        val labSprites = rootDir.resolve("web/frontend/src/lab/bots/lab-sprites.json")
         val out = layout.buildDirectory.dir("map-bakes/$key")
         inputs.file(spawns).withPropertyName("npcSpawns").withPathSensitivity(PathSensitivity.NONE)
         inputs.dir(cache).withPropertyName("clientCache").withPathSensitivity(PathSensitivity.RELATIVE)
         inputs.dir(navWeb).withPropertyName("navWeb").withPathSensitivity(PathSensitivity.RELATIVE)
-        inputs.file(labSprites).withPropertyName("labSprites").withPathSensitivity(PathSensitivity.NONE)
         inputs.files(bundle).withPropertyName("worldBundle").withPathSensitivity(PathSensitivity.NONE)
+        inputs.files(worldModule).withPropertyName("worldModule").withPathSensitivity(PathSensitivity.NONE)
         outputs.dir(out).withPropertyName("bake")
         argumentProviders.add(CommandLineArgumentProvider {
             listOf("--out", out.get().asFile.absolutePath, "--data-root", dataRoot?.absolutePath ?: "", "--conf", conf,
                 "--client-cache", cache.absolutePath, "--key", key, "--npc-spawns", spawns.absolutePath,
-                "--nav-web", navWeb.absolutePath, "--lab-sprites", labSprites.absolutePath,
-                "--world-bundle", bundleDir.get().asFile.absolutePath)
+                "--nav-web", navWeb.absolutePath,
+                "--world-bundle", bundleDir.get().asFile.absolutePath,
+                "--world-module", layout.buildDirectory.dir("world-module").get().asFile.absolutePath)
         })
         doFirst {
             check(conf.isNotEmpty()) { "the realm $key names no conf: -Pfastrsc.mapBake.realms=<key>:<conf>,…" }
@@ -321,14 +329,6 @@ val browserTest = tasks.register<Test>("browserTest") {
     dependsOn(gradle.includedBuild("rsc-map-renderer").task(":nav-web:assemble"))
     inputs.dir(navWeb).withPropertyName("navWeb").withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("fastrsc.web.navWeb", navWeb.absolutePath)
-    val labSprites = rootDir.resolve("web/frontend/src/lab/bots/lab-sprites.json")
-    inputs.file(labSprites).withPropertyName("labSprites").withPathSensitivity(PathSensitivity.NONE)
-    systemProperty("fastrsc.web.labSprites", labSprites.absolutePath)
-    val worldBundle: FileCollection = files(labBundleFiles)
-    inputs.files(worldBundle).withPropertyName("worldBundle").withPathSensitivity(PathSensitivity.NONE)
-    jvmArgumentProviders.add(CommandLineArgumentProvider {
-        listOf("-Dfastrsc.web.worldBundle=" + worldBundle.singleFile.absolutePath)
-    })
     // A file collection, not the configuration's provider: the configuration cache stores the one, not the other.
     val bakeClasspath: FileCollection = files(realmBakeClasspath)
     inputs.files(bakeClasspath).withPropertyName("realmBakeClasspath").withNormalizer(ClasspathNormalizer::class.java)

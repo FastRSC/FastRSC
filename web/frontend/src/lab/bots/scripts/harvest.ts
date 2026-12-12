@@ -3,14 +3,14 @@
 import {bot, done, drop, interact, use, type Action, type InventoryItem, type Items} from "@fastrsc/bot";
 import {breakOff, buyOne, have, walkNear, walkTo} from "@fastrsc/library";
 
-const shear = false;
+const shear = true;
 const raw: Items = shear ? "wool" : "flax";
 const product: Items = shear ? "Ball of wool" : "bow string";
-const fieldX = shear ? 31 : 33;
-const fieldY = shear ? 15 : 20;
+const fieldX = shear ? 326 : 485;
+const fieldY = shear ? 584 : 485;
 // The tile beside the wheel, inside the kitchen.
-const wheelX = 16;
-const wheelY = 20;
+const wheelX = 296;
+const wheelY = 579;
 
 export function onTick(): Action {
     return breakOff(fieldX, fieldY) ?? getShears() ?? spinDrop();
@@ -19,8 +19,8 @@ export function onTick(): Action {
 /** Shears, when it shears: from the bank when it may have them, else bought at the general store. */
 function getShears(): Action {
     if (!shear || bot.count("shears") > 0) return done();
-    if (bot.banked("shears") != 0) return walkNear("Banker", 3, 9) ?? have(1, "shears", false);
-    return buyOne("shears", "Shopkeeper", 25, 5);
+    if (bot.banked("shears") != 0) return walkNear("Banker", 331, 553) ?? have(1, "shears", false);
+    return buyOne("shears", "Shopkeeper", 320, 535);
 }
 
 /** Spins at the wheel, or harvests; a spun one is dropped ahead of the next click made where the bot stands. */
