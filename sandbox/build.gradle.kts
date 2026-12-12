@@ -192,10 +192,12 @@ val worldBundle = tasks.register<JavaExec>("worldBundle") {
     group = "build"
     classpath = sourceSets.main.get().runtimeClasspath
     mainClass = "fastrsc.sandbox.WorldBundle"
-    val root = providers.gradleProperty("sandbox.dataRoot").orNull ?: fastrsc.gradle.TestInputs.path(project, "fastrsc.dataRoot").path
+    val root = providers.gradleProperty("sandbox.dataRoot").orNull?.let { file(it) }
+        ?: fastrsc.gradle.TestInputs.path(project, "fastrsc.dataRoot")
     val confs = providers.gradleProperty("sandbox.confs").getOrElse("default.conf").split(",").map { it.trim() }.filter { it.isNotEmpty() }
     val out = layout.buildDirectory.dir("bundle").get().asFile
-    args(listOf(file(root).path, out.path) + confs)
+    args(listOf(root?.path ?: "", out.path) + confs)
+    doFirst { check(root != null && root.isDirectory) { "no data root: -Psandbox.dataRoot=<dir>" } }
     outputs.dir(out)
     // What it reads of the data root is known only once a world has booted from it.
     doNotTrackState("reads what a world reads of the data root")
@@ -210,10 +212,16 @@ val labBundle = tasks.register<JavaExec>("labBundle") {
     classpath = sourceSets.main.get().runtimeClasspath
     mainClass = "fastrsc.sandbox.WorldBundle"
     fastrsc.gradle.TestInputs.declare(this, "fastrsc.dataRoot") { withPathSensitivity(PathSensitivity.RELATIVE) }
-    val root = fastrsc.gradle.TestInputs.path(project, "fastrsc.dataRoot").path
+    val root = fastrsc.gradle.TestInputs.path(project, "fastrsc.dataRoot")
     val out = layout.buildDirectory.dir("lab-bundle")
-    argumentProviders.add(CommandLineArgumentProvider { listOf(root, out.get().asFile.path, "uranium.conf") })
+    argumentProviders.add(CommandLineArgumentProvider { listOf(root?.path ?: "", out.get().asFile.path, "uranium.conf") })
     outputs.dir(out)
+    // In the public mode, with no test data root, there is no bundle: the task is skipped, as the tests that need the
+    // root are.
+    if (fastrsc.gradle.TestInputs.publicMode(project)) {
+        onlyIf("the test data root is there") { root?.isDirectory == true }
+    }
+    doFirst { check(root != null && root.isDirectory) { "no test data root: -Pfastrsc.dataRoot=<dir>" } }
     maxHeapSize = "512m"
     jvmArgs(worldJvm)
 }

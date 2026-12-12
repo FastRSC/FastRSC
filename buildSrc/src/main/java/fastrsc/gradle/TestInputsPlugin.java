@@ -28,8 +28,7 @@ public abstract class TestInputsPlugin implements Plugin<Project> {
 
     @Override
     public void apply(Project root) {
-        Provider<String> mode = root.getProviders().gradleProperty("fastrsc.public");
-        boolean publicMode = mode.isPresent() && !mode.get().equals("false");
+        boolean publicMode = TestInputs.publicMode(root);
         if (publicMode) {
             Provider<MissingInputsReport> report = root.getGradle().getSharedServices().registerIfAbsent("missingInputs",
                     MissingInputsReport.class, spec -> {

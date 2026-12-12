@@ -99,6 +99,12 @@ public final class TestInputs implements CommandLineArgumentProvider {
         declare(task, key, fallback(task.getProject(), key), normalize);
     }
 
+    /** Whether the build takes a missing input in the public mode, {@code -Pfastrsc.public} ({@link TestInputsPlugin}). */
+    public static boolean publicMode(Project project) {
+        String mode = project.getProviders().gradleProperty("fastrsc.public").getOrNull();
+        return mode != null && !mode.equals("false");
+    }
+
     /** The path {@code declare} gives {@code key}: the one its property names, else its default; {@code null} for neither. */
     public static File path(Project project, String key) {
         String named = project.getProviders().gradleProperty(key).getOrNull();
