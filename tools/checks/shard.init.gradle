@@ -60,15 +60,22 @@ allprojects {
     tasks.withType(Test).configureEach { outputs.doNotCacheIf('a check runs every test') { true } }
 }
 
-// Maven Central answers a run's many runners with 429. What the restored dependency cache lacks (a dependency the lab
-// added since ci.yml saved it) comes from Google's mirror of Central first; what it holds resolves from the cache as
-// before, which keeps each module's metadata by the repository it came from.
+// Maven Central answers a run's many runners with 429. What the restored dependency cache has no metadata for from
+// Central (a dependency the lab added since ci.yml saved it, or one cached from another repository, as the plugin
+// portal's teavm-tooling is) comes from Google's mirror of Central first; what it has resolves from the cache as before.
+// The cache keeps each module's metadata by the repository it came from, in the newest store (this Gradle's): Central's
+// is the repository most of it came from.
 def ext = gradle.extensions.extraProperties
 if (System.getenv('CHECK_SHARDS') && !ext.has('checksMirrored')) {
     ext.set('checksMirrored', true)
-    def files = new File(gradle.gradleUserHomeDir, 'caches/modules-2/files-2.1')
-    def cached = []
-    if (files.isDirectory()) files.eachDir { g -> g.eachDir { m -> m.eachDir { v -> cached << [g.name, m.name, v.name] } } }
+    def stores = new File(gradle.gradleUserHomeDir, 'caches/modules-2').listFiles()?.findAll { it.name ==~ /metadata-2\.\d+/ }
+    def store = stores ? stores.max { Integer.parseInt(it.name.substring(it.name.indexOf('.') + 1)) } : null
+    def descriptors = store == null ? null : new File(store, 'descriptors')
+    def byRepository = [:].withDefault { [] }
+    if (descriptors?.isDirectory()) {
+        descriptors.eachDir { g -> g.eachDir { m -> m.eachDir { v -> v.eachDir { r -> byRepository[r.name] << [g.name, m.name, v.name] } } } }
+    }
+    def cached = byRepository ? byRepository.max { it.value.size() }.value : []
     def mirror = { RepositoryHandler repos ->
         repos.maven {
             name = 'CentralMirror'
