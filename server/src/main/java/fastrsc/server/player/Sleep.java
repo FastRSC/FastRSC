@@ -24,7 +24,7 @@ public final class Sleep {
     private static final String WORD_WAITING = "sleepword_waiting";
 
     private final GameWorld world;
-    private final Captcha captcha;
+    private final SleepWords captcha;
     private final List<Player> players;
     private final int intervalTicks;
 
@@ -37,8 +37,13 @@ public final class Sleep {
 
     /** @param sleepwords how generated sleep words are made, checked and kept */
     public Sleep(GameWorld world, Path dataRoot, List<Player> players, SleepwordSettings sleepwords) {
+        this(world, players, sleepwords, new Captcha(world, dataRoot, sleepwords));
+    }
+
+    /** @param words the world's sleep words, made as {@code sleepwords} asks */
+    public Sleep(GameWorld world, List<Player> players, SleepwordSettings sleepwords, SleepWords words) {
         this.world = world;
-        this.captcha = new Captcha(world, dataRoot, sleepwords);
+        this.captcha = words;
         this.players = players;
         this.intervalTicks = sleepwords.intervalTicks();
     }
@@ -95,7 +100,7 @@ public final class Sleep {
     }
 
     /** The world's sleep words, for content's {@code CaptchaGenerator}. */
-    public Captcha captcha() {
+    public SleepWords captcha() {
         return captcha;
     }
 
@@ -104,7 +109,7 @@ public final class Sleep {
      * moderator whose queued word the player still holds is told it logged out.
      */
     public void alertQueuedSleepwordCancelledByLogout(Player p) {
-        Captcha.Queue queue = Captcha.queue(p);
+        Captcha.Queue queue = SleepDraws.queue(p);
         if (queue != null) {
             queue.tellQueuerQuest(p.username + " logged out!!");
         }
@@ -127,7 +132,7 @@ public final class Sleep {
             guessAgain(p);
             return;
         }
-        Captcha.Queue queue = Captcha.queue(p);
+        Captcha.Queue queue = SleepDraws.queue(p);
         boolean knowCorrectWord = true;
         Captcha.Prerendered current = null;
         if (queue != null) {

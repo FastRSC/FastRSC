@@ -1,0 +1,16 @@
+import {bot, answer, done, interact, WARNING, type Action, type Scenery} from "@fastrsc/bot";
+let kept: Scenery | undefined;
+let ticks = 0;
+function nearest(): Scenery | undefined {
+    let best: Scenery | undefined;
+    for (const s of bot.scenery) if (!best || s.distance < best!.distance) best = s;
+    return best;
+}
+export function onTick(): Action {
+    ticks += 1;
+    if (ticks == 1) kept = nearest();
+    const now = nearest();
+    if (now == undefined) return done(WARNING);
+    if (kept === undefined) return done(WARNING, "nothing kept");
+    return [interact(kept), interact(now ?? kept)];
+}

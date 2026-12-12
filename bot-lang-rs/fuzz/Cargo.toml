@@ -1,0 +1,32 @@
+[package]
+name = "fastrsc-bot-lang-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+license = "AGPL-3.0-only"
+
+[package.metadata]
+cargo-fuzz = true
+
+[lib]
+name = "bot_lang_fuzz"
+path = "src/lib.rs"
+
+[dependencies]
+libfuzzer-sys = "0.4"
+bot_lang = { package = "fastrsc-bot-lang", path = ".." }
+bot_lang_compile = { package = "fastrsc-bot-lang-compile", path = "../compile" }
+
+# Not a member of the workspace above it.
+[workspace]
+members = ["."]
+
+[profile.release]
+debug = 1
+
+[[bin]]
+name = "bot_compile"
+path = "fuzz_targets/bot_compile.rs"
+test = false
+doc = false
+bench = false

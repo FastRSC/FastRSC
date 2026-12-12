@@ -2,9 +2,10 @@ package fastrsc.content.api;
 
 import fastrsc.server.Settings;
 import fastrsc.world.config.ServerConfig;
+import fastrsc.world.config.Shapes;
+import fastrsc.world.shape.RecordShape;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
-import java.lang.reflect.RecordComponent;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -92,17 +93,12 @@ public final class ServerConfiguration {
     }
 
     private static void collect(Record r, Map<String, Object> out) {
-        for (RecordComponent rc : r.getClass().getRecordComponents()) {
-            Object v;
-            try {
-                v = rc.getAccessor().invoke(r);
-            } catch (ReflectiveOperationException e) {
-                throw new IllegalStateException(e);
-            }
+        for (RecordShape.Component rc : Shapes.of(r.getClass()).components()) {
+            Object v = rc.accessor().apply(r);
             if (v instanceof Record nested) {
                 collect(nested, out);
             } else {
-                out.put(normal(rc.getName()), v);
+                out.put(normal(rc.name()), v);
             }
         }
     }

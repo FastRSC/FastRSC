@@ -1,0 +1,4 @@
+# The Rust that builds fastrsc-cli everywhere: GitHub's runners install it from this file on first use.
+[toolchain]
+channel = "1.97.1"
+profile = "minimal"

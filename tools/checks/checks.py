@@ -19,6 +19,10 @@
     checks.py times DIR TREE PATHS
         Prints test-times.tsv from a fetched run: each test task's top-level classes (nested ones summed into them),
         their seconds, only the classes whose source file, in TREE's layout, PATHS lists (git ls-tree of main).
+    checks.py long DIR TREE PATHS
+        Prints gradle/long-test-classes.txt from a fetched run: each class, nested ones apart, that took LONG seconds
+        or more, and every class of cabbageTest, as `times` picks them; a test task the run did not run keeps its
+        lines from TREE's copy.
 """
 import glob
 import os
@@ -153,6 +157,7 @@ def times(directory, tree, paths):
             if f.startswith(prefix) and f.endswith('.java'):
                 sources.setdefault(p, set()).add(f[len(prefix):-5].replace('/', '.'))
     acc = {}
+    longest = {}
     for d in [directory] + glob.glob(os.path.join(directory, 'shard-*')):
         for head, task, f in reports(d):
             a = suite(f)
@@ -165,12 +170,94 @@ def times(directory, tree, paths):
             if top not in sources.get(p, ()):
                 continue
             k = (f'{p}:{task}', top)
-            acc[k] = acc.get(k, 0.0) + float(a.get('time', 0) or 0)
-    print('# Each test class\'s seconds on a check\'s runner (tools/checks/checks.py times), by which shard.init.gradle deals')
-    print('# the classes out. A class not here weighs its task\'s median.')
-    print('# <task path>\t<top-level class>\t<seconds>')
+            took = float(a.get('time', 0) or 0)
+            acc[k] = acc.get(k, 0.0) + took
+            longest[k] = max(longest.get(k, 0.0), took)
+    test_tasks = {t for t, _ in acc}
+    for d in glob.glob(os.path.join(directory, 'shard-*')):
+        test_tasks.update(task_path(mods, head, task) for head, task, _ in reports(d))
+    runs = {}
+    for d in glob.glob(os.path.join(directory, 'shard-*')):
+        for t, s in task_seconds(d).items():
+            if t not in test_tasks:
+                runs.setdefault(t, []).append(s)
+    for t, ss in runs.items():
+        ss.sort()
+        s = ss[len(ss) // 2]
+        if s >= 1:
+            acc[(t, '+')] = s
+    print('# Each test class\'s seconds on a check\'s runner, its nested classes\' among them, and the longest of those when')
+    print('# it has any; and each other task\'s own run time (`+`), the median of the shards that ran it')
+    print('# (tools/checks/checks.py times), by which shard.init.gradle deals the work out. A class not here weighs its')
+    print('# task\'s median, a task nothing.')
+    print('# <task path>\t<top-level class, or +>\t<seconds>[\t<longest nested class\'s seconds>]')
     for (t, c), s in sorted(acc.items()):
-        print(f'{t}\t{c}\t{s:.1f}')
+        m = longest.get((t, c), s)
+        print(f'{t}\t{c}\t{s:.1f}' + (f'\t{m:.1f}' if round(m, 1) < round(s, 1) else ''))
+
+
+LONG = 40.0
+
+
+def long_classes(directory, tree, paths):
+    mods = projects(tree)
+    allowed = {x.strip() for x in open(paths, encoding='utf-8')}
+    sources = {}
+    for head, p in mods.items():
+        prefix = f'{head}/src/test/java/'
+        for f in allowed:
+            if f.startswith(prefix) and f.endswith('.java'):
+                sources.setdefault(p, set()).add(f[len(prefix):-5].replace('/', '.'))
+    ran = set()
+    acc = {}
+    for d in glob.glob(os.path.join(directory, 'shard-*')):
+        for head, task, f in reports(d):
+            p = mods.get(head)
+            a = suite(f)
+            if not p or not a:
+                continue
+            t = f'{p}:{task}'
+            ran.add(t)
+            name = a.get('name', '')
+            if name.split('$')[0] in sources.get(p, ()):
+                acc[(t, name)] = acc.get((t, name), 0.0) + float(a.get('time', 0) or 0)
+    old = os.path.join(tree, 'gradle/long-test-classes.txt')
+    kept = []
+    if os.path.isfile(old):
+        for line in open(old, encoding='utf-8'):
+            f = line.split('#')[0].split()
+            if len(f) == 2 and f[0] not in ran:
+                kept.append((f[0], f[1]))
+    rows = sorted({(t, c) for (t, c), s in acc.items() if s >= LONG or t.endswith(':cabbageTest')} | set(kept))
+    print('# The test classes each test task deals out first (build.gradle.kts): the ones that took 40 s or more on a')
+    print('# check\'s runner, and every class of cabbageTest, whose classes are few among the module\'s files it is dealt')
+    print('# (tools/checks/checks.py long). Gradle hands a task\'s classes to its JVMs in turn, in the order it finds them,')
+    print('# and never moves one; found first, each of these starts at once in a JVM of its own, and the rest fill in behind')
+    print('# them. A listed class that is gone fails the Sync task that splits them out (<task>Order).')
+    print('# <task path> <class>')
+    for t, c in rows:
+        print(f'{t} {c}')
+
+
+PROFILE_ROW = re.compile(r'<td class="indentPath">(:[^<]*)</td>\s*<td class="numeric">([^<]*)</td>\s*<td>([^<]*)</td>')
+
+
+def task_seconds(shard):
+    """Task path -> seconds, for each task a shard ran (not from a cache, not up to date): from its tasks.tsv
+    (shard.init.gradle), else its Gradle --profile report."""
+    out = {}
+    tsv = os.path.join(shard, 'tasks.tsv')
+    if os.path.isfile(tsv):
+        for line in open(tsv, encoding='utf-8'):
+            f = line.rstrip('\n').split('\t')
+            if len(f) == 4 and f[3] == 'ran':
+                out[f[0]] = (int(f[2]) - int(f[1])) / 1000
+        return out
+    for f in glob.glob(os.path.join(shard, 'build/reports/profile/*.html')):
+        for path, took, outcome in PROFILE_ROW.findall(open(f, encoding='utf-8', errors='replace').read()):
+            if not outcome:
+                out[path] = sum(float(v) * {'h': 3600, 'm': 60, 's': 1}[u] for v, u in re.findall(r'([\d.]+)(h|m|s)', took))
+    return out
 
 
 def args(path, gradle, fetch):
@@ -242,6 +329,8 @@ def main():
         sys.exit(report(a[1]))
     elif a[:1] == ['times'] and len(a) == 4:
         times(a[1], a[2], a[3])
+    elif a[:1] == ['long'] and len(a) == 4:
+        long_classes(a[1], a[2], a[3])
     else:
         sys.exit(__doc__)
 

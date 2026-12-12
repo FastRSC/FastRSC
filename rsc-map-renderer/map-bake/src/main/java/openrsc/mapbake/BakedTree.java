@@ -39,6 +39,11 @@ import tools.jackson.databind.json.JsonMapper;
  * {@code api/map/transports.json}, are one file for both ({@link PublicTransports}). A text file of a kilobyte or more
  * has a gzipped copy beside it, {@code <name>.gz}, for a host to send to a browser that takes gzip.
  *
+ * <p>A 3D bake given extra sprite sheets ({@code WorldBake.Inputs.sheets}) holds each beside {@code api/}, in
+ * {@code <name>/api/world3d/}: the item, NPC, object preview and player layer atlases of its ids alone, in the files
+ * and formats of the realm's, and a {@code manifest.json} holding only the realm's {@code baked}, so a page whose asset
+ * root is {@code <root>/<name>} loads them as it loads the realm's.
+ *
  * <p>This class only reads a bake, with nothing of the bake's own libraries, so a host that only serves one needs
  * none of them.
  */

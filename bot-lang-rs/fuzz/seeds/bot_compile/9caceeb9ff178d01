@@ -1,0 +1,10 @@
+import {bot, done, idle, walk, WARNING, type Action} from "@fastrsc/bot";
+import {inventoryFull, lowHP} from "@fastrsc/library";
+export function onTick(): Action {
+    return both();
+    return done();
+}
+function both(): Action {
+    if (lowHP() || inventoryFull()) return done(WARNING);
+    return done();
+}

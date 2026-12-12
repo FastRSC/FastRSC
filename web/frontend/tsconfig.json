@@ -20,5 +20,7 @@
     "noImplicitOverride": true,
     "exactOptionalPropertyTypes": false
   },
-  "include": ["src", "vite.config.ts", "renderer.ts"]
+  "include": ["src", "vite.config.ts", "renderer.ts"],
+  // Bot scripts see only the bot API (their own tsconfig), not the website's types.
+  "exclude": ["src/lab/bots/scripts"]
 }

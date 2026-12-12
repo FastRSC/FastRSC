@@ -1,7 +1,8 @@
-# fastrsc-cli's fuzz targets (launcher-rs/fuzz) on GitHub's runners: each night all of them, each for 5.5 hours, and
-# on a dispatch the targets and minutes asked for. Started and read with tools/fuzz/gh-fuzz.
+# The fuzz targets of fastrsc-cli (launcher-rs/fuzz) and of the bot language (bot-lang-rs/fuzz) on GitHub's runners: each
+# night all of them, each for 5.5 hours, and on a dispatch the targets and minutes asked for. Started and read with
+# tools/fuzz/gh-fuzz.
 #
-# One job a target, all at once (8 of the organisation's 20 runners, in the morning's quiet hours: a full replay due
+# One job a target, all at once (9 of the organisation's 20 runners, in the morning's quiet hours: a full replay due
 # meanwhile waits for them). Each job takes the corpus its target's last run of this workflow on main left (its artifact
 # `corpus-<target>`, kept 30 days), minimises it (`cargo fuzz cmin`), fuzzes from it and the target's seeds with
 # libFuzzer on all the runner's cores (-fork), and leaves the corpus as its own artifact, also when it is cancelled or
@@ -58,6 +59,8 @@ env:
   CARGO_FUZZ_SHA256: b5b704018b63e0f151c17a057ac53b5111e1db545d1b9f72fee79f08a545931c
   # cargo-fuzz's release binary is a musl one, which builds for its own target unless told: the sanitizer needs glibc.
   TRIPLE: x86_64-unknown-linux-gnu
+  # The cargo-fuzz crates, each a directory whose Cargo.toml names its targets; a target's name is unique among them.
+  FUZZ_CRATES: launcher-rs/fuzz bot-lang-rs/fuzz
   # libFuzzer's limits, as launcher-rs/fuzz/README.md runs it.
   FUZZ_FLAGS: -rss_limit_mb=1024 -max_len=70000 -timeout=10
 
@@ -67,13 +70,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      targets: ${{ steps.plan.outputs.targets }}
+      matrix: ${{ steps.plan.outputs.matrix }}
       seconds: ${{ steps.plan.outputs.seconds }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          sparse-checkout: launcher-rs/fuzz/Cargo.toml
+          sparse-checkout: |
+            launcher-rs/fuzz/Cargo.toml
+            bot-lang-rs/fuzz/Cargo.toml
           sparse-checkout-cone-mode: false
       - name: Plan
         id: plan
@@ -86,19 +91,27 @@ jobs:
           [ -z "$SOURCE" ] || [[ $SOURCE =~ ^src/[a-z0-9][a-z0-9.-]{0,79}$ ]] || { echo "source: src/<id>" >&2; exit 1; }
           [ -z "$TAG" ] || [[ $TAG =~ ^[a-z0-9-]{1,32}$ ]] || { echo "tag: up to 32 of a-z, 0-9 and -" >&2; exit 1; }
           [[ $MINUTES =~ ^[1-9][0-9]{0,2}$ ]] && [ "$MINUTES" -le 330 ] || { echo "minutes: 1 to 330" >&2; exit 1; }
+          # Each crate's targets, `<target> <crate>` a line.
+          all=''
+          for crate in $FUZZ_CRATES; do
+            names=$(awk '/^\[\[bin\]\]/ { b = 1; next } b && /^name *=/ { gsub(/[" ]/, "", $0); sub(/^name=/, ""); print; b = 0 }' \
+              "$crate/Cargo.toml")
+            [ -n "$names" ] || { echo "$crate/Cargo.toml names no target" >&2; exit 1; }
+            all+=$(printf '%s '"$crate"'\n' $names)$'\n'
+          done
           read -ra asked <<< "${TARGETS//,/ }"
-          if [ ${#asked[@]} -eq 0 ]; then
-            mapfile -t all < <(awk '/^\[\[bin\]\]/ { b = 1; next } b && /^name *=/ { gsub(/[" ]/, "", $0); sub(/^name=/, ""); print; b = 0 }' \
-              launcher-rs/fuzz/Cargo.toml)
-            [ ${#all[@]} -gt 0 ] || { echo "launcher-rs/fuzz/Cargo.toml names no target" >&2; exit 1; }
-            asked=("${all[@]}")
-          fi
+          [ ${#asked[@]} -gt 0 ] || mapfile -t asked < <(awk 'NF { print $1 }' <<< "$all")
           [ ${#asked[@]} -le 16 ] || { echo "targets: 16 at most" >&2; exit 1; }
+          lines=()
           for t in "${asked[@]}"; do
             [[ $t =~ ^[a-z0-9_]{1,40}$ ]] || { echo "targets: names of a-z, 0-9 and _" >&2; exit 1; }
+            crate=$(awk -v t="$t" '$1 == t { print $2 }' <<< "$all")
+            [ "$(wc -w <<< "$crate")" = 1 ] || { echo "targets: $t is not the target of one crate" >&2; exit 1; }
+            lines+=("$t $crate")
           done
-          json=$(printf '%s\n' "${asked[@]}" | sort -u | python3 -I -c 'import json, sys; print(json.dumps(sys.stdin.read().split()))')
-          echo "targets=$json" >> "$GITHUB_OUTPUT"
+          json=$(printf '%s\n' "${lines[@]}" | sort -u | python3 -I -c \
+            'import json, sys; print(json.dumps({"include": [dict(zip(("target", "crate"), l.split())) for l in sys.stdin.read().splitlines()]}))')
+          echo "matrix=$json" >> "$GITHUB_OUTPUT"
           echo "seconds=$((MINUTES * 60))" >> "$GITHUB_OUTPUT"
           echo "targets $json, $MINUTES minutes each"
 
@@ -111,11 +124,11 @@ jobs:
     environment: ${{ inputs.source && 'replays' || '' }}
     strategy:
       fail-fast: false
-      max-parallel: 8
-      matrix:
-        target: ${{ fromJSON(needs.plan.outputs.targets) }}
+      max-parallel: 9
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     env:
       TARGET: ${{ matrix.target }}
+      CRATE: ${{ matrix.crate }}
       FUZZ_SECONDS: ${{ needs.plan.outputs.seconds }}
       SOURCE: ${{ inputs.source }}
     steps:
@@ -150,9 +163,10 @@ jobs:
           (umask 077 && printf '%s\n' "$SCRATCH_KEY" > "$scratch" && printf '%s\n' "$AGE_KEY" > "$identity")
           tools/replays/clone-recordings.sh "$scratch" "$SOURCE" "$RUNNER_TEMP/source"
           tools/replays/open-recordings "$RUNNER_TEMP/source" --identity "$identity" > /dev/null
-          [ -f "$TREE/launcher-rs/fuzz/Cargo.toml" ] || { echo "$SOURCE holds no launcher-rs/fuzz" >&2; exit 1; }
-      # What the results say of the tree: its commit (a published one's lab commit too) or the lab branch's id, and
-      # launcher-rs's files' digest, which gh-fuzz fetch compares with the checkout it minimises the findings in.
+          [ -f "$TREE/$CRATE/Cargo.toml" ] || { echo "$SOURCE holds no $CRATE" >&2; exit 1; }
+      # What the results say of the tree: its commit (a published one's lab commit too) or the lab branch's id, and the
+      # digest of the files of the crate's project (launcher-rs, bot-lang-rs), which gh-fuzz fetch compares with the
+      # checkout it minimises the findings in.
       - name: The tree
         working-directory: ${{ env.TREE }}
         env:
@@ -168,7 +182,8 @@ jobs:
               echo "commit $SHA"
               git -C "$GITHUB_WORKSPACE" log -1 --format=%B | sed -n 's/^Snapshot-Of: */lab /p'
             fi
-            echo "launcher-rs $(find launcher-rs -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)"
+            project=${CRATE%%/*}
+            echo "files $project $(find "$project" -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)"
           } > "$LOGS/meta"
       - name: Rust
         run: |
@@ -183,7 +198,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
-          corpus=$TREE/launcher-rs/fuzz/corpus/$TARGET
+          corpus=$TREE/$CRATE/corpus/$TARGET
           mkdir -p "$corpus"
           # A failed look fails the job: a corpus left from the seeds alone would be the newest, and the next run's.
           runs=$(gh api "repos/$REPO/actions/workflows/fuzz.yml/runs?branch=main&status=completed&per_page=60" \
@@ -203,7 +218,7 @@ jobs:
             echo "no corpus kept: the seeds alone"
           fi
       - name: Build
-        working-directory: ${{ env.TREE }}/launcher-rs/fuzz
+        working-directory: ${{ env.TREE }}/${{ matrix.crate }}
         run: |
           start=$(date +%s)
           cargo "+$NIGHTLY" fuzz build --target "$TRIPLE" "$TARGET" > "$LOGS/build.log" 2>&1 ||
@@ -211,7 +226,7 @@ jobs:
           echo "built in $(($(date +%s) - start)) s"
       # The inputs that add no coverage dropped; one that crashes now is dropped too, and the fuzzing finds it again.
       - name: Minimise the corpus
-        working-directory: ${{ env.TREE }}/launcher-rs/fuzz
+        working-directory: ${{ env.TREE }}/${{ matrix.crate }}
         run: |
           corpus=corpus/$TARGET
           before=$(find "$corpus" -type f | wc -l)
@@ -228,7 +243,7 @@ jobs:
       # cancelled run's SIGINT stops it too; the corpus keeps what it found until then.
       - name: Fuzz
         id: fuzz
-        working-directory: ${{ env.TREE }}/launcher-rs/fuzz
+        working-directory: ${{ env.TREE }}/${{ matrix.crate }}
         run: |
           found=artifacts/$TARGET
           mkdir -p "$found"
@@ -253,7 +268,7 @@ jobs:
           esac
       - name: Counts
         if: always()
-        working-directory: ${{ env.TREE }}/launcher-rs/fuzz
+        working-directory: ${{ env.TREE }}/${{ matrix.crate }}
         run: |
           cov=$(grep -oE 'cov: [0-9]+ ft: [0-9]+' "$LOGS/fuzz.log" 2>/dev/null | tail -1 || true)
           line="target $TARGET: $(cat "$LOGS/fuzz.seconds" 2>/dev/null || echo 0) s of fuzzing"
@@ -271,7 +286,7 @@ jobs:
           bundle=$RUNNER_TEMP/bundle/$TARGET
           mkdir -p "$bundle/findings"
           cp -r "$LOGS" "$bundle/logs"
-          found=$TREE/launcher-rs/fuzz/artifacts/$TARGET
+          found=$TREE/$CRATE/artifacts/$TARGET
           [ ! -d "$found" ] || cp -r "$found/." "$bundle/findings/"
           tar -cf - -C "$RUNNER_TEMP/bundle" "$TARGET" | zstd -q -T0 | age -r "$AGE_RECIPIENT" > "$OUT/fuzz-$TARGET.tar.zst.age"
       - name: Encrypted results
@@ -288,7 +303,7 @@ jobs:
         id: pack
         if: ${{ always() && !inputs.source }}
         run: |
-          corpus=$TREE/launcher-rs/fuzz/corpus/$TARGET
+          corpus=$TREE/$CRATE/corpus/$TARGET
           [ -n "$(find "$corpus" -type f -print -quit 2>/dev/null)" ] || exit 0
           mkdir -p "$RUNNER_TEMP/corpus"
           tar -cf - -C "$corpus" . | zstd -q -T0 -10 > "$RUNNER_TEMP/corpus/corpus.tar.zst"

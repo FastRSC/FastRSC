@@ -76,6 +76,12 @@ include(":load")
 include(":launcher-rs")
 // The launcher's window in Rust and Slint, a cargo crate on launcher-rs (launcher-gui-rs/src/lib.rs).
 include(":launcher-gui-rs")
+// The bot scripts' runtime in Rust, a cargo crate (bot-lang-rs/src/lib.rs).
+include(":bot-lang-rs")
+
+// The game world compiled to WebAssembly (WasmGC) by TeaVM, and the class library it runs on there (docs/wasm-sandbox.md).
+include(":sandbox")
+include(":sandbox:classlib")
 
 // The website's JVM (web: docs/deploy.md, The website), whose world map runs on rsc-map-renderer's live map and bake
 // libraries and compiles its viewer's and live map's pages, and bot-link, built from that

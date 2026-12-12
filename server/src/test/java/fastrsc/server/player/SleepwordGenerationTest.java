@@ -36,7 +36,7 @@ class SleepwordGenerationTest {
 
     private static Sleep sleep(GameWorld world, Map<String, String> keys) {
         Sleep s = new Sleep(world, TestWorld.dataRoot(), List.of(), SleepwordSettings.read(ConfSettings.empty().override(keys)));
-        s.captcha().renderOn(Runnable::run);
+        ((Captcha) s.captcha()).renderOn(Runnable::run);
         return s;
     }
 

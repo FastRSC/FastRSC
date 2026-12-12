@@ -1,0 +1,5 @@
+import {bot, done, interact, type Action} from "@fastrsc/bot";
+export function onTick(): Action {
+    const tree = bot.nearestScenery(["Willow Tree"]);
+    return tree.exists ? interact(tree) : done();
+}

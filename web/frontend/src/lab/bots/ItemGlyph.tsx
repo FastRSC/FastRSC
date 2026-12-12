@@ -1,15 +1,16 @@
 // Stand-in item pictures, drawn rather than the bake's sprites, so the page needs no website behind it.
 
-const WOOD: Record<string, string> = {"Willow logs": "#9c7a45", "Oak logs": "#7a5530"};
-const ORE: Record<string, string> = {"Iron ore": "#8a4b3a", "Copper ore": "#c87a3c"};
-const FISH: Record<string, string> = {Shark: "#8a97a8", Trout: "#c58a6a", Shrimps: "#e08a6c", Lobster: "#c0392b"};
+// Keyed by lower case: the game's item names are not consistently cased ("bronze Axe", "Bronze Pickaxe").
+const WOOD: Record<string, string> = {"willow logs": "#9c7a45", "oak logs": "#7a5530", logs: "#b08a55"};
+const ORE: Record<string, string> = {"iron ore": "#8a4b3a", "copper ore": "#c87a3c"};
+const FISH: Record<string, string> = {shark: "#8a97a8", trout: "#c58a6a", shrimps: "#e08a6c", lobster: "#c0392b"};
 const METAL: Record<string, string> = {
-    Bronze: "#b07a45",
-    Iron: "#8d8f94",
-    Steel: "#c4c8cf",
-    Mithril: "#5865a8",
-    Adamant: "#4f8a5b",
-    Rune: "#4fb3c9",
+    bronze: "#b07a45",
+    iron: "#8d8f94",
+    steel: "#c4c8cf",
+    mithril: "#5865a8",
+    adamantite: "#4f8a5b",
+    rune: "#4fb3c9",
 };
 
 export function ItemGlyph({item, size}: {item: string; size: number}) {
@@ -20,7 +21,8 @@ export function ItemGlyph({item, size}: {item: string; size: number}) {
     );
 }
 
-function shape(item: string) {
+function shape(name: string) {
+    const item = name.toLowerCase();
     const wood = WOOD[item];
     if (wood) {
         return (
@@ -50,7 +52,18 @@ function shape(item: string) {
             </g>
         );
     }
-    if (item === "Coins") {
+    if (item === "bones") {
+        return (
+            <g fill="#e8e2cf" stroke="#6b6450">
+                <path d="M5 13 L13 6" strokeWidth="2.6" strokeLinecap="round" />
+                <circle cx="4.5" cy="12" r="1.8" />
+                <circle cx="6" cy="14.5" r="1.8" />
+                <circle cx="12" cy="5.5" r="1.8" />
+                <circle cx="14.5" cy="7" r="1.8" />
+            </g>
+        );
+    }
+    if (item === "coins") {
         return (
             <g stroke="#6b4e0a">
                 <ellipse cx="8" cy="13" rx="5" ry="2.6" fill="#e9c64a" />

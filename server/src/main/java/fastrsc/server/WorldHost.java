@@ -135,6 +135,11 @@ public interface WorldHost {
      */
     default void linkEndpoint(String name) {}
 
+    /** What the world runs on: a server's sockets, files and AWT, unless the host has none of them. */
+    default Platform platform() {
+        return Platform.jvm();
+    }
+
     /** Lets go of what the host opened for the world, once the world has stopped and its store is closed. */
     default void close() {}
 

@@ -1,0 +1,8 @@
+import {bot, done, idle, list, walk, stop, WARNING, type Action, type DoneType, type Items} from "@fastrsc/bot";
+import {gather, inventoryFull, lowHP, walkTo} from "@fastrsc/library";
+
+export function onTick(): Action {
+let n = 1;
+return Math.min(1, 2, 3, 4, 5, 6, 7, 8, 9);
+return done();
+}

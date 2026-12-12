@@ -1,10 +1,8 @@
 package fastrsc.world.defs;
 
+import fastrsc.world.shape.RecordShape;
 import java.io.IOException;
 import java.io.InputStream;
-import java.lang.reflect.ParameterizedType;
-import java.lang.reflect.RecordComponent;
-import java.lang.reflect.Type;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -122,32 +120,28 @@ final class DefsXml {
 
     /** A record read field by field, with every component the XML leaves out at its zero value. */
     static <T extends Record> T object(Element e, Class<T> type) {
-        RecordComponent[] components = type.getRecordComponents();
-        Object[] values = new Object[components.length];
-        for (int i = 0; i < components.length; i++) {
-            values[i] = zero(components[i].getType());
+        return object(e, Shapes.of(type));
+    }
+
+    private static <T extends Record> T object(Element e, RecordShape<T> shape) {
+        List<RecordShape.Component> components = shape.components();
+        Object[] values = new Object[components.size()];
+        for (int i = 0; i < values.length; i++) {
+            values[i] = zero(components.get(i).type());
         }
         for (Element field : children(e)) {
             int i = indexOf(components, field.getTagName());
             if (i < 0) {
-                throw new IllegalArgumentException("No such field " + type.getSimpleName() + "." + field.getTagName());
+                throw new IllegalArgumentException("No such field " + shape.type().getSimpleName() + "." + field.getTagName());
             }
-            values[i] = value(field, components[i].getGenericType());
+            values[i] = value(field, components.get(i));
         }
-        try {
-            Class<?>[] types = new Class<?>[components.length];
-            for (int i = 0; i < components.length; i++) {
-                types[i] = components[i].getType();
-            }
-            return type.getDeclaredConstructor(types).newInstance(values);
-        } catch (ReflectiveOperationException ex) {
-            throw new IllegalStateException(ex);
-        }
+        return shape.make(values);
     }
 
-    private static int indexOf(RecordComponent[] components, String name) {
-        for (int i = 0; i < components.length; i++) {
-            if (components[i].getName().equals(name)) {
+    private static int indexOf(List<RecordShape.Component> components, String name) {
+        for (int i = 0; i < components.size(); i++) {
+            if (components.get(i).name().equals(name)) {
                 return i;
             }
         }
@@ -173,7 +167,8 @@ final class DefsXml {
         return null;
     }
 
-    private static Object value(Element e, Type type) {
+    private static Object value(Element e, RecordShape.Component component) {
+        Class<?> type = component.type();
         if (type == int.class) {
             return intValue(e);
         }
@@ -192,14 +187,13 @@ final class DefsXml {
         if (type == String.class) {
             return e.getTextContent();
         }
-        if (type instanceof ParameterizedType p && p.getRawType() == List.class
-                && p.getActualTypeArguments()[0] instanceof Class<?> c && c.isRecord()) {
+        if (component.element() != null) {
             List<Object> out = new ArrayList<>();
             for (Element item : children(e)) {
-                out.add(object(item, c.asSubclass(Record.class)));
+                out.add(object(item, component.element().get()));
             }
             return List.copyOf(out);
         }
-        throw new IllegalArgumentException("no XML conversion to " + type);
+        throw new IllegalArgumentException("no XML conversion to " + component.genericType());
     }
 }

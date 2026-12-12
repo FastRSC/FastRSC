@@ -1,5 +1,5 @@
 #!/bin/bash
-# gh-fuzz: fastrsc-cli's fuzz targets on GitHub's runners (.github/workflows/fuzz.yml): runs started, findings fetched
+# gh-fuzz: the fuzz targets of fastrsc-cli and the bot language on GitHub's runners (.github/workflows/fuzz.yml): runs started, findings fetched
 # and minimised here, and a notice of each run's findings (docs/fuzzing.md).
 #
 #   gh-fuzz run [--lab] [--commit [REF]] [--minutes N] [--no-watch] [TARGET...]
@@ -15,10 +15,10 @@
 #       started from this checkout, else the latest finished one) and decrypts them into DIR (default
 #       $FASTRSC_DATA/gh-fuzz/<run>, the newest 30 kept): <target>/logs/ (fuzz.log, libFuzzer's whole output; build.log,
 #       cmin.log, meta) and <target>/findings/. Each crash or leak is then minimised (`cargo fuzz tmin`'s libFuzzer
-#       -minimize_crash, in this checkout's launcher-rs/fuzz, on the workflow's nightly Rust) into
-#       <target>/minimised/, and run again to print its panic and its frames in fastrsc's code; a timeout or an
-#       out-of-memory is run again as it is. --no-tmin only prints what the run found. A checkout whose launcher-rs
-#       differs from the run's is said so: its build is the one that minimises. Prints each target's counts and
+#       -minimize_crash, in this checkout's crate of the target, launcher-rs/fuzz or bot-lang-rs/fuzz, on the workflow's
+#       nightly Rust) into <target>/minimised/, and run again to print its panic and its frames in fastrsc's code; a
+#       timeout or an out-of-memory is run again as it is. --no-tmin only prints what the run found. A checkout whose
+#       launcher-rs or bot-lang-rs differs from the run's is said so: its build is the one that minimises. Prints each target's counts and
 #       findings; exits 1 when a target found anything, or the run failed outside the fuzzing.
 #   gh-fuzz list [N]
 #       The workflow's last runs.
@@ -41,6 +41,8 @@ WF=fuzz.yml
 WEBHOOK=${FASTRSC_FUZZ_WEBHOOK:-${FASTRSC_REPLAYS_WEBHOOK:-$HOME/.config/fastrsc-replays/discord-webhook}}
 TMIN_RUNS=${TMIN_RUNS:-20000}
 TRIPLE=x86_64-unknown-linux-gnu
+# The cargo-fuzz crates, as the workflow's FUZZ_CRATES.
+FUZZ_CRATES=(launcher-rs/fuzz bot-lang-rs/fuzz)
 
 usage() { sed -n '2,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//' >&2; exit 2; }
 
@@ -52,11 +54,19 @@ nightly() {
   sed -n 's/^  NIGHTLY: *//p' "$wf" | head -1
 }
 
-# launcher_digest <top>: the digest of launcher-rs's files the workflow records (its step `The tree`): the tracked
-# ones and the untracked ones that are not ignored, as a lab run sends them.
-launcher_digest() {
-  (cd "$1" && git ls-files -co --exclude-standard -z launcher-rs | LC_ALL=C sort -z | xargs -0 sha256sum |
+# files_digest <top> <project>: the digest of a project's files (launcher-rs, bot-lang-rs) the workflow records (its
+# step `The tree`): the tracked ones and the untracked ones that are not ignored, as a lab run sends them.
+files_digest() {
+  (cd "$1" && git ls-files -co --exclude-standard -z "$2" | LC_ALL=C sort -z | xargs -0 sha256sum |
     sha256sum | cut -d' ' -f1)
+}
+
+# crate_of <top> <target>: the crate whose Cargo.toml names the target, as a path under <top>; none when none does.
+crate_of() {
+  local c
+  for c in "${FUZZ_CRATES[@]}"; do
+    if grep -qx "name = \"$2\"" "$1/$c/Cargo.toml" 2>/dev/null; then echo "$c"; return; fi
+  done
 }
 
 run() {
@@ -114,8 +124,8 @@ for l in lines:
     if re.search(r'==\d+==\s*ERROR: |ALARM: working on the last Unit|out-of-memory \(', l):
         out.append(l.strip())
         break
-frames = [l.strip() for l in lines if re.match(r'\s+#\d+ 0x[0-9a-f]+ in (fastrsc|<fastrsc)', l)]
-out.extend('  ' + re.sub(r' /\S*/(launcher-rs/)', r' \1', re.sub(r'^#\d+ 0x[0-9a-f]+ in ', '', f)) for f in frames[:8])
+frames = [l.strip() for l in lines if re.match(r'\s+#\d+ 0x[0-9a-f]+ in <?(fastrsc|bot_lang)', l)]
+out.extend('  ' + re.sub(r' /\S*/((?:launcher|bot-lang)-rs/)', r' \1', re.sub(r'^#\d+ 0x[0-9a-f]+ in ', '', f)) for f in frames[:8])
 print('\n'.join('    ' + l for l in out) if out else '    (no panic or error in its output)')
 EOF
 }
@@ -173,24 +183,27 @@ fetch() {
   said=$(gh run view "$run" -R "$REPO" --json conclusion,displayTitle,url --jq '[.conclusion, "\(.displayTitle): \(.conclusion), \(.url)"] | join("\t")')
   IFS=$'\t' read -r conclusion line <<< "$said"
   echo "run $run: $line"
-  local top='' fuzz='' built=() rc=0 d target n
+  local top='' fuzz crate built=() rc=0 d target n
   top=$(git rev-parse --show-toplevel 2>/dev/null || true)
-  [ -z "$top" ] || fuzz=$top/launcher-rs/fuzz
   for d in "$out"/*/; do
     target=$(basename "$d")
     echo "$target: $(fuzz_counts "$d")"
     n=$(find "$d/findings" -type f \( -name 'crash-*' -o -name 'timeout-*' -o -name 'oom-*' -o -name 'leak-*' \) 2>/dev/null | wc -l)
     [ "$n" -gt 0 ] || continue
     rc=1
-    if [ "$tmin" = 0 ] || [ -z "$fuzz" ] || [ ! -d "$fuzz" ]; then
+    crate=''
+    [ -z "$top" ] || crate=$(crate_of "$top" "$target")
+    if [ "$tmin" = 0 ] || [ -z "$crate" ]; then
       find "$d/findings" -type f -printf '  %f (%s bytes)\n'
-      [ "$tmin" = 0 ] || echo "  not minimised: not in a checkout with launcher-rs/fuzz"
+      [ "$tmin" = 0 ] || echo "  not minimised: not in a checkout with the crate of $target"
       continue
     fi
-    local want have
-    want=$(sed -n 's/^launcher-rs //p' "$d/logs/meta" 2>/dev/null || true)
-    have=$(launcher_digest "$top")
-    [ "$want" = "$have" ] || echo "  this checkout's launcher-rs differs from the run's ($(sed -n 's/^\(lab\|source\|commit\) /\1 /p' "$d/logs/meta" | tr '\n' ' ')): its build minimises"
+    fuzz=$top/$crate
+    local project want have
+    project=${crate%%/*}
+    want=$(sed -n "s/^files $project //p" "$d/logs/meta" 2>/dev/null || true)
+    have=$(files_digest "$top" "$project")
+    [ "$want" = "$have" ] || echo "  this checkout's $project differs from the run's ($(sed -n 's/^\(lab\|source\|commit\) /\1 /p' "$d/logs/meta" | tr '\n' ' ')): its build minimises"
     if [[ " ${built[*]} " != *" $target "* ]]; then
       rustup toolchain list | grep -q "^$(nightly)" || rustup toolchain install "$(nightly)" --profile minimal > /dev/null 2>&1 ||
         die "rustup did not install $(nightly)"

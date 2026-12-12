@@ -1,0 +1,9 @@
+import {bot, done, idle, list, walk, stop, WARNING, type Action, type DoneType, type Items} from "@fastrsc/bot";
+import {gather, inventoryFull, lowHP, walkTo} from "@fastrsc/library";
+function f(n: number): Action {
+for (const [a] of [[1]]) {}
+}
+
+export function onTick(): Action {
+return done();
+}

@@ -1,0 +1,5 @@
+import {bot, done, idle, type Action} from "@fastrsc/bot";
+const far = Infinity;
+export function onTick(): Action {
+    return bot.x < far ? idle() : done();
+}

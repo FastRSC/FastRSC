@@ -1,42 +1,138 @@
 // A check's share of a build on GitHub's runners (.github/workflows/checks.yml): run with --init-script by each of
 // CHECK_SHARDS shards, CHECK_SHARD its number, over the same tree and arguments, so each works out the same deal.
 //
-// The work of the task graph is dealt out whole to the shards, largest first, each to the least loaded: a test task as
-// one, or, when it weighs over a sixth of a shard's share, each of its test classes (a top-level class with its nested
-// ones) as one; and each project's other tasks that no test task needs, together, as one. A test class's weight is its
-// seconds in CHECK_TIMES (tools/checks/test-times.tsv: <task path> <class> <seconds>), else the task's median for a
-// class named like a test, else nothing; a project's other tasks weigh what CHECK_TIMES gives <project path> - , else 5.
-// The test tasks that read the rscplus archives (a -D path under the directory that holds the inputs table's two
-// rscplus repositories) go together to one shard, whole, so one runner fetches them.
+// The work of the task graph is dealt out in units: a test task, or, when it weighs over a sixth of a shard's share,
+// each of its test classes (a top-level class with its nested ones); and each project's other tasks that no test task
+// needs, together. A unit costs a shard its own weight and the run times of the tasks it needs that the shard does not
+// run yet, shared by its processors; a shard ends no sooner than its test tasks of one project, which Gradle runs one
+// after another. The units go out dearest first, each to the shard where it would end soonest, the tasks it needs that
+// the shard lacks counted twice, so units that need the same costly tasks (the website's pages, for :web:test's
+// classes) go to the same shard. The test tasks that read the rscplus archives go together, whole, so one runner
+// fetches them.
+//
+// Weights are seconds of a shard's wall time, from tools/checks/test-times.tsv of the tree (-Pchecks.times another):
+//   <task path> <class> <seconds> [<longest>]
+//                                   a test class's seconds in its JVMs (with its nested classes, the longest of which
+//                                   takes <longest>), of which a shard runs about PARALLEL at once; a class not there
+//                                   weighs its task's median, one not named like a test nothing
+//   <task path> + <seconds>         another task's own run time; one not there weighs nothing
 //
 // A shard runs what it was dealt and what that needs; every other task of the graph is disabled. A task split by class
 // runs on each shard dealt a class of it, the class files of the others' classes excluded; a class file of no known
 // class goes to the lowest such shard. So each class file of each test task runs on exactly one shard. A split task
-// does not fail for finding no test on one shard (gh-check counts each across the shards).
+// does not fail for finding no test on one shard (gh-check counts each across the shards). No test task's result is
+// taken from or put in the build cache: a check runs every test.
 //
-// CHECK_PLAN names a directory for plan.txt, the deal; inputs.txt, the paths under the home directory that this shard's
-// test tasks and other forked JVMs (a JavaExec's -D paths) read; split.txt, the test tasks split by class; and projects.tsv, each project's directory and path. With
+// CHECK_PLAN names a directory for plan.txt, the deal, and deal.tsv, every unit's shard, weight and cost alone;
+// inputs.txt, the paths under the home directory that this shard's test tasks and other forked JVMs (a JavaExec's -D
+// paths) read; split.txt, the test tasks split by class; projects.tsv,
+// each project's directory and path; and tasks.tsv, each task's start and end (epoch milliseconds) and how it ended. With
 // CHECK_FETCH, the decrypted enc/inputs, tools/checks/fetch-inputs puts those inputs in place before any task runs.
 //
-// The inputs table is the tree's own: ops/inputs.tsv, else (an older tree) tools/checks/inputs.tsv, else this
-// script's directory's.
+// Each setting is CHECK_<NAME> from the environment, else the project property checks.<name> (a run elsewhere).
+// The script deals once a build, though a run may name it twice (the workflow's copy and the tree's).
+//
+// The inputs table is the tree's own: ops/inputs.tsv, else this script's directory's inputs.tsv.
 import org.gradle.api.tasks.testing.Test
+import org.gradle.build.event.BuildEventsListenerRegistry
+import org.gradle.tooling.events.FinishEvent
+import org.gradle.tooling.events.OperationCompletionListener
+import org.gradle.tooling.events.task.TaskFailureResult
+import org.gradle.tooling.events.task.TaskFinishEvent
+import org.gradle.tooling.events.task.TaskSkippedResult
+import org.gradle.tooling.events.task.TaskSuccessResult
 
-// Each setting is also a project property, -Pchecks.shard and the rest, for a run elsewhere.
-def setting = { String key, String env -> gradle.startParameter.projectProperties['checks.' + key] ?: System.getenv(env) }
+import javax.inject.Inject
+import java.lang.management.ManagementFactory
+
+def setting = { String key, String env -> System.getenv(env) ?: gradle.startParameter.projectProperties['checks.' + key] }
 def shard = Integer.parseInt(setting('shard', 'CHECK_SHARD') ?: '0')
 def shards = Integer.parseInt(setting('shards', 'CHECK_SHARDS') ?: '1')
-def timesFile = setting('times', 'CHECK_TIMES')
 def planDir = setting('plan', 'CHECK_PLAN')
 def home = System.getProperty('user.home')
 def scriptDir = buildscript.sourceFile.parentFile
+// A shard's wall time, fitted to the full checks' shards: a quarter of its other tasks' run times (measured beside
+// each other, on its 4 processors) and a sixth of its test classes' seconds (up to 16 test JVMs, mostly waiting).
+double PROCESSORS = 4.0d
+double PARALLEL = 6.0d
+// The test JVMs of one test task (build.gradle.kts).
+double FORKS = Double.parseDouble(gradle.startParameter.projectProperties['fastrsc.testForks'] ?: '1')
+
+allprojects {
+    tasks.withType(Test).configureEach { outputs.doNotCacheIf('a check runs every test') { true } }
+}
+
+// Maven Central answers a run's many runners with 429. What the restored dependency cache lacks (a dependency the lab
+// added since ci.yml saved it) comes from Google's mirror of Central first; what it holds resolves from the cache as
+// before, which keeps each module's metadata by the repository it came from.
+def ext = gradle.extensions.extraProperties
+if (System.getenv('CHECK_SHARDS') && !ext.has('checksMirrored')) {
+    ext.set('checksMirrored', true)
+    def files = new File(gradle.gradleUserHomeDir, 'caches/modules-2/files-2.1')
+    def cached = []
+    if (files.isDirectory()) files.eachDir { g -> g.eachDir { m -> m.eachDir { v -> cached << [g.name, m.name, v.name] } } }
+    def mirror = { RepositoryHandler repos ->
+        repos.maven {
+            name = 'CentralMirror'
+            url = 'https://maven-central.storage-download.googleapis.com/maven2/'
+            content { cached.each { excludeVersion(it[0], it[1], it[2]) } }
+        }
+    }
+    beforeSettings { settings ->
+        mirror(settings.pluginManagement.repositories)
+        settings.pluginManagement.repositories.gradlePluginPortal()
+        mirror(settings.dependencyResolutionManagement.repositories)
+    }
+}
+
+abstract class CheckTaskTimes implements BuildService<CheckTaskTimes.Params>, OperationCompletionListener, AutoCloseable {
+    interface Params extends BuildServiceParameters {
+        Property<String> getFile()
+    }
+
+    private Writer out
+
+    synchronized void onFinish(FinishEvent e) {
+        if (!(e instanceof TaskFinishEvent)) return
+        def r = e.result
+        String how = r instanceof TaskSkippedResult ? 'skipped' : r instanceof TaskFailureResult ? 'failed'
+            : r instanceof TaskSuccessResult && r.fromCache ? 'cache' : r instanceof TaskSuccessResult && r.upToDate ? 'up-to-date' : 'ran'
+        if (out == null) out = new File(parameters.file.get()).newWriter('UTF-8', true)
+        out.write("${e.descriptor.taskPath}\t${r.startTime}\t${r.endTime}\t${how}\n")
+        out.flush()
+    }
+
+    synchronized void close() {
+        out?.close()
+    }
+}
+
+abstract class CheckTaskTimesPlugin implements Plugin<Gradle> {
+    @Inject
+    abstract BuildEventsListenerRegistry getRegistry()
+
+    void apply(Gradle g) {
+        def dir = new File(System.getenv('CHECK_PLAN') ?: g.startParameter.projectProperties['checks.plan'])
+        dir.mkdirs()
+        def file = new File(dir, 'tasks.tsv')
+        file.text = "jvm\t${ManagementFactory.runtimeMXBean.startTime}\t${System.currentTimeMillis()}\tstart\n"
+        def times = g.sharedServices.registerIfAbsent('checkTaskTimes', CheckTaskTimes) { parameters.file.set(file.path) }
+        registry.onTaskCompletion(times)
+    }
+}
+
+if (gradle.parent == null && planDir && !ext.has('checksTimed')) {
+    ext.set('checksTimed', true)
+    apply plugin: CheckTaskTimesPlugin
+}
 
 // Only the build run: init scripts reach buildSrc and the included builds too, whose own graphs build what configuring
 // this one needs.
 if (gradle.parent == null) gradle.taskGraph.whenReady { graph ->
+    if (ext.has('checksDealt')) return
+    ext.set('checksDealt', true)
     def treeDir = gradle.rootProject.projectDir
-    def table = [new File(treeDir, 'ops/inputs.tsv'), new File(treeDir, 'tools/checks/inputs.tsv'),
-                 new File(scriptDir, 'inputs.tsv')].find { it.isFile() }
+    def table = [new File(treeDir, 'ops/inputs.tsv'), new File(scriptDir, 'inputs.tsv')].find { it.isFile() }
     def rows = table == null ? [] : table.readLines().findAll { it.trim() && !it.startsWith('#') }.collect { it.split('\t') }
     // A test's -D path counts as an input it reads when it is under a top directory of the home directory that the
     // table's paths are under, so that one the table does not serve fails the shard (fetch-inputs).
@@ -44,24 +140,30 @@ if (gradle.parent == null) gradle.taskGraph.whenReady { graph ->
     // The rscplus archives: the directory that holds the table's two rscplus repositories.
     def archiveRows = rows.findAll { it.size() > 2 && it[1] == 'github' && it[2].toLowerCase().contains('rscplus') }
     def archives = archiveRows ? new File(home + '/' + archiveRows[0][0]).parent : null
+    def timesFile = new File(gradle.startParameter.projectProperties['checks.times'] ?: new File(treeDir, 'tools/checks/test-times.tsv').path)
     def times = [:]
-    if (timesFile && new File(timesFile).isFile()) {
-        new File(timesFile).eachLine { line ->
+    def longest = [:]
+    if (timesFile.isFile()) {
+        timesFile.eachLine { line ->
             if (line.trim() && !line.startsWith('#')) {
                 def f = line.split('\t')
-                times[f[0] + '\t' + f[1].replace('.', '/')] = Double.parseDouble(f[2])
+                def k = f[0] + '\t' + f[1].replace('.', '/')
+                times[k] = Double.parseDouble(f[2])
+                longest[k] = Double.parseDouble(f.length > 3 ? f[3] : f[2])
             }
         }
     }
     def all = graph.allTasks
     def inGraph = all as Set
     def tests = all.findAll { it instanceof Test }
-
     // A task's dependencies in this build's graph (an included build's tasks are scheduled by that build).
+    def deps = all.collectEntries { t -> [t, graph.getDependencies(t).findAll { it in inGraph }] }
+    def dur = all.collectEntries { t -> [t, t instanceof Test ? 0.0d : (times[t.path + '\t+'] ?: 0.0d) as double] }
+
     def closure
     closure = { t, Set seen, Set stopAt ->
         if (!seen.add(t)) return
-        graph.getDependencies(t).each { d -> if (d in inGraph && !(d in stopAt)) closure(d, seen, stopAt) }
+        deps[t].each { d -> if (!(d in stopAt)) closure(d, seen, stopAt) }
     }
     def testWork = new HashSet()
     tests.each { closure(it, testWork, [] as Set) }
@@ -107,21 +209,22 @@ if (gradle.parent == null) gradle.taskGraph.whenReady { graph ->
         def sorted = known.values().sort()
         def median = sorted ? sorted[sorted.size().intdiv(2)] : 5.0d
         def weights = classes.collectEntries { c ->
-            [c, known.containsKey(c) ? known[c] : (c in elsewhere || !testName(c) ? 0.0d : median)]
+            [c, (known.containsKey(c) ? known[c] : (c in elsewhere || !testName(c) ? 0.0d : median)) / PARALLEL]
         }
         def reads = readsUnder(t)
-        info[t] = [classes: classes, weights: weights, weight: (weights.values().sum() ?: 0.0d) as double, reads: reads,
+        // The longest JVM's seconds a class takes: itself, or its longest nested class.
+        def spans = classes.collectEntries { c -> def k = t.path + '\t' + c; [c, longest.containsKey(k) ? longest[k] : weights[c] * PARALLEL] }
+        info[t] = [classes: classes, weights: weights, spans: spans, weight: (weights.values().sum() ?: 0.0d) as double, reads: reads,
                    archives: archives != null && reads.any { it == archives || it.startsWith(archives + '/') }]
     }
 
     // Each project's other tasks: those no test task needs.
     def others = all.findAll { !(it in testWork) && !(it instanceof Test) }.groupBy { it.project.path }
-    def otherWeight = { String p -> times[p + '\t-'] ?: 5.0d }
 
-    double total = (info.values().collect { it.weight }.sum() ?: 0.0d) + (others.keySet().collect { otherWeight(it) }.sum() ?: 0.0d)
+    double total = (info.values().collect { it.weight }.sum() ?: 0.0d) + (all.collect { dur[it] }.sum() ?: 0.0d) / PROCESSORS
     double share = total / shards
 
-    // The units: [id, weight, kind, payload].
+    // The units: [id, weight, tasks | task and cls | others].
     def units = []
     def archiveTasks = tests.findAll { info[it].archives }
     if (archiveTasks) {
@@ -137,14 +240,87 @@ if (gradle.parent == null) gradle.taskGraph.whenReady { graph ->
             units << [id: t.path, weight: i.weight, tasks: [t]]
         }
     }
-    others.each { p, ts -> units << [id: p + ' -', weight: otherWeight(p) as double, others: ts] }
-    units.sort { a, b -> b.weight <=> a.weight ?: a.id <=> b.id }
-    double[] load = new double[shards]
+    others.each { p, ts -> units << [id: p + ' -', weight: 0.0d, others: ts] }
+
+    // What a unit needs, its own tasks among it: the same set for each class of a split task.
+    def needsOf = [:]
     units.each { u ->
-        int best = 0
-        for (int s = 1; s < shards; s++) if (load[s] < load[best]) best = s
+        def roots = u.tasks ?: (u.task ? [u.task] : u.others)
+        def key = roots.collect { it.path }.sort().join(' ')
+        if (!needsOf.containsKey(key)) {
+            def set = new HashSet()
+            def stopAt = tests.findAll { !(it in roots) } as Set
+            roots.each { closure(it, set, stopAt) }
+            needsOf[key] = set
+        }
+        u.needs = needsOf[key]
+    }
+    // The processors' share of a set of tasks' run times.
+    def work = { Collection s ->
+        double sum = 0.0d
+        for (t in s) sum += dur[t]
+        sum / PROCESSORS
+    }
+    def alone = new IdentityHashMap()
+    units.each { u -> if (!alone.containsKey(u.needs)) alone[u.needs] = work(u.needs) }
+    units.sort { a, b -> (b.weight + alone[b.needs]) <=> (a.weight + alone[a.needs]) ?: a.id <=> b.id }
+
+    // Gradle runs one task of a project at a time: a shard's test tasks of one project run one after another, each for
+    // about its classes' seconds over its JVMs, or its longest class.
+    def chains = (0..<shards).collect { [:] }
+    def ran = { u -> u.cls ? [(u.task): [u.weight * PARALLEL, info[u.task].spans[u.cls] as double]]
+        : (u.tasks ?: []).collectEntries { t -> [t, [info[t].weight * PARALLEL, (info[t].spans.values().max() ?: 0.0d) as double]] } }
+    def chainEnd = { int s, Map adds ->
+        double worst = 0.0d
+        adds.keySet().collect { it.project.path }.unique().each { p ->
+            def mine = chains[s].findAll { it.key.project.path == p }
+            double sum = 0.0d
+            ((mine.keySet() + adds.keySet().findAll { it.project.path == p }) as Set).each { t ->
+                def was = mine[t] ?: [0.0d, 0.0d]
+                def add = adds[t] ?: [0.0d, 0.0d]
+                sum += Math.max((was[0] + add[0]) / FORKS, Math.max(was[1], add[1]))
+            }
+            worst = Math.max(worst, sum)
+        }
+        worst
+    }
+    def have = (0..<shards).collect { new HashSet() }
+    double[] load = new double[shards]
+    double[] finish = new double[shards]
+    // A unit's cost on each shard, by what the shard had when it was worked out.
+    def cost = new IdentityHashMap()
+    units.each { u ->
+        def costs = cost.computeIfAbsent(u.needs) { [:] }
+        def adds = ran(u)
+        int best = -1
+        double bestScore = 0.0d, bestLoad = 0.0d, bestEnd = 0.0d
+        for (int s = 0; s < shards; s++) {
+            def key = s + ' ' + have[s].size()
+            Double c = costs[key]
+            if (c == null) {
+                c = work(u.needs.findAll { !have[s].contains(it) })
+                costs[key] = c
+            }
+            double next = load[s] + u.weight + c
+            double end = Math.max(Math.max(next, finish[s]), adds ? alone[u.needs] + chainEnd(s, adds) : 0.0d)
+            // What it needs and the shard lacks counts twice: every shard that builds a task again is that much less
+            // free for the rest.
+            double score = end + c
+            if (best < 0 || score < bestScore - 1e-6 || (Math.abs(score - bestScore) <= 1e-6 && load[s] < load[best])) {
+                best = s
+                bestScore = score
+                bestLoad = next
+                bestEnd = end
+            }
+        }
         u.shard = best
-        load[best] += u.weight
+        load[best] = bestLoad
+        finish[best] = bestEnd
+        adds.each { t, a ->
+            def was = chains[best][t] ?: [0.0d, 0.0d]
+            chains[best][t] = [was[0] + a[0], Math.max(was[1], a[1])]
+        }
+        have[best].addAll(u.needs)
     }
 
     def mine = units.findAll { it.shard == shard }
@@ -165,7 +341,7 @@ if (gradle.parent == null) gradle.taskGraph.whenReady { graph ->
     def keep = new HashSet()
     def notMine = tests.findAll { !(it in running) } as Set
     roots.each { closure(it, keep, notMine) }
-    all.each { t -> if (!(t in keep)) t.enabled = false }
+    all.each { t -> t.enabled = t in keep }
 
     split.findAll { it in running }.each { Test t ->
         def deal = owner[t]
@@ -187,13 +363,16 @@ if (gradle.parent == null) gradle.taskGraph.whenReady { graph ->
         def dir = new File(planDir)
         dir.mkdirs()
         def plan = new StringBuilder()
-        plan << "shard ${shard} of ${shards}: ${String.format('%.0f', load[shard])} of ${String.format('%.0f', total)} s by the times, ${String.format('%.0f', share)} a shard\n"
-        (0..<shards).each { s -> plan << "  shard ${s}: ${String.format('%.0f', load[s])} s\n" }
+        plan << "shard ${shard} of ${shards}: ${String.format('%.0f', finish[shard])} s by the times, of ${String.format('%.0f', total)} s of work\n"
+        (0..<shards).each { s -> plan << "  shard ${s}: ${String.format('%.0f', finish[s])} s\n" }
         split.each { t -> plan << "split\t${t.path}\t${owner[t].values().count { it == shard }} of ${info[t].classes.size()} classes\n" }
         running.findAll { !(it in split) }.each { t -> plan << "whole\t${t.path}\n" }
         mine.findAll { it.others }.each { u -> plan << "others\t${u.id}\t${u.others.size()} task(s)\n" }
         plan << "tasks\t${keep.size()} of ${all.size()} run here\n"
         new File(dir, 'plan.txt').text = plan.toString()
+        new File(dir, 'deal.tsv').text = units.collect { u ->
+            "${u.shard}\t${u.id}\t${String.format('%.1f', u.weight)}\t${String.format('%.1f', alone[u.needs])}"
+        }.join('\n') + '\n'
         new File(dir, 'split.txt').text = split.collect { it.path }.join('\n') + (split ? '\n' : '')
         // A forked JVM of another task this shard runs (a JavaExec: web's mapBake) reads its inputs the tests' way.
         def forked = keep.findAll { !(it instanceof Test) && it instanceof org.gradle.process.JavaForkOptions }
@@ -206,7 +385,7 @@ if (gradle.parent == null) gradle.taskGraph.whenReady { graph ->
         def fetch = setting('fetch', 'CHECK_FETCH')
         if (fetch && !gradle.startParameter.dryRun) {
             def script = new File(scriptDir, 'fetch-inputs')
-            if (table == null) throw new GradleException('no inputs table: ops/inputs.tsv or tools/checks/inputs.tsv in the tree')
+            if (table == null) throw new GradleException('no inputs table: ops/inputs.tsv')
             def p = new ProcessBuilder('python3', '-I', script.path, new File(dir, 'inputs.txt').path, fetch, table.path)
                 .redirectErrorStream(true).start()
             p.inputStream.eachLine { println it }

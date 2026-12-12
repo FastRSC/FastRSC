@@ -7,3 +7,4 @@ src/world/own/golden/
 src/world/own/data/
 src/world/own/parity/
 src/world/play/recorded/
+src/lab/bots/gamedata/defs.ts

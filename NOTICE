@@ -15,3 +15,8 @@ built on, vendored from headless-bot-java; it keeps its licence, and clients/REA
 The launcher's jar packs FlatLaf (https://www.formdev.com/flatlaf/, Apache-2.0), its licence kept in the jar as
 META-INF/LICENSE-flatlaf, and Noto Sans (https://github.com/notofonts/latin-greek-cyrillic, SIL OFL 1.1), cut to Latin,
 its licence beside it as fastrsc/launcher/fonts/OFL.txt.
+
+sandbox/ compiles the game world to WebAssembly with TeaVM (https://teavm.org, Apache-2.0). sandbox/classlib holds
+TeaVM class library files, changed, each keeping its header, and classes of its own. The module packs TeaVM's class
+library and runtime script (sandbox/classlib/LICENSE-teavm), and through them JZlib (BSD-3-Clause,
+sandbox/classlib/LICENSE-jzlib) and ThreeTen Backport (BSD-3-Clause, sandbox/classlib/LICENSE-threetenbp).

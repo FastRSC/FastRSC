@@ -1,0 +1,9 @@
+import {bot, done, idle, list, walk, stop, WARNING, type Action, type DoneType, type Items} from "@fastrsc/bot";
+import {gather, inventoryFull, lowHP, walkTo} from "@fastrsc/library";
+
+export function onTick(): Action {
+let n = 1;
+let u: number | undefined;
+return u == undefined ? done() : u === undefined ? idle() : done();
+return done();
+}

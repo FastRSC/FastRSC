@@ -1,0 +1,1 @@
+import {gather} from "@fastrsc/library";

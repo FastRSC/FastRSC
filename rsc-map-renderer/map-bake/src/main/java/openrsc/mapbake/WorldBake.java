@@ -14,11 +14,14 @@ import java.security.MessageDigest;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import java.util.zip.GZIPOutputStream;
 import openrsc.bot.api.Nullable;
@@ -41,6 +44,8 @@ import openrsc.maprender.bake.DangerBaker;
 import openrsc.maprender.bake.NavSnapshotBaker;
 import openrsc.maprender.bake.ObjectPreviewBaker;
 import openrsc.maprender.bake.SceneryAtlasBaker;
+import openrsc.maprender.bake.Sheet;
+import openrsc.maprender.bake.SpriteSet;
 import openrsc.maprender.bake.TransportsBaker;
 import openrsc.maprender.bake.WorldMeshExporter;
 import tools.jackson.databind.JsonNode;
@@ -61,6 +66,8 @@ public final class WorldBake {
      * @param landscapeFile an {@code .orsc} landscape in place of the world's own; null for its own
      * @param npcSpawns the world's NPC spawns in {@code NpcLocs.json}'s format, in index order, in place of its
      *     {@code NpcLocs}: those a server that spawns its NPCs its own way runs; null for its {@code NpcLocs}
+     * @param sheets extra sprite sheets, each into {@code <name>/api/world3d/} beside the bake's {@code api/}; baked
+     *     with the 3D world, so only given a client cache
      */
     public record Inputs(
             String key,
@@ -68,7 +75,30 @@ public final class WorldBake {
             @Nullable Path realmConf,
             @Nullable Path clientCache,
             @Nullable Path landscapeFile,
-            @Nullable Path npcSpawns) {
+            @Nullable Path npcSpawns,
+            List<SpriteSet> sheets) {
+
+        /** @throws IllegalArgumentException when two sheets share a name, or one is named {@code api} */
+        public Inputs {
+            sheets = List.copyOf(sheets);
+            Set<String> names = new HashSet<>();
+            for (SpriteSet set : sheets) {
+                if (set.name().equals("api") || !names.add(set.name())) {
+                    throw new IllegalArgumentException("a sprite set named " + set.name() + " is taken");
+                }
+            }
+        }
+
+        /** Inputs without extra sprite sheets. */
+        public Inputs(
+                String key,
+                ServerConf conf,
+                @Nullable Path realmConf,
+                @Nullable Path clientCache,
+                @Nullable Path landscapeFile,
+                @Nullable Path npcSpawns) {
+            this(key, conf, realmConf, clientCache, landscapeFile, npcSpawns, List.of());
+        }
 
         /** Inputs of a world whose NPCs spawn as its {@code NpcLocs} say. */
         public Inputs(
@@ -77,7 +107,7 @@ public final class WorldBake {
                 @Nullable Path realmConf,
                 @Nullable Path clientCache,
                 @Nullable Path landscapeFile) {
-            this(key, conf, realmConf, clientCache, landscapeFile, null);
+            this(key, conf, realmConf, clientCache, landscapeFile, null, List.of());
         }
 
         public WorldProfile world() throws IOException {
@@ -107,6 +137,14 @@ public final class WorldBake {
                 d.update(ObjectPreviewBaker.tableJson());
             } else {
                 text(d, "no client cache");
+            }
+            for (SpriteSet set : sheets.stream()
+                    .sorted(Comparator.comparing(SpriteSet::name))
+                    .toList()) {
+                text(d, "sprite set " + set.name());
+                for (Set<Integer> ids : List.of(set.items(), set.npcs(), set.objects(), set.anims())) {
+                    text(d, ids.stream().sorted().map(String::valueOf).collect(Collectors.joining(",")));
+                }
             }
             return BakedTree.hex(d);
         }
@@ -184,6 +222,9 @@ public final class WorldBake {
         try {
             boolean has3d = bakeFiles(in, staging, false, log);
             gzipCopies(staging.resolve("api"));
+            for (Path sheet : sheetRoots(in, staging, has3d)) {
+                gzipCopies(sheet);
+            }
             String hash = BakedTree.hash(staging);
             Path files = bakeDir.resolve(hash);
             if (Files.isDirectory(files)) {
@@ -216,15 +257,22 @@ public final class WorldBake {
     /**
      * Bakes {@code in} into a static site's {@code <site>/api/}, as a static host serves it to the 3D viewer: the
      * files of a {@link #bake} without the gzipped copies, and the route planner's data beside them ({@code api/nav/},
-     * the danger, components and transports layers of each floor). Each part of {@code api/} the bake writes is
-     * replaced whole.
+     * the danger, components and transports layers of each floor), and each extra sprite sheet's {@code <name>/}. Each
+     * part of {@code api/} the bake writes, and each sheet's folder, is replaced whole.
      */
     public static void bakeSite(Inputs in, Path site, Consumer<String> log) throws Exception {
         checkFormats();
         Files.createDirectories(site);
         Path staging = site.resolve(".baking-" + ProcessHandle.current().pid());
         try {
-            bakeFiles(in, staging, true, log);
+            boolean has3d = bakeFiles(in, staging, true, log);
+            for (Path sheet : sheetRoots(in, staging, has3d)) {
+                Path into = site.resolve(sheet.getFileName().toString());
+                if (Files.exists(into)) {
+                    deleteTree(into);
+                }
+                Files.move(sheet, into);
+            }
             Path api = site.resolve("api");
             Files.createDirectories(api);
             try (DirectoryStream<Path> parts = Files.newDirectoryStream(staging.resolve("api"))) {
@@ -253,7 +301,18 @@ public final class WorldBake {
         }
     }
 
-    /** Bakes every file under {@code root}/api; whether the 3D world is among them. */
+    /** The folders of {@code in}'s extra sprite sheets under {@code root}: none without the 3D world. */
+    private static List<Path> sheetRoots(Inputs in, Path root, boolean has3d) {
+        return has3d ? in.sheets().stream().map(s -> root.resolve(s.name())).toList() : List.of();
+    }
+
+    /** What a sprite sheet's {@code api/world3d/manifest.json} holds: its realm bake's {@code baked}. */
+    private record SheetManifest(long baked) {}
+
+    /**
+     * Bakes every file under {@code root}/api, and with the 3D world each extra sprite sheet's under
+     * {@code root/<name>}; whether the 3D world is among them.
+     */
     private static boolean bakeFiles(Inputs in, Path root, boolean site, Consumer<String> log) throws Exception {
         WorldProfile world = in.world();
         ServerConf conf = in.conf();
@@ -272,11 +331,32 @@ public final class WorldBake {
             transports(data, api, log);
             if (has3d) {
                 Path mesh = api.resolve("world3d");
+                Map<SpriteSet, Path> sheets = new LinkedHashMap<>();
+                List<Sheet> objects = new ArrayList<>(List.of(Sheet.all(mesh)));
+                for (SpriteSet set : in.sheets()) {
+                    Path dir = root.resolve(set.name()).resolve("api/world3d");
+                    sheets.put(set, dir);
+                    objects.add(new Sheet(dir, set.objects()::contains));
+                }
                 WorldMeshExporter.export(
-                        in.clientCache().toString(), mesh.toFile(), log, conf, world, landscape, in.landscapeFile());
+                        in.clientCache().toString(),
+                        mesh.toFile(),
+                        log,
+                        conf,
+                        world,
+                        landscape,
+                        in.landscapeFile(),
+                        sheets);
                 arrangeMesh(mesh, site);
                 sceneryAtlas(in.clientCache(), data, api.resolve("map"), log);
-                ObjectPreviewBaker.export(in.clientCache().toString(), mesh.toFile(), log);
+                ObjectPreviewBaker.export(in.clientCache().toString(), objects, log);
+                long baked = BakedTree.JSON
+                        .readTree(Files.readAllBytes(mesh.resolve("manifest.json")))
+                        .path("baked")
+                        .asLong();
+                for (Path dir : sheets.values()) {
+                    write(dir.resolve("manifest.json"), new SheetManifest(baked));
+                }
             }
             if (site) {
                 NavSnapshotBaker.export(conf, data, root);

@@ -1,0 +1,160 @@
+package fastrsc.sandbox.wasm;
+
+import fastrsc.sandbox.Bundle;
+import fastrsc.sandbox.Sandbox;
+import fastrsc.sandbox.Script;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.Map;
+import org.teavm.jso.JSExport;
+import org.teavm.jso.core.JSPromise;
+import org.teavm.jso.core.JSUndefined;
+import org.teavm.jso.typedarrays.Int8Array;
+
+/**
+ * The world's WebAssembly module, as its host calls it: {@code boot} a data bundle, then {@code connect}, {@code send},
+ * {@code close}, {@code tick} and {@code drain} as the clients of one world, the protocol the game's own. A call that
+ * waits on the world ({@code boot}, {@code seed}, {@code tick}, {@code replay}) answers a promise; the others answer at
+ * once. One world a module.
+ */
+public final class Exports {
+
+    private static final Path DATA = Path.of("/data");
+    private static final Path LOGS = Path.of("/logs");
+
+    private static Sandbox sandbox;
+
+    private Exports() {}
+
+    public static void main(String[] args) {}
+
+    /** What failed, on the console: a promise's rejection carries no Java message out of the module. */
+    private static void told(Throwable t) {
+        System.out.println("failed: " + t);
+        for (Throwable c = t.getCause(); c != null; c = c.getCause()) {
+            System.out.println("caused by: " + c);
+        }
+        t.printStackTrace(System.out);
+    }
+
+    private static Sandbox world() {
+        if (sandbox == null) {
+            throw new IllegalStateException("no world: boot one first");
+        }
+        return sandbox;
+    }
+
+    /** Overrides one a line, {@code key=value}. */
+    private static Map<String, String> overrides(String lines) {
+        Map<String, String> out = new HashMap<>();
+        for (String line : lines.split("\n")) {
+            int eq = line.indexOf('=');
+            if (eq > 0) {
+                out.put(line.substring(0, eq).trim(), line.substring(eq + 1).trim());
+            }
+        }
+        return out;
+    }
+
+    private static void unpack(Int8Array bundle) throws java.io.IOException {
+        if (sandbox != null) {
+            throw new IllegalStateException("a world is booted already");
+        }
+        Bundle.unpack(bundle.copyToJavaArray(), DATA);
+        Files.createDirectories(LOGS);
+    }
+
+    /** Unpacks {@code bundle} and boots its {@code conf} with {@code overrides}, one {@code key=value} a line. */
+    @JSExport
+    public static JSPromise<JSUndefined> boot(Int8Array bundle, String conf, String overrides) {
+        return JSPromise.runAsync(() -> {
+            try {
+                unpack(bundle);
+                sandbox = Sandbox.boot(DATA, conf, overrides(overrides), LOGS);
+            } catch (java.io.IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+        });
+    }
+
+    /** A new client's connection: its number. */
+    @JSExport
+    public static int connect() {
+        return world().connect();
+    }
+
+    /** A client's bytes on its connection. */
+    @JSExport
+    public static void send(int conn, Int8Array bytes) {
+        world().send(conn, bytes.copyToJavaArray());
+    }
+
+    /** The client closes its end. */
+    @JSExport
+    public static void close(int conn) {
+        world().close(conn);
+    }
+
+    /** Whether the connection has ended. */
+    @JSExport
+    public static boolean closed(int conn) {
+        return world().closed(conn);
+    }
+
+    /** One tick. */
+    @JSExport
+    public static JSPromise<JSUndefined> tick() {
+        return JSPromise.runAsync(() -> {
+            try {
+                world().tick();
+            } catch (InterruptedException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+    }
+
+    /** Keys the world's random streams from a seed, given as its decimal text. */
+    @JSExport
+    public static JSPromise<JSUndefined> seed(String seed) {
+        return JSPromise.runAsync(() -> {
+            try {
+                world().seed(Long.parseLong(seed));
+            } catch (java.util.concurrent.TimeoutException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+    }
+
+    /** What the world wrote to the connection since the last drain. */
+    @JSExport
+    public static Int8Array drain(int conn) {
+        return Int8Array.copyFromJavaArray(world().drain(conn));
+    }
+
+    /** The world's digest of its last tick. */
+    @JSExport
+    public static Int8Array digest() {
+        return Int8Array.copyFromJavaArray(world().digest());
+    }
+
+    /**
+     * Boots {@code bundle} as {@code script} says and plays it ({@link Script}): each tick's record, and the world's dump
+     * after tick {@code dumpAt} (-1: none).
+     */
+    @JSExport
+    public static JSPromise<Int8Array> replay(Int8Array bundle, Int8Array script, int dumpAt) {
+        return JSPromise.callAsync(() -> {
+            try {
+                byte[] s = script.copyToJavaArray();
+                Script.Boot boot = Script.boot(s);
+                unpack(bundle);
+                sandbox = Sandbox.boot(DATA, boot.conf(), boot.overrides(), LOGS);
+                return Int8Array.copyFromJavaArray(Script.play(sandbox, s, dumpAt));
+            } catch (Throwable t) {
+                told(t);
+                throw t;
+            }
+        });
+    }
+}

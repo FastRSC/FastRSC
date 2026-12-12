@@ -1,0 +1,5 @@
+import {bot, done, list, type Action, type Items} from "@fastrsc/bot";
+const food: Items = "Trout";
+export function onTick(): Action {
+return food[0] == "Trout" ? done() : done();
+}

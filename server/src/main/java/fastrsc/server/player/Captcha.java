@@ -8,13 +8,10 @@ import java.awt.Color;
 import java.awt.Font;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
-import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -28,7 +25,7 @@ import javax.imageio.ImageIO;
  * root has them, else for the custom client a word of {@code words.list} drawn and rendered as upstream renders
  * it and for an authentic client the fixed "asleep"; every draw on (sleepword, player).
  */
-public final class Captcha {
+public final class Captcha implements SleepWords {
 
     /** The colours a generated word's letters are drawn in (CaptchaGenerator.java:37-47). */
     private static final Color[] COLOURS = {
@@ -64,11 +61,6 @@ public final class Captcha {
         void tellQueuerQuest(String line);
     }
 
-    /** The player's queue while it holds a word; null otherwise. */
-    static Queue queue(Player p) {
-        return p.content instanceof Queue q && q.queued() != null ? q : null;
-    }
-
     private final GameWorld world;
     private final List<String> words;
     /** The fonts before sizing, in file-name order (reference CaptchaGenerator.java:403-416). */
@@ -99,7 +91,7 @@ public final class Captcha {
         // A word list of the operator's, a deliberate deviation (design §2, D-sleepword-words): upstream draws from
         // words.list (CaptchaGenerator.java:368-375).
         this.words = sleepwords.words().isPresent() ? SleepwordList.read(sleepwords.wordsFile(dataRoot))
-                : readWords(server.resolve("words.list"));
+                : SleepDraws.readWords(server.resolve("words.list"));
         this.unsized = loadFonts(server.resolve("fonts"));
         this.settings = sleepwords;
         // Upstream's colourful picture is drawn as a strategy too when the cache keeps it.
@@ -118,26 +110,27 @@ public final class Captcha {
                 : List.of();
     }
 
-    /** {@code usingPrerenderedSleepwords}: the data root held at least one image. */
+    @Override
     public boolean usingPrerendered() {
         return !prerendered.isEmpty();
     }
 
-    /** {@code usingPrerenderedSleepwordsSpecial}: the data root held at least one special image. */
+    @Override
     public boolean usingSpecial() {
         return !special.isEmpty();
     }
 
+    @Override
     public Prerendered prerendered(int index) {
         return prerendered.get(index);
     }
 
-    /** {@code prerenderedSleepwords}, in the order their indices count. */
+    @Override
     public List<Prerendered> prerendered() {
         return prerendered;
     }
 
-    /** {@code prerenderedSleepwordsSpecial}, in the order their indices count. */
+    @Override
     public List<Prerendered> special() {
         return special;
     }
@@ -148,6 +141,7 @@ public final class Captcha {
      * a generated word's index by {@link #wordIndex}. A queued word is sent as it is, nothing drawn and nothing kept,
      * and its moderator told (CaptchaGenerator.java:52-63).
      */
+    @Override
     public byte[] generate(Player p) {
         return generateLater(p).join();
     }
@@ -156,10 +150,11 @@ public final class Captcha {
      * {@link #generate}, the image to come: every draw is made here, in {@link #generate}'s order, and a generated
      * word is then drawn and encoded on {@link #renderers}, which nothing but the draws made here reaches.
      */
+    @Override
     public CompletableFuture<byte[]> generateLater(Player p) {
         Stream rng = world.streams.stream("sleepword", p.usernameHash);
         boolean custom = p.profile.customSleepCaptcha();
-        Queue queue = queue(p);
+        Queue queue = SleepDraws.queue(p);
         if (!prerendered.isEmpty() || (queue != null && !special.isEmpty())) {
             if (queue != null) {
                 queue.tellQueuer(p.username + " is now seeing your queued sleepword...");
@@ -204,10 +199,7 @@ public final class Captcha {
         }, renderers());
     }
 
-    /**
-     * Whether a generated word's answer is checked against it; upstream checks only a prerendered or queued word's
-     * (SleepHandler.java:46-50, :53-64).
-     */
+    @Override
     public boolean checksGenerated() {
         return settings.checkGenerated();
     }
@@ -228,27 +220,11 @@ public final class Captcha {
         return renderers;
     }
 
-    /**
-     * A generated word's index, drawn over one more than the list holds as upstream draws it
-     * (CaptchaGenerator.java:83, {@code random} being inclusive, DataConversions.java:493-494), and drawn
-     * again while it is past the list, a deliberate deviation (design §2, U13).
-     * Every draw within the list keeps its word.
-     */
     static int wordIndex(Stream rng, int size) {
-        int index;
-        do {
-            index = rng.nextInt(size + 1);
-        } while (index == size);
-        return index;
+        return SleepDraws.wordIndex(rng, size);
     }
 
-    /** CaptchaGenerator.java:81: the word "asleep" in the authentic client's run-length image format, 424 bytes. */
-    static final byte[] ASLEEP = java.util.Base64.getDecoder().decode(
-            "////////////////KgAAQAAAAAUAAAAAAAAAAA8AAABtKQMAAAAAPwAAAAASAAAAAAAEAABqLAUAEEAAAA1pKAIBAAAAAA8AACoAAAAEAAAAAAAAAAAG"
-            + "CAAAAARoFQAAAA4CBwAKAAAWAAAAAAAAAA4bAAAAAARsRRkAAAAAAAAPHWsUBCQGuRMCAg0cFQAAAACgEQAXFAADGgAAAAAAAJkUAAACDQMAFDQA"
-            + "AAAAAAAACAIJaxYCDQUAAABECBAAAAADaA8AAgUOAAAARhcAAAAABmkSAwISAAACEAIQAh0AAAAAAAAAFWoNAAcYGw0AAAAAGBgAAAAAaxEgGAAR"
-            + "AAAAAAAmAAAAAHALAAQAAAIYAhACAwA7AnQUADEAAA8AAAAAFIwJAAMAABUHFAkQAAAAAACbDAADABQAAAAAFgooAAAAAAAAAIETAAAWAAMQBwAA"
-            + "sgcAAQAMDQAAAAAEABYAALUHEBIAAAAUAAAAMAAAAAAAAIEIAAxcAAAAEQJzFkIAAAAAFBYAAHNeAAAAAAAAAJn/VgAAAAAAAAChFkcAAAAAAAAAmQ==");
+    static final byte[] ASLEEP = SleepDraws.ASLEEP;
 
     /**
      * {@code makeColourfulRSCLCaptcha} (CaptchaGenerator.java:337-361): per letter a colour, a font, the
@@ -392,20 +368,8 @@ public final class Captcha {
     /** A generated word's draws, per letter: the colour's and the font's index, the baseline, the gap after it. */
     record Drawing(String word, int[] colour, int[] font, int[] baseline, int[] gap) {}
 
-    /** The draws {@code makeColourfulRSCLCaptcha} makes as it draws (CaptchaGenerator.java:337-361), in its order. */
     static Drawing draw(String word, Stream rng, int fonts) {
-        int n = word.length();
-        int[] colour = new int[n];
-        int[] font = new int[n];
-        int[] baseline = new int[n];
-        int[] gap = new int[n];
-        for (int i = 0; i < n; i++) {
-            colour[i] = rng.nextInt(COLOURS.length);
-            font[i] = rng.nextInt(fonts);
-            baseline[i] = 25 + rng.nextInt(11);
-            gap[i] = 5 + rng.nextInt(6);
-        }
-        return new Drawing(word, colour, font, baseline, gap);
+        return SleepDraws.draw(word, rng, fonts);
     }
 
     /**
@@ -424,10 +388,10 @@ public final class Captcha {
 
     /** {@code unsized} at their sizes under {@code streams}' key: font i {@code 25 + nextInt(11)} from (captcha-font, i). */
     public static Font[] sized(Font[] unsized, fastrsc.server.rng.Streams streams) {
+        int[] sizes = SleepDraws.fontSizes(streams, unsized.length);
         Font[] f = new Font[unsized.length];
         for (int i = 0; i < f.length; i++) {
-            int size = 25 + streams.once("captcha-font", i).nextInt(11);
-            f[i] = unsized[i] == null ? null : unsized[i].deriveFont((float) size);
+            f[i] = unsized[i] == null ? null : unsized[i].deriveFont((float) sizes[i]);
         }
         return f;
     }
@@ -437,33 +401,16 @@ public final class Captcha {
         return loadFonts(dataRoot.resolve("conf").resolve("server").resolve("fonts"));
     }
 
-    /** {@code loadFonts}' word list (CaptchaGenerator.java:368-375): every line; none when the file is missing. */
-    private static List<String> readWords(Path file) {
-        List<String> out = new ArrayList<>();
-        if (!Files.isRegularFile(file)) {
-            return out;
-        }
-        try (BufferedReader r = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
-            for (String line; (line = r.readLine()) != null; ) {
-                out.add(line);
-            }
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-        return out;
-    }
-
     /**
      * {@code loadFonts}' fonts (CaptchaGenerator.java:376-386), sorted by file name; one that fails to
      * load stays null, as upstream's array slot does. Rendering needs no display, so AWT runs headless
      * unless the host chose otherwise: an unreachable X server would fail every sleep.
      */
     private static Font[] loadFonts(Path dir) {
-        String[] names = dir.toFile().list();
+        String[] names = SleepDraws.fontNames(dir);
         if (names == null) {
             return new Font[0];
         }
-        Arrays.sort(names);
         headless();
         Font[] fonts = new Font[names.length];
         for (int i = 0; i < names.length; i++) {

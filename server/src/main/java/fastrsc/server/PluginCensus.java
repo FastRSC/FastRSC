@@ -48,7 +48,43 @@ public final class PluginCensus {
      */
     public record Instance(String name, Set<String> triggers, boolean registers) {}
 
+    /** A census as {@link #text} writes it, in a data root that carries it in place of its {@code plugins.jar}. */
+    public static final String FILE = "plugins.census";
+
     private PluginCensus() {}
+
+    /**
+     * {@code instances} as text, one a line in their order: the name, whether it registers ({@code 1} or {@code 0}), and its
+     * triggers joined by commas, tab-separated. {@link #parse} reads back what it was given.
+     */
+    public static String text(List<Instance> instances) {
+        StringBuilder out = new StringBuilder();
+        for (Instance i : instances) {
+            out.append(i.name()).append('\t').append(i.registers() ? '1' : '0').append('\t')
+                    .append(String.join(",", i.triggers())).append('\n');
+        }
+        return out.toString();
+    }
+
+    /** The instances of a census's {@link #text}. */
+    public static List<Instance> parse(String text) {
+        List<Instance> out = new ArrayList<>();
+        for (String line : text.split("\n")) {
+            if (line.isEmpty()) {
+                continue;
+            }
+            String[] f = line.split("\t", -1);
+            if (f.length != 3 || !(f[1].equals("0") || f[1].equals("1"))) {
+                throw new IllegalArgumentException("not a census line: " + line);
+            }
+            Set<String> triggers = new java.util.TreeSet<>();
+            if (!f[2].isEmpty()) {
+                triggers.addAll(List.of(f[2].split(",")));
+            }
+            out.add(new Instance(f[0], triggers, f[1].equals("1")));
+        }
+        return out;
+    }
 
     /** The plugin classes upstream acts on from {@code jar}, in load order; none when there is no jar. */
     public static List<Instance> instances(Path jar) throws IOException {

@@ -1,0 +1,79 @@
+/*
+ *  Copyright 2014 Alexey Andreev.
+ *
+ *  Licensed under the Apache License, Version 2.0 (the "License");
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *       http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an "AS IS" BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+/*
+ *  Changed for fastrsc's WebAssembly world (TeaVM 0.17.1): findFirst.
+ */
+package org.teavm.classlib.java.util;
+
+import org.teavm.classlib.java.lang.*;
+import org.teavm.interop.Intrinsified;
+import org.teavm.runtime.reflect.ClassInfo;
+
+public final class TServiceLoader<S> extends TObject implements TIterable<S> {
+    private Object[] services;
+
+    private TServiceLoader(Object[] services) {
+        this.services = services;
+    }
+
+    @Override
+    public TIterator<S> iterator() {
+        return new TIterator<S>() {
+            private int index;
+            @Override public boolean hasNext() {
+                return index < services.length;
+            }
+            @SuppressWarnings("unchecked") @Override public S next() {
+                if (index == services.length) {
+                    throw new TNoSuchElementException();
+                }
+                return (S) services[index++];
+            }
+            @Override public void remove() {
+                throw new TUnsupportedOperationException();
+            }
+        };
+    }
+
+    public static <S> TServiceLoader<S> load(TClass<S> service) {
+        var classInfo = service.getClassInfo();
+        Object[] result = loadServices(classInfo);
+        if (result == null) {
+            result = new Object[0];
+        }
+        return new TServiceLoader<>(result);
+    }
+
+    public static <S> TServiceLoader<S> load(TClass<S> service, @SuppressWarnings("unused") TClassLoader loader) {
+        return load(service);
+    }
+
+    public static <S> TServiceLoader<S> loadInstalled(TClass<S> service) {
+        return load(service);
+    }
+
+    @Intrinsified
+    private static native Object[] loadServices(ClassInfo cls);
+
+    public void reload() {
+        // Do nothing, services are bound at build time
+    }
+
+    @SuppressWarnings("unchecked")
+    public java.util.Optional<S> findFirst() {
+        return services.length == 0 ? java.util.Optional.empty() : java.util.Optional.of((S) services[0]);
+    }
+}

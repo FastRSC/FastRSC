@@ -1,0 +1,14 @@
+# The full check's slow parts that run each night over main (tools/checks/nightly) instead of in every full check
+# (gh-check run with no arguments): each a part, the paths of the tree whose change brings it back into a full check, and
+# the tasks the full check leaves out (-x) without it. A part comes back when the checkout changes a file under one of
+# its paths since its merge base with origin/main, and every part does when no nightly check ran in the last 36 hours.
+# `gh-check run --all` runs them all; a part's tasks run on their own too (gh-check run :web:test). Why each is here:
+# docs/checks.md §2.
+# <part>	<paths, space-separated>	<tasks left out, space-separated>
+pages	web/ tools/stock-ui/ rsc-map-renderer/ bot-lang-rs/ sandbox/ launcher-rs/ clients/	:web:test :web:processResources :web:frontend:check :web:frontend:bundle
+wasm	sandbox/	:sandbox:test :sandbox:classlib:test
+launcher	launcher-rs/ launcher-gui-rs/ prelogin/	:launcher-rs:cargoTest :launcher-rs:test :launcher-gui-rs:cargoTest
+bot-lang	bot-lang-rs/ web/frontend/src/lab/bots/	:bot-lang-rs:cargoTest
+browser-client	clients/	:clients:browser:compileJavaScript
+sleepwords	tools/sleepwords/	:sleepwords:test
+authentic	tools/authentic-replays/	:authentic-replays:test

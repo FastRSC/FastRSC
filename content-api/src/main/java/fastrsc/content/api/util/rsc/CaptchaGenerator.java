@@ -10,7 +10,7 @@ import java.util.List;
  * Upstream's {@code CaptchaGenerator} (com/openrsc/server/util/rsc/CaptchaGenerator.java), as ported content reaches
  * it: the lists of prerendered sleep words and whether each is in use (CaptchaGenerator.java:29-34). Upstream's are
  * static fields, a process's and so one world's; one JVM holds several worlds here, so each is a call under the
- * field's name (the codemod's {@code WORLD_STATICS}), answered from the engine's {@link Captcha} of the world whose
+ * field's name (the codemod's {@code WORLD_STATICS}), answered from the engine's sleep words of the world whose
  * plugin is running.
  */
 public class CaptchaGenerator {
@@ -19,7 +19,7 @@ public class CaptchaGenerator {
     private final List<PrerenderedSleepword> special;
 
     /** One world's lists as upstream's boot leaves them (Server.java:391-401, CaptchaGenerator.java:133-139, :179-185). */
-    public CaptchaGenerator(Captcha captcha) {
+    public CaptchaGenerator(fastrsc.server.player.SleepWords captcha) {
         this.ordinary = views(captcha.prerendered());
         this.special = views(captcha.special());
     }

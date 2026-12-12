@@ -27,14 +27,17 @@ public final class Rebake {
     /** The smallest JSON file given a gzipped copy, as map-bake gives its own ({@code WorldBake.GZIP_MIN}). */
     private static final int GZIP_MIN = 1024;
 
+    /** The files given a gzipped copy at that size or more: JSON, and the lab's world bundle, much of it text. */
+    private static final List<String> GZIPPED = List.of(".json", ".bundle");
+
     private static final ObjectMapper JSON = JsonMapper.builder().build();
 
     private Rebake() {}
 
     /**
      * Puts each of {@code files}, by its path under the bake's files ({@code api/…}), into the bake {@code bakeDir}'s
-     * {@code bake.json} names, in place of any file there at that path, a JSON file with a gzipped copy beside it. The
-     * folder the bake had is deleted unless it is {@code keep}, a bake a host may still be serving.
+     * {@code bake.json} names, in place of any file there at that path, a JSON file or a bundle with a gzipped copy beside
+     * it. The folder the bake had is deleted unless it is {@code keep}, a bake a host may still be serving.
      *
      * @return what {@code bake.json} says now: its info as it was, but for the hash
      */
@@ -58,7 +61,7 @@ public final class Rebake {
                 Path gz = to.resolveSibling(to.getFileName() + ".gz");
                 Files.deleteIfExists(gz);
                 Files.copy(f.getValue(), to);
-                if (f.getKey().endsWith(".json") && Files.size(to) >= GZIP_MIN) {
+                if (GZIPPED.stream().anyMatch(f.getKey()::endsWith) && Files.size(to) >= GZIP_MIN) {
                     try (OutputStream out = new GZIPOutputStream(Files.newOutputStream(gz))) {
                         Files.copy(to, out);
                     }

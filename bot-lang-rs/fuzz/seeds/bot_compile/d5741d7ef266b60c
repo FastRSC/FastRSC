@@ -1,0 +1,4 @@
+import {bot, done, idle, walk, WARNING, type Action} from "@fastrsc/bot";
+export async function onTick(): Action {
+return done();
+}

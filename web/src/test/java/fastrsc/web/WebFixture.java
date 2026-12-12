@@ -120,6 +120,11 @@ final class WebFixture implements AutoCloseable {
 
     /** Where {@link #radiumBake} finds nav-web's build folder, which {@code :web:browserTest} names. */
     static final String NAV_WEB = "fastrsc.web.navWeb";
+
+    /** The bot lab's sprite sheet's list ({@code web/frontend/src/lab/bots/lab-sprites.json}), which a realm bake takes. */
+    static final String LAB_SPRITES = "fastrsc.web.labSprites";
+    /** The folder of radium's world bundle on the test data root ({@code :sandbox:labBundle}), which a realm bake takes. */
+    static final String WORLD_BUNDLE = "fastrsc.web.worldBundle";
     /**
      * Where {@link #radiumBake} finds {@code :realm-bake}'s runtime classpath, which {@code :web:browserTest} names: the bake
      * runs on its own, as {@code mapBake-<key>} runs it, for the 2D map's baker stays out of the website's classpath.
@@ -130,9 +135,9 @@ final class WebFixture implements AutoCloseable {
     /**
      * Radium's bake as a deployment's {@code mapBake-radium} makes it ({@link RealmBake}, in a JVM of its own): Uranium's
      * conf on the data root ({@code -Dfastrsc.dataRoot}), the NPC spawns as its worlds place them ({@link
-     * NpcSpawnsTool}), and nav-web's module ({@code -Dfastrsc.web.navWeb}); without the client's cache, so without the
-     * 3D world, whose bake takes minutes. Made once a test JVM, in a folder deleted at the JVM's exit; the bake's log goes
-     * to the test's output.
+     * NpcSpawnsTool}), nav-web's module ({@code -Dfastrsc.web.navWeb}) and the world bundle ({@code
+     * -Dfastrsc.web.worldBundle}); without the client's cache, so without the 3D world, whose bake takes minutes. Made once
+     * a test JVM, in a folder deleted at the JVM's exit; the bake's log goes to the test's output.
      */
     static synchronized Path radiumBake() throws Exception {
         if (radium != null) {
@@ -143,6 +148,16 @@ final class WebFixture implements AutoCloseable {
         if (navWeb == null || !Files.isRegularFile(Path.of(navWeb, "nav.wasm"))) {
             throw new IllegalStateException("no nav-web module: -D" + NAV_WEB + "=<rsc-map-renderer's nav-web/target/nav-web>,"
                     + " which :web:browserTest gives, is " + navWeb);
+        }
+        String labSprites = System.getProperty(LAB_SPRITES);
+        if (labSprites == null || !Files.isRegularFile(Path.of(labSprites))) {
+            throw new IllegalStateException("no lab sprites: -D" + LAB_SPRITES + "=<lab-sprites.json>, which"
+                    + " :web:browserTest gives, is " + labSprites);
+        }
+        String worldBundle = System.getProperty(WORLD_BUNDLE);
+        if (worldBundle == null || !Files.isDirectory(Path.of(worldBundle))) {
+            throw new IllegalStateException("no world bundle: -D" + WORLD_BUNDLE + "=<:sandbox:labBundle's folder>, which"
+                    + " :web:browserTest gives, is " + worldBundle);
         }
         String classpath = System.getProperty(REALM_BAKE);
         if (classpath == null || classpath.isBlank()) {
@@ -166,7 +181,8 @@ final class WebFixture implements AutoCloseable {
         Process p = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(), "-Xmx1g", "-cp",
                 classpath, RealmBake.class.getName(), "--out", bake.toString(), "--data-root", root.toString(),
                 "--conf", "uranium.conf", "--key", "radium", "--npc-spawns", spawns.resolve("radium.json").toString(),
-                "--nav-web", navWeb).redirectErrorStream(true).start();
+                "--nav-web", navWeb, "--lab-sprites", labSprites, "--world-bundle", worldBundle)
+                .redirectErrorStream(true).start();
         long start = System.nanoTime();
         try (var lines = new java.io.BufferedReader(new java.io.InputStreamReader(p.getInputStream()))) {
             for (String line; (line = lines.readLine()) != null; ) {

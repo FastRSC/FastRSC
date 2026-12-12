@@ -1,0 +1,1 @@
+export function onTick(): Action { return 1; }

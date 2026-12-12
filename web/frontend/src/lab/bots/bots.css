@@ -37,9 +37,6 @@ body {
 .bl button:disabled {
     opacity: 0.4;
 }
-.bl .bl-join:disabled {
-    opacity: 1;
-}
 .bl :focus-visible {
     outline: 2px solid var(--ov-focus);
     outline-offset: 1px;
@@ -100,480 +97,15 @@ body {
     align-items: start;
 }
 
-/* The program. */
+/* The script. */
 .bl-prog {
     min-width: 0;
     display: flex;
     flex-direction: column;
     gap: 8px;
 }
-.bl-progwrap {
-    position: relative;
-}
-.bl-editor {
-    position: relative;
-}
-.bl-flowhead {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 8px;
-    margin-bottom: 8px;
-}
-.bl-flowname {
-    font-size: var(--ov-fs-title);
-    font-weight: 600;
-}
-.bl-uses {
-    font-size: var(--ov-fs-meta);
-    color: var(--ov-text-3);
-}
-.bl-params {
-    display: inline-flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    align-items: center;
-}
-.bl-param {
-    font-size: var(--ov-fs-meta);
-    padding: 0 6px;
-    border-radius: 4px;
-    background: var(--ov-line);
-    color: var(--ov-text-2);
-}
-.bl-param i {
-    font-style: normal;
-    margin-left: 4px;
-    color: var(--ov-text-3);
-}
-.bl .bl-handle {
-    width: 18px;
-    height: 26px;
-    padding: 0;
-    display: grid;
-    place-items: center;
-    background: transparent;
-    border-color: transparent;
-    color: var(--ov-text-3);
-    cursor: grab;
-    touch-action: none;
-}
-.bl .bl-handle svg {
-    fill: currentColor;
-}
-.bl-kw {
-    color: var(--ov-text-3);
-    font-size: var(--ov-fs-meta);
-}
-.bl-thenbox {
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px;
-    min-width: 0;
-}
-.bl-cond {
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px;
-    padding: 1px;
-    border-radius: var(--ov-r-ctl);
-}
-.bl-why {
-    margin: 2px 0 0 52px;
-    font-size: var(--ov-fs-meta);
-    color: var(--ov-accent-text);
-    font-variant-numeric: tabular-nums;
-}
-.bl-until {
-    font-size: var(--ov-fs-meta);
-    color: var(--ov-text-3);
-}
-.bl .bl-del {
-    margin-left: auto;
-    opacity: 0;
-}
-.bl .bl-del:focus-visible {
-    opacity: 1;
-}
-.bl .bl-add {
-    margin: 8px 0 0 22px;
-    background: transparent;
-    border-style: dashed;
-    color: var(--ov-text-2);
-}
 
-/* Chips: a clause, a named condition, a Then. */
-.bl .bl-chip {
-    height: 24px;
-    padding: 0 8px;
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    border-radius: 12px;
-    background: var(--ov-hover);
-    border: 1px solid var(--ov-line);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-}
-.bl .bl-chip.other {
-    color: var(--ov-text-2);
-    font-style: italic;
-}
-.bl .bl-chip.no {
-    color: var(--ov-text-2);
-}
-.bl .bl-chip.yes {
-    border-color: rgb(63 185 80 / 0.45);
-}
-.bl .bl-chip.named {
-    border-style: solid;
-    border-color: rgb(140 200 255 / 0.35);
-}
-.bl .bl-chip.named.open {
-    background: rgb(140 200 255 / 0.1);
-}
-.bl .bl-chip.then {
-    border-radius: var(--ov-r-ctl);
-    background: var(--ov-surface-solid);
-    border-color: var(--ov-line-strong);
-    font-weight: 500;
-}
-.bl .bl-chip.then.call {
-    border-color: rgb(233 185 73 / 0.4);
-}
-.bl .bl-chip.then.on {
-    border-color: var(--ov-accent);
-    color: var(--ov-accent-text);
-}
-/* A workflow's or a named condition's chip opens it in place. */
-.bl .bl-chip.then.call,
-.bl .bl-chip.named {
-    cursor: pointer;
-    transition:
-        background var(--ov-t-fast) var(--ov-ease-out),
-        border-color var(--ov-t-fast) var(--ov-ease-out);
-}
-.bl .bl-chip.then.call:hover {
-    background: var(--ov-selected);
-    border-color: var(--ov-accent);
-}
-.bl .bl-chip.named:hover {
-    background: rgb(140 200 255 / 0.16);
-    border-color: rgb(140 200 255 / 0.7);
-}
-.bl .bl-chip.then.call:hover .bl-caret,
-.bl .bl-chip.named:hover .bl-caret {
-    color: var(--ov-text);
-}
-.bl-mark {
-    font-style: normal;
-    font-size: var(--ov-fs-label);
-}
-.bl-mark.yes {
-    color: var(--ov-live);
-}
-.bl-mark.no {
-    color: var(--ov-text-3);
-}
-.bl-caret {
-    font-size: 10px;
-    color: var(--ov-text-3);
-}
-.bl .bl-join {
-    height: 20px;
-    padding: 0 4px;
-    background: transparent;
-    border-color: transparent;
-    color: var(--ov-text-3);
-    font-size: var(--ov-fs-label);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-}
-.bl .bl-plus,
-.bl .bl-nameit {
-    height: 22px;
-    padding: 0 6px;
-    background: transparent;
-    border: 1px dashed var(--ov-line-strong);
-    color: var(--ov-text-3);
-    font-size: var(--ov-fs-meta);
-}
-.bl .bl-plus {
-    width: 22px;
-    padding: 0;
-    border-radius: 11px;
-}
-.bl .bl-change {
-    height: 20px;
-    padding: 0 4px;
-    background: transparent;
-    border-color: transparent;
-    color: var(--ov-text-3);
-    font-size: var(--ov-fs-meta);
-}
-.bl .bl-change:hover {
-    color: var(--ov-text);
-}
-.bl .bl-nameit {
-    border-radius: 11px;
-}
-.bl .bl-x,
-.bl .bl-then {
-    height: 22px;
-    padding: 0 6px;
-    background: transparent;
-    border-color: transparent;
-    color: var(--ov-text-2);
-}
-.bl .bl-then {
-    border: 1px dashed var(--ov-line-strong);
-}
-.bl-group,
-.bl-clausewrap,
-.bl-namedwrap {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-}
-.bl-paren {
-    color: var(--ov-text-3);
-}
-.bl-namedbody {
-    flex-basis: 100%;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    margin: 2px 0 2px 14px;
-    padding: 6px 8px;
-    border-left: 2px solid rgb(140 200 255 / 0.35);
-    border-radius: 0 var(--ov-r-ctl) var(--ov-r-ctl) 0;
-    background: rgb(140 200 255 / 0.04);
-}
-.bl-namedhead {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: var(--ov-fs-meta);
-}
-.bl .bl-not {
-    height: 20px;
-    padding: 0 6px;
-    font-size: var(--ov-fs-label);
-    background: transparent;
-    color: var(--ov-text-3);
-}
-.bl .bl-not.on {
-    color: var(--ov-on-accent);
-    background: var(--ov-danger);
-    border-color: transparent;
-}
-.bl-open {
-    padding: 0 4px;
-    font-size: var(--ov-fs-meta);
-    color: var(--ov-focus);
-    text-decoration: none;
-}
-.bl-open:hover {
-    text-decoration: underline;
-}
-.bl-val {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-}
-.bl-depth {
-    position: absolute;
-    top: 6px;
-    left: -10px;
-    min-width: 16px;
-    height: 16px;
-    border-radius: 8px;
-    background: var(--ov-accent);
-    color: var(--ov-on-accent);
-    font-size: 10px;
-    font-weight: 700;
-    text-align: center;
-    line-height: 16px;
-}
-
-/* Small panels: a clause's or a Then's fields. */
-.bl-anchor {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-}
-.bl-scrim {
-    position: fixed;
-    inset: 0;
-    z-index: 5;
-}
-.bl-pop {
-    position: absolute;
-    z-index: 6;
-    top: 30px;
-    left: 0;
-    min-width: 300px;
-    padding: 10px;
-    background: var(--ov-surface-solid);
-    border: 1px solid var(--ov-line-strong);
-    border-radius: var(--ov-r-panel);
-    box-shadow: var(--ov-shadow-2);
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-.bl-clauseedit {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-}
-.bl-fields {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 5px;
-}
-.bl-arg {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-}
-.bl-popfoot {
-    display: flex;
-    justify-content: flex-end;
-    gap: 6px;
-    padding-top: 6px;
-    border-top: 1px solid var(--ov-line);
-}
-.bl-num {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-}
-.bl-num input {
-    width: 56px;
-    font-variant-numeric: tabular-nums;
-}
-.bl-items {
-    position: absolute;
-    z-index: 6;
-    top: 26px;
-    left: 0;
-    display: grid;
-    grid-template-columns: repeat(5, 36px);
-    gap: 2px;
-    padding: 4px;
-    background: var(--ov-surface-solid);
-    border: 1px solid var(--ov-line-strong);
-    border-radius: var(--ov-r-panel);
-    box-shadow: var(--ov-shadow-2);
-}
-.bl .bl-items button {
-    width: 36px;
-    height: 32px;
-    padding: 0;
-    display: grid;
-    place-items: center;
-}
-
-/* Warnings, progress, remembered failures. */
-.bl-warn {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    color: var(--ov-warn);
-    font-size: var(--ov-fs-meta);
-}
-.bl-progress {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    font-size: var(--ov-fs-meta);
-    color: var(--ov-accent-text);
-    font-variant-numeric: tabular-nums;
-}
-.bl-meter {
-    width: 40px;
-    height: 5px;
-    border-radius: 3px;
-    background: var(--ov-line-strong);
-    overflow: hidden;
-}
-.bl-meter i {
-    display: block;
-    height: 100%;
-    background: var(--ov-accent);
-    transition: width var(--ov-t-fast) var(--ov-ease-out);
-}
-.bl-meter.warn i {
-    background: var(--ov-warn);
-}
-.bl-memo {
-    font-variant-numeric: tabular-nums;
-}
-@keyframes bl-pulse {
-    0% {
-        opacity: 0.9;
-    }
-    100% {
-        opacity: 0;
-    }
-}
-
-/* The evaluation lane, in each list's gutter: its track, the trail, a node per row and the orb. */
-.bl-trail {
-    position: absolute;
-    z-index: 2;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    overflow: visible;
-    pointer-events: none;
-}
-.bl-trail path {
-    fill: none;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-}
-.bl-trail .track {
-    stroke: var(--ov-line-strong);
-    stroke-width: 2;
-    stroke-linecap: butt;
-}
-.bl-trail .prev {
-    stroke: var(--ov-accent);
-    stroke-width: 2;
-    stroke-opacity: 0.3;
-    stroke-dasharray: 3 4;
-}
-.bl-trail .cur {
-    stroke: var(--ov-accent);
-    stroke-width: 3;
-    filter: drop-shadow(0 0 3px rgb(233 185 73 / 0.6));
-}
-.bl-orb {
-    position: absolute;
-    z-index: 4;
-    top: 0;
-    margin: -8px 0 0 -8px;
-    left: 0;
-    width: 16px;
-    height: 16px;
-    border-radius: 50%;
-    pointer-events: none;
-    background: radial-gradient(circle at 35% 35%, #fff6d8, var(--ov-accent) 60%);
-    box-shadow:
-        0 0 0 2px rgb(233 185 73 / 0.25),
-        0 0 12px 2px rgb(233 185 73 / 0.6);
-    transition: opacity var(--ov-t-panel) var(--ov-ease-out);
-}
-.bl-orb.rest {
-    opacity: 0.35;
-}
-
-/* Which ticks evaluated. */
+/* Which ticks the script ran; the failures it remembers. */
 .bl-evals {
     display: flex;
     flex-wrap: wrap;
@@ -614,44 +146,6 @@ body {
     color: var(--ov-warn);
 }
 
-/* Dragging. */
-.bl-dragging,
-.bl-dragging * {
-    cursor: grabbing !important;
-    user-select: none;
-}
-.bl-ghost {
-    position: fixed;
-    z-index: 10;
-    pointer-events: none;
-    padding: 3px 10px;
-    border-radius: 12px;
-    background: var(--ov-accent);
-    color: var(--ov-on-accent);
-    font: 600 var(--ov-fs-meta) / 1.4 var(--ov-font);
-    box-shadow: var(--ov-shadow-2);
-    max-width: 280px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-.bl-ghost.no {
-    background: var(--ov-raised);
-    color: var(--ov-text-3);
-    border: 1px solid var(--ov-line-strong);
-}
-.over-ok {
-    outline: 2px solid var(--ov-accent);
-    outline-offset: 1px;
-    border-radius: var(--ov-r-ctl);
-    background: var(--ov-selected);
-}
-.over-no {
-    outline: 2px dashed var(--ov-danger);
-    outline-offset: 1px;
-    border-radius: var(--ov-r-ctl);
-}
-
 /* The library. */
 .bl-lib {
     font-size: var(--ov-fs-meta);
@@ -686,94 +180,6 @@ body {
     align-items: center;
     gap: 4px;
 }
-.bl .bl-libitem,
-.bl-libitem {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    height: 24px;
-    padding: 0 8px;
-    border-radius: var(--ov-r-ctl);
-    border: 1px solid var(--ov-line);
-    background: var(--ov-raised);
-    color: var(--ov-text);
-    cursor: grab;
-    user-select: none;
-    touch-action: none;
-}
-.bl .bl-libitem.flow {
-    flex: 1;
-    justify-content: space-between;
-    text-align: left;
-}
-.bl .bl-libitem.flow.on {
-    background: var(--ov-selected);
-    color: var(--ov-accent-text);
-    border-color: rgb(233 185 73 / 0.4);
-}
-.bl .bl-libitem.shipped,
-.bl-libitem.shipped {
-    color: var(--ov-text-2);
-}
-.bl-libitem.cond {
-    border-color: rgb(140 200 255 / 0.3);
-}
-.bl-libitem.fact,
-.bl-libitem.act,
-.bl-libitem.var {
-    height: 22px;
-    padding: 0 7px;
-    border-radius: 11px;
-}
-.bl-libitem.act {
-    border-color: rgb(233 185 73 / 0.3);
-}
-.bl-libitem.var {
-    cursor: default;
-}
-.bl-libsub {
-    flex-basis: 100%;
-    margin: 0 0 4px 8px;
-    color: var(--ov-text-3);
-    font-size: var(--ov-fs-label);
-}
-.bl-count {
-    font-size: var(--ov-fs-label);
-    color: var(--ov-text-3);
-    font-variant-numeric: tabular-nums;
-}
-.bl-libname {
-    min-width: 64px;
-    color: var(--ov-text-2);
-}
-.bl-chips {
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 3px;
-}
-.bl .bl-glyph {
-    height: 24px;
-    width: 26px;
-    padding: 0;
-    display: grid;
-    place-items: center;
-}
-.bl-newname {
-    display: inline-flex;
-    gap: 4px;
-    align-items: center;
-}
-.bl-newname input {
-    width: 120px;
-}
-.bl-tag {
-    font-size: var(--ov-fs-label);
-    padding: 0 5px;
-    border-radius: 4px;
-    background: var(--ov-line);
-    color: var(--ov-text-2);
-}
 
 /* The running chain. */
 .bl-crumbs {
@@ -804,12 +210,6 @@ body {
 .bl-sep {
     color: var(--ov-text-3);
 }
-.bl-doing {
-    margin-left: 6px;
-    color: var(--ov-accent-text);
-    font-size: var(--ov-fs-meta);
-    font-variant-numeric: tabular-nums;
-}
 
 /* The world. */
 .bl-world {
@@ -829,20 +229,7 @@ body {
     width: 100%;
     display: block;
 }
-.bl-map.picking canvas {
-    cursor: crosshair;
-}
-.bl-pickhint {
-    position: absolute;
-    top: 8px;
-    left: 50%;
-    transform: translateX(-50%);
-    line-height: 1.4;
-    padding: 2px 10px;
-    border-radius: var(--ov-r-ctl);
-    background: var(--ov-accent);
-    color: var(--ov-on-accent);
-}
+
 .bl-inject {
     display: flex;
     flex-wrap: wrap;
@@ -978,409 +365,191 @@ body {
     font-variant-numeric: tabular-nums;
 }
 
-/* The flow chart: a lane down the left with a dot beside each condition. The orb runs down the lane, rests on the
-   dot of each condition that fails, and turns right into the one that holds, through it to its Then. An opened
-   workflow hangs under its Then with a lane of its own. One grid per chart, its columns shared by every row
-   (subgrid): the lane, the conditions (as wide as the widest), a short "yes" stub, the Thens. A "no" edge is the lane
-   between two dots; it opens when something is dragged over it. The page draws the lane and edges; the orb's trail
-   (z 2) runs over them and under the nodes (z 3). */
-.bl-chart {
-    --edge: var(--ov-line-strong);
-    --lane: 18px;
-    container: chart / inline-size;
+.bl-libcode li {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+    margin-bottom: 6px;
 }
-.bl-spine {
-    display: grid;
-    grid-template-columns: var(--lane) fit-content(min(360px, 50%)) 14px minmax(0, 1fr);
-}
-.bl-cstart {
-    grid-column: 1;
-    display: flex;
-    justify-content: center;
-}
-.bl-cstart span {
-    position: relative;
-    z-index: 3;
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--edge);
-}
-.bl-cedge,
-.bl-crung,
-.bl-cend {
-    position: relative;
-    grid-column: 1 / -1;
-    display: grid;
-    grid-template-columns: subgrid;
-}
-.bl-cedge {
-    height: 4px;
-    transition: height var(--ov-t-fast) var(--ov-ease-out);
-}
-/* The lane, down the first column of every edge and row. */
-.bl-cedge::before,
-.bl-crung::before {
-    content: "";
-    grid-column: 1;
-    grid-row: 1 / -1;
-    justify-self: center;
-    align-self: stretch;
-    width: 2px;
-    background: var(--edge);
-}
-.bl-cedge.over-ok,
-.bl-cedge.over-no {
-    height: 18px;
-    outline: none;
-    background: none;
-}
-.bl-cedge.over-ok::before {
-    width: 4px;
-    background: var(--ov-accent);
-    box-shadow: 0 0 6px rgb(233 185 73 / 0.7);
-}
-.bl-cedge.over-ok::after,
-.bl-cedge.over-no::after {
-    content: "+";
-    grid-column: 1;
-    grid-row: 1;
-    justify-self: center;
-    align-self: center;
-    position: relative;
-    z-index: 3;
-    width: 16px;
-    height: 16px;
-    border-radius: 50%;
-    background: var(--ov-accent);
-    color: var(--ov-on-accent);
-    font-weight: 700;
-    line-height: 16px;
-    text-align: center;
-}
-.bl-cedge.over-no::after {
-    content: "×";
-    background: var(--ov-danger);
-}
-.bl-crung {
-    grid-template-rows: auto auto;
-    align-items: center;
-}
-/* A row's dot on the lane, and the short way right from it into the condition. */
-.bl-cdot {
-    grid-column: 1;
-    grid-row: 1;
-    justify-self: center;
-    position: relative;
-    z-index: 3;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--ov-surface-solid);
-    border: 2px solid var(--edge);
-    box-sizing: border-box;
-}
-.bl-cdot::after {
-    content: "";
-    position: absolute;
-    left: 6px;
-    top: 1px;
-    width: calc(var(--lane) / 2 - 3px);
-    height: 2px;
-    background: var(--edge);
-}
-.bl-crung.fires > .bl-cdot {
-    border-color: var(--ov-accent);
-    background: var(--ov-accent);
-}
-.bl-cnode,
-.bl-tnode {
-    position: relative;
-    z-index: 3;
-    grid-row: 1;
-    box-sizing: border-box;
-    transition:
-        border-color var(--ov-t-fast) var(--ov-ease-out),
-        opacity var(--ov-t-fast) var(--ov-ease-out);
-}
-/* Every condition as wide as the widest, so each "yes" leaves from the same edge. */
-.bl-cnode {
-    grid-column: 2;
-    justify-self: stretch;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 2px 4px;
-    margin: 1px 0;
-    padding: 1px 4px;
-    border: 1px solid var(--ov-line-strong);
-    border-radius: 12px;
-    background: var(--ov-surface-solid);
-}
-/* A row's When needs no "When" in its node: the node is the question. */
-.bl-cnode:not(.done) > .bl-cond > .bl-kw:first-child {
-    display: none;
-}
-.bl-cnode.done {
-    padding-left: 8px;
-    border-style: dashed;
-}
-.bl-cnode .bl-cond {
-    flex: 1;
-    min-width: 0;
-}
-/* The grip, the ×, adding a clause and naming the condition sit outside the node or on its edge, shown on hover, so
-   they take no room. The grip goes over the row's dot. */
-.bl .bl-cnode .bl-handle {
-    position: absolute;
-    left: calc(-1 * var(--lane));
-    top: calc(50% - 11px);
-    width: var(--lane);
-    height: 22px;
-    background: var(--ov-surface-solid);
-}
-.bl .bl-crung:not(:hover) > .bl-cnode > .bl-handle:not(:focus-visible) {
-    opacity: 0;
-}
-.bl .bl-cnode .bl-del {
-    position: absolute;
-    top: -8px;
-    right: -8px;
-    width: 16px;
-    height: 16px;
-    padding: 0;
-    border-radius: 50%;
-    background: var(--ov-surface-solid);
-    border: 1px solid var(--ov-line-strong);
-    line-height: 1;
-}
-.bl-crung:hover > .bl-cnode > .bl-del,
-.bl .bl-cnode .bl-del:focus-visible {
-    opacity: 1;
-}
-.bl .bl-cnode > .bl-cond > .bl-plus,
-.bl .bl-cnode > .bl-cond > .bl-nameit {
-    position: absolute;
-    z-index: 1;
-    bottom: -11px;
-    height: 20px;
-    background: var(--ov-surface-solid);
-    border-style: solid;
-}
-.bl .bl-cnode > .bl-cond > .bl-plus {
-    right: 22px;
-    width: 20px;
-}
-.bl .bl-cnode > .bl-cond > .bl-nameit {
-    right: 46px;
-}
-.bl-cnode:not(:hover) > .bl-cond > .bl-nameit,
-.bl-cnode:not(:hover) > .bl-cond > .bl-plus {
-    opacity: 0;
-}
-.bl-cyes {
-    grid-column: 3;
-    grid-row: 1;
-    position: relative;
-    align-self: stretch;
-}
-.bl-cyes::before {
-    content: "";
-    position: absolute;
-    left: -2px;
-    right: 0;
-    top: calc(50% - 1px);
-    height: 2px;
-    background: var(--edge);
-}
-/* A Then is its chip: no box of its own around it. */
-.bl-tnode {
-    grid-column: 4;
-    justify-self: start;
-    max-width: 100%;
-    margin: 1px 0;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0 8px;
-}
-/* A Then's Change and Open float right of its chip on its row's hover, so they take no room. */
-.bl-tnode .bl-thenbox {
-    position: relative;
-    flex-wrap: nowrap;
-    max-width: 100%;
-}
-.bl-tnode .bl-anchor {
-    position: static;
-}
-.bl-tnode .bl-change,
-.bl-tnode .bl-open {
-    position: absolute;
-    z-index: 4;
-    top: 50%;
-    translate: 0 -50%;
-    line-height: 20px;
-    white-space: nowrap;
-    background: var(--ov-surface-solid);
-}
-.bl-tnode .bl-change {
-    left: calc(100% + 2px);
-}
-.bl-tnode .bl-anchor:has(.bl-change) + .bl-open {
-    left: calc(100% + 52px);
-}
-.bl-tnode .bl-open {
-    left: calc(100% + 2px);
-}
-.bl-crung:not(:hover):not(:focus-within) > .bl-tnode .bl-change,
-.bl-crung:not(:hover):not(:focus-within) > .bl-tnode .bl-open {
-    visibility: hidden;
-}
-/* On a narrow page a Then's chip wraps its words rather than run off the edge. */
-.bl .bl-tnode .bl-chip.then {
-    height: auto;
-    min-height: 24px;
-    max-width: 100%;
-    white-space: normal;
-    text-align: left;
-}
-.bl-tnode .bl-why {
-    margin: 0;
-    font-size: var(--ov-fs-meta);
-}
-/* An opened workflow's lane drops from under the chip's left: what wraps under the chip stands clear of it. */
-.bl-crung:has(> .bl-cnest) > .bl-tnode > :not(.bl-thenbox) {
-    padding-left: 16px;
-}
-.bl-tmeta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-    font-size: var(--ov-fs-meta);
-}
-.bl-cterm,
-.bl-cend > span {
-    position: relative;
-    z-index: 3;
-    justify-self: start;
-    padding: 0 8px;
-    border-radius: 9px;
-    border: 1px dashed var(--ov-line-strong);
-    background: var(--ov-surface-solid);
-    color: var(--ov-text-3);
-    font-size: var(--ov-fs-label);
-    line-height: 16px;
-}
-.bl-cterm {
-    grid-column: 4;
-    grid-row: 1;
-}
-/* The lane's end: its last "no", into "nothing to do". */
-.bl-cend {
-    align-items: center;
-}
-.bl-cend::before {
-    content: "";
-    grid-column: 1;
-    grid-row: 1;
-    justify-self: center;
-    align-self: start;
-    width: 2px;
-    height: 50%;
-    background: var(--edge);
-}
-.bl-cend > span {
-    grid-column: 2 / -1;
-    grid-row: 1;
-    margin-left: -4px;
-}
-.bl-cend > span::before {
-    content: "";
-    position: absolute;
-    right: 100%;
-    top: calc(50% - 1px);
-    width: calc(var(--lane) / 2 - 4px);
-    height: 2px;
-    background: var(--edge);
-}
-/* An opened workflow, under its Then, its lane straight down from the Then's left. */
-.bl-cnest {
-    position: relative;
-    grid-column: 4 / -1;
-    grid-row: 2;
-    padding: 4px 0 2px;
-}
-.bl-cnest > .bl-depth {
-    top: 4px;
-    left: 0;
-}
-.bl-chart.nested > .bl-flowhead {
-    display: none;
-}
-/* Narrow (a phone, an opened workflow): each Then hangs just under its condition, so both keep their width, and its
-   opened workflow under it. */
-@container chart (max-width: 520px) {
-    .bl-spine {
-        grid-template-columns: var(--lane) minmax(0, 1fr) 0 0;
-    }
-    .bl-crung {
-        grid-template-rows: auto auto auto;
-    }
-    .bl-cnode {
-        justify-self: start;
-    }
-    .bl-cyes {
-        display: none;
-    }
-    .bl-tnode,
-    .bl-cterm {
-        grid-column: 2 / -1;
-        grid-row: 2;
-        justify-self: start;
-        margin: 2px 0 1px 16px;
-    }
-    /* Down from the condition's lower edge and right onto the Then. */
-    .bl-tnode::before,
-    .bl-cterm::before {
-        content: "";
-        position: absolute;
-        left: -10px;
-        top: -4px;
-        width: 8px;
-        height: 17px;
-        border-left: 2px solid var(--edge);
-        border-bottom: 2px solid var(--edge);
-    }
-    .bl-cterm::before {
-        height: 14px;
-    }
-    .bl-cnest {
-        grid-column: 2 / -1;
-        grid-row: 3;
-        margin-left: 16px;
-    }
+.bl-libcode code {
+    font: 12px var(--ov-mono);
+    color: var(--ov-text);
 }
 
-/* What the evaluation did. */
-.bl-crung.fires > .bl-cnode {
+/* A script as a chart: per row, the condition on the left and its steps on the right. */
+.bl .sc-views {
+    margin-left: auto;
+}
+.bl .sc-views button {
+    height: 24px;
+}
+.sc {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.sc-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+.bl .sc-tabs button {
+    height: 26px;
+}
+.bl .sc-tabs button.on {
+    background: var(--ov-selected);
+    color: var(--ov-accent-text);
+}
+.sc-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px;
+}
+.sc-name {
+    font-size: var(--ov-fs-title);
+    font-weight: 600;
+}
+.sc-param {
+    padding: 0 6px;
+    border: 1px dashed var(--ov-line-strong);
+    border-radius: var(--ov-r-ctl);
+    font-size: var(--ov-fs-meta);
+    color: var(--ov-text-2);
+}
+.sc-doc {
+    flex-basis: 100%;
+    margin: 0;
+    font-size: var(--ov-fs-meta);
+    color: var(--ov-text-3);
+}
+.sc-rows {
+    list-style: none;
+    margin: 0;
+    padding: 0 0 0 10px;
+    border-left: 1px solid var(--ov-line-strong);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.sc-note {
+    margin: 4px 0 2px;
+    font-size: var(--ov-fs-meta);
+    font-style: italic;
+    color: var(--ov-text-3);
+}
+.sc-row {
+    display: grid;
+    grid-template-columns: minmax(140px, 45%) 1fr;
+    gap: 10px;
+    align-items: start;
+}
+.sc-when {
+    display: flex;
+    min-width: 0;
+}
+.sc-group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+}
+.sc-group .sc-group {
+    padding: 2px 4px;
+    border: 1px solid var(--ov-line);
+    border-radius: 14px;
+}
+.sc-fact,
+.sc-label {
+    display: inline-block;
+    padding: 2px 10px;
+    border: 1px solid var(--ov-line-strong);
+    border-radius: 12px;
+    background: var(--ov-raised);
+}
+.sc-label {
+    font-style: italic;
+    color: var(--ov-text-2);
+}
+.sc-join {
+    font-size: var(--ov-fs-label);
+    text-transform: uppercase;
+    color: var(--ov-text-3);
+}
+.sc-row.held > .sc-when .sc-fact {
+    border-color: rgb(90 200 120 / 0.6);
+    background: rgb(90 200 120 / 0.12);
+}
+.sc-row.not > .sc-when {
+    opacity: 0.5;
+}
+.sc-then {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    min-width: 0;
+}
+.sc-stepwrap {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 8px;
+}
+.sc-step,
+.sc-set,
+.sc-end {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+    padding: 0 8px;
+    border: 1px solid var(--ov-line-strong);
+    border-radius: var(--ov-r-ctl);
+    background: var(--ov-raised);
+}
+.bl .sc-step.flow {
+    height: auto;
+    min-height: 24px;
+    border-color: rgb(233 185 73 / 0.5);
+}
+.sc-set {
+    border-style: dashed;
+    color: var(--ov-text-2);
+}
+.sc-end.warn {
+    color: var(--ov-warn);
+}
+.sc-stepwrap.acting > .sc-step {
+    background: var(--ov-selected);
     border-color: var(--ov-accent);
+    color: var(--ov-accent-text);
 }
-.bl .bl-crung.fires.waiting > .bl-tnode .bl-chip.then {
-    border-color: var(--ov-warn);
+.sc-stepwrap.met > .sc-step {
+    opacity: 0.75;
 }
-/* Dimmed inside the node, not the node: a see-through node would show the spine and the trail across it. */
-.bl-crung.no > .bl-cnode > :not(.bl-del) {
-    opacity: 0.7;
+.sc-finish,
+.sc-stepnote {
+    font-size: var(--ov-fs-meta);
+    color: var(--ov-text-3);
 }
-.bl-crung.below > .bl-cnode > :not(.bl-del),
-.bl-crung.below > .bl-tnode > *,
-.bl-crung.no > .bl-tnode > * {
-    opacity: 0.45;
+.sc-stepwrap.acting > .sc-stepnote {
+    color: var(--ov-accent-text);
 }
-.bl .bl-crung.cant > .bl-tnode .bl-chip.then {
-    border-color: var(--ov-warn);
+.sc-stepwrap.warn > .sc-stepnote,
+.sc-stepwrap.wait > .sc-stepnote {
+    color: var(--ov-warn);
 }
-.bl-crung.done > .bl-tnode > * {
-    opacity: 0.6;
+.sc-nest {
+    width: 100%;
+}
+.sc-code {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    padding: 4px 8px;
+    border: 1px solid var(--ov-line);
+    border-radius: var(--ov-r-ctl);
+    background: var(--ov-surface-solid);
+    font: 12px / 18px var(--ov-mono);
+    white-space: pre;
 }

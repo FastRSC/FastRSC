@@ -1,0 +1,121 @@
+package fastrsc.sandbox;
+
+import fastrsc.server.GameServer;
+import fastrsc.server.net.MemoryTransport;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.TimeoutException;
+
+/**
+ * One world on its own, booted under the test capability as a replay boots it (Embedded), its characters in memory and
+ * its clients the caller: it connects, sends a client's bytes, closes a client's end, ticks, and drains what the world
+ * wrote back. The same on the JVM and compiled to WebAssembly ({@code fastrsc.sandbox.wasm.Exports}).
+ */
+public final class Sandbox implements AutoCloseable {
+
+    /** How long a tick may take before the world is taken to have hung. */
+    private static final long TICK_TIMEOUT_MS = 60_000;
+    /** The client ports connections are numbered from: any, as nothing the world sends depends on them. */
+    private static final int FIRST_CLIENT_PORT = 40_000;
+    private static final String CLIENT_ADDRESS = "127.0.0.1";
+
+    private final GameServer server;
+    private final MemoryTransport net;
+    private final List<MemoryTransport.Memory> connections = new ArrayList<>();
+
+    private Sandbox(GameServer server, MemoryTransport net) {
+        this.server = server;
+        this.net = net;
+    }
+
+    /**
+     * Boots {@code conf} of {@code dataRoot} with {@code overrides} on top, as Embedded lays them: one IO thread, upstream's
+     * {@code db_type}, no websockets, the test capability. Its log goes in {@code logDir}.
+     */
+    public static Sandbox boot(Path dataRoot, String conf, Map<String, String> overrides, Path logDir) throws IOException {
+        Map<String, String> settings = new HashMap<>();
+        settings.put("server_port", "0");
+        settings.put("io_threads", "1");
+        settings.put("server_name", "sandbox");
+        settings.putAll(overrides);
+        settings.put("db_type", "sqlite");
+        settings.put("want_feature_websockets", "false");
+        settings.put("test_capability", "true");
+        SandboxHost host = new SandboxHost();
+        GameServer server = GameServer.boot(host, dataRoot, conf, settings, logDir);
+        return new Sandbox(server, host.platform.memory());
+    }
+
+    /** A new client's connection, accepted now: its number, the world's accept ordinal. */
+    public int connect() {
+        MemoryTransport.Memory c = net.connect(FIRST_CLIENT_PORT + connections.size(), CLIENT_ADDRESS);
+        if (c.ordinal() != connections.size()) {
+            throw new IllegalStateException("connection " + connections.size() + " was accepted as " + c.ordinal());
+        }
+        connections.add(c);
+        return c.ordinal();
+    }
+
+    /** {@code bytes} from connection {@code conn}'s client, each whole frame queued for the world. */
+    public void send(int conn, byte[] bytes) {
+        connection(conn).receive(bytes);
+    }
+
+    /** Connection {@code conn}'s client closes its end. */
+    public void close(int conn) {
+        connection(conn).clientClose();
+    }
+
+    /** Whether connection {@code conn} has ended, by either side. */
+    public boolean closed(int conn) {
+        return connection(conn).closed();
+    }
+
+    /** What the world wrote to connection {@code conn} since the last drain. */
+    public byte[] drain(int conn) {
+        return connection(conn).drain();
+    }
+
+    /** The connections made so far. */
+    public int connections() {
+        return connections.size();
+    }
+
+    private MemoryTransport.Memory connection(int conn) {
+        if (conn < 0 || conn >= connections.size()) {
+            throw new IllegalArgumentException("no connection " + conn);
+        }
+        return connections.get(conn);
+    }
+
+    /** One tick, once the world has taken every byte sent. */
+    public void tick() throws InterruptedException {
+        if (!server.tickOnce(TICK_TIMEOUT_MS)) {
+            throw new IllegalStateException("the tick did not finish in " + TICK_TIMEOUT_MS + " ms");
+        }
+    }
+
+    /** Keys the world's random streams from {@code seed}, as a recording's host does. */
+    public void seed(long seed) throws TimeoutException {
+        server.seed(seed);
+    }
+
+    /** The world's digest of the last finished tick (record/replay §10.3). */
+    public byte[] digest() {
+        return server.digest();
+    }
+
+    /** The digest's entities as JSON (record/replay §10.6), the last tick's. */
+    public String dump() throws java.util.concurrent.TimeoutException {
+        return server.dump();
+    }
+
+    @Override
+    public void close() {
+        server.close();
+    }
+}

@@ -1,0 +1,27 @@
+[package]
+name = "fastrsc-bot-lang-compile"
+version = "0.0.0"
+edition = "2024"
+publish = false
+license = "AGPL-3.0-only"
+description = "The bot language's compiler: a script's TypeScript to the runtime's IR"
+
+[lib]
+name = "bot_lang_compile"
+path = "src/lib.rs"
+# The .wasm the lab's pages compile with, built for wasm32-unknown-unknown in the wasm profile.
+crate-type = ["rlib", "cdylib"]
+
+[dependencies]
+bot_lang = { package = "fastrsc-bot-lang", path = ".." }
+oxc_allocator = "=0.158.0"
+oxc_ast = "=0.158.0"
+oxc_ast_visit = "=0.158.0"
+oxc_diagnostics = "=0.158.0"
+oxc_parser = { version = "=0.158.0", default-features = false }
+oxc_span = "=0.158.0"
+oxc_syntax = "=0.158.0"
+serde_json = { version = "1", default-features = false, features = ["std", "float_roundtrip"] }
+
+[dev-dependencies]
+serde_json = { version = "1", default-features = false, features = ["std", "float_roundtrip", "raw_value"] }

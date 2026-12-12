@@ -1,6 +1,6 @@
 import {useEffect, useReducer, useRef, useState} from "react";
 import "./bots.css";
-import {clock, TEMPLATES, type Place, type Program} from "./program.ts";
+import {clock} from "./world.ts";
 import {
     attack,
     die,
@@ -8,52 +8,84 @@ import {
     BRIDGE,
     H,
     INV_SIZE,
+    ITEMS,
     newSim,
     setBlocked,
+    fell,
     setOutOfStock,
-    SHOPS,
     SPOTS,
     status,
-    steal,
-    step,
+    stepScript,
     teleport,
+    shutDoors,
     Tile,
+    WALL_IDS,
     TICK_MS,
+    view,
     W,
+    type Script,
     type Sim,
 } from "./sim.ts";
-import {ItemGlyph} from "./ItemGlyph";
-import {Breadcrumb, Library, type Opened, type Pick} from "./Editor";
-import {DndProvider} from "./dnd.tsx";
-import {Orb} from "./Orb.tsx";
-import {FlowEditor} from "./Chart.tsx";
+import {scenery as sceneryData} from "./gamedata/index.ts";
+import {ItemSprite, sprite, useSpritesLoaded, type PortraitSource} from "./sprites.tsx";
+import {CodePane} from "./CodePane.tsx";
+import {ScriptChart} from "./ScriptChart.tsx";
+import {compile} from "./lang/compiler.ts";
+import {fnKey} from "./lang/names.ts";
+import type {Compiled, CompileError} from "./lang/ir.ts";
+import {show, start} from "./lang/run.ts";
+import {hostOf} from "./lang/host.ts";
+import {LIBRARY_COMPILED, LIBRARY_ITEMS, SCRIPT_TEMPLATES} from "./scriptSources.ts";
+import {TEMPLATES, type Folder} from "./folder.ts";
 
 const SPEEDS = [1, 2, 4, 16, 64];
 const TILE = 24;
 const STRIP = 40;
 
-export function BotsLab() {
-    const [template, setTemplate] = useState("Woodcutter");
-    const [program, setProgram] = useState<Program>(() => TEMPLATES.Woodcutter());
+/** The lab: a script of `folder`'s running in a little world, the templates' by default. */
+export function BotsLab({folder = TEMPLATES}: {folder?: Folder}) {
+    // The folder's scripts, and the one open; the templates' are known up front, a served folder's come in.
+    const [names, setNames] = useState(folder === TEMPLATES ? Object.keys(SCRIPT_TEMPLATES) : []);
+    const [template, setTemplate] = useState(folder === TEMPLATES ? FIRST : "");
+    const templateRef = useRef(template);
     // The sim is mutated in place by each tick; `redraw` renders what it now holds.
     const [s, setS] = useState<Sim>(() => newSim(Date.now() & 0xffff));
-    const programRef = useRef(program);
     const [, redraw] = useReducer((n: number) => n + 1, 0);
-    const [running, setRunning] = useState(false);
+    const [running, setRunning] = useState(true);
     const [speed, setSpeed] = useState(1);
-    const [pick, setPick] = useState<Pick>(null);
-    const [opened, setOpened] = useState<Opened>({flow: "Woodcutter", path: ""});
     // On a phone the three columns take turns.
     const [pane, setPane] = useState<"prog" | "lib" | "world">("prog");
+    const [code, setCode] = useState(folder === TEMPLATES ? SCRIPT_TEMPLATES[FIRST] : "");
+    // The script the sim runs: the latest text that compiled; and the errors of the text, when it does not.
+    const [script, setScript] = useState<Script>(() => scriptOf(FIRST_COMPILED, s, null));
+    const [errors, setErrors] = useState<CompileError[]>([]);
+    const scriptRef = useRef(script);
+    const [scriptView, setScriptView] = useState<"code" | "chart">("code");
+    const [openedFn, setOpenedFn] = useState("onTick");
 
+    const sRef = useRef(s);
     useEffect(() => {
-        programRef.current = program;
-    }, [program]);
+        scriptRef.current = script;
+        sRef.current = s;
+        templateRef.current = template;
+    }, [script, s, template]);
+
+    /** New text: when it compiles, the sim runs it from its next tick, keeping the variables still declared. */
+    const edit = (text: string, sim = s, from: Script | null = script) => {
+        setCode(text);
+        const r = compile(text, LIBRARY_COMPILED);
+        if (!r.ok) {
+            setErrors(r.errors);
+            return;
+        }
+        setErrors([]);
+        setScript(scriptOf(r.program, sim, from));
+    };
 
     useEffect(() => {
         if (!running) return;
         const id = setInterval(() => {
-            step(s, programRef.current);
+            stepScript(s, scriptRef.current);
             if (s.stopped) setRunning(false);
             redraw();
         }, TICK_MS / speed);
@@ -61,194 +93,260 @@ export function BotsLab() {
     }, [running, speed, s]);
 
     useEffect(() => {
-        (window as unknown as {__lab: unknown}).__lab = {sim: s, open: setOpened, redraw};
+        (window as unknown as {__lab: unknown}).__lab = {sim: s, redraw};
     }, [s]);
 
-    const reset = (t = template) => {
-        setS(newSim(Date.now() & 0xffff));
-        const p = TEMPLATES[t]();
-        setProgram(p);
-        setOpened({flow: p.main, path: ""});
+    /** A new world, running `text` from the start. */
+    const restart = (text: string) => {
+        const sim = newSim(Date.now() & 0xffff);
+        setS(sim);
+        edit(text, sim, null);
+        setOpenedFn("onTick");
         setRunning(false);
     };
+    const open = (name: string) => {
+        setTemplate(name);
+        folder.opened(name);
+        void folder.read(name).then(restart);
+    };
+    const reset = () => void folder.read(template).then(restart);
+
+    // The folder's list, and its scripts as they change: the one open runs its new text from its next tick.
+    const reloadRef = useRef((text: string) => {
+        edit(text, sRef.current, scriptRef.current);
+    });
+    useEffect(() => {
+        reloadRef.current = (text: string) => {
+            edit(text, sRef.current, scriptRef.current);
+        };
+    });
+    useEffect(() => {
+        if (folder === TEMPLATES) return;
+        void folder.list().then((l) => {
+            setNames(l.names);
+            const first = l.open ?? l.names[0];
+            if (first) open(first);
+        });
+        return folder.watch((name) => {
+            if (name == null) void folder.list().then((l) => setNames(l.names));
+            else if (name === templateRef.current) void folder.read(name).then((t) => reloadRef.current(t));
+        });
+        // Once per folder; `open` reads only setters and the folder.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [folder]);
     const poke = (f: () => void) => {
         f();
         redraw();
     };
-    const trace = s.trace;
-    const lastEval = s.evals.at(-1);
-    const evalTick = [...s.evals].reverse().find((e) => e.why != null)?.tick ?? -1;
-    const interval = TICK_MS / speed;
-    // The orb lands within the tick; at 16x and faster it does not travel, the trail is drawn at once.
-    const orbMs = interval >= 150 ? Math.min(interval * 0.7, 520) : 0;
 
     return (
-        <DndProvider program={program} onDrop={setProgram}>
-            <div className="ov bl">
-                <header className="bl-bar">
-                    <span className="bl-title">Bots</span>
-                    <select
-                        aria-label="Template"
-                        value={template}
-                        onChange={(e) => {
-                            setTemplate(e.target.value);
-                            reset(e.target.value);
-                        }}
-                    >
-                        {Object.keys(TEMPLATES).map((t) => (
-                            <option key={t}>{t}</option>
-                        ))}
-                    </select>
-                    <button
-                        type="button"
-                        className="bl-primary"
-                        onClick={() => {
-                            resume(s);
-                            setRunning(!running);
-                        }}
-                    >
-                        {running ? "Pause" : "Run"}
-                    </button>
-                    <button type="button" disabled={running} onClick={() => poke(() => step(s, program))}>
-                        Step
-                    </button>
-                    <button type="button" onClick={() => reset()}>
-                        Reset
-                    </button>
-                    <span className="bl-speed" role="group" aria-label="Speed">
-                        {SPEEDS.map((x) => (
-                            <button
-                                type="button"
-                                key={x}
-                                className={x === speed ? "on" : ""}
-                                onClick={() => setSpeed(x)}
-                            >
-                                {x}×
-                            </button>
-                        ))}
-                    </span>
-                    <span className="bl-clock">{clock(s.tick, TICK_MS)}</span>
-                </header>
-                <main className={`bl-main pane-${pane}`}>
-                    <Library
-                        program={program}
-                        opened={opened}
-                        onOpen={setOpened}
-                        onChange={setProgram}
-                        setPick={setPick}
-                    />
-                    <section className="bl-prog">
-                        <Breadcrumb trace={trace} opened={opened} onOpen={setOpened} />
-                        <EvalStrip sim={s} />
-                        <div className={`bl-progwrap${lastEval && lastEval.why == null ? " skipped" : ""}`}>
-                            <FlowEditor
-                                program={program}
-                                opened={opened}
-                                trace={opened.path == null ? null : trace}
-                                tick={s.tick}
-                                pulse={{key: `t${s.actedAt}`, delay: orbMs}}
-                                onProgram={setProgram}
-                                onOpen={setOpened}
-                                setPick={setPick}
-                            />
-                            <Orb
-                                trace={opened.path == null ? null : trace}
-                                evalTick={evalTick}
-                                skipped={lastEval?.why == null}
-                                ms={orbMs}
-                            />
-                        </div>
-                    </section>
-                    <section className="bl-world">
-                        <MapView
-                            sim={s}
-                            pick={pick}
-                            onPick={(p) => {
-                                pick?.(p);
-                                setPick(null);
-                            }}
-                        />
-                        <div className="bl-inject">
-                            <button type="button" onClick={() => poke(() => attack(s))}>
-                                Attack now
-                            </button>
-                            <button type="button" onClick={() => poke(() => steal(s))}>
-                                Steal my tree
-                            </button>
-                            <button type="button" onClick={() => poke(() => setBlocked(s, !s.blocked))}>
-                                {s.blocked ? "Clear path" : "Block path"}
-                            </button>
-                            <button type="button" onClick={() => poke(() => setOutOfStock(s, !s.outOfStock))}>
-                                {s.outOfStock ? "Restock shops" : "Shops out of stock"}
-                            </button>
-                            <button type="button" onClick={() => poke(() => teleport(s))}>
-                                Teleport
-                            </button>
-                            <span className="bl-die">
-                                <button type="button" onClick={() => poke(() => die(s))}>
-                                    Die
-                                </button>
-                                <label>
-                                    with
-                                    <input
-                                        type="number"
-                                        min={0}
-                                        value={s.respawnCoins}
-                                        onChange={(e) =>
-                                            poke(() => (s.respawnCoins = Math.max(0, Number(e.target.value))))
-                                        }
-                                    />
-                                    coins
-                                </label>
-                            </span>
-                        </div>
-                        <div className={`bl-status${s.stopped ? " stopped" : ""}`}>
-                            {s.stopped ? `Stopped: ${s.stopped}` : status(s)}
-                        </div>
-                        <div className="bl-lower">
-                            <Inventory sim={s} />
-                            <div className="bl-side">
-                                <dl className="bl-vars">
-                                    {program.vars.map((v) => (
-                                        <div key={v}>
-                                            <dt>{v}</dt>
-                                            <dd>{s.vars[v] ?? 0}</dd>
-                                        </div>
-                                    ))}
-                                </dl>
-                                <ol className="bl-log">
-                                    {s.log
-                                        .slice(-40)
-                                        .reverse()
-                                        .map((l, i) => (
-                                            <li key={`${l.tick}-${i}`}>
-                                                <span className="bl-t">{clock(l.tick, TICK_MS)}</span> {l.text}
-                                            </li>
-                                        ))}
-                                </ol>
-                            </div>
-                        </div>
-                    </section>
-                </main>
-                <nav className="bl-tabs" aria-label="Panes">
-                    {(
-                        [
-                            ["lib", "Library"],
-                            ["prog", "Program"],
-                            ["world", "Bot"],
-                        ] as const
-                    ).map(([k, label]) => (
-                        <button key={k} type="button" className={pane === k ? "on" : ""} onClick={() => setPane(k)}>
-                            {label}
+        <div className="ov bl">
+            <header className="bl-bar">
+                <span className="bl-title">Bots</span>
+                <select aria-label="Template" value={template} onChange={(e) => open(e.target.value)}>
+                    {names.map((t) => (
+                        <option key={t}>{t}</option>
+                    ))}
+                </select>
+                <button
+                    type="button"
+                    className="bl-primary"
+                    onClick={() => {
+                        resume(s);
+                        setRunning(!running);
+                    }}
+                >
+                    {running ? "Pause" : "Run"}
+                </button>
+                <button type="button" disabled={running} onClick={() => poke(() => stepScript(s, script))}>
+                    Step
+                </button>
+                <button type="button" onClick={() => reset()}>
+                    Reset
+                </button>
+                <span className="bl-speed" role="group" aria-label="Speed">
+                    {SPEEDS.map((x) => (
+                        <button type="button" key={x} className={x === speed ? "on" : ""} onClick={() => setSpeed(x)}>
+                            {x}×
                         </button>
                     ))}
-                </nav>
-            </div>
-        </DndProvider>
+                </span>
+                <span className="bl-clock">{clock(s.tick, TICK_MS)}</span>
+            </header>
+            <main className={`bl-main pane-${pane}`}>
+                <ScriptLibrary />
+                <section className="bl-prog">
+                    <nav className="bl-crumbs" aria-label="Running">
+                        {["onTick", ...(s.run?.chain.map((c) => fnKey(c.fn, c.imported || c.lib)) ?? [])].map(
+                            (f, i) => (
+                                <span key={i} className="bl-crumb">
+                                    {i > 0 && <span className="bl-sep">›</span>}
+                                    <button
+                                        type="button"
+                                        className={scriptView === "chart" && f === openedFn ? "on" : ""}
+                                        onClick={() => {
+                                            setOpenedFn(f);
+                                            setScriptView("chart");
+                                        }}
+                                    >
+                                        {f.slice(f.lastIndexOf("/") + 1)}
+                                    </button>
+                                </span>
+                            ),
+                        )}
+                        <span className="bl-speed sc-views">
+                            {(["code", "chart"] as const).map((v) => (
+                                <button
+                                    key={v}
+                                    type="button"
+                                    className={scriptView === v ? "on" : ""}
+                                    onClick={() => setScriptView(v)}
+                                >
+                                    {v === "code" ? "Code" : "Chart"}
+                                </button>
+                            ))}
+                        </span>
+                    </nav>
+                    <EvalStrip sim={s} />
+                    {scriptView === "chart" ? (
+                        <ScriptChart
+                            program={script.program}
+                            library={script.library}
+                            opened={openedFn}
+                            onOpen={setOpenedFn}
+                            run={s.runFor?.program === script.program ? s.run : null}
+                        />
+                    ) : (
+                        <CodePane
+                            label={folder.editable ? "Script" : template}
+                            text={code}
+                            onText={folder.editable ? (t) => edit(t) : undefined}
+                            errors={errors}
+                            run={s.runFor?.program.source === code ? s.run : null}
+                            program={s.runFor?.program.source === code ? s.runFor.program : null}
+                            library={s.runFor?.program.source === code ? s.runFor.library : null}
+                        />
+                    )}
+                </section>
+                <section className="bl-world">
+                    <MapView sim={s} />
+                    <div className="bl-inject">
+                        <button type="button" onClick={() => poke(() => attack(s))}>
+                            Attack now
+                        </button>
+                        <button type="button" onClick={() => poke(() => fell(s))}>
+                            Fell my tree
+                        </button>
+                        <button type="button" onClick={() => poke(() => setBlocked(s, !s.blocked))}>
+                            {s.blocked ? "Clear path" : "Block path"}
+                        </button>
+                        <button type="button" onClick={() => poke(() => setOutOfStock(s, !s.outOfStock))}>
+                            {s.outOfStock ? "Restock shops" : "Shops out of stock"}
+                        </button>
+                        <button type="button" onClick={() => poke(() => teleport(s))}>
+                            Teleport
+                        </button>
+                        <button type="button" onClick={() => poke(() => shutDoors(s))}>
+                            Shut the door
+                        </button>
+                        <span className="bl-die">
+                            <button type="button" onClick={() => poke(() => die(s))}>
+                                Die
+                            </button>
+                            <label>
+                                with
+                                <input
+                                    type="number"
+                                    min={0}
+                                    value={s.respawnCoins}
+                                    onChange={(e) => poke(() => (s.respawnCoins = Math.max(0, Number(e.target.value))))}
+                                />
+                                coins
+                            </label>
+                        </span>
+                    </div>
+                    <div className={`bl-status${s.stopped ? " stopped" : ""}`}>
+                        {s.stopped ? `Stopped: ${s.stopped}` : status(s)}
+                    </div>
+                    <div className="bl-lower">
+                        <Inventory sim={s} />
+                        <div className="bl-side">
+                            <dl className="bl-vars">
+                                {Object.entries(script.state).map(([k, v]) => (
+                                    <div key={k}>
+                                        <dt>{k}</dt>
+                                        <dd>{show(v)}</dd>
+                                    </div>
+                                ))}
+                            </dl>
+                            <ol className="bl-log">
+                                {s.log
+                                    .slice(-40)
+                                    .reverse()
+                                    .map((l, i) => (
+                                        <li key={`${l.tick}-${i}`}>
+                                            <span className="bl-t">{clock(l.tick, TICK_MS)}</span> {l.text}
+                                        </li>
+                                    ))}
+                            </ol>
+                        </div>
+                    </div>
+                </section>
+            </main>
+            <nav className="bl-tabs" aria-label="Panes">
+                {(
+                    [
+                        ["lib", "Library"],
+                        ["prog", "Program"],
+                        ["world", "Bot"],
+                    ] as const
+                ).map(([k, label]) => (
+                    <button key={k} type="button" className={pane === k ? "on" : ""} onClick={() => setPane(k)}>
+                        {label}
+                    </button>
+                ))}
+            </nav>
+        </div>
     );
 }
 
-/** The recent ticks: lit when the program was evaluated, dim when nothing it reads changed; and what it remembers. */
+const FIRST = Object.keys(SCRIPT_TEMPLATES)[0];
+const FIRST_COMPILED = compiledTemplate(FIRST);
+
+function compiledTemplate(name: string): Compiled {
+    const r = compile(SCRIPT_TEMPLATES[name], LIBRARY_COMPILED);
+    if (!r.ok) throw new Error(`the ${name} template does not compile: ${r.errors.map((e) => e.message).join("; ")}`);
+    return r.program;
+}
+
+/** A compiled script set going in a sim: its variables from `from` where it still declares them, else fresh. */
+function scriptOf(program: Compiled, sim: Sim, from: Script | null): Script {
+    const fresh = start(program, LIBRARY_COMPILED, hostOf(view(sim)));
+    const old = from?.state ?? {};
+    for (const k of Object.keys(fresh.state)) if (Object.hasOwn(old, k)) fresh.state[k] = old[k];
+    return {program, library: LIBRARY_COMPILED, ...fresh};
+}
+
+/** The library's workflows, for a script: what each is called with, and what it does. */
+function ScriptLibrary() {
+    return (
+        <aside className="bl-lib">
+            <h3>@fastrsc/library</h3>
+            <ul className="bl-libcode">
+                {LIBRARY_ITEMS.map((f) => (
+                    <li key={f.name}>
+                        <code>
+                            {f.name}({f.params})
+                        </code>
+                        {f.doc && <span className="bl-dim">{f.doc}</span>}
+                    </li>
+                ))}
+            </ul>
+        </aside>
+    );
+}
+
+/** The recent ticks: lit when the script ran, dim when nothing it reads changed; and what it remembers. */
 function EvalStrip({sim}: {sim: Sim}) {
     const ticks = sim.evals.slice(-STRIP);
     const last = ticks.at(-1);
@@ -264,7 +362,7 @@ function EvalStrip({sim}: {sim: Sim}) {
                 ))}
             </span>
             <span className="bl-evaltext">
-                {last ? (last.why != null ? `Evaluated: ${last.why}` : "Skipped: nothing changed") : "Not started"}
+                {last ? (last.why != null ? `Ran: ${last.why}` : "Skipped: nothing changed") : "Not started"}
                 {ticks.length > 0 && (
                     <span className="bl-dim">
                         {" "}
@@ -272,18 +370,13 @@ function EvalStrip({sim}: {sim: Sim}) {
                     </span>
                 )}
             </span>
-            {sim.fails.map((f) => (
-                <span key={`${f.row}${f.where}`} className="bl-remember">
-                    {f.why} · {Math.max(0, Math.round(((f.until - sim.tick) * TICK_MS) / 1000))} s
-                </span>
-            ))}
         </div>
     );
 }
 
 function Inventory({sim}: {sim: Sim}) {
-    const inv = sim.me.inv;
-    const slots = sim.me.coins > 0 ? ["Coins", ...inv] : inv;
+    const slots = sim.me.inv;
+    const worn = slots.filter((i) => i.worn).map((i) => i.item);
     return (
         <div className="bl-inv">
             <div className="bl-hp">
@@ -293,14 +386,14 @@ function Inventory({sim}: {sim: Sim}) {
                 </b>
             </div>
             <div className="bl-worn">
-                <div className="bl-slot">{sim.me.worn && <ItemGlyph item={sim.me.worn} size={26} />}</div>
-                <span>{sim.me.worn ?? "Nothing worn"}</span>
+                <div className="bl-slot">{worn[0] && <ItemSprite item={worn[0]} size={26} />}</div>
+                <span>{worn.length ? worn.join(", ") : "Nothing worn"}</span>
             </div>
             <div className="bl-slots">
                 {Array.from({length: INV_SIZE}, (_, i) => (
-                    <div key={i} className="bl-slot">
-                        {slots[i] && <ItemGlyph item={slots[i]} size={26} />}
-                        {slots[i] === "Coins" && <b className="bl-stack">{sim.me.coins}</b>}
+                    <div key={i} className={`bl-slot${slots[i]?.worn ? " worn" : ""}`}>
+                        {slots[i] && <ItemSprite item={slots[i].item} size={26} />}
+                        {slots[i] && slots[i].amount > 1 && <b className="bl-stack">{slots[i].amount}</b>}
                     </div>
                 ))}
             </div>
@@ -315,9 +408,17 @@ const TILE_FILL: Record<Tile, string> = {
     [Tile.Bank]: "#6b6b72",
     [Tile.Wild]: "#3a2f2a",
     [Tile.Shop]: "#7d6a4a",
+    [Tile.Floor]: "#6e5a44",
 };
 
-function MapView({sim, pick, onPick}: {sim: Sim; pick: Pick; onPick: (p: Place) => void}) {
+const WALL_STROKE: Record<number, string> = {
+    [WALL_IDS.Wall]: "#d8d0bc",
+    [WALL_IDS.Door]: "#9a6a35",
+    [WALL_IDS.Fence]: "#a07a48",
+};
+
+function MapView({sim}: {sim: Sim}) {
+    useSpritesLoaded();
     const ref = useRef<HTMLCanvasElement>(null);
     const clickRef = useRef({seq: -1, at: 0});
     useEffect(() => {
@@ -338,20 +439,8 @@ function MapView({sim, pick, onPick}: {sim: Sim; pick: Pick; onPick: (p: Place) 
         return () => cancelAnimationFrame(frame);
     });
     return (
-        <div className={`bl-map${pick ? " picking" : ""}`}>
-            <canvas
-                ref={ref}
-                width={W * TILE}
-                height={H * TILE}
-                onClick={(e) => {
-                    if (!pick) return;
-                    const r = e.currentTarget.getBoundingClientRect();
-                    const x = Math.floor(((e.clientX - r.left) / r.width) * W);
-                    const y = Math.floor(((e.clientY - r.top) / r.height) * H);
-                    onPick({x, y});
-                }}
-            />
-            {pick && <div className="bl-pickhint">Click a tile</div>}
+        <div className="bl-map">
+            <canvas ref={ref} width={W * TILE} height={H * TILE} />
         </div>
     );
 }
@@ -389,7 +478,7 @@ function draw(g: CanvasRenderingContext2D, s: Sim, crossAge: number | null) {
         g.setLineDash([3, 3]);
         g.strokeRect((sp.x - sp.r) * T + 0.5, (sp.y - sp.r) * T + 0.5, (2 * sp.r + 1) * T, (2 * sp.r + 1) * T);
         g.setLineDash([]);
-        const out = SHOPS.some((sh) => sh.name === sp.name) && s.outOfStock;
+        const out = s.shops.some((sh) => sh.name === sp.name) && s.outOfStock;
         g.fillStyle = out ? "rgb(255 123 114 / 0.9)" : "rgb(255 255 255 / 0.6)";
         g.fillText(sp.name, sp.x * T + T / 2, (sp.y - sp.r) * T - 3 + (sp.y - sp.r <= 0 ? 14 : 0));
     }
@@ -406,54 +495,78 @@ function draw(g: CanvasRenderingContext2D, s: Sim, crossAge: number | null) {
         g.lineTo(x * T + 4, y * T + T - 4);
         g.stroke();
     }
-    for (const r of s.res) {
-        const cx = r.x * T + T / 2;
-        const cy = r.y * T + T / 2;
-        const up = r.respawnAt <= s.tick;
-        const rock = r.kind.endsWith("rock");
-        if (!up) {
-            g.fillStyle = rock ? "#55555c" : "#6b4a2b";
-            g.beginPath();
-            g.arc(cx, cy, rock ? 6 : 5, 0, Math.PI * 2);
-            g.fill();
+    const chopping = s.batch && s.batch.k !== "shear" ? s.batch.on : -1;
+    // The game's own art standing on its tile, its foot at the tile's foot, `tall` tiles high at most; null till loaded.
+    const stand = (source: PortraitSource, x: number, y: number, tall: number): number | null => {
+        const img = sprite(source);
+        if (!img) return null;
+        const k = Math.min((tall * T) / img.h, (2 * T) / img.w);
+        const w = img.w * k;
+        const h = img.h * k;
+        g.drawImage(img.canvas, 0, 0, img.w, img.h, x * T + T / 2 - w / 2, (y + 1) * T - 3 - h, w, h);
+        return (y + 1) * T - 3 - h;
+    };
+    const ring = (x: number, y: number, colour: string) => {
+        g.strokeStyle = colour;
+        g.lineWidth = 2;
+        g.beginPath();
+        g.ellipse(x * T + T / 2, (y + 1) * T - 4, T * 0.45, T * 0.2, 0, 0, Math.PI * 2);
+        g.stroke();
+    };
+    for (const pile of s.ground) {
+        const img = sprite({kind: "item", id: ITEMS[pile.item].id});
+        if (img) {
+            const k = Math.min((0.9 * T) / img.w, (0.9 * T) / img.h);
+            g.drawImage(
+                img.canvas,
+                pile.x * T + (T - img.w * k) / 2,
+                pile.y * T + (T - img.h * k) / 2,
+                img.w * k,
+                img.h * k,
+            );
             continue;
         }
-        g.fillStyle = rock ? "#7d7d86" : r.kind === "Oak" ? "#2f6e2a" : "#6f9e3b";
+        g.fillStyle = pile.item === "Coins" ? COIN : "#e8e4d8";
         g.beginPath();
-        g.arc(cx, cy, rock ? 9 : 10, 0, Math.PI * 2);
-        g.fill();
-        if (rock) {
-            g.fillStyle = r.kind === "Iron rock" ? "#8a4b3a" : "#c87a3c";
-            g.fillRect(cx - 3, cy - 3, 4, 4);
-            g.fillRect(cx + 2, cy + 1, 3, 3);
-        }
-        if (r.takenBy && r.takenBy !== "me") {
-            g.strokeStyle = "#ff7b72";
-            g.lineWidth = 2;
-            g.stroke();
-        } else if (r.takenBy === "me") {
-            g.strokeStyle = "#e9b949";
-            g.lineWidth = 2;
-            g.stroke();
-        }
-    }
-    for (const pile of s.ground) {
-        g.fillStyle = COIN;
-        g.beginPath();
-        g.arc(pile.x * T + T / 2 - 3, pile.y * T + T / 2 + 2, 3.5, 0, Math.PI * 2);
-        g.arc(pile.x * T + T / 2 + 3, pile.y * T + T / 2 + 3, 3.5, 0, Math.PI * 2);
-        g.arc(pile.x * T + T / 2, pile.y * T + T / 2 - 2, 3.5, 0, Math.PI * 2);
+        g.arc(pile.x * T + T / 2, pile.y * T + T / 2, 4, 0, Math.PI * 2);
         g.fill();
     }
-    if (s.path.length) {
+    const path = s.walk?.path ?? [];
+    if (path.length) {
         g.strokeStyle = "rgb(233 185 73 / 0.6)";
         g.lineWidth = 2;
         g.setLineDash([4, 4]);
         g.beginPath();
         g.moveTo(s.me.x * T + T / 2, s.me.y * T + T / 2);
-        for (const p of s.path) g.lineTo(p.x * T + T / 2, p.y * T + T / 2);
+        for (const p of path) g.lineTo(p.x * T + T / 2, p.y * T + T / 2);
         g.stroke();
         g.setLineDash([]);
+    }
+    // Scenery back to front, a nearer row's covering a farther one's; the people over it, as dots.
+    // A thing of more tiles than one stands at the middle of its front row.
+    for (const r of [...s.scenery].sort((a, b) => a.y - b.y)) {
+        const d = sceneryData(r.base);
+        const down = r.kind !== r.base;
+        const rock = d.command1 === "Mine";
+        const x = r.x + (d.width - 1) / 2;
+        const y = r.y + d.height - 1;
+        if (r.id === chopping) ring(x, y, "#e9b949");
+        const tall = down ? 0.9 : d.command1 === "Chop" ? 2 : 1.1;
+        if (stand({kind: "object", id: r.kind, dir: 0}, x, y, tall) != null) continue;
+        g.fillStyle = down ? "#6b4a2b" : rock ? "#7d7d86" : "#6f9e3b";
+        g.beginPath();
+        g.arc(x * T + T / 2, y * T + T / 2, down ? 5 : 9, 0, Math.PI * 2);
+        g.fill();
+    }
+    g.lineWidth = 3;
+    for (const w of s.walls) {
+        const stroke = WALL_STROKE[w.kind];
+        if (!stroke) continue;
+        g.strokeStyle = stroke;
+        g.beginPath();
+        g.moveTo(w.x * T, w.y * T);
+        g.lineTo((w.x + (w.dir === 0 ? 1 : 0)) * T, (w.y + (w.dir === 1 ? 1 : 0)) * T);
+        g.stroke();
     }
     const dot = (x: number, y: number, fill: string, label: string, r = 6) => {
         g.fillStyle = fill;
@@ -470,8 +583,9 @@ function draw(g: CanvasRenderingContext2D, s: Sim, crossAge: number | null) {
     for (const o of s.others) dot(o.x, o.y, "#e8ebef", o.name);
     for (const n of s.npcs) {
         if (n.hp <= 0) continue;
-        const goblin = n.name === "Goblin";
-        dot(n.x, n.y, goblin ? "#7fbf4a" : "#ff7b72", goblin ? "" : n.name, goblin ? 5 : 6);
+        const small = n.name === "Goblin" || n.name === "Sheep";
+        const fill = n.name === "Sheep" ? "#f2efe6" : n.name === "Goblin" ? "#7fbf4a" : n.fixed ? "#8fb4ff" : "#ff7b72";
+        dot(n.x, n.y, fill, small ? "" : n.name, small ? 5 : 6);
     }
     if (s.combat && s.combat.npc.hp > 0) {
         g.strokeStyle = "#ff7b72";

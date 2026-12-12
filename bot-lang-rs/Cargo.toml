@@ -1,0 +1,49 @@
+[package]
+name = "fastrsc-bot-lang"
+version = "0.0.0"
+edition = "2024"
+publish = false
+license = "AGPL-3.0-only"
+description = "The bot language's runtime: the lab's TypeScript interpreter (web/frontend/src/lab/bots/lang/run.ts), in Rust"
+
+[workspace]
+members = ["compile"]
+
+[lib]
+name = "bot_lang"
+path = "src/lib.rs"
+
+[dependencies]
+# The compiler's IR arrives as JSON (lang/export.ts).
+serde_json = { version = "1", default-features = false, features = ["std", "float_roundtrip"] }
+
+[dev-dependencies]
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+
+[[bench]]
+name = "tick"
+harness = false
+
+[[bench]]
+name = "skip"
+harness = false
+
+[profile.release]
+debug = 1
+
+# The compiler as the lab's pages load it: small.
+[profile.wasm]
+inherits = "release"
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+debug = 0
+strip = true
+
+[profile.bench]
+debug = 1
+
+# The tests read a large corpus: its parser optimised, the runtime as it is.
+[profile.dev.package.serde_json]
+opt-level = 3

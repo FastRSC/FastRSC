@@ -1,0 +1,89 @@
+/* The script editor: its frame and file tabs, and the tick's marks on the code. */
+.bl-code {
+    border: 1px solid var(--ov-line);
+    border-radius: var(--ov-r-panel);
+    overflow: hidden;
+    background: #12161c;
+}
+.bl-files {
+    display: flex;
+    gap: 2px;
+    padding: 4px 6px 0;
+    border-bottom: 1px solid var(--ov-line);
+}
+.bl .bl-files button {
+    height: 26px;
+    border: 0;
+    border-radius: var(--ov-r-ctl) var(--ov-r-ctl) 0 0;
+    background: transparent;
+    font: 12px var(--ov-mono);
+    color: var(--ov-text-3);
+}
+.bl .bl-files button.bl-format {
+    margin-left: auto;
+    border-radius: var(--ov-r-ctl);
+    height: 22px;
+    color: var(--ov-text-2);
+}
+.bl .bl-files button.bl-format:hover {
+    background: var(--ov-raised);
+    color: var(--ov-text);
+}
+.bl .bl-files button.on {
+    background: var(--ov-raised);
+    color: var(--ov-text);
+}
+.bl-monaco {
+    height: calc(100vh - var(--ov-top-h) - 150px);
+    min-height: 320px;
+}
+/* The trace: faded = did not run; a condition green or red as it held or not; grey = loops and switches;
+   an icon = what a call came to (green done, gold the action, orange a warning); red underline = error. */
+.bl-code .tn-faded {
+    opacity: 0.4;
+}
+.bl-code .tn-held {
+    background: rgb(90 200 120 / 0.16);
+}
+.bl-code .tn-not {
+    background: rgb(230 90 90 / 0.16);
+}
+.bl-code .tn-acting {
+    background: rgb(233 185 73 / 0.24);
+}
+.bl-code .tn-error {
+    text-decoration: wavy underline var(--ov-danger);
+    text-underline-offset: 3px;
+}
+.bl-hint {
+    margin: 0 0.6ch 0 0.4ch;
+    font-family: var(--ov-font);
+    font-size: 11px;
+    color: var(--ov-text-3);
+}
+.bl-hint.done {
+    color: rgb(90 200 120);
+}
+.bl-hint.act {
+    color: var(--ov-accent-text);
+}
+.bl-hint.warn {
+    color: var(--ov-warn);
+}
+.bl-tracenote {
+    margin-left: 2ch;
+    font-family: var(--ov-font);
+    font-size: 12px;
+}
+.bl-tracenote.run {
+    color: var(--ov-accent-text);
+}
+.bl-tracenote.info {
+    color: var(--ov-text-3);
+}
+.bl-tracenote.warn {
+    color: var(--ov-warn);
+}
+.bl-tracenote.error {
+    color: var(--ov-danger);
+}

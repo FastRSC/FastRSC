@@ -46,7 +46,7 @@ class CaptchaOffThreadTest {
         SleepwordSettings u = SleepwordSettings.UPSTREAM;
         Sleep s = new Sleep(world, TestWorld.dataRoot(), List.of(), new SleepwordSettings(u.customStrategy(), u.authenticStrategy(),
                 u.words(), u.checkGenerated(), u.cache(), u.cacheVariants(), u.cacheFiles(), 0));
-        s.captcha().renderOn(renderers);
+        ((Captcha) s.captcha()).renderOn(renderers);
         return s;
     }
 

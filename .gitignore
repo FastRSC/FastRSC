@@ -3,6 +3,7 @@
 build/
 /launcher-rs/target/
 /launcher-gui-rs/target/
+/bot-lang-rs/target/
 .idea/
 *.iml
 

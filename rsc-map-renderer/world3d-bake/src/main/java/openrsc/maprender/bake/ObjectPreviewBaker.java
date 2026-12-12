@@ -7,6 +7,7 @@ import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -98,23 +99,54 @@ public final class ObjectPreviewBaker {
 
     /** Bakes the table's previews into {@code outDir}, reading the client cache {@code cacheDir}. */
     public static void export(String cacheDir, File outDir, Consumer<String> log) throws IOException {
-        bake(new ObjectSpriteRenderer(cacheDir), table(), outDir, "object-previews", log);
+        export(cacheDir, List.of(Sheet.all(outDir.toPath())), log);
+    }
+
+    /**
+     * Bakes the table's previews into each of {@code sheets}, each drawn once, reading the client cache
+     * {@code cacheDir}; a sheet's ids are object ids.
+     */
+    public static void export(String cacheDir, List<Sheet> sheets, Consumer<String> log) throws IOException {
+        List<Row> rows =
+                table().stream().filter(r -> Sheet.anyTakes(sheets, r.id())).toList();
+        bake(new ObjectSpriteRenderer(cacheDir), rows, sheets, "object-previews", log);
     }
 
     /** {@code rows}' previews as {@code <name>.png} and {@code <name>.json} in {@code outDir}. */
     static void bake(ObjectSpriteRenderer renderer, List<Row> rows, File outDir, String name, Consumer<String> log)
             throws IOException {
-        record Drawn(int id, BufferedImage img) {}
+        bake(renderer, rows, List.of(Sheet.all(outDir.toPath())), name, log);
+    }
+
+    private record Drawn(int id, BufferedImage img) {}
+
+    private static void bake(
+            ObjectSpriteRenderer renderer, List<Row> rows, List<Sheet> sheets, String name, Consumer<String> log)
+            throws IOException {
         List<Drawn> drawn = new ArrayList<>();
-        int empty = 0;
+        List<Integer> empty = new ArrayList<>();
         for (Row row : rows) {
             BufferedImage img = preview(renderer, row);
             if (img == null) {
-                empty++;
+                empty.add(row.id());
             } else {
                 drawn.add(new Drawn(row.id(), img));
             }
         }
+        for (Sheet sheet : sheets) {
+            Files.createDirectories(sheet.dir());
+            write(
+                    drawn.stream().filter(d -> sheet.only().test(d.id())).toList(),
+                    (int) empty.stream().filter(sheet.only()::test).count(),
+                    sheet.dir().toFile(),
+                    name,
+                    log);
+        }
+    }
+
+    private static void write(List<Drawn> sheetDrawn, int empty, File outDir, String name, Consumer<String> log)
+            throws IOException {
+        List<Drawn> drawn = new ArrayList<>(sheetDrawn);
         drawn.sort((a, b) -> b.img().getHeight() - a.img().getHeight());
         List<Entry> entries = new ArrayList<>();
         int penX = PADDING;
@@ -143,7 +175,7 @@ public final class ObjectPreviewBaker {
         BakePng.write(atlas, new File(outDir, name + ".png"));
         BakeJson.MAPPER.writeValue(new File(outDir, name + ".json"), new Index(entries));
         log.accept(name + ": " + entries.size() + " objects, " + atlas.getHeight() + " px tall"
-                + (empty > 0 ? ", " + empty + " drew nothing" : ""));
+                + (empty > 0 ? ", " + empty + " drew nothing" : "") + " -> " + outDir);
     }
 
     /** {@code row}'s object drawn as it says, cropped, at most {@link #MAX_SIDE} on a side; null when it draws nothing. */

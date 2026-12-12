@@ -1,0 +1,5 @@
+import {bot, answer, done, interact, WARNING, type Action, type Scenery} from "@fastrsc/bot";
+export function onTick(): Action {
+    const a: Action = done();
+    return a == undefined ? done() : done(WARNING);
+}

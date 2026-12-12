@@ -1,0 +1,3 @@
+export function onTick() {
+    return walk(1, 2);
+}

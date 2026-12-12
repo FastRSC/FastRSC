@@ -10,7 +10,11 @@ java {
     }
 }
 
+// ShapeProcessor, which writes each @Shaped package's record shapes as the module compiles.
+val processor = sourceSets.create("processor")
+
 dependencies {
+    annotationProcessor(processor.output)
     // The versions upstream's server/lib holds, so the data files parse with the same quirks.
     implementation("org.json:json:20190722")
     implementation("org.apache.commons:commons-compress:1.18")

@@ -32,6 +32,8 @@ val rendererConfig = tasks.register("renderer") {
     val root = renderer.absolutePath
     val stock = layout.buildDirectory.dir("stock").get().asFile
     inputs.property("stock", stock.absolutePath)
+    val sandbox = layout.buildDirectory.dir("sandbox").get().asFile
+    inputs.property("sandbox", sandbox.absolutePath)
     val out = rendererDir
     val declarations = files(viewer.resolve("src"), liveMap.resolve("src")).asFileTree.matching { include("**/*.d.ts") }
     inputs.property("root", root)
@@ -47,6 +49,7 @@ val rendererConfig = tasks.register("renderer") {
             "@livemap" to listOf("$root/live-map-web/src/index.ts"),
             "@livemap/*" to listOf("$root/live-map-web/src/*"),
             "@stock/*" to listOf("${stock.absolutePath}/*"),
+            "@sandbox/*" to listOf("${sandbox.absolutePath}/*"),
         )
         val tsconfig = mapOf(
             "compilerOptions" to mapOf("paths" to aliases),
@@ -69,6 +72,42 @@ val stockAssets = tasks.register<Sync>("stockAssets") {
     into(layout.buildDirectory.dir("stock"))
 }
 
+// The bot language's compiler, built for WebAssembly by :bot-lang-rs, in target/wasm/, which lab/bots/lang/compiler.ts
+// loads.
+val compilerWasmScope = configurations.dependencyScope("compilerWasm")
+val compilerWasmFiles = configurations.resolvable("compilerWasmFiles") { extendsFrom(compilerWasmScope.get()) }
+dependencies {
+    "compilerWasm"(project(":bot-lang-rs", "compilerWasm"))
+}
+val compilerWasm = tasks.register<Sync>("compilerWasm") {
+    description = "Copies the bot language's compiler, built for WebAssembly, into target/wasm."
+    from(compilerWasmFiles)
+    into(layout.buildDirectory.dir("wasm"))
+}
+
+// The game world built for WebAssembly by :sandbox (docs/wasm-sandbox.md), in target/sandbox/: the module and its
+// runtime, which the lab page loads as its assets (@sandbox/<file>); and in target/lab-bundle/ the bundle of radium's
+// world on the test data root, which the lab's tests boot (lab/bots/game). A page boots its realm's bundle, from the
+// realm's bake.
+val worldModuleScope = configurations.dependencyScope("worldModule")
+val worldModuleFiles = configurations.resolvable("worldModuleFiles") { extendsFrom(worldModuleScope.get()) }
+val labBundleScope = configurations.dependencyScope("labBundle")
+val labBundleFiles = configurations.resolvable("labBundleFiles") { extendsFrom(labBundleScope.get()) }
+dependencies {
+    "worldModule"(project(":sandbox", "worldModule"))
+    "labBundle"(project(":sandbox", "labBundle"))
+}
+val worldModule = tasks.register<Sync>("worldModule") {
+    description = "Copies the world's WebAssembly module and its runtime into target/sandbox, for the lab page."
+    from(worldModuleFiles)
+    into(layout.buildDirectory.dir("sandbox"))
+}
+val labBundle = tasks.register<Sync>("labBundle") {
+    description = "Copies the lab's tests' world bundle to target/lab-bundle/world.bundle."
+    from(labBundleFiles) { rename { "world.bundle" } }
+    into(layout.buildDirectory.dir("lab-bundle"))
+}
+
 val sources = files(npmSources(projectDir), npmSources(viewer), npmSources(liveMap))
 
 /** `npm run <script>` over the pages' sources and the libraries' they compile, passed once for those sources. */
@@ -81,6 +120,7 @@ fun npmRun(name: String, script: String, what: String): TaskProvider<NpmTask> {
         dependsOn(ci, sourcePackagesCi, rendererConfig, stockAssets)
         workingDir.set(projectDir)
         args.set(listOf("run", "--silent", script))
+        inputs.files(compilerWasm).withPropertyName("compiler").withPathSensitivity(PathSensitivity.RELATIVE)
         environment.putAll(npmQuiet)
         inputs.property("node", nodeVersion)
         inputs.files(sources).withPropertyName("sources").withPathSensitivity(PathSensitivity.RELATIVE)
@@ -93,6 +133,7 @@ fun npmRun(name: String, script: String, what: String): TaskProvider<NpmTask> {
 val lint = npmRun("lint", "lint", "prettier and eslint")
 val typecheck = npmRun("typecheck", "typecheck", "tsc")
 val test = npmRun("test", "test", "The unit tests (node --test)")
+test.configure { inputs.files(worldModule, labBundle).withPropertyName("world").withPathSensitivity(PathSensitivity.RELATIVE) }
 val checks = listOf(lint, typecheck, test)
 tasks.check { dependsOn(checks) }
 
@@ -115,6 +156,8 @@ val bundles = pages.map { (page, path) ->
         inputs.property("node", nodeVersion)
         inputs.files(sources).withPropertyName("sources").withPathSensitivity(PathSensitivity.RELATIVE)
         inputs.files(stockAssets).withPropertyName("stock").withPathSensitivity(PathSensitivity.RELATIVE)
+        inputs.files(compilerWasm).withPropertyName("compiler").withPathSensitivity(PathSensitivity.RELATIVE)
+        inputs.files(worldModule).withPropertyName("world").withPathSensitivity(PathSensitivity.RELATIVE)
         outputs.dir(pagesDir.map { it.dir(page) }).withPropertyName("bundle")
         outputs.cacheIf { true }
     }

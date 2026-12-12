@@ -56,7 +56,9 @@ public final class TestInputs implements CommandLineArgumentProvider {
             // The bot's bundled dictionary of the archive's sleep words (headless-bot-java).
             "sleepwords.botDictionary",
             // A deployment's own data root, its realm confs in it, which web's mapBake bakes the realms' maps from.
-            "deploy.dataRoot");
+            "deploy.dataRoot",
+            // Recordings and the data roots they were recorded on, which the WebAssembly world's determinism check plays.
+            "sandbox.recordings");
 
     /** {@value #DEFAULTS_FILE} of {@code project}'s checkout: none where it has no such file. */
     public static Map<String, String> defaults(Project project) {

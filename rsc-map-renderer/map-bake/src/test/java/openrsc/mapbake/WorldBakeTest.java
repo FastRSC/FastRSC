@@ -2,6 +2,8 @@ package openrsc.mapbake;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.image.BufferedImage;
@@ -10,6 +12,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import javax.imageio.ImageIO;
 import openrsc.gamedata.ServerConf;
@@ -17,6 +20,7 @@ import openrsc.gamedata.defs.NpcLocs;
 import openrsc.gamedata.geometry.HiddenArea;
 import openrsc.gamedata.world.CollisionMap;
 import openrsc.map.render.TerrainRenderer;
+import openrsc.maprender.bake.SpriteSet;
 import openrsc.nav.RealDefs;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -107,6 +111,50 @@ class WorldBakeTest {
         BakedTree.Info again = WorldBake.bake(in, bakeDir, true, line -> {});
         assertTrue(Files.isDirectory(bakeDir.resolve(info.hash())), "the bake it replaced stays beside it");
         assertEquals(again.hash(), BakedTree.open(bakeDir).hash());
+    }
+
+    @Test
+    void aBakeIsOfItsSpriteSetsNamesAndIds() throws Exception {
+        ServerConf conf = ServerConf.resolve();
+        SpriteSet lab = new SpriteSet("lab", Set.of(10, 14), Set.of(62), Set.of(306), Set.of(0));
+        String none = inputs(conf, List.of()).hash(false);
+        String withLab = inputs(conf, List.of(lab)).hash(false);
+        assertNotEquals(none, withLab);
+        assertEquals(
+                none,
+                new WorldBake.Inputs("uranium", conf, null, null, null).hash(false),
+                "no sets: what a bake was of before");
+        assertEquals(
+                withLab,
+                inputs(conf, List.of(new SpriteSet("lab", Set.of(14, 10), Set.of(62), Set.of(306), Set.of(0))))
+                        .hash(false),
+                "the ids, not their order");
+        assertNotEquals(
+                withLab,
+                inputs(conf, List.of(new SpriteSet("lab", Set.of(10, 15), Set.of(62), Set.of(306), Set.of(0))))
+                        .hash(false));
+        assertNotEquals(
+                withLab,
+                inputs(conf, List.of(new SpriteSet("lab", Set.of(10, 14), Set.of(62), Set.of(), Set.of(306, 0))))
+                        .hash(false),
+                "an id of another kind");
+        assertNotEquals(
+                withLab,
+                inputs(conf, List.of(new SpriteSet("lab2", Set.of(10, 14), Set.of(62), Set.of(306), Set.of(0))))
+                        .hash(false));
+        SpriteSet other = new SpriteSet("other", Set.of(20), Set.of(), Set.of(), Set.of());
+        assertEquals(
+                inputs(conf, List.of(lab, other)).hash(false),
+                inputs(conf, List.of(other, lab)).hash(false),
+                "the sets, not their order");
+        assertThrows(IllegalArgumentException.class, () -> inputs(conf, List.of(lab, lab)));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> inputs(conf, List.of(new SpriteSet("api", Set.of(), Set.of(), Set.of(), Set.of()))));
+    }
+
+    private static WorldBake.Inputs inputs(ServerConf conf, List<SpriteSet> sets) {
+        return new WorldBake.Inputs("uranium", conf, null, null, null, null, sets);
     }
 
     private static BufferedImage png(BakedTree tree, String path) throws Exception {

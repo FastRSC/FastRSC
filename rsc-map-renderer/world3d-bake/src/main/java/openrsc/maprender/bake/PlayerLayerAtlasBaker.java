@@ -122,23 +122,33 @@ public final class PlayerLayerAtlasBaker {
 
     /** @throws IOException when a file cannot be written or the cache has no custom sprite archive */
     public static void export(EntityHandler defs, Path outDir, Consumer<String> log) throws IOException {
+        export(defs, List.of(Sheet.all(outDir)), log);
+    }
+
+    /**
+     * Bakes the layers into each of {@code sheets}, each crop drawn once; a sheet's ids are animation ids, and it holds
+     * their crops and the atlas tiles those use alone.
+     *
+     * @throws IOException when a file cannot be written or the cache has no custom sprite archive
+     */
+    public static void export(EntityHandler defs, List<Sheet> sheets, Consumer<String> log) throws IOException {
         HeadlessSurface s = new HeadlessSurface(defs.config, SURF, SURF, 4501);
         if (!s.fillSpriteTree()) {
             throw new IOException("Custom_Sprites.osar missing");
         }
-        new PlayerLayerAtlasBaker(defs, s).run(outDir, log);
+        new PlayerLayerAtlasBaker(defs, s).run(sheets, log);
     }
 
-    private void run(Path outDir, Consumer<String> log) throws IOException {
-        Files.createDirectories(outDir);
-
+    private void run(List<Sheet> sheets, Consumer<String> log) throws IOException {
         List<Tagged> unique = new ArrayList<>();
         Map<String, Integer> byHash = new HashMap<>();
         Map<String, Map<String, Map<String, int[]>>> crops = new LinkedHashMap<>();
         int animCount = defs.animationCount();
-        int baked = 0;
 
         for (int animId = 0; animId < animCount; animId++) {
+            if (!Sheet.anyTakes(sheets, animId)) {
+                continue;
+            }
             AnimationDef anim = defs.getAnimationDef(animId);
             if (anim == null || !isWearable(anim)) {
                 continue;
@@ -173,7 +183,6 @@ public final class PlayerLayerAtlasBaker {
                             normalPlace.put(key(animId, 0, order, walk), (t.dx() << 16) | (t.dy() & 0xFFFF));
                         }
                         frames.put(order + "," + walk, new int[] {uid, t.dx(), t.dy()});
-                        baked++;
                     }
                 }
                 if (!frames.isEmpty()) {
@@ -183,6 +192,46 @@ public final class PlayerLayerAtlasBaker {
             if (!slots.isEmpty()) {
                 crops.put(String.valueOf(animId), slots);
             }
+        }
+
+        for (Sheet sheet : sheets) {
+            write(unique, crops, sheet, log);
+        }
+    }
+
+    /**
+     * {@code sheet}'s animations' crops, each crop's uid renumbered in the order the crops first use it, and the tiles
+     * they use, packed in that order.
+     */
+    private void write(
+            List<Tagged> all, Map<String, Map<String, Map<String, int[]>>> allCrops, Sheet sheet, Consumer<String> log)
+            throws IOException {
+        Path outDir = sheet.dir();
+        Files.createDirectories(outDir);
+
+        List<Tagged> unique = new ArrayList<>();
+        Map<Integer, Integer> uidOf = new HashMap<>();
+        Map<String, Map<String, Map<String, int[]>>> crops = new LinkedHashMap<>();
+        int baked = 0;
+        for (Map.Entry<String, Map<String, Map<String, int[]>>> anim : allCrops.entrySet()) {
+            if (!sheet.only().test(Integer.parseInt(anim.getKey()))) {
+                continue;
+            }
+            Map<String, Map<String, int[]>> slots = new LinkedHashMap<>();
+            for (Map.Entry<String, Map<String, int[]>> slot : anim.getValue().entrySet()) {
+                Map<String, int[]> frames = new LinkedHashMap<>();
+                for (Map.Entry<String, int[]> frame : slot.getValue().entrySet()) {
+                    int[] crop = frame.getValue();
+                    int uid = uidOf.computeIfAbsent(crop[0], u -> {
+                        unique.add(all.get(u));
+                        return unique.size() - 1;
+                    });
+                    frames.put(frame.getKey(), new int[] {uid, crop[1], crop[2]});
+                    baked++;
+                }
+                slots.put(slot.getKey(), frames);
+            }
+            crops.put(anim.getKey(), slots);
         }
 
         int atlasW = 2048;
@@ -238,7 +287,7 @@ public final class PlayerLayerAtlasBaker {
                         atlasRegions,
                         crops));
         log.accept("player layer atlas: " + baked + " frame-layers, " + unique.size() + " unique crops, atlas " + atlasW
-                + "x" + Math.max(1, atlasH));
+                + "x" + Math.max(1, atlasH) + " -> " + outDir);
     }
 
     private Tagged bakeLayer(AnimationDef anim, int layerSlot, int order, int walk) {

@@ -1,0 +1,2 @@
+function g(): Action;
+function g(): Action { return done(); }

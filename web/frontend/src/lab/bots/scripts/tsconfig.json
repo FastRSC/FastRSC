@@ -1,0 +1,14 @@
+// Bot scripts, checked as a bot script is: strict, unused names allowed, with only the language's own library (language.d.ts) and the bot API.
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "noLib": true,
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "paths": {"@fastrsc/bot": ["./bot.d.ts"], "@fastrsc/library": ["./library.ts"]},
+    "strict": true,
+    "noEmit": true,
+    "types": []
+  },
+  "include": ["*.ts"]
+}

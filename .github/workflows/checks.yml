@@ -182,7 +182,6 @@ jobs:
             echo "OUT=$RUNNER_TEMP/out"
             echo "RESULTS=$RUNNER_TEMP/results"
             echo "CHECK_PLAN=$RUNNER_TEMP/results"
-            echo "CHECK_TIMES=$GITHUB_WORKSPACE/tools/checks/test-times.tsv"
           } >> "$GITHUB_ENV"
           mkdir -p "$RUNNER_TEMP/out" "$RUNNER_TEMP/results"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -251,8 +250,9 @@ jobs:
         run: |
           curl -sSfL --retry 10 --retry-delay 15 --retry-max-time 600 -o "$RUNNER_TEMP/jacocoagent.jar" "$JACOCO_AGENT"
           echo "$JACOCO_AGENT_SHA256  $RUNNER_TEMP/jacocoagent.jar" | sha256sum -c --quiet
-      # The init script deals the work out and fetches the inputs this shard's tests read before any task runs. With
-      # coverage, the tree's own fcov init script puts each test task under the agent, its .exec in the results.
+      # The init script, the tree's own (this workflow's for a tree without one), deals the work out by the tree's
+      # tools/checks/test-times.tsv and fetches the inputs this shard's tests read before any task runs. With coverage,
+      # the tree's own fcov init script puts each test task under the agent, its .exec in the results.
       - name: Gradle
         working-directory: ${{ env.TREE }}
         env:
@@ -277,10 +277,13 @@ jobs:
             done
           ) &
           sampler=$!
+          init=$PWD/tools/checks/shard.init.gradle
+          [ -f "$init" ] || init=$GITHUB_WORKSPACE/tools/checks/shard.init.gradle
           start=$(date +%s)
+          date +%s%3N > "$RESULTS/gradle.started"
           rc=0
           ./gradlew --no-configuration-cache --parallel --max-workers="$WORKERS" \
-            -Dorg.gradle.jvmargs=-Xmx2g --init-script "$GITHUB_WORKSPACE/tools/checks/shard.init.gradle" --profile \
+            -Dorg.gradle.jvmargs=-Xmx2g --init-script "$init" --profile \
             -Pfastrsc.testForks="$FORKS" -Pfastrsc.testJvmArgs="$TEST_JVM_ARGS" \
             "${args[@]}" > "$RESULTS/gradle.log" 2>&1 || rc=$?
           echo "$rc" > "$RESULTS/gradle.rc"

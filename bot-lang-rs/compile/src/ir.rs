@@ -1,0 +1,434 @@
+//! The compiler's output: lang/ir.ts's form, written as lang/export.ts's `irJson` writes it, key for key.
+
+use bot_lang::text::js_num;
+
+/// A span in the source, in UTF-16 code units, as the lab's editor counts.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Span {
+    pub at: u32,
+    pub end: u32,
+}
+
+/// A string of the script: UTF-16, as JavaScript has it, lone surrogates included.
+pub type Text = Box<[u16]>;
+
+pub enum Lit {
+    Num(f64),
+    Str(Text),
+    Bool(bool),
+}
+
+pub enum Target {
+    Local { slot: u32, name: String },
+    Global { name: String },
+}
+
+pub enum Expr {
+    Lit(Lit),
+    Undef,
+    List(Vec<Node<Expr>>),
+    Spread(Box<Node<Expr>>),
+    Tmpl { head: Text, parts: Vec<(Node<Expr>, Text)> },
+    Local { slot: u32, name: String },
+    Global { name: String },
+    Un { op: &'static str, e: Box<Node<Expr>> },
+    Bin { op: &'static str, l: Box<Node<Expr>>, r: Box<Node<Expr>> },
+    Cond { c: Box<Node<Expr>>, t: Box<Node<Expr>>, f: Box<Node<Expr>> },
+    Call { fun: String, args: Vec<Node<Expr>>, imported: bool },
+    Cmd { fun: String, args: Vec<Node<Expr>> },
+    Done { warning: bool, msg: Option<Box<Node<Expr>>> },
+    Bot { name: String, args: Option<Vec<Node<Expr>>> },
+    Member { e: Box<Node<Expr>>, name: String, args: Option<Vec<Node<Expr>>> },
+    Math { name: String, args: Vec<Node<Expr>> },
+    Index { e: Box<Node<Expr>>, i: Box<Node<Expr>> },
+}
+
+/// A switch's case: its test, none for `default`, and its statements.
+pub type Case = (Option<Node<Expr>>, Vec<Node<Stmt>>);
+
+pub enum Stmt {
+    Let { slot: u32, init: Node<Expr> },
+    Set { target: Target, op: &'static str, e: Node<Expr> },
+    Expr { e: Node<Expr> },
+    If { c: Node<Expr>, then: Vec<Node<Stmt>>, otherwise: Option<Vec<Node<Stmt>>> },
+    While { c: Node<Expr>, body: Vec<Node<Stmt>> },
+    For { slot: u32, of: Node<Expr>, body: Vec<Node<Stmt>> },
+    Switch { e: Node<Expr>, cases: Vec<Case> },
+    Break,
+    Continue,
+    Return { e: Node<Expr> },
+}
+
+/// A node and its span.
+pub struct Node<T> {
+    pub span: Span,
+    pub k: T,
+}
+
+pub struct Fn {
+    pub span: Span,
+    pub name: String,
+    pub acts: bool,
+    pub params: Vec<String>,
+    pub slots: u32,
+    pub body: Vec<Node<Stmt>>,
+    pub library: bool,
+    pub exported: bool,
+}
+
+pub struct Global {
+    pub span: Span,
+    pub name: String,
+    pub mutable: bool,
+    pub init: Node<Expr>,
+}
+
+/// JSON as `JSON.stringify` writes it.
+pub struct Json(pub String);
+
+impl Json {
+    fn raw(&mut self, s: &str) {
+        self.0.push_str(s);
+    }
+
+    /// A number; one JSON has no form for as {"num": "-0"} or {"num": "Infinity"}.
+    fn num(&mut self, x: f64) {
+        if x == 0.0 && x.is_sign_negative() {
+            self.0.push_str("{\"num\":\"-0\"}");
+        } else if x.is_finite() {
+            js_num(&mut self.0, x);
+        } else {
+            self.0.push_str("{\"num\":\"");
+            js_num(&mut self.0, x);
+            self.0.push_str("\"}");
+        }
+    }
+
+    fn uint(&mut self, n: u32) {
+        self.0.push_str(&n.to_string());
+    }
+
+    pub fn str(&mut self, s: &str) {
+        let units: Vec<u16> = s.encode_utf16().collect();
+        self.text(&units);
+    }
+
+    /// A string, its lone surrogates escaped, as JSON.stringify does.
+    pub fn text(&mut self, s: &[u16]) {
+        self.0.push('"');
+        for c in char::decode_utf16(s.iter().copied()) {
+            match c {
+                Ok('"') => self.0.push_str("\\\""),
+                Ok('\\') => self.0.push_str("\\\\"),
+                Ok('\u{8}') => self.0.push_str("\\b"),
+                Ok('\u{c}') => self.0.push_str("\\f"),
+                Ok('\n') => self.0.push_str("\\n"),
+                Ok('\r') => self.0.push_str("\\r"),
+                Ok('\t') => self.0.push_str("\\t"),
+                Ok(c) if (c as u32) < 0x20 => self.0.push_str(&format!("\\u{:04x}", c as u32)),
+                Ok(c) => self.0.push(c),
+                Err(e) => self.0.push_str(&format!("\\u{:04x}", e.unpaired_surrogate())),
+            }
+        }
+        self.0.push('"');
+    }
+
+    fn key(&mut self, k: &str) {
+        self.0.push(',');
+        self.str(k);
+        self.0.push(':');
+    }
+
+    fn open(&mut self, span: Span, k: Option<&str>) {
+        self.raw("{\"at\":");
+        self.uint(span.at);
+        self.raw(",\"end\":");
+        self.uint(span.end);
+        if let Some(k) = k {
+            self.key("k");
+            self.str(k);
+        }
+    }
+
+    fn list<T>(&mut self, xs: &[T], f: impl std::ops::Fn(&mut Self, &T)) {
+        self.0.push('[');
+        for (i, x) in xs.iter().enumerate() {
+            if i > 0 {
+                self.0.push(',');
+            }
+            f(self, x);
+        }
+        self.0.push(']');
+    }
+
+    fn exprs(&mut self, xs: &[Node<Expr>]) {
+        self.list(xs, |j, x| j.expr(x));
+    }
+
+    fn stmts(&mut self, xs: &[Node<Stmt>]) {
+        self.list(xs, |j, x| j.stmt(x));
+    }
+
+    pub fn expr(&mut self, e: &Node<Expr>) {
+        let kind = match &e.k {
+            Expr::Lit(_) => "lit",
+            Expr::Undef => "undef",
+            Expr::List(_) => "list",
+            Expr::Spread(_) => "spread",
+            Expr::Tmpl { .. } => "tmpl",
+            Expr::Local { .. } => "local",
+            Expr::Global { .. } => "global",
+            Expr::Un { .. } => "un",
+            Expr::Bin { .. } => "bin",
+            Expr::Cond { .. } => "cond",
+            Expr::Call { .. } => "call",
+            Expr::Cmd { .. } => "cmd",
+            Expr::Done { .. } => "done",
+            Expr::Bot { .. } => "bot",
+            Expr::Member { .. } => "member",
+            Expr::Math { .. } => "math",
+            Expr::Index { .. } => "index",
+        };
+        self.open(e.span, Some(kind));
+        match &e.k {
+            Expr::Lit(v) => {
+                self.key("v");
+                match v {
+                    Lit::Num(x) => self.num(*x),
+                    Lit::Str(s) => self.text(s),
+                    Lit::Bool(b) => self.raw(if *b { "true" } else { "false" }),
+                }
+            }
+            Expr::Undef => {}
+            Expr::List(items) => {
+                self.key("items");
+                self.exprs(items);
+            }
+            Expr::Spread(x) => {
+                self.key("e");
+                self.expr(x);
+            }
+            Expr::Tmpl { head, parts } => {
+                self.key("head");
+                self.text(head);
+                self.key("parts");
+                self.list(parts, |j, (x, text)| {
+                    j.raw("{\"e\":");
+                    j.expr(x);
+                    j.key("text");
+                    j.text(text);
+                    j.raw("}");
+                });
+            }
+            Expr::Local { slot, name } => {
+                self.key("slot");
+                self.uint(*slot);
+                self.key("name");
+                self.str(name);
+            }
+            Expr::Global { name } => {
+                self.key("name");
+                self.str(name);
+            }
+            Expr::Un { op, e } => {
+                self.key("op");
+                self.str(op);
+                self.key("e");
+                self.expr(e);
+            }
+            Expr::Bin { op, l, r } => {
+                self.key("op");
+                self.str(op);
+                self.key("l");
+                self.expr(l);
+                self.key("r");
+                self.expr(r);
+            }
+            Expr::Cond { c, t, f } => {
+                self.key("c");
+                self.expr(c);
+                self.key("t");
+                self.expr(t);
+                self.key("f");
+                self.expr(f);
+            }
+            Expr::Call { fun, args, imported } => {
+                self.key("fn");
+                self.str(fun);
+                self.key("args");
+                self.exprs(args);
+                self.key("imported");
+                self.raw(if *imported { "true" } else { "false" });
+            }
+            Expr::Cmd { fun, args } => {
+                self.key("fn");
+                self.str(fun);
+                self.key("args");
+                self.exprs(args);
+            }
+            Expr::Done { warning, msg } => {
+                self.key("warning");
+                self.raw(if *warning { "true" } else { "false" });
+                self.key("msg");
+                match msg {
+                    Some(x) => self.expr(x),
+                    None => self.raw("null"),
+                }
+            }
+            Expr::Bot { name, args } => {
+                self.key("name");
+                self.str(name);
+                self.key("args");
+                self.args(args.as_deref());
+            }
+            Expr::Member { e, name, args } => {
+                self.key("e");
+                self.expr(e);
+                self.key("name");
+                self.str(name);
+                self.key("args");
+                self.args(args.as_deref());
+            }
+            Expr::Math { name, args } => {
+                self.key("name");
+                self.str(name);
+                self.key("args");
+                self.exprs(args);
+            }
+            Expr::Index { e, i } => {
+                self.key("e");
+                self.expr(e);
+                self.key("i");
+                self.expr(i);
+            }
+        }
+        self.raw("}");
+    }
+
+    fn args(&mut self, args: Option<&[Node<Expr>]>) {
+        match args {
+            Some(xs) => self.exprs(xs),
+            None => self.raw("null"),
+        }
+    }
+
+    fn stmt(&mut self, s: &Node<Stmt>) {
+        let kind = match &s.k {
+            Stmt::Let { .. } => "let",
+            Stmt::Set { .. } => "set",
+            Stmt::Expr { .. } => "expr",
+            Stmt::If { .. } => "if",
+            Stmt::While { .. } => "while",
+            Stmt::For { .. } => "for",
+            Stmt::Switch { .. } => "switch",
+            Stmt::Break => "break",
+            Stmt::Continue => "continue",
+            Stmt::Return { .. } => "return",
+        };
+        self.open(s.span, Some(kind));
+        match &s.k {
+            Stmt::Let { slot, init } => {
+                self.key("slot");
+                self.uint(*slot);
+                self.key("init");
+                self.expr(init);
+            }
+            Stmt::Set { target, op, e } => {
+                self.key("target");
+                match target {
+                    Target::Local { slot, name } => {
+                        self.raw("{\"k\":\"local\",\"slot\":");
+                        self.uint(*slot);
+                        self.key("name");
+                        self.str(name);
+                    }
+                    Target::Global { name } => {
+                        self.raw("{\"k\":\"global\",\"name\":");
+                        self.str(name);
+                    }
+                }
+                self.raw("}");
+                self.key("op");
+                self.str(op);
+                self.key("e");
+                self.expr(e);
+            }
+            Stmt::Expr { e } | Stmt::Return { e } => {
+                self.key("e");
+                self.expr(e);
+            }
+            Stmt::If { c, then, otherwise } => {
+                self.key("c");
+                self.expr(c);
+                self.key("then");
+                self.stmts(then);
+                self.key("else");
+                match otherwise {
+                    Some(xs) => self.stmts(xs),
+                    None => self.raw("null"),
+                }
+            }
+            Stmt::While { c, body } => {
+                self.key("c");
+                self.expr(c);
+                self.key("body");
+                self.stmts(body);
+            }
+            Stmt::For { slot, of, body } => {
+                self.key("slot");
+                self.uint(*slot);
+                self.key("of");
+                self.expr(of);
+                self.key("body");
+                self.stmts(body);
+            }
+            Stmt::Switch { e, cases } => {
+                self.key("e");
+                self.expr(e);
+                self.key("cases");
+                self.list(cases, |j, (test, body)| {
+                    j.raw("{\"test\":");
+                    match test {
+                        Some(t) => j.expr(t),
+                        None => j.raw("null"),
+                    }
+                    j.key("body");
+                    j.stmts(body);
+                    j.raw("}");
+                });
+            }
+            Stmt::Break | Stmt::Continue => {}
+        }
+        self.raw("}");
+    }
+
+    pub fn global(&mut self, g: &Global) {
+        self.open(g.span, None);
+        self.key("name");
+        self.str(&g.name);
+        self.key("mutable");
+        self.raw(if g.mutable { "true" } else { "false" });
+        self.key("init");
+        self.expr(&g.init);
+        self.raw("}");
+    }
+
+    pub fn fun(&mut self, f: &Fn) {
+        self.open(f.span, None);
+        self.key("name");
+        self.str(&f.name);
+        self.key("acts");
+        self.raw(if f.acts { "true" } else { "false" });
+        self.key("params");
+        self.list(&f.params, |j, p| j.str(p));
+        self.key("slots");
+        self.uint(f.slots);
+        self.key("body");
+        self.stmts(&f.body);
+        self.key("library");
+        self.raw(if f.library { "true" } else { "false" });
+        self.key("exported");
+        self.raw(if f.exported { "true" } else { "false" });
+        self.raw("}");
+    }
+}

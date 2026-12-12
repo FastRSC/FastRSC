@@ -25,6 +25,8 @@ export default defineConfig({
             {find: /^@livemap\/(.*)$/, replacement: `${RENDERER}/live-map-web/src/$1`},
             // The stock game GUI's assets, which Gradle's :web:frontend:stockAssets copies there.
             {find: /^@stock\/(.*)$/, replacement: fileURLToPath(new URL("target/stock/$1", import.meta.url))},
+            // The world's WebAssembly module and its runtime, which Gradle's :web:frontend:worldModule copies there.
+            {find: /^@sandbox\/(.*)$/, replacement: fileURLToPath(new URL("target/sandbox/$1", import.meta.url))},
         ],
         // One copy of each, this package's, for the libraries' sources and the pages alike.
         dedupe: [
@@ -40,6 +42,8 @@ export default defineConfig({
     // The viewer's planner worker loads the TeaVM runtime with a dynamic import(), which needs a module worker.
     worker: {format: "es"},
     build: {
+        // The bot language's compiler is instantiated with a top-level await (lab/bots/lang/compiler.ts).
+        target: "es2022",
         outDir: fileURLToPath(new URL(STATIC_OUT, new URL("./", import.meta.url))),
         emptyOutDir: true,
         sourcemap: true,

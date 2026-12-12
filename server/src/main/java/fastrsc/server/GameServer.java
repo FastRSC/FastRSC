@@ -63,12 +63,14 @@ public final class GameServer implements AutoCloseable {
     private final Digest digest = new Digest();
     private final PreLogin preLogin;
     private final Transport transport;
+    /** What the world runs on: its connections, its reports of itself, its sleep words' pictures. */
+    private final Platform platform;
     /** The bot transport this world is served by, with {@code fastrsc_websocket}; else null. */
-    private final fastrsc.server.net.BotTransport.World botTransport;
+    private fastrsc.server.net.BotTransport.World botTransport;
     /** The transport, when this world made it for itself alone and closes it: a world whose host shares none. */
     private fastrsc.server.net.BotTransport ownBotTransport;
     /** The WebSocket port; -1 when none listens. */
-    private final int webSocketPort;
+    private int webSocketPort = -1;
     private final Inbox inbox = new Inbox();
     /**
      * Whether the live driver ticks this world, which hands the game thread a tick every tick and a login pass every 50 ms,
@@ -132,9 +134,9 @@ public final class GameServer implements AutoCloseable {
     private final fastrsc.server.ops.WorldMetrics metrics;
     /** The world's feed for the map ({@link fastrsc.server.feed.FeedSettings}); else null. */
     private final fastrsc.server.feed.WorldFeed worldFeed;
-    private final fastrsc.server.feed.MapFeed mapFeed;
+    private fastrsc.server.feed.MapFeed mapFeed;
     /** The world's owner taps for the JVM's map links (docs/2026-11-24-world-map.md §7.5), beside its map feed; else null. */
-    private final fastrsc.server.feed.OwnTaps ownTaps;
+    private fastrsc.server.feed.OwnTaps ownTaps;
 
     /** The digest of the last finished tick (INIT's until one has), and the RNG rows of its span. */
     private volatile byte[] lastDigest;
@@ -160,6 +162,7 @@ public final class GameServer implements AutoCloseable {
     private GameServer(WorldHost host, ServerConfig config, Settings settings, WorldImage image, Path dataRoot, ServerLog log)
             throws IOException {
         this.host = host;
+        this.platform = host.platform();
         this.config = config;
         this.settings = settings;
         this.log = log;
@@ -179,25 +182,7 @@ public final class GameServer implements AutoCloseable {
                 config.game().serverName());
         world.metrics = metrics;
         if (!settings.testCapability()) {
-            Settings.Crash c = settings.crash();
-            crashReports = new fastrsc.server.ops.CrashReports(c.dir().orElse(log.path().resolveSibling("crashes")),
-                    c.capMb() * 1024L * 1024L, config.game().serverName(), host.realm(), log::line, System::currentTimeMillis);
-            if (!settings.lockstep()) {
-                unwatch = fastrsc.server.ops.CarrierWatch.watch(log::line, crashReports.dir(), c.capMb() * 1024L * 1024L, host.realm());
-            }
-            Settings.Inbound in = settings.inbound();
-            fastrsc.server.ops.InboundLogWriter writer = null;
-            if (in.logDir().isPresent()) {
-                try {
-                    writer = new fastrsc.server.ops.InboundLogWriter(in.logDir().get(), in.logMb() * 1024L * 1024L,
-                            config.game().serverName(), INBOUND_CHUNKS, fastrsc.server.ops.InboundRecords.segment(
-                                    host.worldNumber(config.game().worldNumber()), inboundConfig(), config.game().serverName(), host.realm()),
-                            log::line);
-                } catch (java.io.IOException e) {
-                    throw new java.io.UncheckedIOException("the inbound log's directory " + in.logDir().get(), e);
-                }
-            }
-            world.inbound = new fastrsc.server.ops.InboundLog(in.ringMb() * 1024 * 1024, writer);
+            platform.live(this);
         }
         if (settings.auditLog()) {
             world.audit = fastrsc.server.audit.AuditLog.open(world, log.path().resolveSibling("audit"), config.game().serverName(),
@@ -240,7 +225,7 @@ public final class GameServer implements AutoCloseable {
         world.populate();
         Stream pluginOrder = streams.stream(Purpose.PLUGIN_ORDER, 0);
         List<fastrsc.server.action.Content.Plugin> plugins = new ArrayList<>();
-        for (PluginCensus.Instance i : PluginCensus.instances(dataRoot.resolve("plugins.jar"))) {
+        for (PluginCensus.Instance i : platform.plugins(dataRoot)) {
             plugins.add(fastrsc.server.action.Content.Plugin.drawn(i, pluginOrder));
         }
         this.npcAi = new NpcAi(world);
@@ -327,7 +312,8 @@ public final class GameServer implements AutoCloseable {
             }
         };
         settings.sleepwords().check(dataRoot, settings.testCapability());
-        world.sleep = new fastrsc.server.player.Sleep(world, dataRoot, players, settings.sleepwords());
+        world.sleep = new fastrsc.server.player.Sleep(world, players, settings.sleepwords(),
+                platform.sleepWords(world, dataRoot, settings.sleepwords()));
         this.playerTick = new fastrsc.server.player.PlayerTick(world, settings, worldEntry, i -> playerSlots[i],
                 p -> !p.removed && playerSlots[p.index] == p, this::autosave);
         this.combat = playerTick.combat();
@@ -552,17 +538,20 @@ public final class GameServer implements AutoCloseable {
             }
         };
         computeDigest();
-        SocketTransport sockets = new SocketTransport(settings.testCapability(), log::line);
-        sockets.trust(settings.clientAddresses());
-        sockets.bindTo(settings.bindAddress().orElse(null));
-        if (settings.clientAddresses().publicOnly() && settings.bindAddress().isEmpty()) {
-            // A port bound to every interface takes connections that pass no proxy: from the LAN or the box, where an
-            // operator-local account's name plays unrecorded. Told, not refused: a deliberate deviation (design §2, D-public-clients).
-            log.line("WARNING public_clients_only is on and bind_address is unset: the game, WebSocket and bot transport ports"
-                    + " bind every interface; set bind_address to the address the proxy reaches them at, 127.0.0.1 behind one on the box");
-        }
-        this.transport = sockets;
+        this.transport = platform.transport(settings, log::line);
         transport.start(config.game().serverPort(), this::received);
+        logins.yieldToLogin = p -> takeOverFromMap(p, false);
+        logins.yieldElsewhere = (name, number) -> backbone.mapYield(number, name);
+        platform.opened(this, transport);
+        this.gameThread = Thread.ofPlatform().name(config.game().serverName() + " : GameThread").start(this::loop);
+        countdown.register();
+    }
+
+    /**
+     * The JVM's sockets once the game port listens ({@link Platform#jvm}): the world's certificate, its bot transport, its
+     * own WebSocket port, the JVM's WebSocket endpoint, its map feed on the JVM's map links and the bot transport's port.
+     */
+    void openSockets(SocketTransport sockets) throws IOException {
         metrics.connections(sockets::openByWire);
         world.tls = certificate(config);
         this.botTransport = settings.botTransport().enabled() ? botTransport(sockets) : null;
@@ -575,8 +564,6 @@ public final class GameServer implements AutoCloseable {
             backbone.mapSessionReceiver(botTransport.transport().maps()::session);
             backbone.mapYieldReceiver(this::mapYield);
         }
-        logins.yieldToLogin = p -> takeOverFromMap(p, false);
-        logins.yieldElsewhere = (name, number) -> backbone.mapYield(number, name);
         // The world on the JVM's map links (docs/2026-11-24-world-map.md §7.3): its feed read on a thread of the map's.
         if (botTransport != null && worldFeed != null) {
             int number = host.worldNumber(config.game().worldNumber());
@@ -584,9 +571,6 @@ public final class GameServer implements AutoCloseable {
             this.ownTaps = new fastrsc.server.feed.OwnTaps(world, number, this::byIndex,
                     new fastrsc.server.player.ClientState(world, worldEntry, playerTick.packets().friends()), log::line);
             botTransport.transport().maps().tap(ownTaps);
-        } else {
-            this.mapFeed = null;
-            this.ownTaps = null;
         }
         if (botTransport != null && settings.botTransport().port() != 0) {
             fastrsc.server.net.BotTransport t = botTransport.transport();
@@ -605,8 +589,6 @@ public final class GameServer implements AutoCloseable {
         if (!settings.botTransport().upstreamWebSocket()) {
             log.line("upstream_websocket: false: no WebSocket port of the world's own; the game's WebSocket is not served");
         }
-        this.gameThread = Thread.ofPlatform().name(config.game().serverName() + " : GameThread").start(this::loop);
-        countdown.register();
     }
 
     /**
@@ -896,6 +878,33 @@ public final class GameServer implements AutoCloseable {
         return true;
     }
 
+    /**
+     * A world without the test capability, as it boots ({@link Platform#live}): its crash reports, the carrier watch off
+     * lockstep, and its inbound log, on disk when {@code inbound_log_dir} names a directory.
+     */
+    void keepReports() {
+        Settings.Crash c = settings.crash();
+        fastrsc.server.ops.CrashReports reports = new fastrsc.server.ops.CrashReports(c.dir().orElse(log.path().resolveSibling("crashes")),
+                c.capMb() * 1024L * 1024L, config.game().serverName(), host.realm(), log::line, System::currentTimeMillis);
+        crashReporter = (kind, why, e, involved) -> writeCrashReport(reports, kind, why, e, involved);
+        if (!settings.lockstep()) {
+            unwatch = fastrsc.server.ops.CarrierWatch.watch(log::line, reports.dir(), c.capMb() * 1024L * 1024L, host.realm());
+        }
+        Settings.Inbound in = settings.inbound();
+        fastrsc.server.ops.InboundLogWriter writer = null;
+        if (in.logDir().isPresent()) {
+            try {
+                writer = new fastrsc.server.ops.InboundLogWriter(in.logDir().get(), in.logMb() * 1024L * 1024L,
+                        config.game().serverName(), INBOUND_CHUNKS, fastrsc.server.ops.InboundRecords.segment(
+                                host.worldNumber(config.game().worldNumber()), inboundConfig(), config.game().serverName(), host.realm()),
+                        log::line);
+            } catch (java.io.IOException e) {
+                throw new java.io.UncheckedIOException("the inbound log's directory " + in.logDir().get(), e);
+            }
+        }
+        world.inbound = new fastrsc.server.ops.InboundLog(in.ringMb() * 1024 * 1024, writer);
+    }
+
     /** The world's log file, once every line logged so far is in it; off the game thread, which never waits on the disk. */
     public String logFile() {
         log.drain();
@@ -1147,11 +1156,11 @@ public final class GameServer implements AutoCloseable {
         if (botTransport != null) {
             botTransport.tickStarted();
         }
-        SocketTransport.holdWakes();
+        platform.holdWakes();
         try {
             updates();
         } finally {
-            SocketTransport.wakeHeld();
+            platform.wakeHeld();
             if (botTransport != null) {
                 botTransport.flushPoint();
             }
@@ -2674,9 +2683,12 @@ public final class GameServer implements AutoCloseable {
      * alert names its path. Nothing on a world without reports (the test capability's).
      */
     private void crashReport(String kind, String why, Throwable e, List<Player> involved) {
-        if (crashReports == null) {
-            return;
+        if (crashReporter != null) {
+            crashReporter.report(kind, why, e, involved);
         }
+    }
+
+    private void writeCrashReport(fastrsc.server.ops.CrashReports reports, String kind, String why, Throwable e, List<Player> involved) {
         if (world.inbound != null) {
             world.inbound.flush();
         }
@@ -2692,7 +2704,7 @@ public final class GameServer implements AutoCloseable {
         } catch (RuntimeException x) {
             inbound = "the packets could not be read: " + x + "\n";
         }
-        java.nio.file.Path at = crashReports.write(kind, why, e, world.tick(), state, inbound);
+        java.nio.file.Path at = reports.write(kind, why, e, world.tick(), state, inbound);
         if (at != null) {
             log.line("ALERT crash report written: " + at);
         }
@@ -2839,8 +2851,16 @@ public final class GameServer implements AutoCloseable {
     /** The most of every player's packets a report holds. */
     private static final int EVERYONES_PACKETS = 20_000;
 
-    /** The world's crash reports; null under the test capability, whose failures stop the tick instead. */
-    private fastrsc.server.ops.CrashReports crashReports;
+    /** Writes a crash report of a failure. */
+    private interface CrashReporter {
+        void report(String kind, String why, Throwable e, List<Player> involved);
+    }
+
+    /**
+     * The world's crash reports, made only where a world keeps them ({@link #keepReports}), so a world that keeps none
+     * holds no code of theirs; null under the test capability, whose failures stop the tick instead.
+     */
+    private CrashReporter crashReporter;
     /** Takes the world's log off the carrier watch's, so a world stopped is told nothing more. */
     private Runnable unwatch;
 
