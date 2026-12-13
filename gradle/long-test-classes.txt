@@ -81,6 +81,7 @@
 :server:test fastrsc.server.login.LoginPipelineTest
 :server:test fastrsc.server.player.FormFittingBankEquipTest
 :server:test fastrsc.server.player.WalkingFullPathTest
+:web:browserTest fastrsc.web.LabEditorBrowserTest
 :web:browserTest fastrsc.web.LabPageBrowserTest
 :web:browserTest fastrsc.web.RealmCardsBrowserTest
 :web:browserTest fastrsc.web.SiteTourMiddleBrowserTest

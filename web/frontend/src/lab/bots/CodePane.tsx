@@ -138,13 +138,27 @@ const SCRIPT = "script.ts";
 
 const uri = (name: string) => monaco.Uri.parse(`file:///${name}`);
 
-/** The files' models: made once, their text the realm's after. */
+/** The files' models: made once, their text the realm's after, and the script checked again against them. */
 function load(files: readonly CodeFile[]) {
+    let changed = false;
     for (const f of files) {
         const model = monaco.editor.getModel(uri(f.name));
         if (!model) monaco.editor.createModel(f.text, "typescript", uri(f.name));
-        else if (model.getValue() !== f.text) model.setValue(f.text);
+        else if (model.getValue() !== f.text) {
+            model.setValue(f.text);
+            changed = true;
+        }
     }
+    if (changed) checkAgain();
+}
+
+/**
+ * Has TypeScript check every model again. Monaco checks a model when its own text changes, not when a file it reads
+ * does (microsoft/monaco-editor#3202), but checks them all when the extra libraries are set: here, set as they are.
+ */
+function checkAgain() {
+    const ts = monaco.typescript.typescriptDefaults;
+    ts.setExtraLibs(Object.entries(ts.getExtraLibs()).map(([filePath, lib]) => ({filePath, content: lib.content})));
 }
 
 /** Monaco's TypeScript, set up as the scripts folder's tsconfig sets up tsc; the API files as models of their own. */

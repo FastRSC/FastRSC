@@ -171,6 +171,29 @@ class AwaitRunTest(unittest.TestCase):
         self.assertEqual(0, out.returncode, out.stderr)
         self.assertEqual(2, len(self.calls('gh run watch')))
 
+    def gh_check(self, *args):
+        return subprocess.run([GH_CHECK, *args], env=self.env, capture_output=True, text=True, cwd=self.tmp.name)
+
+    def no_calls(self):
+        return not os.path.exists(os.path.join(self.state, 'calls'))
+
+    def test_help_prints_the_usage_and_starts_nothing(self):
+        for args in (['--help'], ['-h'], ['help'], ['run', '--help'], ['run', '-h'], ['run', '--shards', '2', '--help'],
+                     ['fetch', '--help']):
+            out = self.gh_check(*args)
+            self.assertEqual(0, out.returncode, (args, out.stderr))
+            self.assertIn('gh-check run [--shards N]', out.stdout, args)
+        self.assertTrue(self.no_calls())
+
+    def test_run_refuses_an_option_it_does_not_know_before_it_starts_anything(self):
+        for args, why in ((['run', '--bogus', 'build'], 'unknown option --bogus'),
+                          (['run', '--offline'], 'unknown option --offline'),
+                          (['run', '--tests'], '--tests takes a value')):
+            out = self.gh_check(*args)
+            self.assertEqual(1, out.returncode, args)
+            self.assertIn(why, out.stderr)
+        self.assertTrue(self.no_calls())
+
     def test_fetch_refuses_a_run_still_going_before_it_downloads_anything(self):
         self.given('statuses', 'in_progress')
         out = subprocess.run([GH_CHECK, 'fetch', '7'], env=self.env, capture_output=True, text=True, cwd=self.tmp.name)

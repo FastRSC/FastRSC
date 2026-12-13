@@ -144,9 +144,13 @@ export class LabClient {
     private readonly side = new ClientSide();
     /** The client's ticks since its login. */
     tick = 0;
-    /** The server's lines shown, the latest 200, oldest first; and every line this tick, players' too. */
+    /**
+     * The server's lines shown, the latest 200, oldest first; every line this tick, players' too, with those written
+     * between ticks since; and the lines of the last read alone.
+     */
     readonly heard: Heard[] = [];
     heardNow: Heard[] = [];
+    heardLast: Heard[] = [];
     private lastShown: Message | null = null;
     /** Each NPC's shop as last seen open, by the NPC's id: an item's buy price at the shop's usual stock, by id. */
     readonly shopsSeen = new Map<number, Map<number, number>>();
@@ -178,6 +182,7 @@ export class LabClient {
 
     /** What the world wrote to the client this tick, then the client's frames until the next. */
     receive(bytes: Uint8Array, frames: number): void {
+        this.heardLast = [];
         let b = bytes;
         if (this.code === null) {
             if (b.length === 0) return;
@@ -208,6 +213,22 @@ export class LabClient {
         v.apply(b, decodeCustom);
         this.tick++;
         for (let i = 0; i < frames; i++) this.world?.update();
+        this.heardNow = [];
+        this.noteMessages(v);
+        this.noteWindows(v);
+    }
+
+    /**
+     * What the world wrote to the client between its ticks (LabWorld.show), taken up at once as part of the last tick:
+     * no tick counted, its packets all read by the client's world, no mob moved, its lines added to this tick's.
+     */
+    receiveBetweenTicks(bytes: Uint8Array): void {
+        this.heardLast = [];
+        if (bytes.length === 0) return;
+        const v = this.view;
+        if (v === null) throw new Error(`${this.name}: bytes between ticks before its login's answer`);
+        v.applyBetweenTicks(bytes, decodeCustom);
+        this.world?.readQueued();
         this.noteMessages(v);
         this.noteWindows(v);
     }
@@ -215,8 +236,9 @@ export class LabClient {
     private noteMessages(v: OwnView): void {
         const all = v.client.messages;
         const from = this.lastShown === null ? 0 : all.lastIndexOf(this.lastShown) + 1;
-        this.heardNow = all.slice(from).map((m) => heardOf(m, this.tick));
-        this.heard.push(...this.heardNow.filter((h) => h.from === null));
+        this.heardLast = all.slice(from).map((m) => heardOf(m, this.tick));
+        this.heardNow.push(...this.heardLast);
+        this.heard.push(...this.heardLast.filter((h) => h.from === null));
         if (this.heard.length > 200) this.heard.splice(0, this.heard.length - 200);
         this.lastShown = all.at(-1) ?? null;
     }

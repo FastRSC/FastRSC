@@ -150,6 +150,11 @@ public final class Sandbox implements AutoCloseable {
         return server.labEdit(username, edit);
     }
 
+    /** What the lab's calls made at this tick boundary written to every player's client now ({@link GameServer#labShow}). */
+    public void labShow() throws TimeoutException {
+        server.labShow();
+    }
+
     /** The character {@code username} plays killed with no opponent ({@link GameServer#labKill}). */
     public String labKill(String username) throws TimeoutException {
         return server.labKill(username);

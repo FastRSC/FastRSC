@@ -87,6 +87,7 @@ class LabCallsLiveTest {
             assertThrows(IllegalStateException.class, () -> world.server.labKill("labbot"));
             assertThrows(IllegalStateException.class, () -> world.server.labSpawnNpc(MUGGER, 125, 651, 1, 5));
             assertThrows(IllegalStateException.class, () -> world.server.labEdit("labbot", "{\"kind\":\"location\",\"x\":125,\"y\":650}"));
+            assertThrows(IllegalStateException.class, world.server::labShow);
         }
     }
 

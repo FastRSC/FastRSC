@@ -182,6 +182,18 @@ public final class Exports {
         });
     }
 
+    /** What the lab's calls made at this tick boundary written to every player's client now, no tick run. */
+    @JSExport
+    public static JSPromise<JSUndefined> labShow() {
+        return JSPromise.runAsync(() -> {
+            try {
+                world().labShow();
+            } catch (java.util.concurrent.TimeoutException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+    }
+
     /** The character {@code username} plays killed with no opponent: {@code {}} or {@code {"refused"}}. */
     @JSExport
     public static JSPromise<JSString> labKill(String username) {

@@ -265,18 +265,32 @@ export class ClientWorld {
      */
     update(): boolean {
         if (this.closed) return true;
-        const next = this.queue.at(0);
-        if (next !== undefined) {
-            const loads = next.kind === "seed" || next.opcode === IN.players;
-            const plane = next.kind === "seed" ? Math.floor(next.seed.self.y / FLOOR_HEIGHT) : this.requestedPlane;
-            if (loads && this.collision.floor(plane) === null) return false;
-            this.queue.shift();
-            if (next.kind === "seed") this.seed(next.seed);
-            else this.handlePacket(next.opcode, next.payload);
-        }
+        if (this.queue.length > 0 && !this.readNext()) return false;
         if (this.showAppearanceChange || this.showSetRecoveryQuestion || this.showSetContactDetails) return true;
         this.movePlayers();
         this.moveNpcs();
+        return true;
+    }
+
+    /**
+     * Every packet queued read now, in order, as the next frames would read them one each, no mob moved: what the world
+     * wrote between its ticks taken up before the next. It stops at one whose floor is still loading.
+     */
+    readQueued(): void {
+        while (!this.closed && this.queue.length > 0 && this.readNext()) {
+            // Each read takes its packet off the queue.
+        }
+    }
+
+    /** The next packet queued read; false while the floor it needs is still loading. */
+    private readNext(): boolean {
+        const next = this.queue[0];
+        const loads = next.kind === "seed" || next.opcode === IN.players;
+        const plane = next.kind === "seed" ? Math.floor(next.seed.self.y / FLOOR_HEIGHT) : this.requestedPlane;
+        if (loads && this.collision.floor(plane) === null) return false;
+        this.queue.shift();
+        if (next.kind === "seed") this.seed(next.seed);
+        else this.handlePacket(next.opcode, next.payload);
         return true;
     }
 

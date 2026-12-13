@@ -1,7 +1,9 @@
 // A run of the lab: a world of its own booted from a seed, its bot running a script, the lab's pokes and character edits
 // the world's calls on the bot (LabWorld.edit, kill, spawnNpc). What happens in it follows from its start (the seed and
 // the script) and its inputs, each applied at a tick boundary and logged with its tick, and from nothing else: not the
-// wall clock, nor when the page's messages come. The same start and log give the same run, tick for tick.
+// wall clock, nor when the page's messages come. The same start and log give the same run, tick for tick. What a call
+// made is shown to the bot's client at its boundary (LabWorld.show), so a paused run shows it with no tick taken, and
+// the script's next tick reads it.
 import type {Collision} from "../../../world/play/collision.ts";
 import {walkCommand} from "../../../world/play/walk.ts";
 import type {Realm} from "../lang/api.ts";
@@ -182,6 +184,7 @@ export class LabSession {
             const made = await this.world.edit(this.bot.client.name, e);
             if (made.refused != null) throw new StartRefused(`scriptConfig.lab: ${made.refused}`);
         }
+        await this.world.show();
     }
 
     /** The quests a character's stages are of. */
@@ -203,6 +206,7 @@ export class LabSession {
         const name = this.bot.client.name;
         if (i.k === "character") {
             this.answered.push({n: i.n, ...(await this.world.edit(name, i.edit))});
+            await this.world.show();
             return;
         }
         const me = this.bot.client.view?.self;
@@ -231,6 +235,7 @@ export class LabSession {
                 await this.world.spawnNpc(MUGGER, me.x, me.y + 1, 1, MUGGER_MINUTES);
                 break;
         }
+        await this.world.show();
     }
 
     /** A tile the bot could walk to, between `min` and `max` tiles from it, drawn from the seed and the tick. */

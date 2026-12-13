@@ -156,6 +156,18 @@ async function snapshot(): Promise<void> {
     post(s);
 }
 
+/**
+ * A paused run is at a tick boundary: an input on the world is made now, as the next tick would make it first, and
+ * shown to the bot's client and the page at once.
+ */
+function madeWhilePaused(): void {
+    if (running) return;
+    then(async () => {
+        await session?.applyInputs();
+        await snapshot();
+    });
+}
+
 onmessage = (e: MessageEvent<ToWorker>) => {
     const m = e.data;
     switch (m.k) {
@@ -196,15 +208,11 @@ onmessage = (e: MessageEvent<ToWorker>) => {
         }
         case "poke":
             session?.input({k: "poke", poke: m.poke});
+            madeWhilePaused();
             break;
         case "character":
             session?.input({k: "character", n: m.n, edit: m.edit});
-            // A paused run is at a tick boundary: the edit is made now, as the next tick would make it first.
-            if (!running)
-                then(async () => {
-                    await session?.applyInputs();
-                    await snapshot();
-                });
+            madeWhilePaused();
             break;
         case "run":
             running = m.on && session !== null && session.bot.stopped === null;

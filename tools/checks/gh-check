@@ -49,6 +49,8 @@
 #                    logs and screenshots come back into DIR/installer-logs. SYSTEMS, of windows, macos and linux
 #                    joined by commas (--installer windows), runs only theirs; default all.
 #       --out, --no-checkout  as for fetch.
+#       GRADLE ARGS  tasks, and of Gradle's options -P, -D, -x, --tests, --continue, --rerun-tasks, --rerun, --info and
+#                    --stacktrace; another option is refused unless it comes after --.
 #       Before it sends anything, it publishes the private inputs again if they changed here (`inputs`); each run also
 #       cleans as `clean` does.
 #   gh-check watch [RUN]
@@ -97,7 +99,8 @@ FULL=(--continue build :content-api:cabbageTest :server:differentialTest :world:
 MAIN_SHARDS=6
 NIGHTLY_HOURS=36
 
-usage() { sed -n '2,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//' >&2; exit 2; }
+help() { sed -n '2,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'; }
+usage() { help >&2; exit 2; }
 
 # The inputs table, ops/inputs.tsv, which the checkout's tree carries to the runners (shard.init.gradle reads it there).
 table() {
@@ -194,6 +197,7 @@ fetch() {
     case $1 in
       --out) out=$(readlink -m "$2"); shift 2 ;;
       --no-checkout) checkout=0; shift ;;
+      -h | --help) help; exit 0 ;;
       -*) usage ;;
       *) run=$1; shift ;;
     esac
@@ -341,7 +345,14 @@ run() {
       --no-watch) watch=0; shift ;;
       --out) out+=(--out "$2"); shift 2 ;;
       --no-checkout) out+=(--no-checkout); shift ;;
+      -h | --help) help; exit 0 ;;
       --) shift; gradle+=("$@"); break ;;
+      # Gradle's options a check takes; any other goes after --, so that a mistyped one of gh-check's never starts a run.
+      -P?* | -D?* | --continue | --rerun-tasks | --rerun | --info | --stacktrace) gradle+=("$1"); shift ;;
+      -x | --exclude-task | --tests)
+        [ $# -gt 1 ] || die "$1 takes a value"
+        gradle+=("$1" "$2"); shift 2 ;;
+      -*) die "unknown option $1: gh-check run's are in --help; another of Gradle's goes after --" ;;
       *) gradle+=("$1"); shift ;;
     esac
   done
@@ -492,6 +503,7 @@ times() {
 cmd=${1:-}
 [ $# -gt 0 ] && shift
 case $cmd in
+  -h | --help | help) help ;;
   run) run "$@" ;;
   watch) follow_run "${1:-$(default_run)}" 10 ;;
   fetch) fetch "$@" ;;

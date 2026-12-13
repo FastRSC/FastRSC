@@ -108,14 +108,18 @@ export class LabBot {
         if (this.log.length > 400) this.log.splice(0, this.log.length - 400);
     }
 
-    /** What the client read this tick, followed: its messages, its walk and its fight. */
-    heard(): void {
+    /**
+     * What the client read last, followed: its messages, its walk and its fight; read `between` ticks, only a move
+     * counts, as no tick passed standing still or fighting.
+     */
+    heard(between = false): void {
         const c = this.client;
-        for (const h of c.heardNow) this.note(h.from === null ? h.text : `${h.from}: ${h.text}`, true);
+        for (const h of c.heardLast) this.note(h.from === null ? h.text : `${h.from}: ${h.text}`, true);
         const v = c.view;
         if (v === null) return;
         const me = v.self;
         const moved = this.lastAt?.x !== me.x || this.lastAt.y !== me.y;
+        if (between && !moved) return;
         this.lastAt = {x: me.x, y: me.y};
         this.still = moved ? 0 : this.still + 1;
         const to = this.followed.walkingTo;
@@ -472,6 +476,19 @@ export class LabWorld {
     /** NPC `id` spawned at a tile as `::spawnnpc` spawns one: wandering within `radius` of it, gone after `minutes`. */
     async spawnNpc(id: number, x: number, y: number, radius: number, minutes: number): Promise<Made> {
         return madeOf(await this.world.labSpawnNpc(id, x, y, radius, minutes));
+    }
+
+    /**
+     * What the calls made at this tick boundary shown to each client now, as the next tick's update would show it, and
+     * each client's read of it, no tick taken (LabClient.receiveBetweenTicks).
+     */
+    async show(): Promise<void> {
+        await this.world.labShow();
+        for (const b of this.bots) {
+            const d = this.world.drain(b.client.conn);
+            b.client.receiveBetweenTicks(new Uint8Array(d.buffer, d.byteOffset, d.byteLength));
+            b.heard(true);
+        }
     }
 
     /** Each client's heartbeat that is due, one tick of the world, then each client's read of what it wrote. */

@@ -2504,6 +2504,27 @@ public final class GameServer implements AutoCloseable {
     }
 
     /**
+     * What the lab's calls made at this tick boundary shown to every player's client now, as the next tick's update phase
+     * would show it: each player's view update as it stands, then everything its outbox holds written to its connection.
+     * A player whose logout is queued takes nothing, as in the phase. The write ends no tick, so no lockstep 248 closes it.
+     * The tick after updates each view again from what this left.
+     */
+    public void labShow() throws TimeoutException {
+        requireTestCapability();
+        call(() -> {
+            viewUpdater.startUpdates();
+            for (Player p : byIndex()) {
+                if (p.logoutQueued) {
+                    continue;
+                }
+                viewUpdater.sendUpdatePackets(p);
+                sessionOf.get(p).connection.write(p.out.take());
+            }
+            return null;
+        }, 60_000);
+    }
+
+    /**
      * The lab's kill of the character {@code username} plays here, made at this tick boundary as {@code ::kill} kills
      * (Admins.java:1440-1442): the damage of the hits left shown, hits to 0, then the engine's death with no opponent, as
      * poison's. With no killer, the bones and the tradable drops are the world's at once, as after a death to an NPC

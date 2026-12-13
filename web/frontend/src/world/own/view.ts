@@ -229,6 +229,18 @@ export class OwnView {
         this.lines = [];
         this.shots = [];
         this.teleports = [];
+        this.read(bytes, decoder);
+    }
+
+    /**
+     * Bytes the world wrote between ticks, read as part of the last tick's view: no tick is taken, and its lines,
+     * projectiles and bubbles are added to.
+     */
+    applyBetweenTicks(bytes: Uint8Array, decoder: Decoder): void {
+        this.read(bytes, decoder);
+    }
+
+    private read(bytes: Uint8Array, decoder: Decoder): void {
         const bubble = this.layout.opcodes[OP.teleBubble];
         for (const p of packets(bytes, this.layout.framing)) {
             this.onPacket?.(p.opcode, p.payload);

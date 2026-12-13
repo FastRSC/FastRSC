@@ -24,6 +24,11 @@ export interface WorldExports {
     labCharacter(username: string): Promise<string>;
     /** A staff edit's JSON object made to the character a player plays: `{"line"}` or `{"refused"}`. */
     labEdit(username: string, edit: string): Promise<string>;
+    /**
+     * What the lab's calls made at this tick boundary written to every player's client now, as the next tick's update
+     * phase would show it: each player's view update, then what its outbox holds. No tick runs.
+     */
+    labShow(): Promise<void>;
     /** The character a player plays killed with no opponent: `{}` or `{"refused"}`. */
     labKill(username: string): Promise<string>;
     /** An NPC spawned at a tile, within `radius` of it, never respawning, gone after `minutes`: `{}` or `{"refused"}`. */
