@@ -33,8 +33,6 @@ public final class ChannelLink implements Wire.Link, SocketTransport.Member {
     static final int BATCH_FRAMES = 64;
 
     static final int BATCH_BYTES = 256 * 1024;
-    /** In the queue: everything before it written, the channel closes. */
-    private static final byte[] CLOSE = new byte[0];
 
     private final SocketChannel channel;
     private final SocketTransport.Shard shard;
@@ -57,7 +55,6 @@ public final class ChannelLink implements Wire.Link, SocketTransport.Member {
     private final ByteBuffer[] batch = new ByteBuffer[BATCH_FRAMES];
     private int at;
     private int count;
-    private boolean closing;
 
     private ChannelLink(Socket socket, SocketChannel channel, SocketTransport.Shard shard, Wire.Handshake said,
             String subprotocol) {
@@ -144,15 +141,10 @@ public final class ChannelLink implements Wire.Link, SocketTransport.Member {
         return queued.get();
     }
 
-    /** What waits is dropped, the write under way kept whole; a close asked for stays asked for. */
+    /** What waits is dropped, the write under way kept whole. */
     public void drop() {
-        boolean close = false;
         for (byte[] f; (f = out.poll()) != null; ) {
             queued.addAndGet(-f.length);
-            close |= f == CLOSE;
-        }
-        if (close) {
-            out.add(CLOSE);
         }
         shard.see(this);
     }
@@ -160,12 +152,6 @@ public final class ChannelLink implements Wire.Link, SocketTransport.Member {
     /** {@code r} is run on the shard each time it has written everything sent, the queue empty. */
     public void onDrained(Runnable r) {
         drained = r;
-    }
-
-    /** Closes the channel once everything sent before has been written. */
-    public void closeAfterWrites() {
-        out.add(CLOSE);
-        shard.see(this);
     }
 
     /** Closes the channel now; the reader's next read fails. */
@@ -268,18 +254,10 @@ public final class ChannelLink implements Wire.Link, SocketTransport.Member {
         try {
             while (true) {
                 if (at == count) {
-                    if (closing) {
-                        end();
-                        return;
-                    }
                     take();
                     if (at == count) {
                         interest(false);
-                        if (closing) {
-                            end();
-                        } else {
-                            drained.run();
-                        }
+                        drained.run();
                         return;
                     }
                 }
@@ -297,17 +275,13 @@ public final class ChannelLink implements Wire.Link, SocketTransport.Member {
         }
     }
 
-    /** The next write's frames off the queue, up to a close. */
+    /** The next write's frames off the queue. */
     private void take() {
         at = 0;
         count = 0;
         long bytes = 0;
         for (byte[] f; count < BATCH_FRAMES && bytes < BATCH_BYTES && (f = out.poll()) != null; ) {
             queued.addAndGet(-f.length);
-            if (f == CLOSE) {
-                closing = true;
-                return;
-            }
             batch[count++] = ByteBuffer.wrap(f);
             bytes += f.length;
         }

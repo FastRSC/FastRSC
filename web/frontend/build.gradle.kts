@@ -154,7 +154,9 @@ val bundles = pages.map { (page, path) ->
         description = "The $page page's production bundle, served at $path."
         group = "build"
         usesService(nodeSlots())
-        dependsOn(ci, sourcePackagesCi, rendererConfig, stockAssets, lint, typecheck)
+        dependsOn(ci, sourcePackagesCi, rendererConfig, stockAssets)
+        // After the checks when a build runs both (check, build); a build of the jar alone (a deployment's) runs neither.
+        mustRunAfter(lint, typecheck)
         workingDir.set(projectDir)
         command.set("vite")
         args.set(listOf("build"))

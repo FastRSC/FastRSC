@@ -1,7 +1,14 @@
 package fastrsc.tools.realmbake;
 
+import static java.nio.charset.StandardCharsets.UTF_8;
+
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.lang.management.ManagementFactory;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -11,7 +18,7 @@ import openrsc.mapbake.BakedTree;
 import openrsc.mapbake.WorldBake;
 
 /**
- * A realm's map bake for a deployment (web's {@code mapBake-<key>}): map-bake's bake of the realm ({@link WorldBake#bake}),
+ * A realm's map bake for a deployment (web's {@code mapBake}): map-bake's bake of the realm ({@link WorldBake#bake}),
  * then the route planner the pages run, beside its files ({@link NavFiles}).
  *
  * <pre>
@@ -26,6 +33,9 @@ import openrsc.mapbake.WorldBake;
  * world-*.bundle}), {@code --world-module} the folder of the world's module and its runtime ({@code :sandbox}'s {@code
  * world.wasm} and {@code world-runtime.js}). Exits 0 when baked or already current, 2 on arguments it cannot use, 1 when
  * the bake failed. Without {@code --client-cache}, the bake has no 3D world; without the lab's two, no lab.
+ *
+ * <p>Several realms' arguments, each set after the last separated by {@link #AND}, bake all at once, each in a JVM of its
+ * own with this one's options ({@link #each}): web's {@code mapBake} bakes a deployment's realms so.
  */
 public final class RealmBake {
 
@@ -50,7 +60,71 @@ public final class RealmBake {
     /** The lab's options, given both or neither. */
     private static final List<String> LAB = List.of("--world-bundle", "--world-module");
 
+    /** Between one realm's arguments and the next's. */
+    public static final String AND = "--and";
+
     private RealmBake() {}
+
+    /** {@code args} split at each {@link #AND}. */
+    static List<List<String>> realms(String[] args) {
+        List<List<String>> out = new ArrayList<>();
+        List<String> one = new ArrayList<>();
+        for (String a : args) {
+            if (a.equals(AND)) {
+                out.add(one);
+                one = new ArrayList<>();
+            } else {
+                one.add(a);
+            }
+        }
+        out.add(one);
+        return out;
+    }
+
+    /**
+     * Bakes each realm's arguments in a JVM of its own, all at once, with this JVM's options and class path; each line
+     * of a bake's output is printed with its realm's key before it. The worst exit code of the bakes.
+     */
+    static int each(List<List<String>> realms) throws Exception {
+        String java = Path.of(System.getProperty("java.home"), "bin", "java").toString();
+        List<String> options = ManagementFactory.getRuntimeMXBean().getInputArguments();
+        List<Process> bakes = new ArrayList<>();
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> bakes.forEach(Process::destroy)));
+        List<Thread> readers = new ArrayList<>();
+        List<String> keys = new ArrayList<>();
+        for (List<String> args : realms) {
+            int at = args.indexOf("--key");
+            String key = at >= 0 && at + 1 < args.size() ? args.get(at + 1) : "realm " + (keys.size() + 1);
+            List<String> command = new ArrayList<>(List.of(java));
+            command.addAll(options);
+            command.addAll(List.of("-cp", System.getProperty("java.class.path"), RealmBake.class.getName()));
+            command.addAll(args);
+            Process bake = new ProcessBuilder(command).redirectErrorStream(true).start();
+            bakes.add(bake);
+            keys.add(key);
+            Thread reader = new Thread(() -> {
+                try (BufferedReader lines = new BufferedReader(new InputStreamReader(bake.getInputStream(), UTF_8))) {
+                    for (String line; (line = lines.readLine()) != null; ) {
+                        System.out.println(key + ": " + line);
+                    }
+                } catch (IOException e) {
+                    System.err.println(key + ": its output: " + e);
+                }
+            });
+            reader.start();
+            readers.add(reader);
+        }
+        int worst = 0;
+        for (int i = 0; i < bakes.size(); i++) {
+            int code = bakes.get(i).waitFor();
+            readers.get(i).join();
+            if (code != 0) {
+                System.err.println("realm bake: " + keys.get(i) + " exited " + code);
+                worst = Math.max(worst, code);
+            }
+        }
+        return worst;
+    }
 
     /** The one {@code world-*.bundle} in {@code dir}. */
     static Path worldBundle(Path dir) throws java.io.IOException {
@@ -65,6 +139,19 @@ public final class RealmBake {
     }
 
     public static void main(String[] args) {
+        List<List<String>> realms = realms(args);
+        if (realms.size() > 1) {
+            int code;
+            try {
+                code = each(realms);
+            } catch (Exception e) {
+                System.err.println("realm bake: the bakes failed");
+                e.printStackTrace();
+                code = 1;
+            }
+            System.exit(code);
+            return;
+        }
         Map<String, Path> o = new HashMap<>();
         try {
             for (int i = 0; i < args.length; i += 2) {

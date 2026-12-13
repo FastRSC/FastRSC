@@ -23,6 +23,17 @@
         Prints gradle/long-test-classes.txt from a fetched run: each class, nested ones apart, that took LONG seconds
         or more, and every class of cabbageTest, as `times` picks them; a test task the run did not run keeps its
         lines from TREE's copy.
+    checks.py affected TREE
+        The tasks a change reaches (gh-check suggest, --auto), from the changed paths on stdin, one a line: FULL for a
+        change to the build itself (FULL_PATHS), else each reached project's build and EXTRA_TASKS, NUL-joined; why
+        each was reached goes to stderr. A project's own tests and the files its tests read (docs/,
+        gradle/test-reads.tsv) reach that project alone; any other change reaches its users too.
+    checks.py estimate TREE ARGS...
+        "shards seconds" for a run of ARGS, from TREE's test-times.tsv: one shard with --tests, else about
+        SHARD_SECONDS of work a shard, at most MAX_SHARDS.
+    checks.py failed DIR
+        The arguments that run again what failed in a fetched run, NUL-joined: each failed top-level test class after
+        its task's --tests, and each task that failed without a failed test.
 """
 import glob
 import os

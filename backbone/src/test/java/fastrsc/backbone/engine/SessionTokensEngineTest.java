@@ -13,12 +13,12 @@ import fastrsc.backbone.admin.Launchers;
 import fastrsc.backbone.admin.Operator;
 import fastrsc.backbone.admin.Users;
 import fastrsc.backbone.store.SessionTokenRows;
+import fastrsc.embeddedpg.HeldPort;
 import fastrsc.server.login.SessionTokens;
 import fastrsc.server.login.RsaKeys;
 import fastrsc.server.net.BotWire;
 import fastrsc.server.net.TestBotLink;
 import java.io.Writer;
-import java.net.ServerSocket;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -44,12 +44,6 @@ class SessionTokensEngineTest {
 
     private static final Duration WAIT = Duration.ofSeconds(20);
     private static final int LOGOUT = 102;
-
-    private static int freePort() throws Exception {
-        try (ServerSocket s = new ServerSocket(0)) {
-            return s.getLocalPort();
-        }
-    }
 
     /** The deployment's world {@code 1}, its bot links on {@code botPort}. */
     private static fastrsc.backbone.DeploymentConfig deployment(String url, Path root, Path dir, int botPort) {
@@ -174,7 +168,7 @@ class SessionTokensEngineTest {
         try (Writer w = Files.newBufferedWriter(config)) {
             Deployed.properties(url, root, dir, 1).store(w, "the deployment");
         }
-        int botPort = freePort();
+        int botPort = HeldPort.forTheJvm();
         try (Worlds worlds = Worlds.boot(deployment(url, root, dir, botPort));
                 Operator op = Operator.open(config, dir)) {
             int port = worlds.worlds().getFirst().server().port();
@@ -290,7 +284,7 @@ class SessionTokensEngineTest {
             try (Writer w = Files.newBufferedWriter(config)) {
                 Deployed.properties(url, root, dir, 1).store(w, "the deployment");
             }
-            int botPort = freePort();
+            int botPort = HeldPort.forTheJvm();
             try (Worlds worlds = Worlds.boot(deployment(url, root, dir, botPort));
                     Operator op = Operator.open(config, dir)) {
                 int port = worlds.worlds().getFirst().server().port();

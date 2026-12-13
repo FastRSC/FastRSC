@@ -67,34 +67,10 @@ if (fresh) {
     }
 }
 
-// Maven Central answers a run's many runners with 429. What the restored dependency cache has no metadata for from
-// Central (a dependency the lab added since ci.yml saved it, or one cached from another repository, as the plugin
-// portal's teavm-tooling is) comes from Google's mirror of Central first; what it has resolves from the cache as before.
-// The cache keeps each module's metadata by the repository it came from, in the newest store (this Gradle's): Central's
-// is the repository most of it came from.
+// Maven Central's 429s: the dependencies the restored cache lacks come from Google's mirror (mirror.init.gradle).
 def ext = gradle.extensions.extraProperties
-if (System.getenv('CHECK_SHARDS') && !ext.has('checksMirrored')) {
-    ext.set('checksMirrored', true)
-    def stores = new File(gradle.gradleUserHomeDir, 'caches/modules-2').listFiles()?.findAll { it.name ==~ /metadata-2\.\d+/ }
-    def store = stores ? stores.max { Integer.parseInt(it.name.substring(it.name.indexOf('.') + 1)) } : null
-    def descriptors = store == null ? null : new File(store, 'descriptors')
-    def byRepository = [:].withDefault { [] }
-    if (descriptors?.isDirectory()) {
-        descriptors.eachDir { g -> g.eachDir { m -> m.eachDir { v -> v.eachDir { r -> byRepository[r.name] << [g.name, m.name, v.name] } } } }
-    }
-    def cached = byRepository ? byRepository.max { it.value.size() }.value : []
-    def mirror = { RepositoryHandler repos ->
-        repos.maven {
-            name = 'CentralMirror'
-            url = 'https://maven-central.storage-download.googleapis.com/maven2/'
-            content { cached.each { excludeVersion(it[0], it[1], it[2]) } }
-        }
-    }
-    beforeSettings { settings ->
-        mirror(settings.pluginManagement.repositories)
-        settings.pluginManagement.repositories.gradlePluginPortal()
-        mirror(settings.dependencyResolutionManagement.repositories)
-    }
+if (System.getenv('CHECK_SHARDS')) {
+    apply from: new File(scriptDir, 'mirror.init.gradle')
 }
 
 abstract class CheckTaskTimes implements BuildService<CheckTaskTimes.Params>, OperationCompletionListener, AutoCloseable {
@@ -334,6 +310,11 @@ if (gradle.parent == null) gradle.taskGraph.whenReady { graph ->
         }
         have[best].addAll(u.needs)
     }
+
+    // A split task whose classes all went to one shard runs whole there, as in a run of one shard: its cache key is the
+    // same.
+    split.removeAll(split.findAll { t -> units.findAll { it.task == t }.collect { it.shard }.unique().size() == 1 })
+    units.findAll { it.task != null && !(it.task in split) }.each { u -> u.tasks = [u.task]; u.task = null; u.cls = null }
 
     def mine = units.findAll { it.shard == shard }
     def owner = [:]   // split task -> class -> shard

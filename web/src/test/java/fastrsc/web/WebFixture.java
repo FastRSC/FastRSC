@@ -147,13 +147,13 @@ final class WebFixture implements AutoCloseable {
 
     /**
      * Where {@link #radiumBake} finds {@code :realm-bake}'s runtime classpath, which {@code :web:browserTest} names: the bake
-     * runs on its own, as {@code mapBake-<key>} runs it, for the 2D map's baker stays out of the website's classpath.
+     * runs on its own, as {@code mapBake} runs it, for the 2D map's baker stays out of the website's classpath.
      */
     static final String REALM_BAKE = "fastrsc.web.realmBakeClasspath";
     private static final Map<String, Path> BAKES = new ConcurrentHashMap<>();
 
     /**
-     * Radium's bake as a deployment's {@code mapBake-radium} makes it ({@link RealmBake}, in a JVM of its own): Uranium's
+     * Radium's bake as a deployment's {@code mapBake} makes it ({@link RealmBake}, in a JVM of its own): Uranium's
      * conf on the data root ({@code -Dfastrsc.dataRoot}), the NPC spawns as its worlds place them ({@link
      * NpcSpawnsTool}) and nav-web's module ({@code -Dfastrsc.web.navWeb}); without the client's cache, so without the 3D
      * world, whose bake takes minutes, and without the bot lab's world. Made once a test JVM, in a folder deleted at the

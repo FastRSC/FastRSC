@@ -1,5 +1,5 @@
 // The embedded Postgres (zonky's binaries), and the port each one the tests and the replays start takes: one no other
-// embedded Postgres on the machine is given while it runs (PostgresPort).
+// JVM on the machine is given while it runs (PostgresPort, HeldPort), as are the ports of the tests' worlds.
 plugins {
     `java-library`
 }

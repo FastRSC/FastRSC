@@ -1,0 +1,35 @@
+// Maven Central answers a run's many runners with 429. What the restored dependency cache has no metadata for comes from
+// Google's mirror of Central first; what it has resolves from the cache as before. The cache keeps each module's
+// metadata by the repository it came from, in the newest store (this Gradle's). The builds' dependencies resolve from
+// Central, the repository most of it came from: what it holds from Central is left to Central (a module it holds from
+// another repository only, as the plugin portal's teavm-tooling, would go to Central's network). Their build scripts'
+// resolve from the plugin portal, which hands Central's modules on: what it holds from any repository is left to the
+// portal and the repositories after it.
+// Applied by shard.init.gradle on the checks' shards, and by checks.yml's deps job, which resolves with it so that what it
+// caches from the mirror is cached by the mirror's name, where the shards look for it.
+def ext = gradle.extensions.extraProperties
+if (!ext.has('checksMirrored')) {
+    ext.set('checksMirrored', true)
+    def stores = new File(gradle.gradleUserHomeDir, 'caches/modules-2').listFiles()?.findAll { it.name ==~ /metadata-2\.\d+/ }
+    def store = stores ? stores.max { Integer.parseInt(it.name.substring(it.name.indexOf('.') + 1)) } : null
+    def descriptors = store == null ? null : new File(store, 'descriptors')
+    def byRepository = [:].withDefault { [] }
+    if (descriptors?.isDirectory()) {
+        descriptors.eachDir { g -> g.eachDir { m -> m.eachDir { v -> v.eachDir { r -> byRepository[r.name] << [g.name, m.name, v.name] } } } }
+    }
+    def central = byRepository ? byRepository.max { it.value.size() }.value : []
+    def any = byRepository.values().collectMany { it }.unique()
+    def mirror = { RepositoryHandler repos, List cached ->
+        repos.maven {
+            name = 'CentralMirror'
+            url = 'https://maven-central.storage-download.googleapis.com/maven2/'
+            content { cached.each { excludeVersion(it[0], it[1], it[2]) } }
+        }
+    }
+    beforeSettings { settings ->
+        mirror(settings.pluginManagement.repositories, any)
+        settings.pluginManagement.repositories.gradlePluginPortal()
+        mirror(settings.dependencyResolutionManagement.repositories, central)
+    }
+}
+

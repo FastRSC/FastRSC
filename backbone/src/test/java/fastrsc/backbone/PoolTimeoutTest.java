@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.net.ServerSocket;
+import fastrsc.embeddedpg.HeldPort;
 import java.sql.Connection;
 import java.time.Duration;
 import org.junit.jupiter.api.Test;
@@ -67,10 +67,7 @@ class PoolTimeoutTest {
 
     @Test
     void a_server_out_of_reach_is_a_lost_connection_and_no_pool_timeout() throws Exception {
-        int port;
-        try (ServerSocket s = new ServerSocket(0)) {
-            port = s.getLocalPort();
-        }
+        int port = HeldPort.forTheJvm();
         try (Database db = Database.reader(oneConnection(Pg.url(port, "nowhere")).withPoolWaitOnce())) {
             Database.DatabaseException e = assertThrows(Database.DatabaseException.class, () -> db.tx(c -> 1));
 

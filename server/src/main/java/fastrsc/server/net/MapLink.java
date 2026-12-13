@@ -168,7 +168,9 @@ final class MapLink implements MapHub.Sink, OwnTaps.Out {
             // The hub dropped the link's audience: the link is seeded afresh as its queue's are.
             lock.lock();
             try {
-                dropQueue();
+                if (!failing && !dead) {
+                    dropQueue();
+                }
             } finally {
                 lock.unlock();
             }
@@ -314,7 +316,7 @@ final class MapLink implements MapHub.Sink, OwnTaps.Out {
         BotWire.Out out = new BotWire.Out(body.size() + 8).frame(BotWire.control(type), body);
         lock.lock();
         try {
-            if (dead) {
+            if (dead || failing) {
                 return;
             }
             pipe.send(WebSocketWire.binary(out.array(), out.size()));
@@ -671,7 +673,11 @@ final class MapLink implements MapHub.Sink, OwnTaps.Out {
         var _ = endedBy.compareAndSet(null, why);
     }
 
-    /** Ends the link with ERROR, after what waits for it. Any thread. */
+    /**
+     * Ends the link with ERROR, after what waits for it, then the WebSocket's Close, as a bot link ends: the socket closed
+     * once the page answers it, or {@link WebSocketWire#CLOSE_WAIT_MS} on. No other frame of the link's follows the
+     * ERROR. Any thread.
+     */
     void fail(int code, String text) {
         lock.lock();
         try {
@@ -683,7 +689,9 @@ final class MapLink implements MapHub.Sink, OwnTaps.Out {
             BotWire.Out e = new BotWire.Out(16 + text.length()).uv(code).str(text);
             BotWire.Out f = new BotWire.Out(e.size() + 8).frame(BotWire.control(BotWire.ERROR), e);
             pipe.send(WebSocketWire.binary(f.array(), f.size()));
-            pipe.closeAfterWrites();
+            // A Close, where a socket closed straight after the ERROR could lose it: a client that reads the end of the
+            // stream as soon as the last message may drop that message, as java.net.http's WebSocket does.
+            var _ = pipe.close(code == BotWire.STOPPING ? WebSocketWire.GOING_AWAY : WebSocketWire.NORMAL);
         } finally {
             lock.unlock();
         }

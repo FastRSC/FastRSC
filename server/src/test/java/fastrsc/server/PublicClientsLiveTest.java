@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import fastrsc.backbone.Database;
 import fastrsc.backbone.OneWorld;
 import fastrsc.backbone.testing.TestPostgres;
+import fastrsc.embeddedpg.HeldPort;
 import fastrsc.server.login.BCrypt;
 import fastrsc.server.login.RsaKeys;
 import fastrsc.server.login.SkillTable;
@@ -20,7 +21,6 @@ import java.io.DataInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.InetAddress;
-import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -201,10 +201,7 @@ class PublicClientsLiveTest {
             Files.write(cert, c.readAllBytes());
             Files.write(key, k.readAllBytes());
         }
-        int wsPort;
-        try (ServerSocket free = new ServerSocket(0)) {
-            wsPort = free.getLocalPort();
-        }
+        int wsPort = HeldPort.forTheJvm();
         Map<String, String> overrides = new TreeMap<>(Map.of("store_host", TestPostgres.host(), "store_database",
                 TestPostgres.name(database), "server_port", "0", "server_name", "publicclients", "session_id_sender_timer", "0",
                 "max_logins_per_second", "1000", "max_connections_per_second", "1000", "want_feature_websockets", "true",

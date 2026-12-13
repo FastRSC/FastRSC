@@ -8,13 +8,13 @@ import fastrsc.backbone.Worlds;
 import fastrsc.backbone.admin.Accounts;
 import fastrsc.backbone.admin.Operator;
 import fastrsc.backbone.admin.Users;
+import fastrsc.embeddedpg.HeldPort;
 import fastrsc.server.login.RsaKeys;
 import fastrsc.server.net.BotWire;
 import fastrsc.server.net.TestBotLink;
 import java.io.Writer;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.net.ServerSocket;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -94,10 +94,7 @@ class OnlineLimitEngineTest {
         try (Writer w = Files.newBufferedWriter(config)) {
             Deployed.properties(url, root, dir, 1).store(w, "the deployment");
         }
-        int botPort;
-        try (ServerSocket free = new ServerSocket(0)) {
-            botPort = free.getLocalPort();
-        }
+        int botPort = HeldPort.forTheJvm();
         try (Worlds worlds = Worlds.boot(Deployed.config(url, root, dir, Map.of("fastrsc_websocket", "true", "bot_transport_port",
                 Integer.toString(botPort)), 1));
                 Operator op = Operator.open(config, dir)) {

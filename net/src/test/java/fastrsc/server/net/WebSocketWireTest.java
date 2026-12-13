@@ -361,6 +361,10 @@ class WebSocketWireTest {
         try (WebSocketClient c = new WebSocketClient(ws, false)) {
             assertEquals(101, c.upgrade(WebSocketClient.key(), null));
             Connection conn = next(NetEvent.Accepted.class).connection();
+            // Accepted comes at the accept, and the 101 before the server's reader holds the link: its Pong is the sign
+            // the upgrade is done on its side, else the close is one before the upgrade, which sends no Close.
+            c.send(9, new byte[] {1});
+            assertEquals(10, c.read().opcode());
             long start = System.nanoTime();
             conn.close();
             WebSocketClient.Frame close = c.read();

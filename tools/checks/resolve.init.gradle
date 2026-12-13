@@ -1,0 +1,17 @@
+// Every dependency a build declares, downloaded into Gradle's caches: a task resolveDependencies in each project resolves
+// each of its resolvable configurations, leniently (a configuration whose files are another project's outputs resolves
+// what it can without building them). The build scripts' own dependencies resolve when the projects are configured. The
+// checks' dependency cache is refreshed with it (checks.yml's deps job), so that no shard downloads what the lab added.
+allprojects { p ->
+    p.tasks.register('resolveDependencies') {
+        doLast {
+            p.configurations.findAll { it.canBeResolved }.each { c ->
+                try {
+                    c.incoming.artifactView { lenient = true }.files.files
+                } catch (Exception e) {
+                    logger.lifecycle("${p.path} ${c.name}: ${(e.message ?: e.class.name).readLines().first()}")
+                }
+            }
+        }
+    }
+}

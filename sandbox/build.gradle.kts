@@ -221,7 +221,7 @@ fun labBundle(realm: String, conf: String) = tasks.register<JavaExec>("labBundle
 val labBundles = listOf(labBundle("radium", "uranium.conf"), labBundle("kimchi", "rsccoleslaw.conf"))
 
 // What other builds take of this one: the module and its runtime (web/frontend's lab page), the bundle maker's class path
-// (web's mapBake-<key>), and the lab's tests' bundle.
+// (web's mapBake), and the lab's tests' bundle.
 configurations.consumable("worldModule")
 configurations.consumable("worldBundleTool") { extendsFrom(configurations.runtimeClasspath.get()) }
 configurations.consumable("labBundle")

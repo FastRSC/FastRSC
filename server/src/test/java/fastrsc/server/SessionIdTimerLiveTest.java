@@ -3,12 +3,12 @@ package fastrsc.server;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import fastrsc.embeddedpg.HeldPort;
 import fastrsc.server.net.WebSocketClient;
 import fastrsc.testing.TestInputs;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -53,10 +53,7 @@ class SessionIdTimerLiveTest {
             Files.write(cert, c.readAllBytes());
             Files.write(key, k.readAllBytes());
         }
-        int wsPort;
-        try (ServerSocket free = new ServerSocket(0)) {
-            wsPort = free.getLocalPort();
-        }
+        int wsPort = HeldPort.forTheJvm();
         try (LiveWorld live = LiveWorld.boot(dir, "uranium.conf", Map.of("session_id_sender_timer", "640",
                 "want_feature_websockets", "true", "ws_server_port", Integer.toString(wsPort), "ssl_server_cert_path",
                 cert.toString(), "ssl_server_key_path", key.toString(), "max_connections_per_second", "1000"))) {

@@ -13,6 +13,7 @@ import fastrsc.backbone.bus.PgBus;
 import fastrsc.backbone.store.PgCharacterStore;
 import fastrsc.backbone.testing.LiveRoot;
 import fastrsc.backbone.testing.TestPostgres;
+import fastrsc.embeddedpg.HeldPort;
 import fastrsc.map.MapToken;
 import fastrsc.server.login.BCrypt;
 import fastrsc.server.login.Logins;
@@ -29,7 +30,6 @@ import fastrsc.testing.TestInputs;
 import fastrsc.world.config.ConfSettings;
 import fastrsc.world.config.ConfigParser;
 import fastrsc.world.config.ServerConfig;
-import java.net.ServerSocket;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.nio.file.Path;
@@ -107,8 +107,8 @@ final class MapPlay implements AutoCloseable {
         Path dataRoot = LiveRoot.of(TestInputs.dataRoot());
         Database.Config config = TestPostgres.scratch(database);
         String launcher = characters(config, dataRoot);
-        int botPort = freePort();
-        int endpoint = freePort();
+        int botPort = HeldPort.forTheJvm();
+        int endpoint = HeldPort.forTheJvm();
         List<DeploymentConfig.World> list = new ArrayList<>();
         for (int n = 1; n <= worlds; n++) {
             Map<String, String> o = new TreeMap<>(Map.of("server_name", "W" + n, "server_port", "0", "session_id_sender_timer", "0",
@@ -171,12 +171,6 @@ final class MapPlay implements AutoCloseable {
             });
         }
         return token;
-    }
-
-    static int freePort() throws Exception {
-        try (ServerSocket s = new ServerSocket(0)) {
-            return s.getLocalPort();
-        }
     }
 
     GameServer server(int world) {

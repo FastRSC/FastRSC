@@ -5,10 +5,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import fastrsc.backbone.Fixtures;
 import fastrsc.backbone.Pg;
 import fastrsc.backbone.TcpProxy;
+import fastrsc.embeddedpg.HeldPort;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.PrintStream;
-import java.net.ServerSocket;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -547,7 +547,7 @@ class SoakTest {
             StringBuilder worlds = new StringBuilder();
             for (int n = 1; n <= 3; n++) {
                 KilledWorld.Kind kind = n == 1 ? KilledWorld.URANIUM : KilledWorld.CABBAGE;
-                int port = freePort();
+                int port = HeldPort.forTheJvm();
                 KilledWorld w = KilledWorld.on(soak.url, n, dir.resolve("world-" + n), kind).through(soak.proxy.port()).heap(heap)
                         .overriding("server_port=" + port + ", audit_movements=true, want_pcap_logging=false").logsIn(dir.resolve("world-" + n).resolve("logs"));
                 Station s = new Station(n, w, n == 1 ? 640 : 430);
@@ -995,11 +995,5 @@ class SoakTest {
             fastrsc.server.audit.AuditTool.run(args, out);
         }
         return b.toString(StandardCharsets.UTF_8);
-    }
-
-    private static int freePort() throws IOException {
-        try (ServerSocket s = new ServerSocket(0)) {
-            return s.getLocalPort();
-        }
     }
 }

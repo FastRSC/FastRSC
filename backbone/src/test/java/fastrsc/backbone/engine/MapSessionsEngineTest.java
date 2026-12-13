@@ -10,12 +10,12 @@ import fastrsc.backbone.Worlds;
 import fastrsc.backbone.admin.Accounts;
 import fastrsc.backbone.admin.Operator;
 import fastrsc.backbone.admin.Users;
+import fastrsc.embeddedpg.HeldPort;
 import fastrsc.map.MapToken;
 import fastrsc.server.net.BotWire;
 import fastrsc.server.net.TestMapLink;
 import fastrsc.server.social.MapSession;
 import java.io.Writer;
-import java.net.ServerSocket;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.nio.file.Files;
@@ -37,12 +37,6 @@ class MapSessionsEngineTest {
 
     /** How soon a link ends once the news is written: the bus read once a tick, and the ERROR's way to the page. */
     private static final long PROMPTLY_MS = 5_000;
-
-    private static int freePort() throws Exception {
-        try (ServerSocket s = new ServerSocket(0)) {
-            return s.getLocalPort();
-        }
-    }
 
     private static String token(Deployment.MapTokenKey k, String session, long checkedMs) {
         MapToken t = new MapToken(Fixtures.RADIUM, MapToken.Audience.OWNER, "tester", List.of(), -1, false, false, false, List.of(),
@@ -73,7 +67,7 @@ class MapSessionsEngineTest {
         try (Writer w = Files.newBufferedWriter(config)) {
             Deployed.properties(url, root, dir, 1).store(w, "the deployment");
         }
-        int port = freePort();
+        int port = HeldPort.forTheJvm();
         HttpClient http = HttpClient.newHttpClient();
         try (Worlds _ = Worlds.boot(Deployed.config(url, root, dir, Map.of("fastrsc_websocket", "true",
                         "fastrsc_websocket_port", Integer.toString(port), "fastrsc_websocket_name", "radium-1"), 1));

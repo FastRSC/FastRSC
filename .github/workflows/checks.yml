@@ -92,7 +92,7 @@ on:
         required: false
         default: ""
       cache:
-        description: "The lab's build cache: `read` it, or `save` it after the run too (a check of the lab's main: gh-check run --main, --nightly)"
+        description: "The lab's build cache: `read` it, or `save` it after the run too (a check of the lab's main: gh-check run --main, --nightly; a deployment's: --save)"
         type: choice
         options:
           - read
@@ -173,8 +173,8 @@ jobs:
           n=${SHARDS_INPUT:-1}
           [[ $n =~ ^[1-9][0-9]?$ ]] && [ "$n" -le 19 ] || { echo "shards: 1 to 19" >&2; exit 1; }
           [ -z "$TAG" ] || [[ $TAG =~ ^[a-z0-9-]{1,32}$ ]] || { echo "tag: up to 32 of a-z, 0-9 and -" >&2; exit 1; }
-          [ "$CACHE" != save ] || [ "$BRANCH" = main ] || [ "$BRANCH" = nightly ] ||
-            { echo "cache: save is for a check of the lab's main (main, nightly)" >&2; exit 1; }
+          [ "$CACHE" != save ] || [ "$BRANCH" = main ] || [ "$BRANCH" = nightly ] || [ "$BRANCH" = deploy ] ||
+            { echo "cache: save is for a check of the lab's main (main, nightly) or a deployment's run (deploy)" >&2; exit 1; }
           echo "count=$n" >> "$GITHUB_OUTPUT"
           echo "shards=[$(seq -s, 0 $((n - 1)))]" >> "$GITHUB_OUTPUT"
           [ "$INSTALLER" = true ] || exit 0
@@ -326,8 +326,11 @@ jobs:
         env:
           CHECK_FETCH: ${{ runner.temp }}/inputs
           COVERAGE: ${{ inputs.coverage }}
+          CACHE: ${{ inputs.cache }}
         run: |
           mapfile -d '' args < "$RUNNER_TEMP/gradle-args"
+          # What each cache key of the lab's cache was made of, in the log: a key a later run misses is explained by it.
+          [ "$CACHE" != save ] || args=(-Dorg.gradle.caching.debug=true "${args[@]}")
           if [ "$COVERAGE" = true ]; then
             [ -f tools/fcov/fcov.init.gradle.kts ] || { echo "the tree has no tools/fcov/fcov.init.gradle.kts" >&2; exit 1; }
             mkdir -p "$RESULTS/fcov"
@@ -426,6 +429,125 @@ jobs:
           # concludes on the tests.
           [ "$rc" != none ]
           [ "$CONCLUSION" != tests ] || [ "$rc" = 0 ]
+
+  # The dependency cache refreshed from the lab's tree, in a check of the lab's main (cache: save) whose build files the
+  # newest entry was not made from: ci.yml saves it from the published tree, which lags the lab's, and every shard of every
+  # check would download (and be refused with 429 by Maven Central) what the lab added meanwhile. One runner resolves
+  # every dependency of the lab's builds (tools/checks/resolve.init.gradle, through the shards' mirror) over the newest
+  # entry, which is saved again with the hash of the build files it was made from (modules-2/lab-deps.sha256), and the
+  # older entries deleted. Only public artifacts go in it: the build scripts compiled here (kotlin-dsl) are left out.
+  deps:
+    name: Dependencies
+    needs: plan
+    if: ${{ inputs.cache == 'save' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: replays
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - name: Paths
+        run: echo "TREE=$RUNNER_TEMP/source/tree" >> "$GITHUB_ENV"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: age
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/age.tgz" \
+            https://github.com/FiloSottile/age/releases/download/v1.3.2/age-v1.3.2-linux-amd64.tar.gz
+          echo "cbe24006683f8eb669266162894b9a522a1af52f2665fbc63a4bb032ed26ac10  $RUNNER_TEMP/age.tgz" | sha256sum -c --quiet
+          tar -xzf "$RUNNER_TEMP/age.tgz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/age" >> "$GITHUB_PATH"
+      - name: Lab branch
+        env:
+          SOURCE: ${{ inputs.source }}
+          SCRATCH_KEY: ${{ secrets.SCRATCH_DEPLOY_KEY }}
+          AGE_KEY: ${{ secrets.RECORDINGS_AGE_KEY }}
+        run: |
+          scratch=$RUNNER_TEMP/scratch-key
+          identity=$RUNNER_TEMP/recordings-key
+          trap 'rm -f "$scratch" "$identity"' EXIT
+          (umask 077 && printf '%s\n' "$SCRATCH_KEY" > "$scratch" && printf '%s\n' "$AGE_KEY" > "$identity")
+          tools/replays/clone-recordings.sh "$scratch" "$SOURCE" "$RUNNER_TEMP/source"
+          tools/replays/open-recordings "$RUNNER_TEMP/source" --identity "$identity"
+          [ -f "$TREE/settings.gradle.kts" ] || { echo "$SOURCE holds no tree" >&2; exit 1; }
+      # The build files' hash, as ci.yml's key covers them.
+      - name: Build files
+        id: files
+        working-directory: ${{ env.TREE }}
+        run: |
+          hash=$(find . \( -name node_modules -o -name build -o -name target -o -name .git \) -prune -o -type f \
+              \( -name '*.gradle.kts' -o -name gradle.properties -o -name '*.versions.toml' -o -name package-lock.json \
+                 -o -path './gradle/*' -o -path './clients/idlersc/*.gradle' \
+                 -o -path ./clients/idlersc/gradle/wrapper/gradle-wrapper.properties \) -print0 |
+            LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -c1-64)
+          echo "hash=$hash" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version-file: ${{ env.TREE }}/.tool-versions
+      - name: Dependencies
+        id: restored
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper/dists
+            ~/.gradle/caches/*/generated-gradle-jars
+            ~/.gradle/caches/*/kotlin-dsl
+            ~/.npm/_cacache
+          key: checks-deps-lab-${{ steps.files.outputs.hash }}
+          restore-keys: checks-deps-
+      - name: Resolved
+        id: resolved
+        if: ${{ steps.restored.outputs.cache-hit != 'true' }}
+        working-directory: ${{ env.TREE }}
+        env:
+          HASH: ${{ steps.files.outputs.hash }}
+        run: |
+          marker=~/.gradle/caches/modules-2/lab-deps.sha256
+          if [ "$(cat "$marker" 2>/dev/null)" = "$HASH" ]; then
+            echo "the newest entry was made from these build files" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          mkdir -p ~/.gradle
+          printf '%s\n' systemProp.org.gradle.internal.repository.max.tentatives=6 \
+            systemProp.org.gradle.internal.repository.initial.backoff=5000 >> ~/.gradle/gradle.properties
+          find ~/.gradle/caches -mindepth 4 -maxdepth 4 -path '*/kotlin-dsl/*' 2>/dev/null | sort > "$RUNNER_TEMP/dsl.before"
+          before=$(find ~/.gradle/caches/modules-2/files-2.1 -type f 2>/dev/null | wc -l)
+          start=$SECONDS
+          # With the shards' mirror (mirror.init.gradle), so that what comes from it is cached by its name, as they ask.
+          init=(--init-script "$TREE/tools/checks/mirror.init.gradle" --init-script "$TREE/tools/checks/resolve.init.gradle")
+          ./gradlew --no-configuration-cache "${init[@]}" resolveDependencies
+          (cd rsc-map-renderer && ../gradlew --no-configuration-cache "${init[@]}" resolveDependencies)
+          ./gradlew --stop
+          # The lab's build scripts, compiled: not for a cache the public can restore.
+          find ~/.gradle/caches -mindepth 4 -maxdepth 4 -path '*/kotlin-dsl/*' | sort | comm -13 "$RUNNER_TEMP/dsl.before" - |
+            xargs -r rm -rf --
+          after=$(find ~/.gradle/caches/modules-2/files-2.1 -type f | wc -l)
+          echo "$HASH" > "$marker"
+          echo "dependencies: $((after - before)) new files in $((SECONDS - start)) s" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "save=true" >> "$GITHUB_OUTPUT"
+      - if: ${{ steps.resolved.outputs.save == 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper/dists
+            ~/.gradle/caches/*/generated-gradle-jars
+            ~/.gradle/caches/*/kotlin-dsl
+            ~/.npm/_cacache
+          key: checks-deps-lab-${{ steps.files.outputs.hash }}
+      - name: The older entries, deleted
+        if: ${{ steps.resolved.outputs.save == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          KEEP: checks-deps-lab-${{ steps.files.outputs.hash }}
+        run: |
+          gh api --paginate "repos/$REPO/actions/caches?key=checks-deps-" --jq '.actions_caches[] | .key' | grep -vx "$KEEP" |
+            while read -r k; do gh cache delete "$k" -R "$REPO" || true; done
 
   # The lab's build cache, saved once a check of the lab's main has run (cache: save): the entry it restored, the shards'
   # new entries and the ones they used, the newest up to tools/checks/lab-cache's bound, encrypted and signed. The older

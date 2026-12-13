@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import fastrsc.backbone.Database;
 import fastrsc.backbone.OneWorld;
 import fastrsc.backbone.testing.TestPostgres;
+import fastrsc.embeddedpg.HeldPort;
 import fastrsc.server.login.BCrypt;
 import fastrsc.server.login.RsaKeys;
 import fastrsc.server.login.SessionTokens;
@@ -24,7 +25,6 @@ import fastrsc.world.config.ServerConfig;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.InetAddress;
-import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -72,8 +72,8 @@ class BotTransportLiveTest {
         Path dataRoot = TestInputs.dataRoot();
         Database.Config database = TestPostgres.scratch("bots");
         String session = accounts(dataRoot, database);
-        int botPort = freePort();
-        int wsPort = freePort();
+        int botPort = HeldPort.forTheJvm();
+        int wsPort = HeldPort.forTheJvm();
         GameServer server = boot(dir, dataRoot, database, botPort, wsPort);
         try {
             server.startLiveTicks();
@@ -379,12 +379,6 @@ class BotTransportLiveTest {
         return n;
     }
 
-    private static int freePort() throws IOException {
-        try (ServerSocket s = new ServerSocket(0)) {
-            return s.getLocalPort();
-        }
-    }
-
     /**
      * Each account made, every one but {@link #STRANGER} then moved to the first one's user, and that user's launcher
      * session token minted straight into the token store: its text.
@@ -428,9 +422,9 @@ class BotTransportLiveTest {
         Path dataRoot = TestInputs.dataRoot();
         Database.Config database = TestPostgres.scratch("botreads");
         String session = accounts(dataRoot, database);
-        int botPort = freePort();
+        int botPort = HeldPort.forTheJvm();
         // Two login reads a second from a host: twice max_logins_per_second, above login_reads_per_second.
-        GameServer server = boot(dir, dataRoot, database, botPort, freePort(), Map.of("login_reads_per_second", "1",
+        GameServer server = boot(dir, dataRoot, database, botPort, HeldPort.forTheJvm(), Map.of("login_reads_per_second", "1",
                 "max_logins_per_second", "1", "bot_transport_max_players_per_ip", "10"));
         try {
             server.startLiveTicks();
@@ -464,8 +458,8 @@ class BotTransportLiveTest {
         Path dataRoot = TestInputs.dataRoot();
         Database.Config database = TestPostgres.scratch("nopasswords");
         String session = accounts(dataRoot, database);
-        int botPort = freePort();
-        GameServer server = boot(dir, dataRoot, database, botPort, freePort(), Map.of("password_logins", "false"));
+        int botPort = HeldPort.forTheJvm();
+        GameServer server = boot(dir, dataRoot, database, botPort, HeldPort.forTheJvm(), Map.of("password_logins", "false"));
         RsaKeys keys = RsaKeys.load(dataRoot);
         try {
             server.startLiveTicks();
@@ -497,8 +491,8 @@ class BotTransportLiveTest {
             Path dataRoot = TestInputs.dataRoot();
             Database.Config database = TestPostgres.scratch("linkchanges");
             String session = accounts(dataRoot, database);
-            int botPort = freePort();
-            GameServer server = boot(dir, dataRoot, database, botPort, freePort(), Map.of("password_logins", "true",
+            int botPort = HeldPort.forTheJvm();
+            GameServer server = boot(dir, dataRoot, database, botPort, HeldPort.forTheJvm(), Map.of("password_logins", "true",
                     "password_changes", "true", "want_packet_register", "true", "upstream_websocket", "true",
                     "account_recovery", "true", "security_change_interval_seconds", "0"));
             RsaKeys keys = RsaKeys.load(dataRoot);
@@ -544,7 +538,7 @@ class BotTransportLiveTest {
             Path dataRoot = TestInputs.dataRoot();
             Database.Config database = TestPostgres.scratch("nochanges");
             accounts(dataRoot, database);
-            GameServer server = boot(dir, dataRoot, database, freePort(), freePort(), Map.of("password_changes", "false",
+            GameServer server = boot(dir, dataRoot, database, HeldPort.forTheJvm(), HeldPort.forTheJvm(), Map.of("password_changes", "false",
                     "security_change_interval_seconds", "0"));
             RsaKeys keys = RsaKeys.load(dataRoot);
             try {
@@ -626,7 +620,7 @@ class BotTransportLiveTest {
         }
         Map<String, String> overrides = new TreeMap<>(Map.of("store_host", TestPostgres.host(), "store_database", TestPostgres.name(database),
                 "server_port", "0", "server_name", "bots", "session_id_sender_timer", "0", "want_feature_websockets", "true",
-                "ws_server_port", Integer.toString(freePort()), "enforce_custom_client_version", "false"));
+                "ws_server_port", Integer.toString(HeldPort.forTheJvm()), "enforce_custom_client_version", "false"));
         overrides.put("max_logins_per_second", "1000");
         overrides.put("max_connections_per_second", "1000");
         overrides.put("ssl_server_cert_path", cert.toString());

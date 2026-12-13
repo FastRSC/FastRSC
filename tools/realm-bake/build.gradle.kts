@@ -1,4 +1,4 @@
-// A realm's map bake for a deployment (web's mapBake-<key>, docs/deploy.md, Baking the map): rsc-map-renderer's map-bake,
+// A realm's map bake for a deployment (web's mapBake, docs/deploy.md, Baking the map): rsc-map-renderer's map-bake,
 // then the route planner the pages run beside the bake's files, under api/nav/ (NavFiles).
 plugins {
     java

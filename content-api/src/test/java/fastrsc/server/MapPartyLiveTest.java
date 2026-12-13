@@ -3,12 +3,12 @@ package fastrsc.server;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import fastrsc.embeddedpg.HeldPort;
 import fastrsc.map.MapToken;
 import fastrsc.server.login.Logins;
 import fastrsc.server.model.player.Player;
 import fastrsc.server.net.BotWire;
 import fastrsc.server.net.TestMapLink;
-import java.net.ServerSocket;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
@@ -33,12 +33,6 @@ class MapPartyLiveTest {
     private static final Path GOLDEN = Path.of("..", "web", "frontend", "src", "world", "play", "commands.golden.json");
     private static final byte[] KEY = "k".repeat(32).getBytes(StandardCharsets.US_ASCII);
 
-    private static int freePort() throws Exception {
-        try (ServerSocket s = new ServerSocket(0)) {
-            return s.getLocalPort();
-        }
-    }
-
     /** The bytes of the fixture's case of that name. */
     private static byte[] golden(String name) throws Exception {
         String json = Files.readString(GOLDEN);
@@ -49,9 +43,9 @@ class MapPartyLiveTest {
 
     @Test
     void a_member_the_map_plays_accepts_the_leaders_invitation_and_leaves(@TempDir Path dir) throws Exception {
-        int endpoint = freePort();
+        int endpoint = HeldPort.forTheJvm();
         Map<String, String> overrides = Map.of("fastrsc_websocket", "true", "fastrsc_websocket_port", Integer.toString(endpoint),
-                "fastrsc_websocket_name", "content-1", "bot_transport_port", Integer.toString(freePort()), "enforce_custom_client_version",
+                "fastrsc_websocket_name", "content-1", "bot_transport_port", Integer.toString(HeldPort.forTheJvm()), "enforce_custom_client_version",
                 "false", "want_parties", "true");
         List<String> key = List.of("INSERT INTO map_token_keys (secret) VALUES (decode('" + HexFormat.of().formatHex(KEY) + "', 'hex'))");
         try (ContentLiveWorld live = ContentLiveWorld.bootAfter(dir, "uranium.conf", overrides, key,

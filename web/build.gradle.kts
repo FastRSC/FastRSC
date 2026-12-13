@@ -254,14 +254,9 @@ val bakeRealms = providers.gradleProperty("fastrsc.mapBake.realms").getOrElse(""
     .split(',').map { it.trim() }.filter { it.isNotEmpty() }
     .map { it.substringBefore(':') to it.substringAfter(':', "") }
 val givenSpawns = providers.gradleProperty("fastrsc.mapBake.npcSpawns").orNull?.let { rootProject.file(it) }
-val mapBake = tasks.register("mapBake") {
-    description = "The realms' map bakes for a deployment (-Pfastrsc.mapBake.realms), in build/map-bakes."
-    group = "build"
-    doFirst { check(bakeRealms.isNotEmpty()) { "no realms: -Pfastrsc.mapBake.realms=<key>:<conf>,…" } }
-}
-for ((key, conf) in bakeRealms) {
+val worldBundles = bakeRealms.associate { (key, conf) ->
     val bundleDir = layout.buildDirectory.dir("world-bundles/$key")
-    val bundle = tasks.register<JavaExec>("worldBundle-$key") {
+    key to tasks.register<JavaExec>("worldBundle-$key") {
         description = "The world bundle of the realm $key ($conf), in build/world-bundles/$key."
         group = "build"
         classpath = files(worldBundleToolClasspath)
@@ -284,43 +279,51 @@ for ((key, conf) in bakeRealms) {
             bundleDir.get().asFile.deleteRecursively()
         }
     }
-    val bake = tasks.register<JavaExec>("mapBake-$key") {
-        description = "The map bake of the realm $key ($conf), in build/map-bakes/$key."
-        group = "build"
-        dependsOn(gradle.includedBuild("rsc-map-renderer").task(":nav-web:assemble"))
-        classpath = realmBakeClasspath.get()
-        mainClass = "fastrsc.tools.realmbake.RealmBake"
-        maxHeapSize = "1g"
-        TestInputs.declare(this, "deploy.dataRoot") { withPathSensitivity(PathSensitivity.RELATIVE) }
-        val dataRoot = TestInputs.path(project, "deploy.dataRoot")
-        val spawns = if (givenSpawns != null) {
-            givenSpawns.resolve("$key.json")
-        } else {
-            dependsOn(":server:npcSpawns")
-            rootDir.resolve("server/build/npc-spawns/$key.json")
-        }
-        val cache = rootDir.resolve("clients/openrsc/Client_Base/Cache")
-        val out = layout.buildDirectory.dir("map-bakes/$key")
-        inputs.file(spawns).withPropertyName("npcSpawns").withPathSensitivity(PathSensitivity.NONE)
-        inputs.dir(cache).withPropertyName("clientCache").withPathSensitivity(PathSensitivity.RELATIVE)
-        inputs.dir(navWeb).withPropertyName("navWeb").withPathSensitivity(PathSensitivity.RELATIVE)
-        inputs.files(bundle).withPropertyName("worldBundle").withPathSensitivity(PathSensitivity.NONE)
-        inputs.files(worldModule).withPropertyName("worldModule").withPathSensitivity(PathSensitivity.NONE)
-        inputs.property("realm", "$key:$conf")
-        outputs.dir(out).withPropertyName("bake")
-        argumentProviders.add(CommandLineArgumentProvider {
-            listOf("--out", out.get().asFile.absolutePath, "--data-root", dataRoot?.absolutePath ?: "", "--conf", conf,
-                "--client-cache", cache.absolutePath, "--key", key, "--npc-spawns", spawns.absolutePath,
-                "--nav-web", navWeb.absolutePath,
-                "--world-bundle", bundleDir.get().asFile.absolutePath,
-                "--world-module", layout.buildDirectory.dir("world-module").get().asFile.absolutePath)
-        })
-        doFirst {
-            check(conf.isNotEmpty()) { "the realm $key names no conf: -Pfastrsc.mapBake.realms=<key>:<conf>,…" }
-            check(dataRoot != null && dataRoot.isDirectory) { "no deployment data root: -Pdeploy.dataRoot=<dir>" }
-        }
+}
+// Every realm's bake at once (RealmBake's --and), each in a JVM of its own: Gradle runs one task of a project at a time.
+val mapBake = tasks.register<JavaExec>("mapBake") {
+    description = "The realms' map bakes for a deployment (-Pfastrsc.mapBake.realms), in build/map-bakes/<key>."
+    group = "build"
+    dependsOn(gradle.includedBuild("rsc-map-renderer").task(":nav-web:assemble"))
+    classpath = realmBakeClasspath.get()
+    mainClass = "fastrsc.tools.realmbake.RealmBake"
+    maxHeapSize = "1g"
+    TestInputs.declare(this, "deploy.dataRoot") { withPathSensitivity(PathSensitivity.RELATIVE) }
+    val dataRoot = TestInputs.path(project, "deploy.dataRoot")
+    val cache = rootDir.resolve("clients/openrsc/Client_Base/Cache")
+    val out = layout.buildDirectory.dir("map-bakes")
+    inputs.dir(cache).withPropertyName("clientCache").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.dir(navWeb).withPropertyName("navWeb").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(worldModule).withPropertyName("worldModule").withPathSensitivity(PathSensitivity.NONE)
+    inputs.property("realms", bakeRealms.joinToString(",") { (key, conf) -> "$key:$conf" })
+    val spawns = bakeRealms.associate { (key, _) ->
+        key to (givenSpawns?.resolve("$key.json") ?: rootDir.resolve("server/build/npc-spawns/$key.json"))
     }
-    mapBake { dependsOn(bake) }
+    if (givenSpawns == null && bakeRealms.isNotEmpty()) {
+        dependsOn(":server:npcSpawns")
+    }
+    for ((key, _) in bakeRealms) {
+        inputs.file(spawns.getValue(key)).withPropertyName("npcSpawns.$key").withPathSensitivity(PathSensitivity.NONE)
+        inputs.files(worldBundles.getValue(key)).withPropertyName("worldBundle.$key").withPathSensitivity(PathSensitivity.NONE)
+    }
+    outputs.dir(out).withPropertyName("bakes")
+    argumentProviders.add(CommandLineArgumentProvider {
+        bakeRealms.flatMapIndexed { i, (key, conf) ->
+            (if (i > 0) listOf("--and") else listOf()) + listOf(
+                "--out", out.get().dir(key).asFile.absolutePath, "--data-root", dataRoot?.absolutePath ?: "",
+                "--conf", conf, "--client-cache", cache.absolutePath, "--key", key,
+                "--npc-spawns", spawns.getValue(key).absolutePath, "--nav-web", navWeb.absolutePath,
+                "--world-bundle", layout.buildDirectory.dir("world-bundles/$key").get().asFile.absolutePath,
+                "--world-module", layout.buildDirectory.dir("world-module").get().asFile.absolutePath)
+        }
+    })
+    doFirst {
+        check(bakeRealms.isNotEmpty()) { "no realms: -Pfastrsc.mapBake.realms=<key>:<conf>,…" }
+        bakeRealms.forEach { (key, conf) ->
+            check(conf.isNotEmpty()) { "the realm $key names no conf: -Pfastrsc.mapBake.realms=<key>:<conf>,…" }
+        }
+        check(dataRoot != null && dataRoot.isDirectory) { "no deployment data root: -Pdeploy.dataRoot=<dir>" }
+    }
 }
 
 // The pages in a headless Chromium against the website (StaffPageBrowserTest): CHROMIUM names the browser, CHROMIUM_FLAGS
@@ -339,7 +342,7 @@ val browserTest = tasks.register<Test>("browserTest") {
     inputs.property("chromiumFlags", flags)
     outputs.dir(layout.buildDirectory.dir("browser")).withPropertyName("captures")
     // WalkToBrowserTest: radium's real bake with the route planner's module (WebFixture.radiumBake), made by :realm-bake
-    // in a JVM of its own as mapBake-<key> makes it, and a world of the realm in the JVM, whose content's scripts run on
+    // in a JVM of its own as mapBake makes it, and a world of the realm in the JVM, whose content's scripts run on
     // jdk.internal.vm.Continuation (design §5).
     dependsOn(gradle.includedBuild("rsc-map-renderer").task(":nav-web:assemble"))
     inputs.dir(navWeb).withPropertyName("navWeb").withPathSensitivity(PathSensitivity.RELATIVE)

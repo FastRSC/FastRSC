@@ -8,7 +8,7 @@ apply<TestInputsPlugin>()
 // Test JVMs per test task, side by side: -Pfastrsc.testForks, -Pfastrsc.testForks.<project> for one project, or
 // -Pfastrsc.testForks.<project>.<task> for one task (1 by default, since the box's memory is shared; a check's runner
 // sets 4, .github/workflows/checks.yml). Each JVM starts its own embedded Postgres, on a port no other JVM here is given
-// (tools/embedded-postgres), logging into build/reports/postgres, and its worlds on free ports, so the classes split
+// (tools/embedded-postgres), logging into build/reports/postgres, and its worlds on such ports too, so the classes split
 // freely. Gradle deals a task's classes to its JVMs in turn, up front, so a project of a few long classes
 // among many short ones needs more JVMs than its share (and gradle/long-test-classes.txt, below).
 // -Pfastrsc.testJvmArgs=<options>: more options for the test JVMs and the world JVMs their tests start

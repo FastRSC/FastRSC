@@ -15,6 +15,7 @@ import fastrsc.backbone.bus.PgBus;
 import fastrsc.backbone.store.PgCharacterStore;
 import fastrsc.backbone.testing.LiveRoot;
 import fastrsc.backbone.testing.TestPostgres;
+import fastrsc.embeddedpg.HeldPort;
 import fastrsc.server.login.BCrypt;
 import fastrsc.server.login.SessionTokens;
 import fastrsc.server.login.Logins;
@@ -28,7 +29,6 @@ import fastrsc.testing.TestInputs;
 import fastrsc.world.config.ConfSettings;
 import fastrsc.world.config.ConfigParser;
 import fastrsc.world.config.ServerConfig;
-import java.net.ServerSocket;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.SecureRandom;
@@ -60,12 +60,6 @@ class BotLinkWorldsLiveTest {
     private static final Duration WAIT = Duration.ofSeconds(20);
     private static final List<String> MINE = List.of("Ann", "Ben", "Cat");
     private static final String STRANGER = "Dan";
-
-    private static int freePort() throws Exception {
-        try (ServerSocket s = new ServerSocket(0)) {
-            return s.getLocalPort();
-        }
-    }
 
     /** The characters made, all but {@link #STRANGER} one user's, and that user's launcher session: its token. */
     private static String characters(Database.Config database, Path dataRoot) throws Exception {
@@ -161,8 +155,8 @@ class BotLinkWorldsLiveTest {
         Path dataRoot = LiveRoot.of(TestInputs.dataRoot());
         Database.Config database = TestPostgres.scratch("botendpoint");
         String session = characters(database, dataRoot);
-        int botPort = freePort();
-        int endpoint = freePort();
+        int botPort = HeldPort.forTheJvm();
+        int endpoint = HeldPort.forTheJvm();
         Map<String, String> more = Map.of("want_feature_websockets", "true", "upstream_websocket", "false",
                 "fastrsc_websocket_port", Integer.toString(endpoint), "fastrsc_websocket_name", "jvm-a");
         DeploymentConfig c = new DeploymentConfig(database.withPool(8), false, Duration.ofSeconds(30), Duration.ofSeconds(2),
@@ -208,7 +202,7 @@ class BotLinkWorldsLiveTest {
         Path dataRoot = LiveRoot.of(TestInputs.dataRoot());
         Database.Config database = TestPostgres.scratch("botworlds");
         String session = characters(database, dataRoot);
-        int botPort = freePort();
+        int botPort = HeldPort.forTheJvm();
         DeploymentConfig c = new DeploymentConfig(database.withPool(8), false, Duration.ofSeconds(30), Duration.ofSeconds(2),
                 Duration.ofMinutes(10), java.util.OptionalInt.empty(), List.of(REALM), List.of(world(1, dataRoot, dir, botPort),
                         world(2, dataRoot, dir, botPort)), Map.of(), "off");
@@ -329,7 +323,7 @@ class BotLinkWorldsLiveTest {
         Path dataRoot = LiveRoot.of(TestInputs.dataRoot());
         Database.Config database = TestPostgres.scratch("botsignout");
         String session = characters(database, dataRoot);
-        int botPort = freePort();
+        int botPort = HeldPort.forTheJvm();
         DeploymentConfig c = new DeploymentConfig(database.withPool(8), false, Duration.ofSeconds(30), Duration.ofSeconds(2),
                 Duration.ofMinutes(10), java.util.OptionalInt.empty(), List.of(REALM), List.of(world(1, dataRoot, dir, botPort)), Map.of(),
                 "off");
@@ -408,8 +402,8 @@ class BotLinkWorldsLiveTest {
             Files.write(cert, c.readAllBytes());
             Files.write(key, k.readAllBytes());
         }
-        int botPort = freePort();
-        int wsPort = freePort();
+        int botPort = HeldPort.forTheJvm();
+        int wsPort = HeldPort.forTheJvm();
         Map<String, String> more = new TreeMap<>(Map.of("want_feature_websockets", "true", "fastrsc_websocket_port", Integer.toString(wsPort),
                 "ssl_server_cert_path", cert.toString(), "ssl_server_key_path", key.toString(), "trusted_proxies", "127.0.0.1",
                 "client_address_headers", "CF-Connecting-IP", "upstream_websocket", "false", "max_players_per_ip", "1",

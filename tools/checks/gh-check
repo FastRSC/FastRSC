@@ -26,6 +26,9 @@
 #                    named `nightly` in place of `lab`, so that a full check finds it, concluding on the tests.
 #       --main       a check of the lab's main that saves the lab's cache (tools/replays/follow-main): --full of the
 #                    commit (--commit), which must be on origin/main, named `main`, on at most 6 shards.
+#       --save       a deployment's run (ops/deploy/) that saves the lab's cache too, named `deploy`: of a
+#                    commit of origin/main (--commit), or of a checkout at one whose only change is files it adds under
+#                    .deploy-* (the deployment's NPC spawns).
 #       --no-cache   every test runs: none comes from the lab's build cache (other tasks still do).
 #       --no-inputs  takes enc/inputs as it is, without publishing the private inputs (a machine that lacks them).
 #       --shards     runners to deal the work out to (shard.init.gradle), 1 to 19: default 1 with --tests, else as many
@@ -313,7 +316,7 @@ left_out() {
 
 run() {
   local shards='' fetchp=() installer='' systems='' commit='' watch=1 out=() coverage='' conclusion=machinery gradle=()
-  local all='' nightly='' publish=1 full='' auto='' failed='' fresh='' save='' main=''
+  local all='' nightly='' publish=1 full='' auto='' failed='' fresh='' save='' main='' deploy=''
   while [ $# -gt 0 ]; do
     case $1 in
       --shards) shards=$2; shift 2 ;;
@@ -324,6 +327,7 @@ run() {
       --all) all=1; full=1; shift ;;
       --nightly) all=1; full=1; nightly=1; fresh=1; save=1; conclusion=tests; shift ;;
       --main) full=1; main=1; save=1; shift ;;
+      --save) save=1; deploy=1; shift ;;
       --no-inputs) publish=''; shift ;;
       --fetch) fetchp+=("$2"); shift 2 ;;
       --commit)
@@ -354,8 +358,14 @@ run() {
   fi
   if [ -n "$save" ]; then
     git fetch -q origin main || die "no fetch of origin: a run that saves the lab's cache checks out origin/main"
-    [ -n "$commit" ] && git merge-base --is-ancestor "$commit" origin/main ||
-      die "only a check of a commit of origin/main (--commit) saves the lab's cache"
+    if [ -n "$commit" ]; then
+      git merge-base --is-ancestor "$commit" origin/main || die "only a commit of origin/main saves the lab's cache"
+    else
+      [ -n "$deploy" ] || die "only a check of a commit of origin/main (--commit) saves the lab's cache"
+      git merge-base --is-ancestor HEAD origin/main || die "only a checkout at a commit of origin/main saves the lab's cache"
+      [ -z "$(git status --porcelain --untracked-files=all | grep -v '^?? \.deploy-')" ] ||
+        die "a checkout that saves the lab's cache changes nothing but files under .deploy-*"
+    fi
   fi
   if [ -n "$auto" ]; then
     mapfile -t gradle < <(suggest_args "$commit")
@@ -422,6 +432,7 @@ run() {
   name=$(src_name "$source") sha=$(src_commit "$source")
   [ -z "$nightly" ] || name=nightly
   [ -z "$main" ] || name=main
+  [ -z "$deploy" ] || name=deploy
   local options=${coverage:+ · coverage}${installer:+ · installer}${systems:+ $systems}${save:+ · cache} extra=()
   [ -z "$coverage" ] || extra+=(-f coverage=true)
   [ -z "$save" ] || extra+=(-f cache=save)
