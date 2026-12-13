@@ -3,7 +3,7 @@
 import {lowHP} from "@fastrsc/library";
 
 let turn = 0;
-const list = [1, 2, 3];
+const nums = [1, 2, 3];
 const word = "abc";
 const five = 5;
 
@@ -20,7 +20,7 @@ export function onTick(): Action {
     turn += 1;
     switch (k) {
         case 0:
-            return list.x > 1 ? done() : idle();
+            return nums.x > 1 ? done() : idle();
         case 1:
             return word.distance > 1 ? done() : idle();
         case 2:
@@ -39,7 +39,7 @@ export function onTick(): Action {
         case 8:
             return five[0] == 1 ? done() : idle();
         case 9:
-            return list["a"] == 1 ? done() : idle();
+            return nums["a"] == 1 ? done() : idle();
         case 10:
             return deep(0) > 0 ? done() : idle();
         case 11:
@@ -57,7 +57,7 @@ export function onTick(): Action {
             if (lowHP()) turn += 0;
             break;
         case 17:
-            return list.at("a") == 1 ? done() : idle();
+            return nums.at("a") == 1 ? done() : idle();
         case 18: {
             let t = "a";
             t -= 1;
@@ -85,7 +85,7 @@ export function onTick(): Action {
         }
         case 26:
             while (five > 0) {
-                const l = [turn, [1, 2], "a", [...list, 4]];
+                const l = [turn, [1, 2], "a", [...nums, 4]];
             }
             return done();
         default:

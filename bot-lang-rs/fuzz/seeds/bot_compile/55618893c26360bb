@@ -1,0 +1,6 @@
+import {gather, inventoryFull, lowHP, walkTo} from "@fastrsc/library";
+export const scriptConfig = {kimchi: {lab: {}}};
+
+export function onTick(): Action {
+return done();
+}

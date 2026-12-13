@@ -1,0 +1,3 @@
+export function f(): Action {
+    return bot.nearestNpc(NpcId.BANKER, {command: 'Talk'}, 1) ? done() : idle();
+}

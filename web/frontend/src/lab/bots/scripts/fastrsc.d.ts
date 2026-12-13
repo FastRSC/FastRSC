@@ -169,9 +169,18 @@ interface ScriptConfig {
     readonly lab?: LabStart;
 }
 
-/** A bot's start in the lab: its tile, its levels, what it holds and has banked, its quests and its cache. */
-interface LabStart {
+/**
+ * A bot's start in the lab: its tile, its levels, what it holds and has banked, its quests and its cache; and on each
+ * realm what differs there, each field given in place of the shared one.
+ */
+interface LabStart extends LabFields {
     readonly start: {readonly x: number; readonly y: number};
+    readonly radium?: LabFields;
+    readonly kimchi?: LabFields;
+}
+
+interface LabFields {
+    readonly start?: {readonly x: number; readonly y: number};
     /** Levels by skill, current and maximum alike; the rest at the game's start. */
     readonly stats?: {readonly [S in Skill]?: number};
     /** The pack, in order: a stack of what stacks, else `amount` slots of one each; in hand where `worn`. */

@@ -8,7 +8,7 @@ import {WORN_SLOTS, type WornSlot} from "@world3d/wornSlots";
 import {skillNames} from "../home/logic";
 import {wornItems} from "../itemFacts";
 import type {Box} from "../staff/api";
-import type {ClientFlags} from "../world/stock/model";
+import type {Traits} from "./traits";
 import type {ItemRule, Rules, Shown} from "./draft";
 import type {EditCell, EditPowers, Editor} from "./Edits";
 import {bankCellAt, DollEdit, GridEdit, packCellAt, StatsEdit} from "./InPlace";
@@ -22,12 +22,6 @@ export const MAX_FATIGUE = 150000;
 /** The fatigue as the client shows it, in whole per cent. */
 export const fatiguePercent = (fatigue: number) =>
     Math.floor((Math.min(Math.max(fatigue, 0), MAX_FATIGUE) * 100) / MAX_FATIGUE);
-
-/** What of a character the realm's conf has: none of its fatigue without fatigue, nor quest points with OpenPK's. */
-export type Traits = Pick<ClientFlags, "fatigue" | "openpkPoints">;
-
-/** Every fact, where the realm's conf is not known. */
-export const ALL_TRAITS: Traits = {fatigue: true, openpkPoints: false};
 
 /** The panels in their editing mode: what the viewer may edit, the editor, and whether the character is online. */
 export interface Editing {

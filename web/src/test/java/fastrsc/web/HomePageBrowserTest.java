@@ -25,8 +25,8 @@ import tools.jackson.databind.JsonNode;
  * realm a card, the whole of it a link, over its map; it opens the realm's play page, its busiest world picked and the
  * three ways to play it, the browser client and the launcher off without a WebSocket or a manifest; the hiscores and a
  * skill's table; signed in, the user's name links to their account, and under the play page (where /characters leads)
- * the characters' table filters by name and opens a character beside it with the game's panels (the stats tab, the
- * inventory, the bank), and the account page shows the game password; at a phone's width, a
+ * the characters' table filters by name and opens a character beside it with the game's panels (the stats tab, as its
+ * realm has it, the inventory, the bank), and the account page shows the game password; at a phone's width, a
  * tab bar and no sideways scroll. The map's world button opens the play page's world list; the browser client's page has
  * the site's top bar, its world button, and the client filling the rest, its first frames not blown up. Signed out, the
  * user's pages and Play in browser are the login page, which comes back to them; a new user signing in from Play in
@@ -66,16 +66,7 @@ class HomePageBrowserTest {
     void theHomePageLeadsToPlayAndTheCharacters() throws Exception {
         f = new WebFixture(dir, "site.realm.radium.label = Authentic");
         f.start();
-        f.query("INSERT INTO characters (account_id, realm, last_login_ws,"
-                + " last_ip, hair_colour, top_colour, trouser_colour, skin_colour, head_sprite, body_sprite, male, block_chat,"
-                + " block_private, block_trade, block_duel, camera_auto, one_mouse, sound_off, cache_key, cache_type,"
-                + " cache_value, quest_id, quest_stage, kill_npc, kill_count, eq_slot, eq_item, eq_amount, eq_noted, inv_item,"
-                + " inv_amount, inv_noted, inv_worn, skill_cur, skill_max, skill_xp, quest_points, pk_kills, pk_deaths,"
-                + " npc_kills, combat_style, fatigue, x, y) SELECT a.id, r.id, 1700000000, '0.0.0.0',"
-                + " 2, 8, 14, 0, 1, 2, true, 0, 0, 0, 0, false, false, false, '{}', '{}', '{}', '{}', '{}', '{}', '{}', '{}',"
-                + " '{}', '{}', '{}', '{}', '{}', '{}', '{}', array_fill(30, ARRAY[18]), array_fill(30, ARRAY[18]),"
-                + " array_fill(60000::bigint, ARRAY[18]), 0, 0, 0, 0, 0, 0, 122, 648 FROM accounts a, realms r"
-                + " WHERE a.username = 'Wren' AND r.name = 'radium' RETURNING id");
+        wren();
         String site = "http://127.0.0.1:" + Objects.requireNonNull(f.web).port();
         browser = Chromium.launch(Files.createDirectories(dir.resolve("profile")));
         browser.viewport(1440, 900, false);
@@ -230,7 +221,8 @@ class HomePageBrowserTest {
                 + " && " + panes + "?.querySelectorAll('.stats-panel .stats-skill').length === 18"
                 + " && getComputedStyle(" + panes + ").opacity === '1'");
         String stats = browser.eval(panes + ".querySelector('.stats-panel').innerText").asString();
-        assertTrue(stats.contains("Combat level") && stats.contains("Quest Points"), "the client's stats tab: " + stats);
+        assertTrue(stats.contains("Combat level") && stats.contains("Quest Points") && stats.contains("Fatigue"),
+                "the client's stats tab: " + stats);
         browser.eval("[...document.querySelectorAll('.cd-tab')].find(t => t.innerText === 'Inventory').click()");
         browser.waitFor(panes + ".querySelector('.cd-pane.on .slot-grid') != null");
         browser.eval("[...document.querySelectorAll('.cd-tab')].find(t => t.innerText === 'Bank').click()");
@@ -297,6 +289,37 @@ class HomePageBrowserTest {
             assertEquals("visible", browser.eval("getComputedStyle(document.querySelector('" + table[1] + "')).overflowY")
                     .asString(), table[0] + ": the rows in the page, no scroller of their own");
         }
+    }
+
+    @Test
+    void aCharacterOfARealmWithoutFatigueHasNoneInItsStats() throws Exception {
+        f = WebFixture.withoutFatigue(dir);
+        f.start();
+        wren();
+        String site = "http://127.0.0.1:" + Objects.requireNonNull(f.web).port();
+        browser = Chromium.launch(Files.createDirectories(dir.resolve("profile")));
+        browser.viewport(1440, 900, false);
+        f.signIn(browser, site, "Wren", "/characters");
+        browser.waitFor("document.querySelectorAll('.ch-row').length === 1");
+        browser.eval("document.querySelector('.ch-open').click()");
+        String panes = "document.querySelector('.cd-panes > .swap-layer:not([inert])')";
+        browser.waitFor(panes + "?.querySelectorAll('.stats-panel .stats-skill').length === 18");
+        String stats = browser.eval(panes + ".querySelector('.stats-panel').innerText").asString();
+        assertTrue(stats.contains("Quest Points") && !stats.contains("Fatigue"), "the realm's stats tab: " + stats);
+    }
+
+    /** Wren's character in radium, at Lumbridge: level 30 in each skill. */
+    private void wren() throws Exception {
+        f.query("INSERT INTO characters (account_id, realm, last_login_ws,"
+                + " last_ip, hair_colour, top_colour, trouser_colour, skin_colour, head_sprite, body_sprite, male, block_chat,"
+                + " block_private, block_trade, block_duel, camera_auto, one_mouse, sound_off, cache_key, cache_type,"
+                + " cache_value, quest_id, quest_stage, kill_npc, kill_count, eq_slot, eq_item, eq_amount, eq_noted, inv_item,"
+                + " inv_amount, inv_noted, inv_worn, skill_cur, skill_max, skill_xp, quest_points, pk_kills, pk_deaths,"
+                + " npc_kills, combat_style, fatigue, x, y) SELECT a.id, r.id, 1700000000, '0.0.0.0',"
+                + " 2, 8, 14, 0, 1, 2, true, 0, 0, 0, 0, false, false, false, '{}', '{}', '{}', '{}', '{}', '{}', '{}', '{}',"
+                + " '{}', '{}', '{}', '{}', '{}', '{}', '{}', array_fill(30, ARRAY[18]), array_fill(30, ARRAY[18]),"
+                + " array_fill(60000::bigint, ARRAY[18]), 0, 0, 0, 0, 0, 0, 122, 648 FROM accounts a, realms r"
+                + " WHERE a.username = 'Wren' AND r.name = 'radium' RETURNING id");
     }
 
     @Test

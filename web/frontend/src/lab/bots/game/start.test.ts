@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {test} from "node:test";
+import {isDeepStrictEqual} from "node:util";
 import {REALMS} from "../lang/api.ts";
 import {compile} from "../lang/compiler.ts";
 import type {Compiled} from "../lang/ir.ts";
@@ -38,24 +39,72 @@ const configured = (lab: string) =>
         LIBRARY,
     );
 
-void test("each template says where its bot starts and what it has there, the same on either realm", () => {
+void test("each template says where its bot starts and what it has there, the realms' own fields in place of the shared", () => {
+    const of = (file: string) => compiled(text(file), LIBRARY).config;
+    const differ = new Set(["woodcutter.ts", "miner.ts", "oreminer.ts", "fisher.ts", "fishcook.ts"]);
     for (const file of TEMPLATES) {
-        const config = compiled(text(file), LIBRARY).config;
-        const radium = startOf(config, "radium");
+        const radium = startOf(of(file), "radium");
         assert.ok(radium.setup.x > 0 && radium.setup.y > 0, file);
-        assert.deepEqual(startOf(config, "kimchi"), radium, file);
+        assert.equal(isDeepStrictEqual(startOf(of(file), "kimchi"), radium), !differ.has(file), file);
     }
-    assert.deepEqual(startOf(compiled(text("woodcutter.ts"), LIBRARY).config, "radium"), {
+    const bag = {id: 1263, amount: 1};
+    for (const file of ["miner.ts", "fisher.ts", "fishcook.ts"]) {
+        assert.deepEqual(startOf(of(file), "radium").setup.bank, [bag], `${file}: a sleeping bag where fatigue is`);
+        assert.equal(startOf(of(file), "kimchi").setup.bank, undefined, `${file}: none on Kimchi`);
+    }
+    assert.deepEqual(startOf(of("oreminer.ts"), "kimchi").setup.bank, [{id: 373, amount: 10}]);
+    assert.deepEqual(startOf(of("oreminer.ts"), "radium").setup.bank, [{id: 373, amount: 10}, bag]);
+    const woodcutter = {x: 501, y: 456, levels: {8: 30}};
+    assert.deepEqual(startOf(of("woodcutter.ts"), "radium"), {
+        setup: {...woodcutter, inventory: [{id: 12, amount: 1, w: false}], bank: [bag]},
+        quests: [],
+        cache: [],
+    });
+    assert.deepEqual(startOf(of("woodcutter.ts"), "kimchi"), {
         setup: {
-            x: 501,
-            y: 456,
-            levels: {8: 30},
-            inventory: [{id: 12, amount: 1, w: false}],
-            bank: [{id: 1263, amount: 1}],
+            ...woodcutter,
+            inventory: [
+                {id: 12, amount: 1, w: true},
+                {id: 1480, amount: 1, w: false},
+            ],
         },
         quests: [],
         cache: [],
     });
+});
+
+void test("a realm's fields replace the shared ones on that realm only, and are checked as they are", () => {
+    const p = configured(
+        "{start: {x: 1, y: 2}, stats: {Attack: 5}, inventory: [{item: ItemId.COINS, amount: 5}], radium: {start: {x: 3, y: 4}}, kimchi: {inventory: [], stats: {Harvesting: 7}}}",
+    );
+    assert.deepEqual(startOf(p.config, "radium").setup, {
+        x: 3,
+        y: 4,
+        levels: {0: 5},
+        inventory: [{id: 10, amount: 5, w: false}],
+    });
+    assert.deepEqual(startOf(p.config, "kimchi").setup, {x: 1, y: 2, levels: {19: 7}});
+    const refused = (lab: string) => {
+        const r = compile(
+            `export const scriptConfig = {lab: ${lab}};\nexport function onTick(): Action {\n    return idle();\n}\n`,
+            LIBRARY,
+        );
+        return r.ok ? [] : r.errors.map((e) => e.message);
+    };
+    assert.deepEqual(refused("{start: {x: 1, y: 2}, kimchi: {radium: {}}}"), [
+        "scriptConfig.lab.kimchi has no `radium`: its fields are start, stats, inventory, bank, quests, cache.",
+    ]);
+    assert.deepEqual(refused("{start: {x: 1, y: 2}, kimchi: {stats: {Woodcut: bot.x}}}"), [
+        "scriptConfig is written out: numbers, texts, true or false, defs (ItemId.COINS), lists and objects; nothing worked out.",
+    ]);
+    assert.deepEqual(refused("{start: {x: 1, y: 2}, radium: 1}"), [
+        "scriptConfig.lab.radium is an object: {start, stats, inventory, bank, quests, cache}.",
+    ]);
+    const r = compile(
+        "export const scriptConfig = {kimchi: {}};\nexport function onTick(): Action {\n    return idle();\n}\n",
+        LIBRARY,
+    );
+    assert.deepEqual(r.ok ? [] : r.errors.map((e) => e.message), ["scriptConfig has no `kimchi`: its fields are lab."]);
 });
 
 void test("a pack's stack is one slot, what does not stack a slot each; a script without a start starts in Lumbridge", () => {
@@ -101,7 +150,7 @@ void test("scriptConfig is a literal the compiler reads: anything worked out is 
         `1 + 1: ${literal}`,
     ]);
     assert.deepEqual(refused("export const scriptConfig = {lab: {begin: {x: 1, y: 2}}};"), [
-        "begin: scriptConfig.lab has no `begin`: its fields are start, stats, inventory, bank, quests, cache.",
+        "begin: scriptConfig.lab has no `begin`: its fields are start, stats, inventory, bank, quests, cache, radium, kimchi.",
     ]);
     assert.deepEqual(refused("export let scriptConfig = {};"), [
         "export let scriptConfig = {};: scriptConfig is a const.",

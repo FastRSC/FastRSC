@@ -6,6 +6,7 @@ import {PanelTabIcon} from "@livemap/PanelTabIcon";
 import {StatsPanel, type StatsSkill} from "@livemap/StatsPanel";
 import {setAssetRoot} from "@world3d/api";
 import {statsLayout} from "@livemap/statsLayout";
+import {ALL_TRAITS, type Traits} from "../character/traits";
 import {useItemFacts, wornItems} from "../itemFacts";
 import {fetchCharacter, type CharacterDetail as Detail, type Realm} from "./api";
 import {useSite} from "./boot";
@@ -27,10 +28,10 @@ const TABS: {key: Tab; label: string}[] = [
 
 /**
  * The stats tab while the character is still to come: its lines where the client puts them (`StatsPanel`), the realm's
- * skills, quest points and fatigue, each a block, and the overall lines under them.
+ * skills, and its quest points and fatigue where it has them (`traits`), each a block, and the overall lines under them.
  */
-function StatsToCome({skills}: {skills: number}) {
-    const cells = statsLayout(skills, true, true);
+function StatsToCome({skills, traits}: {skills: number; traits: Traits}) {
+    const cells = statsLayout(skills, !traits.openpkPoints, traits.fatigue);
     const rows = Math.max(...cells.map((c) => c.row)) + 1;
     return (
         <div className="stats-panel" aria-hidden>
@@ -59,19 +60,21 @@ function StatsToCome({skills}: {skills: number}) {
 
 /**
  * The game's own panels of a character (`d`, or none still to come), as the map's card and the runner show them
- * (`@livemap`): its stats tab in the client's layout, its inventory, its equipment's paper doll and its bank; `tab`
- * the one shown.
+ * (`@livemap`): its stats tab in the client's layout, as its realm (`traits`) has it, its inventory, its equipment's
+ * paper doll and its bank; `tab` the one shown.
  */
 function Panes({
     d,
     tab,
     facts,
     skillCount,
+    traits,
 }: {
     d: Detail | null;
     tab: Tab;
     facts: ItemFacts | undefined;
     skillCount: number;
+    traits: Traits;
 }) {
     const skills = useMemo<StatsSkill[]>(() => {
         if (!d) return [];
@@ -97,12 +100,12 @@ function Panes({
                 {d ? (
                     <StatsPanel
                         skills={skills}
-                        questPoints={d.questPoints}
-                        fatigue={d.fatigue}
+                        questPoints={traits.openpkPoints ? null : d.questPoints}
+                        fatigue={traits.fatigue ? d.fatigue : null}
                         combatLevel={d.combatLevel}
                     />
                 ) : (
-                    <StatsToCome skills={skillCount} />
+                    <StatsToCome skills={skillCount} traits={traits} />
                 )}
             </section>
             <section className={"cd-pane" + (tab === "inventory" ? " on" : "")} aria-label="Inventory">
@@ -129,6 +132,7 @@ function Panes({
 export function CharacterDetail({row, realm, now}: {row: Row; realm: Realm | null; now: number}) {
     const detail = useOnce(() => fetchCharacter(row.realm, row.account), row.key);
     const root = realm?.root ?? null;
+    const traits = realm?.client ?? ALL_TRAITS;
     useEffect(() => {
         // The item and skill sprites are the character's realm's.
         if (root != null) setAssetRoot(root, true);
@@ -205,10 +209,10 @@ export function CharacterDetail({row, realm, now}: {row: Row; realm: Realm | nul
             <Swap
                 id={key}
                 ready={d != null && facts != null}
-                placeholder={<Panes d={null} tab={tab} facts={facts} skillCount={skillCount} />}
+                placeholder={<Panes d={null} tab={tab} facts={facts} skillCount={skillCount} traits={traits} />}
                 className="cd-panes"
             >
-                {d && <Panes d={d} tab={tab} facts={facts} skillCount={skillCount} />}
+                {d && <Panes d={d} tab={tab} facts={facts} skillCount={skillCount} traits={traits} />}
             </Swap>
         </div>
     );

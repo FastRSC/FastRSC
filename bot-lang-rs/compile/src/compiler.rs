@@ -208,9 +208,11 @@ pub struct Compiler<'s> {
 
 /// The script's settings: `export const scriptConfig: ScriptConfig`.
 const CONFIG: &str = "scriptConfig";
-/// scriptConfig's fields, and its `lab`'s: where the lab starts the bot, and what it has there.
+/// scriptConfig's fields, and its `lab`'s: where the lab starts the bot, and what it has there, and on each realm what
+/// differs there, its fields in place of the shared ones.
 const CONFIG_FIELDS: &[&str] = &["lab"];
-const LAB_FIELDS: &[&str] = &["start", "stats", "inventory", "bank", "quests", "cache"];
+const LAB_FIELDS: &[&str] = &["start", "stats", "inventory", "bank", "quests", "cache", "radium", "kimchi"];
+const REALM_FIELDS: &[&str] = &["start", "stats", "inventory", "bank", "quests", "cache"];
 const CONFIG_LITERAL: &str = "scriptConfig is written out: numbers, texts, true or false, defs (ItemId.COINS), lists \
      and objects; nothing worked out.";
 
@@ -537,7 +539,12 @@ impl<'s> Compiler<'s> {
                     }
                     j.str(&key);
                     j.0.push(':');
-                    let inner = (fields.is_some() && key == "lab").then_some(("scriptConfig.lab", LAB_FIELDS));
+                    let inner = match (fields.map(|f| f.0), key.as_str()) {
+                        (Some(CONFIG), "lab") => Some(("scriptConfig.lab", LAB_FIELDS)),
+                        (Some("scriptConfig.lab"), "radium") => Some(("scriptConfig.lab.radium", REALM_FIELDS)),
+                        (Some("scriptConfig.lab"), "kimchi") => Some(("scriptConfig.lab.kimchi", REALM_FIELDS)),
+                        _ => None,
+                    };
                     self.config_value(&p.value, j, inner)?;
                     seen.push(key);
                 }

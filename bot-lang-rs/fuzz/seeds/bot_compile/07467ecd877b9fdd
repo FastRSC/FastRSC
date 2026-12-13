@@ -1,0 +1,3 @@
+export function f(): Action {
+    return ItemDef.fly(1) ? done() : idle();
+}

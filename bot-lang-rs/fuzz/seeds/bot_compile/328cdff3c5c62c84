@@ -1,0 +1,3 @@
+import {gather, inventoryFull, lowHP, walkTo} from "@fastrsc/library";
+let s: Seen | undefined = undefined;
+let n: Npc | undefined = undefined;

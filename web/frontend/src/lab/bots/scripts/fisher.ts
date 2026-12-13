@@ -8,7 +8,8 @@ export const scriptConfig: ScriptConfig = {
         start: {x: 219, y: 640},
         stats: {Fishing: 30},
         inventory: [{item: ItemId.NET, amount: 1}],
-        bank: [{item: ItemId.SLEEPING_BAG, amount: 1}],
+        // A sleeping bag where fatigue is.
+        radium: {bank: [{item: ItemId.SLEEPING_BAG, amount: 1}]},
     },
 };
 

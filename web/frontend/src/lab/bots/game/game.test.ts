@@ -235,7 +235,11 @@ void worldTest("on Kimchi the woodcutter neither packs nor uses a sleeping bag, 
     // A pack all but full of logs, so that it banks soon.
     const place = placeOf("woodcutter.ts", "kimchi");
     const logs = Array.from({length: 26}, () => ({id: itemId("Willow Logs"), amount: 1}));
-    const [b] = await joined(world, [["Labkimchi", {...place, inventory: [...(place.inventory ?? []), ...logs]}]]);
+    // A sleeping bag banked, which Kimchi's start has not.
+    const bank = [...(place.bank ?? []), {id: itemId("Sleeping Bag"), amount: 1}];
+    const [b] = await joined(world, [
+        ["Labkimchi", {...place, inventory: [...(place.inventory ?? []), ...logs], bank}],
+    ]);
     const s = scriptFor(b, compiled(source("woodcutter.ts"), LIB));
     const banked = () => s.state.trips === 1 && s.state.banking === false;
     const runs = (await ran(world, new Map([[b, s]]), 600, banked)).get(b) ?? [];

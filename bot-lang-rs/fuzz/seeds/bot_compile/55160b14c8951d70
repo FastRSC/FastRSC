@@ -1,0 +1,2 @@
+import {gather, inventoryFull, lowHP, walkTo} from "@fastrsc/library";
+type T = Seen;

@@ -12,7 +12,8 @@ export const scriptConfig: ScriptConfig = {
             {item: ItemId.NET, amount: 1},
             {item: ItemId.RAW_SHRIMP, amount: 26},
         ],
-        bank: [{item: ItemId.SLEEPING_BAG, amount: 1}],
+        // A sleeping bag where fatigue is.
+        radium: {bank: [{item: ItemId.SLEEPING_BAG, amount: 1}]},
     },
 };
 

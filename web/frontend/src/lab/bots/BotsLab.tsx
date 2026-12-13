@@ -9,7 +9,7 @@ import {isSeed} from "./game/seed.ts";
 import type {Answer, FromWorker, Poke, Snapshot, ToWorker} from "./game/protocol.ts";
 import LabWorker from "./game/worker.ts?worker";
 import {whole} from "../../character/Edits.tsx";
-import {ALL_TRAITS, type Traits} from "../../character/Panels.tsx";
+import {ALL_TRAITS, type Traits} from "../../character/traits.ts";
 import type {QuestRow} from "../../character/Progress.tsx";
 import {CodePane} from "./CodePane.tsx";
 import {ScriptChart} from "./ScriptChart.tsx";

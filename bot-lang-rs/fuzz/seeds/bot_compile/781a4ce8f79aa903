@@ -1,0 +1,1 @@
+export const scriptConfig = {lab: {bank: [], kimchi: {bank: [{item: ItemId.BONECRUSHER, amount: 1}]}}};

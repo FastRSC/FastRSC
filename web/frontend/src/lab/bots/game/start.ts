@@ -35,7 +35,9 @@ export function startOf(config: ConfigValue | undefined, realm: Realm): Start {
     };
     const given = fields(config, "scriptConfig").lab;
     if (given === undefined) return {setup: {...LUMBRIDGE}, quests: [], cache: []};
-    const lab = fields(given, "scriptConfig.lab");
+    // The realm's own fields in place of the shared ones.
+    const {radium, kimchi, ...shared} = fields(given, "scriptConfig.lab");
+    const lab: Fields = {...shared, ...fields(realm === "kimchi" ? kimchi : radium, `scriptConfig.lab.${realm}`)};
     if (lab.start === undefined) throw new StartRefused("scriptConfig.lab has no start: {start: {x, y}}.");
     const start = fields(lab.start, "scriptConfig.lab.start");
     const whole = (v: ConfigValue | undefined, at: string): number => {

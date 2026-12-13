@@ -183,6 +183,16 @@ const TOPS = [
     'import {WARNING} from "@fastrsc/radium";',
     'import type {WARNING} from "@fastrsc/radium";',
     'import {type DoneType} from "@fastrsc/radium";',
+    // What the realm imports named, ambient.
+    "export function onTick() { return bot.walk(1, 2); }",
+    "export function onTick() { return bot.walk; }",
+    "let s: Seen | undefined;",
+    "let s: Seen | undefined = undefined;\nlet n: Npc | undefined = undefined;",
+    "type T = Seen;",
+    "const w: DoneType = WARNING;",
+    "const d = done;",
+    "const b2 = bot;",
+    "let x: Items = ItemId.COINS;",
     'import {fly} from "@fastrsc/library";',
     'import {gather} from "@fastrsc/library";',
     'import {walkTo} from "./library";',
@@ -586,6 +596,8 @@ for (const c of [
     "export const x = 1;",
     'import {gather} from "@fastrsc/library";',
     'import {bot, done} from "@fastrsc/radium";\nexport function onTick() { return done(); }',
+    "export function onTick() { return done(); }",
+    "export function f(): Action { return bot.x > 1 ? done() : bot.walk(1, 2); }",
     'import {walkTo} from "@fastrsc/library";\nexport function f() { return walkTo(1, 2); }',
     "function f() {}\nexport function g() {}",
     "export default function g() {}",
@@ -643,6 +655,7 @@ for (const s of [
     "return bot.item(ItemId.COINS)?.def?.name == 'Coins' ? done() : idle();",
 ]) {
     add("catalogue, defs", tick(s));
+    add("catalogue, the library's defs", `export function f(): Action {\n    ${s}\n}`, false);
 }
 for (const c of [
     "export function f() { return ItemId.COINS; }",
@@ -650,6 +663,11 @@ for (const c of [
 ]) {
     add("catalogue, the library's defs", c, false);
 }
+// Either realm's defs, each behind bot.realm where only one has it.
+add(
+    "catalogue, both realms",
+    'export function onTick(): Action {\n    return bot.realm == "kimchi" && bot.count(ItemId.BONECRUSHER) > 0 ? done() : done(WARNING);\n}\n',
+);
 
 // scriptConfig: a literal, settled as the script compiles.
 for (const c of [
@@ -683,6 +701,14 @@ for (const c of [
     "export const scriptConfig = {};\nexport const scriptConfig = {};",
     "const ItemId = 1;\nexport const scriptConfig = {lab: {bank: [{item: ItemId.COINS, amount: 1}]}};",
     "export const scriptConfig = {lab: {start: {x: 1, y: 2}}};\nexport const other = 1;",
+    "export const scriptConfig = {lab: {start: {x: 1, y: 2}, radium: {start: {x: 3, y: 4}}, kimchi: {inventory: []}}};",
+    "export const scriptConfig = {lab: {bank: [], kimchi: {bank: [{item: ItemId.BONECRUSHER, amount: 1}]}}};",
+    "export const scriptConfig = {lab: {radium: {}, kimchi: {}}};",
+    "export const scriptConfig = {lab: {kimchi: {kimchi: {}}}};",
+    "export const scriptConfig = {lab: {kimchi: {stats: {Woodcut: bot.x}}}};",
+    "export const scriptConfig = {lab: {radium: 1}};",
+    "export const scriptConfig = {lab: {coleslaw: {}}};",
+    "export const scriptConfig = {kimchi: {lab: {}}};",
 ]) {
     add("catalogue, scriptConfig", tick("return done();", `${c}\n`));
     add("catalogue, scriptConfig in the library", c, false);

@@ -1,0 +1,3 @@
+export function f(): Action {
+    return ItemId.COINS.name(1) ? done() : idle();
+}

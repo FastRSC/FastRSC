@@ -1,7 +1,7 @@
 // What the lab's page and its worker (worker.ts) say to each other. The worker holds the world and its bots; the page
 // draws what each tick's snapshot says.
 import type {WorldEntities} from "@world3d/api";
-import type {Traits} from "../../../character/Panels.tsx";
+import type {Traits} from "../../../character/traits.ts";
 import type {QuestRow} from "../../../character/Progress.tsx";
 import type {CharacterLive, StaffEdit} from "../../../staff/api.ts";
 import type {Realm} from "../lang/api.ts";

@@ -1,0 +1,3 @@
+export function f(): Action {
+    return ItemDef.byId(bot.x) ? done() : idle();
+}

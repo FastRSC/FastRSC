@@ -1,0 +1,3 @@
+export function f(): Action {
+    return bot.wallAt(1, 2) === undefined ? done() : idle();
+}

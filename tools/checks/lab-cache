@@ -75,8 +75,12 @@ case $cmd in
       [ -f "$f" ] || continue
       age -d -i "$identity" "$f" | zstd -q -d | tar -x -C "$work/c" || die "$f does not unpack"
     done
-    cat "$shards"/*/used 2>/dev/null | sort -u | while read -r n; do
-      [ -f "$work/c/$n" ] && touch "$work/c/$n"
+    # A shard that used nothing has an empty list, which the artifact upload leaves out.
+    for f in "$shards"/*/used; do
+      [ -f "$f" ] || continue
+      while read -r n; do
+        if [ -f "$work/c/$n" ]; then touch "$work/c/$n"; fi
+      done < "$f"
     done
     find "$work/c" -maxdepth 1 -type f -mtime +"$KEEP_DAYS" -delete
     # The newest first, up to MAX_MB.

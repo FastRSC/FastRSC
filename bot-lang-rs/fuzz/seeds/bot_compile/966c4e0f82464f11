@@ -1,0 +1,6 @@
+import {gather, inventoryFull, lowHP, walkTo} from "@fastrsc/library";
+export const scriptConfig = {lab: {coleslaw: {}}};
+
+export function onTick(): Action {
+return done();
+}

@@ -1,0 +1,1 @@
+export function onTick() { return bot.walk(1, 2); }

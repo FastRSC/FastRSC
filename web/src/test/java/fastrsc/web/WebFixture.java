@@ -94,6 +94,20 @@ final class WebFixture implements AutoCloseable {
     }
 
     /**
+     * One realm without fatigue: its conf's {@code want_fatigue} off, as Kimchi's is, and the map's realm conf that conf,
+     * named for the realm (a lone realm's key is its conf's name), so that the page has its client flags.
+     */
+    static WebFixture withoutFatigue(Path dir, String... extraSettings) throws Exception {
+        String conf = "world:\n\twant_fatigue: false\n";
+        List<String> settings = new ArrayList<>(List.of("map.data_root = root", "map.realm_conf = radium.conf"));
+        settings.addAll(List.of(extraSettings));
+        WebFixture f = new WebFixture(dir, new LinkedHashMap<>(Map.of("radium", List.of(1))), conf,
+                settings.toArray(String[]::new));
+        Files.writeString(dir.resolve("root").resolve("radium.conf"), conf);
+        return f;
+    }
+
+    /**
      * One realm with the auction house: its conf spawns the auctioneers ({@code spawn_auction_npcs}), its bake's items the
      * game's ({@code -Dfastrsc.dataRoot}).
      */

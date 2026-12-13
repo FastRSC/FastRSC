@@ -1,0 +1,3 @@
+export function f(): Action {
+    return bot.interact(bot.nearestWall(WallId.DOOR), bot.messages.at(-1) ?? '');
+}

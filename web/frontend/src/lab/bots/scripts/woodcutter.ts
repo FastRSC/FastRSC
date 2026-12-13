@@ -21,7 +21,15 @@ export const scriptConfig: ScriptConfig = {
         start: {x: 501, y: 456},
         stats: {Woodcut: 30},
         inventory: [{item: ItemId.IRON_AXE, amount: 1}],
-        bank: [{item: ItemId.SLEEPING_BAG, amount: 1}],
+        // A sleeping bag where fatigue is.
+        radium: {bank: [{item: ItemId.SLEEPING_BAG, amount: 1}]},
+        // An iron axe in hand, and the dragon woodcutting axe that Kimchi has, which the game chops with first.
+        kimchi: {
+            inventory: [
+                {item: ItemId.IRON_AXE, amount: 1, worn: true},
+                {item: ItemId.DRAGON_WOODCUTTING_AXE, amount: 1},
+            ],
+        },
     },
 };
 

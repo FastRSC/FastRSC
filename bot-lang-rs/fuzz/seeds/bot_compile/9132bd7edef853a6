@@ -20,10 +20,14 @@ export const scriptConfig: ScriptConfig = {
         start: {x: 102, y: 513},
         stats: {Mining: 10},
         inventory: [{item: ItemId.IRON_PICKAXE, amount: 1}],
-        bank: [
-            {item: ItemId.LOBSTER, amount: 10},
-            {item: ItemId.SLEEPING_BAG, amount: 1},
-        ],
+        bank: [{item: ItemId.LOBSTER, amount: 10}],
+        // A sleeping bag too where fatigue is.
+        radium: {
+            bank: [
+                {item: ItemId.LOBSTER, amount: 10},
+                {item: ItemId.SLEEPING_BAG, amount: 1},
+            ],
+        },
     },
 };
 

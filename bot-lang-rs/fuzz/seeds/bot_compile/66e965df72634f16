@@ -1,0 +1,1 @@
+export function f(): Action { return bot.x > 1 ? done() : bot.walk(1, 2); }
