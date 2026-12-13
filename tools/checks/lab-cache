@@ -13,7 +13,7 @@
 #       After a shard's build: the entries it added (not in CACHE.before) as OUT/new.tar.zst.age, and the names of the
 #       entries it took from the cache (read since `open`) as OUT/used, for `merge`.
 #   lab-cache merge DIR IDENTITY SHARDS OUT
-#       The entry DIR held, each shard's new entries (SHARDS/*/new.tar.zst.age) and the entries the shards used, which
+#       The entry DIR held, each shard's new entries (new.tar.zst.age under SHARDS) and the entries the shards used, which
 #       count as new: the entries no older than KEEP_DAYS days, the newest first up to MAX_MB, as OUT/cache.tar.zst.age and
 #       OUT/cache.sig.
 set -euo pipefail
@@ -74,16 +74,13 @@ case $cmd in
     work=$(mktemp -d)
     trap 'rm -rf "$work"' EXIT
     unpack "$dir" "$identity" "$work/c"
-    for f in "$shards"/*/new.tar.zst.age; do
-      [ -f "$f" ] || continue
+    # Each shard's files are in a folder of their own, or directly in SHARDS when there is one (download-artifact).
+    find "$shards" -name new.tar.zst.age > "$work/new"
+    while read -r f; do
       age -d -i "$identity" "$f" | zstd -q -d | tar -x -C "$work/c" || die "$f does not unpack"
-    done
-    # A shard that used nothing has an empty list, which the artifact upload leaves out.
-    for f in "$shards"/*/used; do
-      [ -f "$f" ] || continue
-      while read -r n; do
-        if [ -f "$work/c/$n" ]; then touch "$work/c/$n"; fi
-      done < "$f"
+    done < "$work/new"
+    find "$shards" -name used -exec cat -- {} + | sort -u | while read -r n; do
+      if [ -f "$work/c/$n" ]; then touch "$work/c/$n"; fi
     done
     find "$work/c" -maxdepth 1 -type f -mtime +"$KEEP_DAYS" -delete
     # The newest first, up to MAX_MB.
@@ -92,7 +89,7 @@ case $cmd in
     mkdir -p "$out"
     tar -C "$work/c" -cf - . | zstd -q -T0 -3 | age -r "$(recipient "$identity")" > "$out/cache.tar.zst.age"
     sign "$out/cache.tar.zst.age" "$identity" > "$out/cache.sig"
-    echo "lab-cache: $(entries "$work/c" | wc -l) entries, $(du -sm "$work/c" | cut -f1) MB, $(du -m "$out/cache.tar.zst.age" | cut -f1) MB packed"
+    echo "lab-cache: $(wc -l < "$work/new") shards, $(entries "$work/c" | wc -l) entries, $(du -sm "$work/c" | cut -f1) MB, $(du -m "$out/cache.tar.zst.age" | cut -f1) MB packed"
     ;;
   *) usage ;;
 esac

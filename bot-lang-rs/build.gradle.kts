@@ -85,6 +85,8 @@ val compilerWasm = tasks.register<Exec>("compilerWasm") {
     )
         .withPathSensitivity(PathSensitivity.RELATIVE)
     outputs.file(compilerWasmFile)
+    // Its inputs are the crates' sources, the lock file, the toolchain's pin and the two files build.rs reads.
+    outputs.cacheIf { true }
 }
 
 configurations.consumable("compilerWasm")
