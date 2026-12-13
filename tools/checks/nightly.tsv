@@ -8,7 +8,7 @@
 pages	web/ tools/stock-ui/ rsc-map-renderer/ bot-lang-rs/ sandbox/ launcher-rs/ clients/	:web:test :web:processResources :web:frontend:check :web:frontend:bundle
 wasm	sandbox/	:sandbox:test :sandbox:classlib:test
 launcher	launcher-rs/ launcher-gui-rs/ prelogin/	:launcher-rs:cargoTest :launcher-rs:test :launcher-gui-rs:cargoTest
-bot-lang	bot-lang-rs/ web/frontend/src/lab/bots/	:bot-lang-rs:cargoTest
+bot-lang	bot-lang-rs/ web/frontend/src/lab/bots/	:bot-lang-rs:cargoTest :bot-lang-rs:walkTest
 browser-client	clients/	:clients:browser:compileJavaScript
 sleepwords	tools/sleepwords/	:sleepwords:test
 authentic	tools/authentic-replays/	:authentic-replays:test

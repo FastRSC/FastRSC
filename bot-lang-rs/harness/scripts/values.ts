@@ -1,7 +1,5 @@
 // Numbers as JavaScript writes them, text, lists and what a template makes of each.
 
-import {bot, done, idle, stop, walk, WARNING, type Action} from "@fastrsc/bot";
-
 let i = 0;
 let text = "";
 let sum = 0;
@@ -51,7 +49,7 @@ export function onTick(): Action {
     sum += n;
     nan = 0 / 0;
     same = 1;
-    held = i % 5 == 0 ? walk(i, n) : done();
+    held = i % 5 == 0 ? bot.walk(i, n) : done();
     const m = [Math.min(n, 3), Math.max(n, -3), Math.abs(n), Math.floor(n), Math.ceil(n), Math.round(n), Math.sqrt(n)];
     const m2 = [
         Math.min(1, 2, 0 / 0),
@@ -75,7 +73,7 @@ export function onTick(): Action {
     const l2 = [nums.includes(0 / 0), nums.indexOf(-0), nums.includes(-0), words.indexOf("é"), [n, w].includes(w)];
     const all = `${m}~${m2}~${s}~${l}~${l2}`;
     if (i % 7 == 0) return done(WARNING, all);
-    if (i % 7 == 1) return stop(`${text}~${all}`);
+    if (i % 7 == 1) return bot.stop(`${text}~${all}`);
     if (i % 7 == 2) return done(WARNING, `${n}` + bot.x);
     if (i % 7 == 3) return held ?? idle();
     if (i % 7 == 4) return done(WARNING, [n, w, [n, [w]]]);

@@ -1,16 +1,16 @@
-import {lazy, type ReactNode, Suspense, useEffect, useMemo, useState} from "react";
-import {BankGrid} from "@livemap/BankGrid";
+import {lazy, Suspense, useEffect, useMemo, useRef, useState} from "react";
 import {EquipmentDoll} from "@livemap/EquipmentDoll";
-import {InventoryGrid, type ItemFacts, type PackCell} from "@livemap/ItemGrid";
-import {PanelTabIcon} from "@livemap/PanelTabIcon";
-import {questStageLabel} from "@livemap/quests";
-import type {StatsSkill} from "@livemap/StatsPanel";
+import {InventoryGrid, type ItemFacts} from "@livemap/ItemGrid";
 import {fetchNpcDefs, setAssetRoot} from "@world3d/api";
-import {WORN_SLOTS, type WornSlot} from "@world3d/wornSlots";
+import {drafted, type Shown} from "../character/draft";
+import {anyPower, EditBar} from "../character/Edits";
+import {FatigueFact, stageTile, type Tile, TileFact} from "../character/InPlace";
+import {ALL_TRAITS, draftRules, type Editing, Fact, fatiguePercent, Panels} from "../character/Panels";
+import {ProgressCard} from "../character/Progress";
 import type {Realm} from "../home/api";
-import {useItemFacts, wornItems} from "../home/CharacterDetail";
+import {useItemFacts, wornItems} from "../itemFacts";
 import {PageIcon} from "../home/icons";
-import {ago, skillNames, sortClick, type Sort} from "../home/logic";
+import {ago, sortClick, type Sort} from "../home/logic";
 import {num} from "../home/numbers";
 import {RealmMap} from "../home/RealmMap";
 import {follow, useHoldPage} from "../home/router";
@@ -18,7 +18,6 @@ import {SkFill} from "../home/Skeleton";
 import {PhoneSort, SortHead} from "../home/SortHead";
 import {useNow, useOnce} from "../home/useData";
 import {
-    type Box,
     fetchActions,
     fetchCharacterLog,
     fetchCharacterPage,
@@ -30,37 +29,14 @@ import {
     type CharacterPage,
     type CharacterState,
     type Handover,
+    type StaffEdit,
 } from "./api";
 import {ActionRows, actionPage, Failed, firstToCome, Head, More, usePages, when} from "./common";
-import {drafted, type ItemRule, type Rules, type Shown} from "./draft";
-import {
-    anyPower,
-    CacheEdit,
-    type EditCell,
-    EditBar,
-    type Editor,
-    type EditPowers,
-    editPowers,
-    QuestStage,
-    useEditor,
-} from "./Edits";
-import {
-    bankCellAt,
-    DollEdit,
-    FatigueFact,
-    GridEdit,
-    packCellAt,
-    stageTile,
-    StatsEdit,
-    type Tile,
-    TileFact,
-} from "./InPlace";
+import {editPowers, useEditor} from "./Edits";
 import {followOnSite} from "../live/mapLink";
 import {
     ACTION_COLUMNS,
     ACTIONS_FIRST,
-    CACHE_COLUMNS,
-    CACHE_FIRST,
     characterHref,
     followAddress,
     followCamera,
@@ -69,35 +45,17 @@ import {
     KILL_COLUMNS,
     KILLS_FIRST,
     playerHref,
-    QUEST_COLUMNS,
-    QUESTS_FIRST,
     sessionColumns,
     SESSIONS_FIRST,
-    sortCache,
     sortKills,
-    sortQuests,
     type ActionSort,
     type HandoverSort,
     type SessionSort,
 } from "./logic";
-import {SessionList} from "./Player";
+import {Problem, SessionList} from "./Player";
 import {ACTION_COLS, RowsToCome} from "./toCome";
 
-/** `Player.MAX_FATIGUE`, which the client shows as 100% (Player.java:109). */
-const MAX_FATIGUE = 150000;
-
 const IRON = ["—", "Ironman", "Ultimate", "Hardcore"];
-
-/** The fatigue as the client shows it, in whole per cent. */
-const fatiguePercent = (fatigue: number) =>
-    Math.floor((Math.min(Math.max(fatigue, 0), MAX_FATIGUE) * 100) / MAX_FATIGUE);
-
-/** The page in its editing mode: what the viewer may edit, the editor, and whether the character is online. */
-interface Editing {
-    powers: EditPowers;
-    editor: Editor;
-    online: boolean;
-}
 
 /** The players' group: a lesser number is staff's. */
 const USER = 10;
@@ -140,23 +98,6 @@ function useNpcNames(root: string | null): ReadonlyMap<number, string> {
     return names;
 }
 
-function Fact({label, children}: {label: string; children: ReactNode}) {
-    return (
-        <div>
-            <small>{label}</small>
-            <b>{children}</b>
-        </div>
-    );
-}
-
-type PanelTab = "stats" | "inventory" | "equipment" | "bank";
-const PANELS: {key: PanelTab; label: string}[] = [
-    {key: "stats", label: "Stats"},
-    {key: "inventory", label: "Inventory"},
-    {key: "equipment", label: "Equipment"},
-    {key: "bank", label: "Bank"},
-];
-
 /**
  * What the page shows of the character that its edits change: as last saved, or as its world shows it while online.
  */
@@ -179,164 +120,6 @@ function shownOf(s: CharacterState, live: CharacterLive | null): Shown {
     };
 }
 
-const NO_ITEM: ItemRule = {stackable: false, slot: null, blocks: []};
-
-/** The realm's rules a draft reads: its items' stacking and slots, and whether worn items go to an equipment tab. */
-function draftRules(facts: ItemFacts | undefined, equipmentTab: boolean): Rules {
-    const slot = (name: string | undefined) => {
-        const i = WORN_SLOTS.indexOf(name as WornSlot);
-        return i < 0 ? null : i;
-    };
-    return {
-        item: (id) => {
-            const d = facts?.[String(id)];
-            if (!d) return NO_ITEM;
-            return {
-                stackable: d.stackable === true,
-                slot: slot(d.slot),
-                blocks: (d.blocks ?? []).map(slot).filter((b) => b != null),
-            };
-        },
-        equipmentTab,
-        levelLimit: 99,
-    };
-}
-
-/** The game's own panels of the character, as `view` shows it. */
-function Panels({
-    view,
-    questPoints,
-    facts,
-    combatLevel,
-    edit,
-}: {
-    view: Shown;
-    questPoints: number;
-    facts: ItemFacts | undefined;
-    combatLevel: number;
-    edit: Editing | null;
-}) {
-    const [tab, setTab] = useState<PanelTab>("stats");
-    const skills = useMemo<StatsSkill[]>(() => {
-        const names = skillNames(view.skills.length);
-        return view.skills.map((k, i) => ({
-            key: names[i] ?? `skill${i}`,
-            level: k.current,
-            maxLevel: k.max,
-            xp: k.experience,
-        }));
-    }, [view]);
-    const fatigue = view.fatigue;
-    const inventory = useMemo<PackCell[]>(
-        () => view.inventory.map((h) => ({id: h.item, amount: h.amount, worn: h.worn, noted: h.noted})),
-        [view],
-    );
-    const bank = useMemo(() => view.bank.map((h, slot) => ({slot, id: h.item, amount: h.amount})), [view]);
-    const worn = useMemo(
-        () =>
-            wornItems(
-                [...inventory.filter((c) => c.worn), ...view.equipment.map((e) => ({id: e.item, amount: e.amount}))],
-                facts,
-            ),
-        [inventory, view, facts],
-    );
-    const itemName = (id: number) => facts?.[String(id)]?.name ?? "Item";
-    const names = useMemo(() => skillNames(view.skills.length), [view]);
-    const packCells = useMemo<EditCell[]>(
-        () => inventory.map((c, slot) => ({slot, item: c.id, amount: c.amount, noted: c.noted, worn: c.worn})),
-        [inventory],
-    );
-    const wornCells = useMemo<EditCell[]>(
-        () => view.equipment.map((e) => ({slot: e.slot, item: e.item, amount: e.amount, noted: e.noted})),
-        [view],
-    );
-    // What the doll's slot shows, as `worn` puts it there: the last worn stack whose item names the slot.
-    const wornAt = (slot: WornSlot): {box: Box; cell: EditCell} | null => {
-        const all: {box: Box; cell: EditCell}[] = [
-            ...packCells.filter((_, i) => inventory[i]?.worn).map((cell) => ({box: "inventory" as const, cell})),
-            ...wornCells.map((cell) => ({box: "equipment" as const, cell})),
-        ];
-        return all.filter((w) => facts?.[String(w.cell.item)]?.slot === slot).at(-1) ?? null;
-    };
-    const items = edit?.powers.items === true;
-    const spawn = edit?.powers.spawn === true;
-    return (
-        <section className="card st-card st-panels">
-            <div className="cd-tabs" role="tablist" aria-label="Panels">
-                {PANELS.map((t) => (
-                    <button
-                        type="button"
-                        key={t.key}
-                        role="tab"
-                        aria-selected={tab === t.key}
-                        className={"cd-tab" + (tab === t.key ? " on" : "")}
-                        onClick={() => setTab(t.key)}
-                    >
-                        <PanelTabIcon kind={t.key} box={18} />
-                        {t.label}
-                    </button>
-                ))}
-            </div>
-            <div className="cd-panes st-panes">
-                <section className={"cd-pane" + (tab === "stats" ? " on" : "")} aria-label="Stats">
-                    <h3 className="cd-pane-title">Stats</h3>
-                    <StatsEdit
-                        skills={skills}
-                        names={names}
-                        questPoints={questPoints}
-                        fatiguePercent={fatiguePercent(fatigue)}
-                        combatLevel={combatLevel}
-                        stats={edit?.powers.stats === true}
-                        fatigue={edit?.powers.fatigue === true}
-                        editor={edit?.editor ?? null}
-                    />
-                </section>
-                <section className={"cd-pane" + (tab === "inventory" ? " on" : "")} aria-label="Inventory">
-                    <h3 className="cd-pane-title">Inventory</h3>
-                    <GridEdit
-                        box="inventory"
-                        cellAt={packCellAt(packCells)}
-                        spawn={spawn}
-                        facts={facts}
-                        online={edit?.online === true}
-                        editor={items ? edit.editor : null}
-                        force={edit?.powers.forceEquip === true}
-                    >
-                        {(open) => <InventoryGrid items={inventory} defs={facts} name={itemName} onClick={open} />}
-                    </GridEdit>
-                </section>
-                <section className={"cd-pane cd-equipment" + (tab === "equipment" ? " on" : "")} aria-label="Equipment">
-                    <h3 className="cd-pane-title">Equipment</h3>
-                    <DollEdit
-                        wornAt={wornAt}
-                        facts={facts}
-                        online={edit?.online === true}
-                        editor={items ? edit.editor : null}
-                        force={edit?.powers.forceEquip === true}
-                    >
-                        {(open) => <EquipmentDoll worn={worn} defs={facts} onClick={open} />}
-                    </DollEdit>
-                </section>
-                <section className={"cd-pane insp-bank" + (tab === "bank" ? " on" : "")} aria-label="Bank">
-                    <h3 className="cd-pane-title">Bank</h3>
-                    <GridEdit
-                        box="bank"
-                        cellAt={bankCellAt(bank)}
-                        spawn={spawn}
-                        facts={facts}
-                        online={edit?.online === true}
-                        editor={items ? edit.editor : null}
-                    >
-                        {(open) => <BankGrid bank={bank} defs={facts} name={itemName} onClick={open} />}
-                    </GridEdit>
-                </section>
-            </div>
-        </section>
-    );
-}
-
-type DataTab = "quests" | "cache" | "kills" | "presets";
-
 /**
  * What else the save holds: quests and their stages, the cache, the kills by NPC, the bank presets; the quests and cache
  * as its world shows them while online.
@@ -355,186 +138,74 @@ function Saved({
     edit: Editing | null;
 }) {
     const s = p.state;
-    const [tab, setTab] = useState<DataTab>("quests");
-    const [picked, setPicked] = useState<string | null>(null);
-    const [questSort, setQuestSort] = useState(QUESTS_FIRST);
-    const [cacheSort, setCacheSort] = useState(CACHE_FIRST);
     const [killSort, setKillSort] = useState(KILLS_FIRST);
     if (!s) return null;
-    const tabs: {key: DataTab; label: string}[] = [
-        {key: "quests", label: "Quests"},
-        {key: "cache", label: "Cache"},
-        {key: "kills", label: "Kills"},
-        {key: "presets", label: "Presets"},
-    ];
-    const stages = new Map((view?.quests ?? s.quests).map((q) => [q.id, q.stage]));
-    const cache = view?.cache ?? s.cache;
-    const quests = sortQuests(
-        (p.questList ?? []).map((q) => ({...q, stage: stages.get(q.quest) ?? 0})),
-        questSort,
-    );
     const npcName = (npc: number) => npcs.get(npc) ?? `NPC ${npc}`;
     const itemName = (id: number) => facts?.[String(id)]?.name ?? "Item";
     return (
-        <section className="card st-card">
-            <div className="st-tools">
-                <div className="seg st-tabs" role="tablist">
-                    {tabs.map((t) => (
-                        <button
-                            key={t.key}
-                            type="button"
-                            role="tab"
-                            aria-selected={t.key === tab}
-                            aria-pressed={t.key === tab}
-                            onClick={() => setTab(t.key)}
-                        >
-                            {t.label}
-                        </button>
-                    ))}
-                </div>
-                {tab === "quests" && <PhoneSort columns={QUEST_COLUMNS} sort={questSort} onSort={setQuestSort} />}
-                {tab === "cache" && <PhoneSort columns={CACHE_COLUMNS} sort={cacheSort} onSort={setCacheSort} />}
-                {tab === "kills" && <PhoneSort columns={KILL_COLUMNS} sort={killSort} onSort={setKillSort} />}
-            </div>
-            {tab === "quests" && (
-                <>
-                    <SortHead
-                        className="st-thead st-quests"
-                        columns={QUEST_COLUMNS}
-                        sort={questSort}
-                        rest={0}
-                        onSort={(c) => setQuestSort(sortClick(questSort, c.key, c.desc ?? false))}
-                    />
-                    {quests.map((q) => {
-                        const stage = q.stage;
-                        const cells = (
-                            <>
-                                <span className={stage < 0 ? "good" : stage === 0 ? "muted" : ""}>{q.name}</span>
-                                <span className="num muted r">{q.questPoints}</span>
-                                <span className="num r">{questStageLabel(stage)}</span>
-                            </>
-                        );
-                        if (!edit?.powers.quests) {
-                            return (
-                                <div key={q.quest} className="st-row st-quests">
-                                    {cells}
+        <ProgressCard
+            questList={p.questList ?? []}
+            stages={view?.quests ?? s.quests}
+            cache={view?.cache ?? s.cache}
+            questEditor={edit?.powers.quests ? edit.editor : null}
+            cacheEditor={edit?.powers.cache ? edit.editor : null}
+            more={[
+                {
+                    key: "kills",
+                    label: "Kills",
+                    tools: <PhoneSort columns={KILL_COLUMNS} sort={killSort} onSort={setKillSort} />,
+                    body: (
+                        <>
+                            <SortHead
+                                className="st-thead st-kills"
+                                columns={KILL_COLUMNS}
+                                sort={killSort}
+                                rest={0}
+                                onSort={(c) => setKillSort(sortClick(killSort, c.key, c.desc ?? false))}
+                            />
+                            {sortKills(s.kills, killSort, npcName).map((k) => (
+                                <div key={k.npc} className="st-row st-kills">
+                                    <span>{npcName(k.npc)}</span>
+                                    <span className="num r">{num(k.count)}</span>
                                 </div>
-                            );
-                        }
-                        const on = picked === `q${q.quest}`;
-                        return (
-                            <div key={q.quest}>
-                                <button
-                                    type="button"
-                                    className={"st-row st-quests st-pick" + (on ? " on" : "")}
-                                    aria-pressed={on}
-                                    onClick={() => setPicked(on ? null : `q${q.quest}`)}
-                                >
-                                    {cells}
-                                </button>
-                                {on && (
-                                    <QuestStage
-                                        key={stage}
-                                        quest={q.quest}
-                                        name={q.name}
-                                        stage={stage}
-                                        editor={edit.editor}
+                            ))}
+                            {s.kills.length === 0 && <div className="st-empty muted">—</div>}
+                        </>
+                    ),
+                },
+                {
+                    key: "presets",
+                    label: "Presets",
+                    body: (
+                        <div className="st-presets">
+                            {s.presets.map((pr) => (
+                                <div key={pr.preset} className="st-preset">
+                                    <h3 className="section-label">Preset {pr.preset + 1}</h3>
+                                    <InventoryGrid
+                                        items={pr.inventory.map((h) => ({
+                                            id: h.item,
+                                            amount: h.amount,
+                                            worn: false,
+                                            noted: h.noted === true,
+                                        }))}
+                                        defs={facts}
+                                        name={itemName}
                                     />
-                                )}
-                            </div>
-                        );
-                    })}
-                </>
-            )}
-            {tab === "cache" && (
-                <>
-                    <SortHead
-                        className="st-thead st-cache"
-                        columns={CACHE_COLUMNS}
-                        sort={cacheSort}
-                        rest={0}
-                        onSort={(c) => setCacheSort(sortClick(cacheSort, c.key, c.desc ?? false))}
-                    />
-                    {sortCache(cache, cacheSort).map((c) => {
-                        const cells = (
-                            <>
-                                <span className="num">{c.key}</span>
-                                <span className="muted">{c.type}</span>
-                                <span className="num r">{c.value}</span>
-                            </>
-                        );
-                        if (!edit?.powers.cache) {
-                            return (
-                                <div key={c.key} className="st-row st-cache">
-                                    {cells}
+                                    <EquipmentDoll
+                                        worn={wornItems(
+                                            pr.equipment.map((e) => ({id: e.item, amount: e.amount})),
+                                            facts,
+                                        )}
+                                        defs={facts}
+                                    />
                                 </div>
-                            );
-                        }
-                        const on = picked === `c${c.key}`;
-                        return (
-                            <div key={c.key}>
-                                <button
-                                    type="button"
-                                    className={"st-row st-cache st-pick" + (on ? " on" : "")}
-                                    aria-pressed={on}
-                                    onClick={() => setPicked(on ? null : `c${c.key}`)}
-                                >
-                                    {cells}
-                                </button>
-                                {on && <CacheEdit key={c.value} entry={c} editor={edit.editor} />}
-                            </div>
-                        );
-                    })}
-                    {cache.length === 0 && <div className="st-empty muted">—</div>}
-                    {edit?.powers.cache && <CacheEdit entry={null} editor={edit.editor} />}
-                </>
-            )}
-            {tab === "kills" && (
-                <>
-                    <SortHead
-                        className="st-thead st-kills"
-                        columns={KILL_COLUMNS}
-                        sort={killSort}
-                        rest={0}
-                        onSort={(c) => setKillSort(sortClick(killSort, c.key, c.desc ?? false))}
-                    />
-                    {sortKills(s.kills, killSort, npcName).map((k) => (
-                        <div key={k.npc} className="st-row st-kills">
-                            <span>{npcName(k.npc)}</span>
-                            <span className="num r">{num(k.count)}</span>
+                            ))}
+                            {s.presets.length === 0 && <div className="st-empty muted">—</div>}
                         </div>
-                    ))}
-                    {s.kills.length === 0 && <div className="st-empty muted">—</div>}
-                </>
-            )}
-            {tab === "presets" && (
-                <div className="st-presets">
-                    {s.presets.map((pr) => (
-                        <div key={pr.preset} className="st-preset">
-                            <h3 className="section-label">Preset {pr.preset + 1}</h3>
-                            <InventoryGrid
-                                items={pr.inventory.map((h) => ({
-                                    id: h.item,
-                                    amount: h.amount,
-                                    worn: false,
-                                    noted: h.noted === true,
-                                }))}
-                                defs={facts}
-                                name={itemName}
-                            />
-                            <EquipmentDoll
-                                worn={wornItems(
-                                    pr.equipment.map((e) => ({id: e.item, amount: e.amount})),
-                                    facts,
-                                )}
-                                defs={facts}
-                            />
-                        </div>
-                    ))}
-                    {s.presets.length === 0 && <div className="st-empty muted">—</div>}
-                </div>
-            )}
-        </section>
+                    ),
+                },
+            ]}
+        />
     );
 }
 
@@ -980,6 +651,7 @@ export function Character({
     const page = useOnce(() => fetchCharacterPage(realm, name), `${realm}/${name}`);
     const realmRow = realms.find((r) => r.key === realm) ?? null;
     const root = realmRow?.root ?? null;
+    const traits = realmRow?.client ?? ALL_TRAITS;
     useEffect(() => {
         if (root != null) setAssetRoot(root, true);
     }, [root]);
@@ -989,11 +661,21 @@ export function Character({
     const live = useLive(realm, name, capabilities.includes("character"));
     const powers = useMemo(() => editPowers(capabilities), [capabilities]);
     const [editing, setEditing] = useState(false);
-    const editor = useEditor(realm, name, page.reload);
-    const unsaved = editor.drafts.length > 0;
-    useHoldPage(unsaved ? "Discard the unsaved changes?" : null);
     const state = page.data?.state ?? null;
     const shown = useMemo(() => (state ? shownOf(state, live) : null), [state, live]);
+    // A save's edits, shown on what the page showed when they were made until the page shows the character anew: the
+    // values never go back to what they were while the reload is on its way.
+    const shownRef = useRef(shown);
+    useEffect(() => {
+        shownRef.current = shown;
+    });
+    const [made, setMade] = useState<{on: Shown | null; edits: readonly StaffEdit[]} | null>(null);
+    const editor = useEditor(realm, name, (edits) => {
+        setMade({on: shownRef.current, edits});
+        page.reload();
+    });
+    const unsaved = editor.drafts.length > 0;
+    useHoldPage(unsaved ? "Discard the unsaved changes?" : null);
     const tab = page.data?.equipmentTab ?? (shown != null && shown.equipment.length > 0);
     const rules = useMemo(() => draftRules(facts, tab), [facts, tab]);
     const view = useMemo(
@@ -1001,11 +683,11 @@ export function Character({
             shown
                 ? drafted(
                       shown,
-                      editor.drafts.map((d) => d.edit),
+                      [...(made?.on === shown ? made.edits : []), ...editor.drafts.map((d) => d.edit)],
                       rules,
                   )
                 : null,
-        [shown, editor.drafts, rules],
+        [shown, made, editor.drafts, rules],
     );
     if (page.error != null) {
         return (
@@ -1107,7 +789,7 @@ export function Character({
                             />
                         </Fact>
                     )}
-                    {s && (
+                    {s && traits.fatigue && (
                         <Fact label="Fatigue">
                             <FatigueFact
                                 fatigue={view?.fatigue ?? s.fatigue}
@@ -1172,7 +854,6 @@ export function Character({
                     )}
                 </div>
             </section>
-            <EditBar editor={editor} />
             <div className="st-cgrid">
                 <Where
                     p={p}
@@ -1188,12 +869,14 @@ export function Character({
                         questPoints={s.questPoints}
                         facts={facts}
                         combatLevel={live?.combat ?? id.combatLevel}
+                        traits={traits}
                         edit={edit}
                     />
                 )}
             </div>
             <Saved p={p} view={view} facts={facts} npcs={npcs} edit={edit} />
             <Logs realm={realm} name={id.account} staff={id.rank < USER} facts={facts} capabilities={capabilities} />
+            <EditBar editor={editor} problem={<Problem error={editor.error} />} />
         </>
     );
 }

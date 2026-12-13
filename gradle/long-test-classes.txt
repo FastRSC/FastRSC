@@ -13,7 +13,6 @@
 :backbone:test fastrsc.backbone.engine.AuctionOperationDeathTest$Collect
 :backbone:test fastrsc.backbone.engine.AuctionOperationDeathTest$Sell
 :backbone:test fastrsc.backbone.engine.EngineOnBackboneTest
-:backbone:test fastrsc.backbone.engine.KilledWorldTest
 :backbone:test fastrsc.backbone.engine.LazyAutosaveCrashTest
 :backbone:test fastrsc.backbone.engine.LoginHistoryEngineTest
 :backbone:test fastrsc.backbone.engine.SessionTokensEngineTest$Launcher
@@ -82,6 +81,7 @@
 :server:test fastrsc.server.login.LoginPipelineTest
 :server:test fastrsc.server.player.FormFittingBankEquipTest
 :server:test fastrsc.server.player.WalkingFullPathTest
+:web:browserTest fastrsc.web.LabPageBrowserTest
 :web:browserTest fastrsc.web.RealmCardsBrowserTest
 :web:browserTest fastrsc.web.SiteTourMiddleBrowserTest
 :web:browserTest fastrsc.web.SiteTourNarrowBrowserTest

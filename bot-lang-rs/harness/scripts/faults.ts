@@ -1,6 +1,5 @@
 // A fault a tick, in turn: each message at its code, after the marks and work that came before it.
 
-import {bot, done, idle, walk, WARNING, type Action} from "@fastrsc/bot";
 import {lowHP} from "@fastrsc/library";
 
 let turn = 0;
@@ -49,11 +48,11 @@ export function onTick(): Action {
         case 12:
             return five;
         case 13:
-            return ["a", walk(1, 1), [five]];
+            return ["a", bot.walk(1, 1), [five]];
         case 14:
-            return [idle(), walk(1, 1), idle(), walk(2, 2), walk(3, 3), walk(4, 4), idle()];
+            return [idle(), bot.walk(1, 1), idle(), bot.walk(2, 2), bot.walk(3, 3), bot.walk(4, 4), idle()];
         case 15:
-            return [idle(), walk(1, 1), walk(2, 2), walk(3, 3), walk(4, 4), walk(5, 5)];
+            return [idle(), bot.walk(1, 1), bot.walk(2, 2), bot.walk(3, 3), bot.walk(4, 4), bot.walk(5, 5)];
         case 16:
             if (lowHP()) turn += 0;
             break;

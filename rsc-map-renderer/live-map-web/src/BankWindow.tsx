@@ -163,6 +163,7 @@ export function BankWindow({screen, bank, capacity, pack, defs, onMove}: BankWin
                     key={it.key}
                     atlas={atlas}
                     id={it.id}
+                    name={name(it.id)}
                     count={count}
                     worn
                     tip={`Unequip ${name(it.id)} to the bank`}
@@ -179,6 +180,7 @@ export function BankWindow({screen, bank, capacity, pack, defs, onMove}: BankWin
                     key={it.key}
                     atlas={atlas}
                     id={it.id}
+                    name={name(it.id)}
                     worn
                     off
                     tip={`${name(it.id)} (worn: take it off first)`}
@@ -190,6 +192,7 @@ export function BankWindow({screen, bank, capacity, pack, defs, onMove}: BankWin
                 key={it.key}
                 atlas={atlas}
                 id={it.id}
+                name={name(it.id)}
                 count={count}
                 worn={it.worn}
                 noted={it.noted}
@@ -242,6 +245,7 @@ export function BankWindow({screen, bank, capacity, pack, defs, onMove}: BankWin
                         key={s.slot}
                         atlas={atlas}
                         id={s.id}
+                        name={name(s.id)}
                         count={s.amount}
                         banked
                         className={s.slot === dragged ? "slot-dragged" : s.slot === over ? "slot-drop" : undefined}
@@ -355,6 +359,7 @@ function PresetPeek({
                             key={i}
                             atlas={atlas}
                             id={s.id}
+                            name={name(s.id)}
                             count={s.amount > 1 ? s.amount : undefined}
                             worn={s.worn}
                             noted={s.noted}

@@ -1,0 +1,91 @@
+#!/bin/bash
+# lab-cache: the lab's Gradle build cache on GitHub (checks.yml, docs/checks.md §5), one Actions cache entry of the
+# public repository that only the workflow reads and only a trusted run writes. The entry is the cache directory's
+# files as a zstd tar, age-encrypted to the workflow's own key (the recordings key's recipient), and signed with an
+# HMAC-SHA256 whose key is the SHA-256 of that identity: a fork's pull request may download the blob, but can neither read
+# it nor plant one the workflow takes.
+#
+#   lab-cache open DIR IDENTITY CACHE
+#       DIR/cache.tar.zst.age, its signature DIR/cache.sig checked, unpacked into CACHE (Gradle's build-cache-1), and the
+#       names it held listed in CACHE.before. A missing or unsigned entry leaves CACHE empty and says so.
+#   lab-cache shard CACHE IDENTITY OUT
+#       After a shard's build: the entries it added (not in CACHE.before) as OUT/new.tar.zst.age, and the names of the
+#       entries it took from the cache as OUT/used, for `merge`.
+#   lab-cache merge DIR IDENTITY SHARDS OUT
+#       The entry DIR held, each shard's new entries (SHARDS/*/new.tar.zst.age) and the entries the shards used, which
+#       count as new: the entries no older than KEEP_DAYS days, the newest first up to MAX_MB, as OUT/cache.tar.zst.age and
+#       OUT/cache.sig.
+set -euo pipefail
+KEEP_DAYS=${KEEP_DAYS:-10}
+MAX_MB=${MAX_MB:-2048}
+die() { echo "lab-cache: $*" >&2; exit 1; }
+usage() { sed -n '2,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//' >&2; exit 2; }
+
+hmac_key() { sha256sum < "$1" | cut -d' ' -f1; }
+sign() { openssl dgst -sha256 -mac HMAC -macopt "hexkey:$(hmac_key "$2")" -r "$1" | cut -d' ' -f1; }
+recipient() { age-keygen -y "$1"; }
+# Gradle's entries are the files of the directory named by their key, 32 hex digits.
+entries() { find "$1" -maxdepth 1 -type f -regextype posix-extended -regex '.*/[0-9a-f]{32}' -printf '%f\n' | sort; }
+
+# unpack <dir> <identity> <cache>: the signed entry into the cache directory, or nothing.
+unpack() {
+  local dir=$1 identity=$2 cache=$3
+  mkdir -p "$cache"
+  if [ ! -f "$dir/cache.tar.zst.age" ] || [ ! -f "$dir/cache.sig" ]; then
+    echo "lab-cache: no entry" >&2
+    return 0
+  fi
+  if [ "$(sign "$dir/cache.tar.zst.age" "$identity")" != "$(cat "$dir/cache.sig")" ]; then
+    echo "lab-cache: the entry's signature does not match: not taken" >&2
+    return 0
+  fi
+  age -d -i "$identity" "$dir/cache.tar.zst.age" | zstd -q -d | tar -x -C "$cache" || die "the entry does not unpack"
+}
+
+cmd=${1:-}
+[ $# -gt 0 ] && shift
+case $cmd in
+  open)
+    [ $# -eq 3 ] || usage
+    unpack "$1" "$2" "$3"
+    entries "$3" > "$3.before"
+    echo "lab-cache: $(wc -l < "$3.before") entries, $(du -sm "$3" | cut -f1) MB"
+    ;;
+  shard)
+    [ $# -eq 3 ] || usage
+    cache=$1 identity=$2 out=$3
+    mkdir -p "$out"
+    [ -f "$cache.before" ] || : > "$cache.before"
+    mkdir -p "$cache"
+    entries "$cache" > "$out/all"
+    comm -13 "$cache.before" "$out/all" > "$out/new"
+    # Gradle marks an entry it takes by its modification time.
+    find "$cache" -maxdepth 1 -type f -newer "$cache.before" -printf '%f\n' | sort | comm -12 - "$cache.before" > "$out/used"
+    tar -C "$cache" -cf - -T "$out/new" | zstd -q -T0 -3 | age -r "$(recipient "$identity")" > "$out/new.tar.zst.age"
+    rm -f "$out/all" "$out/new"
+    echo "lab-cache: $(wc -l < "$out/used") entries used, $(du -m "$out/new.tar.zst.age" | cut -f1) MB new"
+    ;;
+  merge)
+    [ $# -eq 4 ] || usage
+    dir=$1 identity=$2 shards=$3 out=$4
+    work=$(mktemp -d)
+    trap 'rm -rf "$work"' EXIT
+    unpack "$dir" "$identity" "$work/c"
+    for f in "$shards"/*/new.tar.zst.age; do
+      [ -f "$f" ] || continue
+      age -d -i "$identity" "$f" | zstd -q -d | tar -x -C "$work/c" || die "$f does not unpack"
+    done
+    cat "$shards"/*/used 2>/dev/null | sort -u | while read -r n; do
+      [ -f "$work/c/$n" ] && touch "$work/c/$n"
+    done
+    find "$work/c" -maxdepth 1 -type f -mtime +"$KEEP_DAYS" -delete
+    # The newest first, up to MAX_MB.
+    find "$work/c" -maxdepth 1 -type f -printf '%T@ %s %f\n' | sort -rn |
+      awk -v max=$((MAX_MB * 1048576)) '{ t += $2; if (t > max) print $3 }' | (cd "$work/c" && xargs -r rm -f --)
+    mkdir -p "$out"
+    tar -C "$work/c" -cf - . | zstd -q -T0 -3 | age -r "$(recipient "$identity")" > "$out/cache.tar.zst.age"
+    sign "$out/cache.tar.zst.age" "$identity" > "$out/cache.sig"
+    echo "lab-cache: $(entries "$work/c" | wc -l) entries, $(du -sm "$work/c" | cut -f1) MB, $(du -m "$out/cache.tar.zst.age" | cut -f1) MB packed"
+    ;;
+  *) usage ;;
+esac

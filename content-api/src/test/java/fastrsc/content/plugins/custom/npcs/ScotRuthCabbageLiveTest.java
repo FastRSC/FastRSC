@@ -8,7 +8,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import fastrsc.server.ContentLiveWorld;
 import java.nio.ByteBuffer;
 import java.nio.file.Path;
-import java.util.Map;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -52,7 +51,7 @@ class ScotRuthCabbageLiveTest {
 
     @Test
     void coinsGoneByTheEndOfHisLineOpenNoTunnel(@TempDir Path dir) throws Exception {
-        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "rsccabbage.conf", Map.of(), new ContentLiveWorld.Character("investor", 10, 120, 648));
+        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "rsccabbage.conf", ContentLiveWorld.QUICK_CABBAGE, new ContentLiveWorld.Character("investor", 10, 120, 648));
                 ContentLiveWorld.Client client = live.logIn("investor")) {
             deal(live, client);
             live.of("investor", p -> p.inventory.removeIf(i -> i.id == COINS));
@@ -66,7 +65,7 @@ class ScotRuthCabbageLiveTest {
     static final class CoinsPaid {
         @Test
         void theCoinsPaidOpenTheTunnel(@TempDir Path dir) throws Exception {
-            try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "rsccabbage.conf", Map.of(), new ContentLiveWorld.Character("investor", 10, 120, 648));
+            try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "rsccabbage.conf", ContentLiveWorld.QUICK_CABBAGE, new ContentLiveWorld.Character("investor", 10, 120, 648));
                     ContentLiveWorld.Client client = live.logIn("investor")) {
                 deal(live, client);
                 ContentLiveWorld.waitFor(() -> tunnel(live), "the tunnel opened");

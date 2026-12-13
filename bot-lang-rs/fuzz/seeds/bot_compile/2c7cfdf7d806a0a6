@@ -1,9 +1,0 @@
-import {bot, done, idle, list, walk, stop, WARNING, type Action, type DoneType, type Items} from "@fastrsc/bot";
-import {gather, inventoryFull, lowHP, walkTo} from "@fastrsc/library";
-let n = 1;
-function h(): number | undefined { if (n > 1) return n; }
-function g(): Action { return h() ?? 0 ? done() : idle(); }
-export function onTick(): Action {
-let n = 1;
-return g(1) ?? done();
-}

@@ -1,0 +1,5 @@
+export function onTick(): Action {
+    let best: Scenery | undefined = undefined;
+    for (const s of bot.scenery) if (best == undefined || s.distance < best.distance) best = s;
+    return best ? bot.interact(best) : done(WARNING);
+}

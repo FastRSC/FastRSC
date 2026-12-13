@@ -1,0 +1,4 @@
+const far = Infinity;
+export function onTick(): Action {
+    return bot.x < far ? idle() : done();
+}

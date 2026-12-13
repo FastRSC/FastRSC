@@ -73,6 +73,8 @@ TOOL=gh-replays
 WF=replays.yml
 # shellcheck source=../gh/lib.sh
 . "$here/../gh/lib.sh"
+# A replay builds no submodule (bot-lang-rs/walk): its trees go without them, from a clone that may not reach them.
+SEND_SUBMODULES=0
 
 usage() { sed -n '2,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//' >&2; exit 2; }
 

@@ -48,7 +48,7 @@ class PaymentAfterAWaitLiveTest {
 
     @Test
     void aToadDroppedWhileItsLegsArePulledGivesNoLegs(@TempDir Path dir) throws Exception {
-        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", Map.of(), new ContentLiveWorld.Character("puller", 10, 120, 648));
+        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", ContentLiveWorld.QUICK, new ContentLiveWorld.Character("puller", 10, 120, 648));
                 ContentLiveWorld.Client client = live.logIn("puller")) {
             live.of("puller", p -> {
                 p.inventory.clear();

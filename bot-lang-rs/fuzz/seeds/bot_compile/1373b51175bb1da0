@@ -1,0 +1,9 @@
+import {gather, inventoryFull, lowHP, walkTo} from "@fastrsc/library";
+
+export function onTick(): Action {
+let n = 1;
+let u: number[] | undefined;
+for (const x of [1, 2]) if (!u) u = [x];
+return u ? done() : idle();
+return done();
+}

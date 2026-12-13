@@ -1,7 +1,9 @@
 package fastrsc.server;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import fastrsc.world.config.ConfSettings;
 import fastrsc.world.config.ConfigException;
@@ -64,14 +66,24 @@ class SettingsTest {
         assertThrows(ConfigException.class, () -> read(Map.of("store_host", HOST, "store_database", "fastrsc", "rock_respawn_percent", "0")));
     }
 
-    /** A deliberate deviation (design §2, D-uncapped-experience): off unless set, and a value other than true or false refused. */
+    /**
+     * The key that once turned uncapped experience on is refused at boot where it disagrees with
+     * {@code want_experience_cap}, which a deliberate deviation (design §2, D-uncapped-experience) follows, so a conf is
+     * never booted other than its operator meant; where it agrees it is taken.
+     */
     @Test
-    void experience_is_upstreams_int_unless_uncapped_experience_is_set() {
-        Map<String, String> live = Map.of("store_host", HOST, "store_database", "fastrsc");
-        assertEquals(false, read(live).uncappedExperience());
-        assertEquals(true, read(Map.of("store_host", HOST, "store_database", "fastrsc", "uncapped_experience", "true")).uncappedExperience());
-        assertEquals(false, read(Map.of("store_host", HOST, "store_database", "fastrsc", "uncapped_experience", "false")).uncappedExperience());
-        assertThrows(ConfigException.class, () -> read(Map.of("store_host", HOST, "store_database", "fastrsc", "uncapped_experience", "yes")));
+    void the_retired_uncapped_experience_key_is_refused() {
+        for (String[] c : new String[][] {{"true", "true"}, {"false", "false"}, {"false", null}}) {
+            Map<String, String> m = new java.util.HashMap<>(Map.of("store_host", HOST, "store_database", "fastrsc", "uncapped_experience", c[0]));
+            if (c[1] != null) {
+                m.put("want_experience_cap", c[1]);
+            }
+            ConfigException e = assertThrows(ConfigException.class, () -> read(m), java.util.Arrays.toString(c));
+            assertTrue(e.getMessage().contains("want_experience_cap"), e.getMessage());
+        }
+        read(Map.of("store_host", HOST, "store_database", "fastrsc", "uncapped_experience", "true", "want_experience_cap", "false"));
+        read(Map.of("store_host", HOST, "store_database", "fastrsc", "uncapped_experience", "true"));
+        read(Map.of("store_host", HOST, "store_database", "fastrsc", "uncapped_experience", "false", "want_experience_cap", "true"));
     }
 
     /** A deliberate deviation (design §2, D-password-logins): on unless set, and a value other than true or false refused. */
@@ -153,6 +165,33 @@ class SettingsTest {
                 .durationTick(), "unset, the game tick");
         assertEquals(640, Settings.read(ConfSettings.empty().override(Map.of("store_host", HOST, "store_scratch", "true", "test_capability",
                 "true", "duration_tick", "640")), 430, false).durationTick());
+    }
+
+    /** {@code digest}: kept under the test capability unless set false, and never without it. */
+    @Test
+    void the_digest_is_kept_under_the_test_capability_unless_set_false() {
+        Map<String, String> test = Map.of("store_host", HOST, "store_scratch", "true", "test_capability", "true");
+        assertTrue(read(test).digest());
+        java.util.HashMap<String, String> off = new java.util.HashMap<>(test);
+        off.put("digest", "false");
+        assertFalse(read(off).digest());
+        assertFalse(read(Map.of("store_host", HOST, "store_database", "fastrsc")).digest(), "no test capability, no digest");
+        ConfigException e = assertThrows(ConfigException.class,
+                () -> read(Map.of("store_host", HOST, "store_database", "fastrsc", "digest", "false")));
+        assertEquals("digest needs test_capability", e.getMessage());
+    }
+
+    /** {@code npc_sleep}: off unless set, and never without the test capability. */
+    @Test
+    void npcs_sleep_only_when_set_under_the_test_capability() {
+        Map<String, String> test = Map.of("store_host", HOST, "store_scratch", "true", "test_capability", "true");
+        assertFalse(read(test).npcSleep());
+        java.util.HashMap<String, String> on = new java.util.HashMap<>(test);
+        on.put("npc_sleep", "true");
+        assertTrue(read(on).npcSleep());
+        ConfigException e = assertThrows(ConfigException.class,
+                () -> read(Map.of("store_host", HOST, "store_database", "fastrsc", "npc_sleep", "true")));
+        assertEquals("npc_sleep needs test_capability", e.getMessage());
     }
 
     /** {@code ws_server_path}: upstream's {@code /} unless set. A deliberate deviation (design §2, D-ws-server-path). */

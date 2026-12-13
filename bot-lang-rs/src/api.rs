@@ -26,6 +26,8 @@ names! {
     /// A fact: of `bot` (`bot.x`, `bot.count(items)`), or of a thing seen or a slot (`tree.x`), or a list's or text's.
     Name {
         Now = "now",
+        Realm = "realm",
+        Sleeping = "sleeping",
         X = "x",
         Y = "y",
         CombatLevel = "combatLevel",
@@ -34,9 +36,10 @@ names! {
         Walking = "walking",
         Batching = "batching",
         Deaths = "deaths",
-        LastMessage = "lastMessage",
-        LastMessageAt = "lastMessageAt",
-        StillTicks = "stillTicks",
+        MovedAt = "movedAt",
+        TickMs = "tickMs",
+        IdleTimeOut = "idleTimeOut",
+        IdleInFights = "idleInFights",
         Inventory = "inventory",
         FreeSlots = "freeSlots",
         Scenery = "scenery",
@@ -56,18 +59,19 @@ names! {
         NearestScenery = "nearestScenery",
         NearestNpc = "nearestNpc",
         NearestGroundItem = "nearestGroundItem",
+        SceneryAt = "sceneryAt",
+        WallAt = "wallAt",
         Banked = "banked",
         ShopStock = "shopStock",
         ShopPrice = "shopPrice",
-        Exists = "exists",
         Distance = "distance",
+        Def = "def",
+        Id = "id",
         Name = "name",
-        Command1 = "command1",
-        Command2 = "command2",
+        Commands = "commands",
         HitsPercent = "hitsPercent",
         Amount = "amount",
         Worn = "worn",
-        Command = "command",
         Length = "length",
         At = "at",
         Includes = "includes",
@@ -79,9 +83,9 @@ names! {
         Messages = "messages",
         Walls = "walls",
         Prayer = "prayer",
-        ItemInfo = "itemInfo",
         Blocked = "blocked",
         NearestWall = "nearestWall",
+        HeardAt = "heardAt",
         Stackable = "stackable",
         Members = "members",
         Wearable = "wearable",
@@ -104,11 +108,10 @@ names! {
 }
 
 names! {
-    /// A command of @fastrsc/bot: each makes a packet, sent when the tick returns it.
+    /// A command, `idle()` or one of bot's (`bot.walk(x, y)`): each makes a packet, sent when the tick returns it.
     Command {
         Walk = "walk",
         Interact = "interact",
-        Interact2 = "interact2",
         TalkTo = "talkTo",
         Attack = "attack",
         Take = "take",
@@ -116,6 +119,8 @@ names! {
         Equip = "equip",
         Unequip = "unequip",
         Drop = "drop",
+        DepositWorn = "depositWorn",
+        EquipFromBank = "equipFromBank",
         Answer = "answer",
         Withdraw = "withdraw",
         Deposit = "deposit",
@@ -131,6 +136,7 @@ names! {
         PrayerOn = "prayerOn",
         PrayerOff = "prayerOff",
         SetCombatStyle = "setCombatStyle",
+        AnswerSleep = "answerSleep",
     }
 }
 
@@ -181,6 +187,14 @@ impl CompareOp {
             CompareOp::Ne => a != b,
         }
     }
+}
+
+/// The kinds of def, by the number a def value carries (lang/api.ts's DEF_KINDS).
+pub const DEF_KINDS: [&str; 6] = ["item", "npc", "scenery", "wall", "prayer", "spell"];
+
+/// A kind of def's number; None for no kind.
+pub fn def_kind(name: &str) -> Option<u8> {
+    DEF_KINDS.iter().position(|k| *k == name).map(|k| k as u8)
 }
 
 /// The script's entry point, run every tick.

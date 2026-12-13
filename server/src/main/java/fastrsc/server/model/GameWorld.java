@@ -375,6 +375,7 @@ public final class GameWorld {
 
     public GameWorld(ServerConfig config, WorldImage image, Streams streams, long clockOrigin, int durationTick) {
         this.config = config;
+        this.uncappedExperience = fastrsc.server.player.Xp.uncapped(config);
         this.wordFilter = new fastrsc.server.player.WordFilter(java.nio.file.Path.of(""), config, line -> {}, e -> opsEvents.accept(e));
         this.skills = fastrsc.server.login.SkillTable.of(config);
         this.image = image;
@@ -659,8 +660,8 @@ public final class GameWorld {
     public int respawnPopulation = fastrsc.server.Settings.JAGEX_RESPAWN_POPULATION;
     /** {@code item_respawn_percent} (Settings), set by the server. */
     public int itemRespawnPercent = 100;
-    /** {@code uncapped_experience} (Settings), set by the server: how its players' experience is held ({@code Xp}). */
-    public boolean uncappedExperience;
+    /** No {@code want_experience_cap}: how its players' experience is held ({@code Xp.uncapped}). */
+    public final boolean uncappedExperience;
     /** The players in the world's list ({@code World.getPlayers}), set by the server; none until then. */
     public java.util.function.IntSupplier playerCount = () -> 0;
 

@@ -8,7 +8,6 @@ import fastrsc.server.ContentLiveWorld;
 import fastrsc.server.model.player.Item;
 import java.nio.ByteBuffer;
 import java.nio.file.Path;
-import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -35,7 +34,7 @@ class OddensteinPartsLiveTest {
         for (int i = 0; i < names.length; i++) {
             cs[i] = new ContentLiveWorld.Character(names[i], 10, 120, 648);
         }
-        return ContentLiveWorld.boot(dir, "uranium.conf", Map.of(), cs);
+        return ContentLiveWorld.boot(dir, "uranium.conf", ContentLiveWorld.QUICK, cs);
     }
 
     private static void handIn(ContentLiveWorld live, ContentLiveWorld.Client client, String name) throws Exception {

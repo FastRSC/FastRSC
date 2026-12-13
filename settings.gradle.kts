@@ -65,6 +65,9 @@ project(":sleepwords").projectDir = file("tools/sleepwords")
 include(":stock-ui")
 project(":stock-ui").projectDir = file("tools/stock-ui")
 
+include(":walk-lockstep")
+project(":walk-lockstep").projectDir = file("tools/walk-lockstep")
+
 // Phase 5: Postgres persistence and the cross-world backbone (identities, sessions, messaging, socials),
 // and the importer of upstream databases.
 include(":backbone")

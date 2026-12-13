@@ -5120,6 +5120,74 @@ public final class Engine implements Planner {
         return false;
     }
 
+    /**
+     * What {@code account}'s plans under {@code policy} weigh: the transports it may take, and whether anything beyond
+     * a plain trip over them enters its plans.
+     *
+     * @param canUse per transport, in registry order, whether the account may take it
+     * @param danger whether its plans charge danger
+     * @param priced whether the policy prices a transport or a bank stop apart from its own cost
+     * @param bankOpens whether a bank stop on the way opens a transport its pack shuts
+     */
+    public record RoutingClass(boolean[] canUse, boolean danger, boolean priced, boolean bankOpens) {}
+
+    /** A planner that answers through an engine of its own over the same inputs, whose caches are that engine's. */
+    public interface Backed {
+        Engine engine();
+    }
+
+    /** The routing class of {@code account} under {@code policy}. */
+    public RoutingClass routingClass(AccountFacts account, NavPolicy policy) {
+        Resolved r = resolve(account, policy);
+        boolean opens = false;
+        if (bankNodes.length > 0 && !policy.assumeAllEligible()) {
+            ensureBanked(r, policy);
+            opens = r.relaxed;
+        }
+        return new RoutingClass(
+                r.canUse.clone(), r.danger.anyDanger(), !policy.costOverrides().isEmpty(), opens);
+    }
+
+    /** A place on a route another planner found over this engine's transports, for {@link #assemble}. */
+    public sealed interface Waypoint {
+
+        /** Walk onto {@code at}. */
+        record Walk(Point at) implements Waypoint {}
+
+        /** Take transport {@code transport}, its index in registry order, from {@code entry} to {@code landing}. */
+        record Take(int transport, Point entry, Point landing) implements Waypoint {}
+    }
+
+    /**
+     * The route of {@code request} through {@code waypoints}, arriving in {@code arrival}, as this engine's own routes
+     * carry it: each walk a seam of its one tile, each hop with its fare, the items its gate wears and the pack
+     * projected for it. Null when the pack cannot walk it as projected: a hop its pack shuts, a fare it cannot pay, or
+     * an arrival the request's loadout refuses.
+     *
+     * @param timeDeci the route's duration, deci-ticks
+     */
+    public @Nullable Route assemble(PlanRequest request, List<Waypoint> waypoints, int timeDeci, Area arrival) {
+        List<Route.Step> steps = new ArrayList<>(waypoints.size() + 1);
+        Inventory pack = request.account().inventory();
+        Map<Integer, Long> debits = new LinkedHashMap<>();
+        for (Waypoint w : waypoints) {
+            switch (w) {
+                case Waypoint.Walk(Point at) -> steps.add(new Route.Cross(Rect.of(at, at), pack));
+                case Waypoint.Take(int tag, Point entry, Point landing) -> {
+                    Map<Integer, Long> fare = fareOf(tag, request.account());
+                    Set<Integer> wears = transports.get(tag).wornGate(pack, serverData);
+                    pack = Packs.wear(pack, wears, serverData);
+                    steps.add(new Route.Hop(names[tag], entry, landing, fare, wears, pack));
+                    pack = Packs.consume(pack, fare, serverData);
+                    fare.forEach((item, n) -> debits.merge(item, n, Long::sum));
+                }
+            }
+        }
+        steps.add(new Route.Arrive(arrival, pack));
+        Route route = new Route(List.copyOf(steps), timeDeci, debits);
+        return routeViolation(request, route) == null ? route : null;
+    }
+
     private Route buildRoute(PlanRequest request, Candidate c, Area goalArea) {
         List<Route.Step> steps = new ArrayList<>();
         Inventory pack = request.account().inventory();

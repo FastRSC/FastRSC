@@ -5,7 +5,6 @@ import type {Compiled} from "../lang/ir.ts";
 import {nodeWorldSource, worldTest} from "./nodeWorld.ts";
 import {type Input, LabSession} from "./session.ts";
 
-const TEMPLATE = "Woodcutter script";
 const text = (name: string) => readFileSync(new URL(`../scripts/${name}`, import.meta.url), "utf8");
 const SOURCE = text("woodcutter.ts");
 const LIBRARY = ((r) => {
@@ -18,6 +17,7 @@ const INPUTS: [number, Input][] = [
     [30, {k: "poke", poke: {k: "coins", amount: 50}}],
     [60, {k: "poke", poke: {k: "teleport"}}],
     [100, {k: "edit", source: `${SOURCE}\nconst edited = 1;\n`}],
+    [120, {k: "character", n: 1, edit: {kind: "stat", skill: 8, current: 40, max: 40}}],
     [140, {k: "poke", poke: {k: "attack"}}],
 ];
 
@@ -25,7 +25,7 @@ const hex = (b: ArrayLike<number>) => Array.from(b, (x) => (x & 0xff).toString(1
 
 /** Each tick of a run from `seed`: the world's digest, and the bytes the bot sent. */
 async function run(seed: string): Promise<{digests: string[]; sent: string[]; log: string}> {
-    const s = await LabSession.start(nodeWorldSource(), {seed, template: TEMPLATE, source: SOURCE}, LIBRARY);
+    const s = await LabSession.start(nodeWorldSource(), {seed, source: SOURCE}, LIBRARY, true);
     const conn = s.bot.client.conn;
     let sent: string[] = [];
     const send = s.world.send.bind(s.world);

@@ -2,11 +2,17 @@
 // needs the empty interfaces, `Promise` for async functions, and `Symbol` and the iterator types for
 // `for (const x of list)`.
 //
-// undefined is a value, for what is not there yet: the best so far through a loop starts as `let best: Scenery |
-// undefined = undefined` (or without the `= undefined`), and narrows as TypeScript narrows it: `best == undefined`,
-// `best != undefined`, `!best`, `best ? … : …`, `best!`, `best ?? other`. A function may return one, typed `T |
-// undefined`, with `return undefined`. `?.` is not supported: test for undefined first. null is an action's alone
-// (`done()`): comparing an action with undefined is an error, where `==` and `===` would part.
+// undefined is a value, for what is not there: a lookup that finds nothing (`bot.nearestNpc(…)`), and the best so far
+// through a loop, which starts as `let best: Scenery | undefined = undefined` (or without the `= undefined`). It narrows
+// as TypeScript narrows it: `best == undefined`, `best === undefined`, `best != undefined`, `best !== undefined`,
+// `!best`, `if (best)`, `best ? … : …`, `best!`. A function may return one, typed `T | undefined`, with
+// `return undefined`. `best?.distance` and `best?.at(0)` read undefined where `best` is, and go on where it is not;
+// `?.[i]` is written `?.at(i)`.
+//
+// `??` goes on past what is not there, a value's undefined or an action's done(): `best ?? other` is `other` where
+// `best` is undefined, `chop() ?? bot.walk(1, 2)` walks where chop() is done. A value is never done() and an action
+// never undefined, so each `??` is one or the other: comparing an action with undefined is an error, where `==` and
+// `===` would part.
 
 interface Object {}
 interface Function {}

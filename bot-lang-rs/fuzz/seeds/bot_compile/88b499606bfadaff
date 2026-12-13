@@ -1,7 +1,0 @@
-import {bot, done, idle, walk, WARNING, type Action} from "@fastrsc/bot";
-export function onTick(): Action {
-    if (bot.x >= 0) return idle();
-    const tree = bot.nearestScenery(["Willow Tree"]);
-    let a = 1, b = 2;
-    return tree.exists ? done() : idle();
-}

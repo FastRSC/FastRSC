@@ -1,0 +1,9 @@
+import {inventoryFull, lowHP} from "@fastrsc/library";
+export function onTick(): Action {
+    if (inventoryFull()) return done(WARNING);
+    return done();
+}
+function both(): Action {
+    if (lowHP() || inventoryFull()) return done(WARNING);
+    return done();
+}

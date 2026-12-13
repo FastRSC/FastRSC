@@ -1,2 +1,0 @@
-import {bot, done} from "@fastrsc/bot";
-export function onTick() { return done(); }

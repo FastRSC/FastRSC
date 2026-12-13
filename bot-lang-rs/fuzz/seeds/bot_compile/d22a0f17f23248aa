@@ -1,0 +1,4 @@
+export function onTick(): Action {
+bot.walk(1, 2);
+return done();
+}

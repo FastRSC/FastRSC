@@ -49,7 +49,7 @@ class CrackerPartnerLeavesLiveTest {
 
     @Test
     void aPartnerWhoLeavesInThePullLeavesThePullerTheCracker(@TempDir Path dir) throws Exception {
-        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "rsccabbage.conf", Map.of(),
+        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "rsccabbage.conf", ContentLiveWorld.QUICK_CABBAGE,
                     new ContentLiveWorld.Character("puller", 10, 120, 648), new ContentLiveWorld.Character("partner", 10, 121, 648));
                 ContentLiveWorld.Client puller = live.logIn("puller");
                 ContentLiveWorld.Client partner = live.logInFrom("partner", "127.0.0.2")) {

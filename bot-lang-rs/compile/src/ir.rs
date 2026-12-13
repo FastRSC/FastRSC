@@ -28,19 +28,78 @@ pub enum Expr {
     Undef,
     List(Vec<Node<Expr>>),
     Spread(Box<Node<Expr>>),
-    Tmpl { head: Text, parts: Vec<(Node<Expr>, Text)> },
-    Local { slot: u32, name: String },
-    Global { name: String },
-    Un { op: &'static str, e: Box<Node<Expr>> },
-    Bin { op: &'static str, l: Box<Node<Expr>>, r: Box<Node<Expr>> },
-    Cond { c: Box<Node<Expr>>, t: Box<Node<Expr>>, f: Box<Node<Expr>> },
-    Call { fun: String, args: Vec<Node<Expr>>, imported: bool },
-    Cmd { fun: String, args: Vec<Node<Expr>> },
-    Done { warning: bool, msg: Option<Box<Node<Expr>>> },
-    Bot { name: String, args: Option<Vec<Node<Expr>>> },
-    Member { e: Box<Node<Expr>>, name: String, args: Option<Vec<Node<Expr>>> },
-    Math { name: String, args: Vec<Node<Expr>> },
-    Index { e: Box<Node<Expr>>, i: Box<Node<Expr>> },
+    Tmpl {
+        head: Text,
+        parts: Vec<(Node<Expr>, Text)>,
+    },
+    Local {
+        slot: u32,
+        name: String,
+    },
+    Global {
+        name: String,
+    },
+    Un {
+        op: &'static str,
+        e: Box<Node<Expr>>,
+    },
+    Bin {
+        op: &'static str,
+        l: Box<Node<Expr>>,
+        r: Box<Node<Expr>>,
+    },
+    Cond {
+        c: Box<Node<Expr>>,
+        t: Box<Node<Expr>>,
+        f: Box<Node<Expr>>,
+    },
+    Call {
+        fun: String,
+        args: Vec<Node<Expr>>,
+        imported: bool,
+    },
+    Cmd {
+        fun: String,
+        args: Vec<Node<Expr>>,
+    },
+    Done {
+        warning: bool,
+        msg: Option<Box<Node<Expr>>>,
+    },
+    Bot {
+        name: String,
+        args: Option<Vec<Node<Expr>>>,
+    },
+    /// `opt` for `e?.name`: undefined when `e` is, and so is the rest of its chain.
+    Member {
+        e: Box<Node<Expr>>,
+        name: String,
+        args: Option<Vec<Node<Expr>>>,
+        opt: bool,
+    },
+    /// A chain with a `?.` in it: where a `?.` on undefined ends it, undefined.
+    Chain(Box<Node<Expr>>),
+    /// A def a script names: a constant (`ItemId.COINS`) or a lookup the compiler settles (`ItemDef.byName("Coins")`).
+    /// `text` is its name, as the trace says it.
+    Def {
+        kind: &'static str,
+        id: u32,
+        text: String,
+    },
+    /// A lookup by a value: `ItemDef.byId(n)`, by "id", or `ItemDef.byName(name)`, by "name".
+    DefOf {
+        kind: &'static str,
+        by: &'static str,
+        e: Box<Node<Expr>>,
+    },
+    Math {
+        name: String,
+        args: Vec<Node<Expr>>,
+    },
+    Index {
+        e: Box<Node<Expr>>,
+        i: Box<Node<Expr>>,
+    },
 }
 
 /// A switch's case: its test, none for `default`, and its statements.
@@ -186,6 +245,9 @@ impl Json {
             Expr::Done { .. } => "done",
             Expr::Bot { .. } => "bot",
             Expr::Member { .. } => "member",
+            Expr::Chain(_) => "chain",
+            Expr::Def { .. } => "def",
+            Expr::DefOf { .. } => "defOf",
             Expr::Math { .. } => "math",
             Expr::Index { .. } => "index",
         };
@@ -281,13 +343,37 @@ impl Json {
                 self.key("args");
                 self.args(args.as_deref());
             }
-            Expr::Member { e, name, args } => {
+            Expr::Member { e, name, args, opt } => {
                 self.key("e");
                 self.expr(e);
                 self.key("name");
                 self.str(name);
                 self.key("args");
                 self.args(args.as_deref());
+                if *opt {
+                    self.key("opt");
+                    self.raw("true");
+                }
+            }
+            Expr::Chain(x) => {
+                self.key("e");
+                self.expr(x);
+            }
+            Expr::Def { kind, id, text } => {
+                self.key("kind");
+                self.str(kind);
+                self.key("id");
+                self.uint(*id);
+                self.key("text");
+                self.str(text);
+            }
+            Expr::DefOf { kind, by, e } => {
+                self.key("kind");
+                self.str(kind);
+                self.key("by");
+                self.str(by);
+                self.key("e");
+                self.expr(e);
             }
             Expr::Math { name, args } => {
                 self.key("name");

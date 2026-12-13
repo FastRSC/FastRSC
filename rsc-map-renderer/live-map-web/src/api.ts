@@ -217,17 +217,6 @@ export interface ObjectRespawn {
     t: number;
 }
 
-export interface ObjectDef {
-    id: number;
-    model: number;
-    w: number;
-    h: number;
-    lift: number;
-    name: string;
-    cmd1?: string;
-    cmd2?: string;
-}
-
 export interface GlobalPlayer {
     x: number;
     z: number;

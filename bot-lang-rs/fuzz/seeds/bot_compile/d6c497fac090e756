@@ -1,0 +1,2 @@
+export const scriptConfig = {lab: {start: {x: 1, y: 2}}};
+export const other = 1;

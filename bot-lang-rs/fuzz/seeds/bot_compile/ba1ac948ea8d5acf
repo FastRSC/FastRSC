@@ -1,5 +1,0 @@
-import {bot, answer, done, interact, WARNING, type Action, type Scenery} from "@fastrsc/bot";
-export function onTick(): Action {
-    let best: Scenery | undefined = undefined;
-    return best!.distance > 1 ? done() : done(WARNING);
-}

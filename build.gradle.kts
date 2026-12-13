@@ -31,6 +31,31 @@ subprojects {
     }
 }
 
+// What a project's tests read in the tree outside the project (gradle/test-reads.tsv): each test task's input, so that a
+// result the build cache holds never outlives a change to it.
+val testReads = providers.fileContents(layout.projectDirectory.file("gradle/test-reads.tsv")).asText.get().lines()
+    .map { it.substringBefore('#').trim() }.filter(String::isNotEmpty)
+    .map { it.split('\t') }.groupBy({ it[0] }, { it[1] })
+for ((path, reads) in testReads) {
+    project(path) {
+        tasks.withType<Test>().configureEach {
+            reads.forEachIndexed { i, read ->
+                val f = rootDir.resolve(read)
+                (if (f.isDirectory) inputs.dir(f) else inputs.file(f)).withPropertyName("testReads.$i")
+                    .withPathSensitivity(PathSensitivity.RELATIVE)
+            }
+        }
+    }
+}
+
+// Results the build cache never serves: the soaks and benchmarks measure the machine they ran on, and the browser tests
+// depend on the browser installed, which no input names.
+subprojects {
+    tasks.withType<Test>().matching { it.name == "soakTest" || it.name == "browserTest" }.configureEach {
+        outputs.doNotCacheIf("a measurement, or a test of what the machine has installed") { true }
+    }
+}
+
 // The long classes gradle/long-test-classes.txt names for a test task come first in its testClassesDirs, which Gradle
 // reads in order: a copy of the test classes split into those (first/) and the rest (rest/). The JVMs load the classes
 // from the classpath as before.

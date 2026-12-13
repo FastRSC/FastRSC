@@ -1,0 +1,4 @@
+import {gather} from "@fastrsc/library";
+export function onTick(): Action {
+    return gather(SceneryId.TREE_WILLOW);
+}

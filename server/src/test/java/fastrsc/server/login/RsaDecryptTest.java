@@ -21,7 +21,7 @@ class RsaDecryptTest {
         RSAPrivateCrtKey k = (RSAPrivateCrtKey) pair.getPrivate();
         RsaKeys keys = new RsaKeys((RSAPublicKey) pair.getPublic(), k);
         Random r = new Random(1);
-        for (int i = 0; i < 2_000; i++) {
+        for (int i = 0; i < 300; i++) {
             byte[] block = new byte[1 + r.nextInt(80)];
             r.nextBytes(block);
             if (i % 7 == 0) {

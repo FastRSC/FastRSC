@@ -8,7 +8,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import fastrsc.server.ContentLiveWorld;
 import java.nio.ByteBuffer;
 import java.nio.file.Path;
-import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -51,7 +50,7 @@ class GoblinDiplomacyLiveTest {
 
     @Test
     void armourGoneByTheEndOfTheWaitGivesNoStage(@TempDir Path dir) throws Exception {
-        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", Map.of(), new ContentLiveWorld.Character("diplomat", 10, 120, 648));
+        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", ContentLiveWorld.QUICK, new ContentLiveWorld.Character("diplomat", 10, 120, 648));
                 ContentLiveWorld.Client client = live.logIn("diplomat")) {
             handOver(live, client);
             live.of("diplomat", p -> p.inventory.removeIf(i -> i.id == ORANGE_GOBLIN_ARMOUR));
@@ -63,7 +62,7 @@ class GoblinDiplomacyLiveTest {
 
     @Test
     void theArmourHandedOverGivesStage3(@TempDir Path dir) throws Exception {
-        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", Map.of(), new ContentLiveWorld.Character("diplomat", 10, 120, 648));
+        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", ContentLiveWorld.QUICK, new ContentLiveWorld.Character("diplomat", 10, 120, 648));
                 ContentLiveWorld.Client client = live.logIn("diplomat")) {
             handOver(live, client);
             ContentLiveWorld.waitFor(() -> stage(live) == 3, "stage 3");
@@ -73,7 +72,7 @@ class GoblinDiplomacyLiveTest {
 
     @Test
     void wartfaceLeadsWhenBentnozeIsClicked(@TempDir Path dir) throws Exception {
-        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", Map.of(), new ContentLiveWorld.Character("diplomat", 10, 120, 648));
+        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", ContentLiveWorld.QUICK, new ContentLiveWorld.Character("diplomat", 10, 120, 648));
                 ContentLiveWorld.Client client = live.logIn("diplomat")) {
             int[] npc = live.besideNpc("diplomat", BENTNOZE);
             assertNotNull(npc, "General Bentnoze with a free tile beside him");

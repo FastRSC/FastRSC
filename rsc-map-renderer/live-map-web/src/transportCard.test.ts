@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {test} from "node:test";
 import type {TransportDot} from "@world3d";
-import {boxMoved, cardAround, nearestSide, tilesBox} from "./transportCard.ts";
+import {boxMoved, cardAround, nearestSide, tilesBox} from "../../viewer/src/transportCard.ts";
 
 const dot = (id: string, side: {x: number; z: number} | null): TransportDot => ({
     key: "wall:10,10",

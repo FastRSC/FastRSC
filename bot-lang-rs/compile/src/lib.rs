@@ -77,6 +77,8 @@ impl Library {
 pub struct Compiled {
     globals: Vec<Global>,
     fns: Vec<Fn>,
+    /// scriptConfig's value as JSON, where the script has one: settings its ticks never read.
+    config: Option<String>,
 }
 
 impl Compiled {
@@ -99,7 +101,12 @@ impl Compiled {
             j.0.push(':');
             j.fun(f);
         }
-        j.0.push_str("}}");
+        j.0.push('}');
+        if let Some(c) = &self.config {
+            j.0.push_str(",\"config\":");
+            j.str(c);
+        }
+        j.0.push('}');
         j.0
     }
 
@@ -121,5 +128,5 @@ pub fn compile(source: &str, library: Option<&Library>) -> Result<Compiled, Fail
     if !c.errors.is_empty() {
         return Err(Failure::Refused(c.errors));
     }
-    Ok(Compiled { globals: c.globals, fns: c.fns })
+    Ok(Compiled { globals: c.globals, fns: c.fns, config: c.config })
 }

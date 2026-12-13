@@ -20,8 +20,11 @@ fn other(a: &Answer) -> Answer {
             Answer::List(items)
         }
         Answer::Handle(k, id) => Answer::Handle(*k, id.wrapping_add(1)),
+        Answer::Def(k, id) => Answer::Def(*k, id.wrapping_add(1)),
         Answer::Packet { packet, why, idle } => Answer::Packet { packet: *packet, why: format!("{why}x"), idle: *idle },
         Answer::Warn(s) => Answer::Warn(format!("{s}x")),
+        Answer::Fault(s) => Answer::Fault(format!("{s}x")),
+        Answer::NoDef(_) | Answer::Lacks(_) => unreachable!("not watched"),
         Answer::Tested(t) => Answer::Tested(match t {
             Some(true) => Some(false),
             _ => Some(true),

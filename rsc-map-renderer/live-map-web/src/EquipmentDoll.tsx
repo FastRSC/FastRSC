@@ -15,9 +15,9 @@ const EQUIPMENT_GRID: (WornSlot | null)[][] = [
     ["gloves", "boots", "ring"],
 ];
 
-/** An item's sprite at the game's size; nothing while it has none. */
-function GameIcon({atlas, id}: {atlas: ItemAtlasIndex | null; id: number}) {
-    return atlas?.frames.has(id) ? <ItemIcon atlas={atlas} id={id} box={GAME_ICON} maxScale={ITEM_GAME_SCALE} /> : null;
+/** An item's sprite at the game's size. */
+function GameIcon({atlas, id, name}: {atlas: ItemAtlasIndex | null; id: number; name: string}) {
+    return <ItemIcon atlas={atlas} id={id} name={name} box={GAME_ICON} maxScale={ITEM_GAME_SCALE} />;
 }
 
 /**
@@ -66,8 +66,8 @@ export function EquipmentDoll({
                 };
                 const body = (
                     <>
-                        {w && <GameIcon atlas={atlas} id={w.id} />}
-                        {by && <GameIcon atlas={atlas} id={by.id} />}
+                        {w && <GameIcon atlas={atlas} id={w.id} name={name} />}
+                        {by && byName && <GameIcon atlas={atlas} id={by.id} name={byName} />}
                         {w && showsStackCount(w.amount, defs?.[String(w.id)]?.stackable, false) && (
                             <StackCount n={w.amount} />
                         )}

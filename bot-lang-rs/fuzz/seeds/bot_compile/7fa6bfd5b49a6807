@@ -1,4 +1,0 @@
-import {bot, done, WARNING, type Action, type DoneType} from "@fastrsc/bot";
-export function onTick(): Action {
-    return done((WARNING as DoneType), `${bot.x}`);
-}

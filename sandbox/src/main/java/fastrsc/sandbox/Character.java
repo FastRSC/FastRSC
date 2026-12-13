@@ -15,13 +15,13 @@ import java.util.TreeMap;
 public record Character(String username, String password, int group, int x, int y, Map<Integer, Integer> levels,
         List<Item> inventory, List<Item> bank) {
 
-    /** An item held: its catalog id, its amount, and whether it is wielded (in the inventory). */
+    /** An item held: its catalog id, its amount, and whether it is worn. */
     public record Item(int id, int amount, boolean wielded) {}
 
     /**
      * A character as text, one {@code key=value} a line: {@code username}, {@code password}, {@code group}, {@code x},
      * {@code y}; {@code level} as {@code <skill index>:<level>} pairs, {@code inventory} and {@code bank} as
-     * {@code <id>:<amount>} items, an inventory item {@code <id>:<amount>:w} wielded, each list comma-separated.
+     * {@code <id>:<amount>} items, an inventory item {@code <id>:<amount>:w} worn, each list comma-separated.
      */
     public static Character parse(String text) {
         Map<String, String> v = new TreeMap<>();

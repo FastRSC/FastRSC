@@ -6,7 +6,7 @@
 import {readFileSync} from "node:fs";
 import {gunzipSync} from "node:zlib";
 import {irOfJson} from "../../web/frontend/src/lab/bots/lang/export.ts";
-import {start, tick, type Host, type Value} from "../../web/frontend/src/lab/bots/lang/run.ts";
+import {defValue, start, tick, type Def, type Host, type Value} from "../../web/frontend/src/lab/bots/lang/run.ts";
 
 type Call = unknown[];
 interface Recording {
@@ -36,6 +36,7 @@ function dec(j: unknown): Value {
     const o = j as Record<string, unknown>;
     if ("u" in o) return undefined;
     if ("n" in o) return Number(o.n);
+    if ("d" in o) return defValue(o.d as Def["def"], o.id as number);
     return {handle: o.h as string, of: o.of};
 }
 
@@ -49,7 +50,9 @@ function answers(calls: Call[]): unknown[] {
     return calls.map((c) => {
         const a = c.at(-1);
         if (c[0] === "command") return a;
-        if (c[0] === "compare") return a;
+        if (c[0] === "compare" || c[0] === "lacks") return a;
+        if (c[0] === "lookup")
+            return typeof a === "object" && a !== null && "err" in a ? (a as {err: string}).err : dec(a);
         return dec(a);
     });
 }
@@ -67,8 +70,17 @@ class Quick implements Host {
         return fresh(this.as[this.pos++] as Value);
     }
     command() {
-        const a = this.as[this.pos++] as {warn: string} | {p: never; why: string};
-        return "warn" in a ? a : {packet: a.p, why: a.why};
+        const a = this.as[this.pos++] as {warn: string} | {fault: string} | {p: never; why: string};
+        return "warn" in a || "fault" in a ? a : {packet: a.p, why: a.why};
+    }
+    def(): Value {
+        return fresh(this.as[this.pos++] as Value);
+    }
+    lookup() {
+        return this.as[this.pos++] as Def | string;
+    }
+    lacks() {
+        return this.as[this.pos++] as string | null;
     }
     compare() {
         return this.as[this.pos++] as boolean | null;

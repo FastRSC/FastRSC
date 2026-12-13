@@ -1,0 +1,1 @@
+export const scriptConfig: ScriptConfig = {lab: {start: {x: 1, y: -2}, stats: {Woodcut: 30}}};

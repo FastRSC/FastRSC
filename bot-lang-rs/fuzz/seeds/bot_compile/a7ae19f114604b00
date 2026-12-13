@@ -1,0 +1,5 @@
+const food: Items = ItemId.TROUT;
+export function onTick(): Action {
+for (const f of food) {}
+return done();
+}

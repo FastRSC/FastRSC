@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """checks.py place over a throwaway fetched run: a shard that skipped the task never overwrites the built file. The wait
 for a run (tools/gh/lib.sh's await_run) and `gh-check fetch` against a stub gh: a watch that ends early, or a look GitHub
-does not answer, never ends the wait while the run is still going, and a run not completed is never fetched.
+does not answer, never ends the wait while the run is still going, and a run not completed is never fetched. What a
+change reaches (checks.py affected) over this tree, and what a failed run runs again (checks.py failed). The tree sent
+is the checkout as it is (tools/gh/lib.sh's same_as_checkout).
 
     python3 -I tools/checks/test_checks.py
 """
@@ -175,6 +177,95 @@ class AwaitRunTest(unittest.TestCase):
         self.assertEqual(1, out.returncode)
         self.assertIn('run 7 is in_progress, not completed: gh-check watch 7, then gh-check fetch 7', out.stderr)
         self.assertEqual([], self.calls('gh run download'))
+
+
+TREE = os.path.abspath(os.path.join(HERE, '..', '..'))
+sys.path.insert(0, HERE)
+import checks  # noqa: E402
+
+
+class AffectedTest(unittest.TestCase):
+    def reach(self, *paths):
+        return checks.affected(TREE, list(paths))
+
+    def test_build_files_reach_everything(self):
+        self.assertTrue(self.reach('buildSrc/src/main/java/fastrsc/gradle/TestInputs.java')[0])
+        self.assertTrue(self.reach('gradle/test-reads.tsv')[0])
+
+    def test_notes_reach_nothing(self):
+        full, projects, tasks, _ = self.reach('CLAUDE.md', 'tools/checks/gh-check')
+        self.assertFalse(full)
+        self.assertEqual([], tasks)
+
+    def test_main_source_reaches_its_users(self):
+        _, projects, tasks, _ = self.reach('net/src/main/java/fastrsc/net/X.java')
+        self.assertIn(':net', projects)
+        self.assertIn(':server', projects)
+        self.assertIn(':server:differentialTest', tasks)
+
+    def test_a_test_reaches_its_project_alone(self):
+        _, projects, _, _ = self.reach('content-api/src/test/java/fastrsc/X.java')
+        self.assertEqual([':content-api'], projects)
+
+    def test_declared_reads_reach_their_readers(self):
+        _, projects, _, _ = self.reach('web/frontend/src/world/play/commands.golden.json')
+        self.assertIn(':server', projects)
+        self.assertIn(':content-api', projects)
+        _, projects, _, _ = self.reach('docs/deviations.tsv')
+        self.assertIn(':deviations', projects)
+        self.assertNotIn(':server', projects)
+
+    def test_the_map_renderer_reaches_the_website(self):
+        _, projects, _, _ = self.reach('rsc-map-renderer/live-map/src/main/java/X.java')
+        self.assertIn(':web', projects)
+
+    def test_estimate(self):
+        self.assertEqual(1, checks.estimate(TREE, [':server:test', '--tests', '*LoginTest'])[1])
+        self.assertGreater(checks.estimate(TREE, ['build'])[1], checks.estimate(TREE, [':net:test'])[1])
+
+
+class FailedTest(unittest.TestCase):
+    def test_failed_classes_and_tasks(self):
+        with tempfile.TemporaryDirectory() as d:
+            shard = os.path.join(d, 'shard-0')
+            res = os.path.join(shard, 'server', 'build', 'test-results', 'test')
+            os.makedirs(res)
+            with open(os.path.join(shard, 'projects.tsv'), 'w') as f:
+                f.write('server\t:server\nweb/frontend\t:web:frontend\n')
+            with open(os.path.join(res, 'TEST-a.BTest$Inner.xml'), 'w') as f:
+                f.write('<testsuite name="a.BTest$Inner" tests="2" failures="1" errors="0" skipped="0">'
+                        '<testcase classname="a.BTest$Inner" name="x"><failure message="no"/></testcase></testsuite>')
+            with open(os.path.join(res, 'TEST-a.COk.xml'), 'w') as f:
+                f.write('<testsuite name="a.COk" tests="1" failures="0" errors="0" skipped="0"></testsuite>')
+            with open(os.path.join(shard, 'gradle.log'), 'w') as f:
+                f.write("Execution failed for task ':web:frontend:lint'.\\nExecution failed for task ':server:test'.\\n")
+            self.assertEqual([':server:test', '--tests', 'a.BTest', ':web:frontend:lint'], checks.failed(d))
+
+
+class SameAsCheckoutTest(unittest.TestCase):
+    def test_a_lost_change_is_refused(self):
+        with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as scratch:
+            run = lambda *a: subprocess.run(['git', '-C', d, *a], check=True, capture_output=True, text=True).stdout
+            run('init', '-q')
+            with open(os.path.join(d, 'a'), 'w') as f:
+                f.write('one\n')
+            run('add', 'a')
+            run('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'a')
+            with open(os.path.join(d, 'a'), 'w') as f:
+                f.write('two\n')
+            with open(os.path.join(d, 'new'), 'w') as f:
+                f.write('new\n')
+            check = lambda tree: subprocess.run(
+                ['bash', '-c', 'TOOL=t; WF=x; . "$1"; same_as_checkout "$2" "$3"', '-', LIB, d, tree],
+                capture_output=True, text=True, cwd=d)
+            stale = check(run('rev-parse', 'HEAD^{tree}').strip())
+            self.assertNotEqual(0, stale.returncode)
+            self.assertIn('differs from the checkout: a, new', stale.stderr)
+            env = dict(os.environ, GIT_INDEX_FILE=os.path.join(scratch, 'idx'))
+            subprocess.run(['git', '-C', d, 'add', '-A'], check=True, env=env)
+            tree = subprocess.run(['git', '-C', d, 'write-tree'], check=True, env=env, capture_output=True,
+                                  text=True).stdout.strip()
+            self.assertEqual(0, check(tree).returncode, check(tree).stderr)
 
 
 if __name__ == '__main__':

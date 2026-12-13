@@ -436,7 +436,7 @@ public final class ClusterGraph {
 
     /**
      * Every node one step from this one across a cluster boundary, and from a blocked transport landing
-     * its open cardinal neighbours. Each such step weighs {@link Legs#STEP_COST}; never null.
+     * the neighbours it steps off to. Each such step weighs {@link Legs#STEP_COST}; never null.
      */
     public int[] outBoundary(int nodeId) {
         return outBoundary[nodeId];
@@ -798,13 +798,13 @@ public final class ClusterGraph {
         }
 
         /**
-         * A one-way step from every fully blocked transport landing to each of its open cardinal
-         * neighbours. The server puts a player down on a transport's tile unchecked and lets it step off a
-         * blocked tile, but the passes above join walkable tiles only, so a blocked landing on a cluster's
-         * edge would reach nothing. One way, so no route walks through the blocked tile.
+         * A one-way step from every fully blocked transport landing to each neighbour {@link CollisionMap#canStep}
+         * allows from it: the server puts a player down there unchecked and ignores the block of the tile it stands
+         * on, but the passes above join walkable tiles only. One way, so no route walks through the blocked tile.
          *
          * @see <a href="https://gitlab.com/openrsc/openrsc/-/blob/df86308af/server/src/com/openrsc/server/model/entity/player/Player.java#L2947">Player.teleport</a>
          * @see <a href="https://gitlab.com/openrsc/openrsc/-/blob/df86308af/server/src/com/openrsc/server/model/PathValidation.java#L280">PathValidation.isBlocking</a>
+         * @see <a href="https://gitlab.com/openrsc/openrsc/-/blob/df86308af/server/src/com/openrsc/server/model/Path.java#L102">Path.addStep</a>
          */
         void enumerateBlockedLandingEscapes() {
             HashSet<Long> seenEdge = new HashSet<>();
@@ -835,25 +835,27 @@ public final class ClusterGraph {
                 return;
             }
             int bx = tile[0], by = tile[1];
-            int[][] cards = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
-            for (int[] c : cards) {
-                int nx = bx + c[0], ny = by + c[1];
-                if (!map.inBounds(nx, ny) || map.fullyBlocked(nx, ny)) {
-                    continue;
+            for (int dy = -1; dy <= 1; dy++) {
+                for (int dx = -1; dx <= 1; dx++) {
+                    if ((dx | dy) == 0) {
+                        continue;
+                    }
+                    if (map.inBounds(bx + dx, by + dy) && map.canStep(bx, by, bx + dx, by + dy, Overlays.NONE)) {
+                        addEscape(bx, by, bx + dx, by + dy, seenEdge);
+                    }
                 }
-                if (!map.canStep(bx, by, nx, ny, Overlays.NONE)) {
-                    continue;
-                }
-                long from = absTileId(bx, by);
-                long to = absTileId(nx, ny);
-                long key = (from << 32) | to;
-                if (!seenEdge.add(key)) {
-                    continue;
-                }
-                // The neighbour may be no node yet.
-                appendPortal(ClusterGeometry.clusterOf(nx, ny), (int) to);
-                rawEscapePairs.add(new long[] {from, to});
             }
+        }
+
+        private void addEscape(int bx, int by, int nx, int ny, HashSet<Long> seenEdge) {
+            long from = absTileId(bx, by);
+            long to = absTileId(nx, ny);
+            if (!seenEdge.add((from << 32) | to)) {
+                return;
+            }
+            // The neighbour may be no node yet.
+            appendPortal(ClusterGeometry.clusterOf(nx, ny), (int) to);
+            rawEscapePairs.add(new long[] {from, to});
         }
 
         void assignNodeIds() {

@@ -7,14 +7,15 @@ import {HEARTBEAT_MS, heartbeatPacket} from "../../../world/play/encode.ts";
 import {walkCommand} from "../../../world/play/walk.ts";
 import type {ClientFlags, Command} from "../../../world/stock/model.ts";
 import type {WalkTarget} from "../../../world/play/types.ts";
-import {item as itemData, itemNamed, prayerNamed, scenery as sceneryData, spellNamed} from "../gamedata/index.ts";
+import {scenery as sceneryData} from "../gamedata/index.ts";
 import {hostOf} from "../lang/host.ts";
+import type {Realm} from "../lang/api.ts";
 import type {Compiled} from "../lang/ir.ts";
 import {tick, type Host, type State, type TickResult} from "../lang/run.ts";
 import {changedFact, watch, type Packet, type Reads, type Ref} from "../world.ts";
 import {LabClient, loginFrame} from "./client.ts";
 import {clientView, Refs, type Followed} from "./facts.ts";
-import type {WorldExports} from "./module.ts";
+import type {ServerTraits, WorldExports} from "./module.ts";
 
 /** A game tick, ms. */
 export const TICK_MS = 640;
@@ -29,7 +30,7 @@ export interface Setup {
     y: number;
     /** By skill index. */
     levels?: Record<number, number>;
-    /** Item ids and amounts, an inventory item wielded when `w`. */
+    /** Item ids and amounts, an inventory item worn when `w`: in the equipment tab of a world with one. */
     inventory?: {id: number; amount: number; w?: boolean}[];
     bank?: {id: number; amount: number}[];
 }
@@ -72,7 +73,7 @@ export interface LogLine {
 export class LabBot {
     readonly client: LabClient;
     readonly refs = new Refs();
-    readonly followed: Followed = {rounds: 0, walkingTo: null, still: 0};
+    readonly followed: Followed = {rounds: 0, walkingTo: null, movedAt: 0, acted: null};
     log: LogLine[] = [];
     logged = 0;
     /** What the script's latest run read. */
@@ -109,7 +110,7 @@ export class LabBot {
     /** What the client read this tick, followed: its messages, its walk and its fight. */
     heard(): void {
         const c = this.client;
-        for (const h of c.heardNow) this.note(h.text, true);
+        for (const h of c.heardNow) this.note(h.from === null ? h.text : `${h.from}: ${h.text}`, true);
         const v = c.view;
         if (v === null) return;
         const me = v.self;
@@ -119,9 +120,7 @@ export class LabBot {
         const to = this.followed.walkingTo;
         if (to && ((to.x === me.x && to.y === me.y) || this.still >= 2)) this.followed.walkingTo = null;
         const hit = v.playerMarks.get(me.index)?.damage;
-        // The world logs out a character that stands still too long, counting no tick of a fight.
-        if (moved) this.followed.still = 0;
-        else if (me.sprite < 8) this.followed.still++;
+        if (moved) this.followed.movedAt = c.tick;
         if (me.sprite < 8) this.followed.rounds = 0;
         else if (hit && hit.tick !== this.damageTick && hit.tick === v.tick) this.followed.rounds++;
         if (hit) this.damageTick = hit.tick;
@@ -141,7 +140,7 @@ export class LabBot {
         if (this.evals.length > 64) this.evals.splice(0, this.evals.length - 64);
         if (why !== null) {
             const w = watch(v);
-            const r = tick(script.program, script.library, script.state, script.consts, host(hostOf(w.view)));
+            const r = tick(script.program, script.library, script.state, script.consts, host(hostOf(w.view, c.realm)));
             this.run = r;
             this.reads = w.reads;
             this.runFor = script;
@@ -183,7 +182,7 @@ export class LabBot {
         const w = c.world;
         if (v === null || w === null) return "not logged in";
         const thingOf = (r: Ref): {kind: string; t?: Thing; index?: number; x: number; y: number} | null => {
-            if (of(r, "exists", null) !== true) return null;
+            if (of(r, "present", null) !== true) return null;
             const x = Number(of(r, "x", null));
             const y = Number(of(r, "y", null));
             const key = this.refs.key(r.id) ?? "";
@@ -208,8 +207,9 @@ export class LabBot {
             const walk = walkCommand(w, target);
             return walk ? [walk] : [];
         };
-        const act = (x: number, y: number, cmds: Command[]) => {
+        const act = (r: Ref, x: number, y: number, cmds: Command[]) => {
             this.click = {x, y, kind: "act", seq: (this.click?.seq ?? 0) + 1};
+            this.followed.acted = r;
             return cmds;
         };
         const targetOf = (t: NonNullable<ReturnType<typeof thingOf>>): WalkTarget | null => {
@@ -221,7 +221,7 @@ export class LabBot {
                     return {kind: "item", x: t.x, z: t.y};
                 case "scenery": {
                     const id = t.t?.id ?? 0;
-                    const d = sceneryData(id);
+                    const d = sceneryData(id, this.client.realm);
                     return {kind: "object", x: t.x, z: t.y, w: d.width, h: d.height, dir: t.t?.dir ?? 0, id};
                 }
                 case "wall":
@@ -230,11 +230,6 @@ export class LabBot {
             return null;
         };
         const slotId = (slot: number) => v.client.inventory.at(slot)?.id ?? -1;
-        /** An item's id by its name: one the client holds or banks by that name first. */
-        const idOf = (name: string): number => {
-            const held = [...v.client.inventory, ...v.client.bank.items].find((i) => itemName(i.id) === name);
-            return held?.id ?? itemNamed(name)?.id ?? -1;
-        };
         switch (p.k) {
             case "walk": {
                 const walk = walkCommand(w, {kind: "tile", x: p.x, z: p.y});
@@ -271,7 +266,7 @@ export class LabBot {
                 } else if (t.kind === "ground") {
                     cmd = {kind: "ground_take", x: t.x, z: t.y, id: t.t?.id ?? -1};
                 } else return "no such target";
-                return act(t.x, t.y, [...walkTo(target), cmd]);
+                return act(p.ref, t.x, t.y, [...walkTo(target), cmd]);
             }
             case "use": {
                 if (p.on.kind === "slot") return [{kind: "use_on_item", slot: p.slot, target: p.on.id}];
@@ -285,11 +280,10 @@ export class LabBot {
                 else if (t.kind === "wall")
                     cmd = {kind: "use_on_boundary", slot: p.slot, x: t.x, z: t.y, dir: t.t?.dir ?? 0, id: t.t?.id};
                 else cmd = {kind: "use_on_ground", slot: p.slot, x: t.x, z: t.y, id: t.t?.id ?? -1};
-                return act(t.x, t.y, [...walkTo(target), cmd]);
+                return act(p.on, t.x, t.y, [...walkTo(target), cmd]);
             }
             case "cast": {
-                const spell = spellNamed(p.spell)?.id;
-                if (spell === undefined) return "no such spell";
+                const spell = p.spell;
                 if (p.on === null) return [{kind: "cast_self", spell}];
                 if (p.on.kind === "slot") return [{kind: "cast_item", spell, slot: p.on.id}];
                 const t = thingOf(p.on);
@@ -300,34 +294,67 @@ export class LabBot {
                     cmd = {kind: t.kind === "npc" ? "cast_npc" : "cast_player", spell, index: t.index ?? -1};
                 else if (t.kind === "scenery") cmd = {kind: "cast_object", spell, x: t.x, z: t.y};
                 else cmd = {kind: "cast_ground", spell, x: t.x, z: t.y, id: t.t?.id ?? -1};
-                return act(t.x, t.y, [...walkTo(target), cmd]);
+                return act(p.on, t.x, t.y, [...walkTo(target), cmd]);
             }
-            case "prayer": {
-                const prayer = prayerNamed(p.prayer)?.id;
-                return prayer === undefined ? "no such prayer" : [{kind: "prayer", prayer, on: p.on}];
-            }
+            case "prayer":
+                return [{kind: "prayer", prayer: p.prayer, on: p.on}];
             case "combatStyle":
                 return [{kind: "combat_style", style: p.style}];
             case "itemCommand":
-                return slotId(p.slot) < 0 ? "no such item" : [{kind: "inv_command", slot: p.slot, command: 0}];
+                return slotId(p.slot) < 0 ? "no such item" : [{kind: "inv_command", slot: p.slot, command: p.command}];
             case "equip":
                 return [{kind: "inv_equip", slot: p.slot}];
             case "unequip":
                 return [{kind: "inv_unequip", slot: p.slot}];
+            case "remove":
+                return [{kind: "equipment_remove", slot: p.slot}];
+            case "dropWorn":
+                return [{kind: "equipment_drop", slot: p.slot}];
+            case "wornCommand":
+                return [{kind: "equipment_command", slot: p.slot, command: p.command}];
+            case "useWorn": {
+                const t = thingOf(p.on);
+                const target = t && targetOf(t);
+                const worn = v.client.equipment.get(p.slot);
+                if (!t || !target || !worn) return "the target is gone";
+                const cmd: Command = {
+                    kind: "use_on_boundary",
+                    slot: -1,
+                    x: t.x,
+                    z: t.y,
+                    dir: t.t?.dir ?? 0,
+                    id: worn.id,
+                };
+                return act(p.on, t.x, t.y, [...walkTo(target), cmd]);
+            }
+            case "depositWorn":
+                if (!this.client.flags.equipmentTab) return "no equipment tab on this world";
+                return [
+                    p.slot === null
+                        ? {kind: "bank_deposit_all", from: "equipment"}
+                        : {kind: "bank_unequip", slot: p.slot},
+                ];
+            case "equipFromBank": {
+                if (!this.client.flags.equipmentTab) return "no equipment tab on this world";
+                const index = v.client.bank.items.findIndex((i) => i.id === p.item);
+                return index < 0 ? "not in the bank" : [{kind: "bank_wield", index}];
+            }
             case "drop":
                 return [{kind: "inv_drop", slot: p.slot}];
             case "answer":
                 return [{kind: "answer", option: p.option}];
             case "withdraw":
-                return [{kind: "bank_withdraw", id: idOf(p.item), amount: p.amount, noted: false}];
+                return [{kind: "bank_withdraw", id: p.item, amount: p.amount, noted: false}];
             case "deposit":
-                return [{kind: "bank_deposit", id: idOf(p.item), amount: p.amount, uncert: false}];
+                return [{kind: "bank_deposit", id: p.item, amount: p.amount, uncert: false}];
             case "closeBank":
                 return [{kind: "bank_close"}];
             case "buy":
-                return [{kind: "shop_buy", id: idOf(p.item), amount: 1}];
+                return [{kind: "shop_buy", id: p.item, amount: 1}];
             case "sell":
-                return [{kind: "shop_sell", id: idOf(p.item), amount: 1}];
+                return [{kind: "shop_sell", id: p.item, amount: 1}];
+            case "sleepWord":
+                return [{kind: "sleep_word", word: p.word}];
             case "closeShop":
                 return [{kind: "shop_close"}];
             case "logout":
@@ -338,8 +365,6 @@ export class LabBot {
         }
     }
 }
-
-const itemName = (id: number): string => (id >= 0 ? itemData(id).name : "");
 
 /** The client's frames a tick: `C_FPS` a second. */
 const framesOf = (flags: ClientFlags) => Math.round((flags.fps * TICK_MS) / 1000);
@@ -353,7 +378,9 @@ const HEARTBEAT_TICKS = Math.ceil(HEARTBEAT_MS / TICK_MS);
 /** The lab's world and its characters. One world a module: the module's exports are its only way in. */
 export class LabWorld {
     readonly world: WorldExports;
+    readonly realm: Realm;
     readonly flags: ClientFlags;
+    readonly traits: ServerTraits;
     private readonly limits: Uint8Array;
     private readonly collision: Collision;
     readonly bots: LabBot[] = [];
@@ -362,31 +389,43 @@ export class LabWorld {
     /** The tick each connection was last written to. */
     private readonly written = new Map<number, number>();
 
-    private constructor(world: WorldExports, collision: Collision) {
+    private constructor(world: WorldExports, realm: Realm, collision: Collision) {
         this.world = world;
+        this.realm = realm;
         this.collision = collision;
         this.flags = JSON.parse(world.clientFlags()) as ClientFlags;
+        this.traits = JSON.parse(world.serverTraits()) as ServerTraits;
         const l = world.loginLimits();
         this.limits = new Uint8Array(l.buffer, l.byteOffset, l.byteLength).slice();
     }
 
     /**
-     * Boots `conf` of `bundle` in `world`, a module loaded and not yet booted, in lockstep, so that it ticks when told
-     * to, its clock counting those ticks from a fixed origin, so that nothing it does reads the host's; `collision` is
-     * its landscape's, which the clients walk by; `overrides` its settings past those.
+     * Boots `conf` of `bundle`, `realm`'s, in `world`, a module loaded and not yet booted, in lockstep, so that it ticks
+     * when told to, its clock counting those ticks from a fixed origin, so that nothing it does reads the host's, and
+     * keeping no digest of its ticks, which costs a lab world about half its tick, its NPCs far from every player asleep
+     * (`npc_sleep`), caught up on their idle walking as one comes near; `collision` is its landscape's, which
+     * the clients walk by; `overrides` its settings past those (`digest: "true"` for a world whose digest is read).
      */
     static async boot(
         world: WorldExports,
+        realm: Realm,
         bundle: Uint8Array,
         conf: string,
         collision: Collision,
         overrides: Record<string, string> = {},
     ): Promise<LabWorld> {
-        const lines = Object.entries({lockstep: "true", boot_seed: "1", clock_origin: "1735689600000", ...overrides})
+        const lines = Object.entries({
+            lockstep: "true",
+            boot_seed: "1",
+            clock_origin: "1735689600000",
+            digest: "false",
+            npc_sleep: "true",
+            ...overrides,
+        })
             .map(([k, v]) => `${k}=${v}`)
             .join("\n");
         await world.boot(new Int8Array(bundle.buffer, bundle.byteOffset, bundle.byteLength), conf, lines);
-        return new LabWorld(world, collision);
+        return new LabWorld(world, realm, collision);
     }
 
     /** A character set up as `s` says and logged in: its login goes with the next tick. */
@@ -395,7 +434,7 @@ export class LabWorld {
         this.world.character(characterText(s, password));
         const conn = this.world.connect();
         this.send(conn, loginFrame(s.name, password, this.limits));
-        const bot = new LabBot(new LabClient(s.name, conn, this.flags, this.collision));
+        const bot = new LabBot(new LabClient(s.name, conn, this.realm, this.flags, this.traits, this.collision));
         this.bots.push(bot);
         return bot;
     }

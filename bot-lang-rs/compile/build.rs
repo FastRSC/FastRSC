@@ -1,16 +1,86 @@
 //! The names a script may use, read from the lab's `lang/api.ts`, the one list the lab's compiler, its runtime and this
 //! compiler share: each table there is written to `$OUT_DIR/api.rs` as a constant of the same name. A table is a
 //! `Record<string, [number, number]>` of argument counts or a `new Set([...])` of names; any other form fails the build.
+//!
+//! The defs a script names, from the lab's `gamedata/defs.ts` (gamedata/make.ts writes it, a row a line): each kind's
+//! names, commands and constants, both realms', as `$OUT_DIR/defs.rs`'s `DEF_TABLES`.
 
 use std::env;
 use std::fs;
 use std::path::PathBuf;
 
 const API: &str = "../../web/frontend/src/lab/bots/lang/api.ts";
+const DEFS: &str = "../../web/frontend/src/lab/bots/gamedata/defs.ts";
 
 /// The tables the compiler reads, by the form each has.
-const ARITIES: &[&str] = &["COMMANDS", "ENDS", "BUILTINS", "BOT_METHODS", "MEMBER_METHODS", "MATH"];
-const SETS: &[&str] = &["BOT_PROPS", "MEMBER_PROPS", "TYPES", "ONE_OR_MANY", "DONE_TYPES"];
+const ARITIES: &[&str] = &["COMMANDS", "ENDS", "BUILTINS", "BOT_METHODS", "MEMBER_METHODS", "MATH", "DEF_LOOKUPS"];
+const SETS: &[&str] = &["BOT_PROPS", "MEMBER_PROPS", "TYPES", "ONE_OR_MANY", "DONE_TYPES", "CONSTANTS", "DEFS"];
+
+/// Each kind of def, in api.ts's `DEF_KINDS` order: its rows, Kimchi's rows of the stock ones it changes, its
+/// constants, and whether its commands are a row's list (an item's) or its two slots.
+const KINDS: &[(&str, &str, &str, &str, bool)] = &[
+    ("item", "ITEM_ROWS", "KIMCHI_ITEM_ROWS", "ITEM_CONSTANTS", true),
+    ("npc", "NPC_ROWS", "KIMCHI_NPC_ROWS", "NPC_CONSTANTS", false),
+    ("scenery", "SCENERY_ROWS", "KIMCHI_SCENERY_ROWS", "SCENERY_CONSTANTS", false),
+    ("wall", "WALL_ROWS", "KIMCHI_WALL_ROWS", "WALL_CONSTANTS", false),
+    ("prayer", "PRAYER_ROWS", "", "PRAYER_CONSTANTS", false),
+    ("spell", "SPELL_ROWS", "", "SPELL_CONSTANTS", false),
+];
+
+/// A table of defs.ts: its rows, each a line of JSON.
+fn rows(src: &str, table: &str) -> Vec<serde_json::Value> {
+    let head = format!("export const {table}: ");
+    let at = src.find(&head).unwrap_or_else(|| panic!("defs.ts has no {table}"));
+    let body = &src[at..];
+    let start = body.find("= [\n").unwrap_or_else(|| panic!("{table} in defs.ts: no `= [`")) + 4;
+    let end = body[start..].find("\n];").unwrap_or_else(|| panic!("{table} in defs.ts: no `];`")) + start;
+    body[start..end]
+        .lines()
+        .map(|l| {
+            let l = l.trim().trim_end_matches(',');
+            serde_json::from_str(l).unwrap_or_else(|e| panic!("{table} in defs.ts: {e}: {l}"))
+        })
+        .collect()
+}
+
+/// A row's commands: an item's list, or the two slots of the rest, empty where a slot has none.
+fn commands(row: &serde_json::Value, list: bool) -> Vec<String> {
+    let text = |v: &serde_json::Value| v.as_str().expect("a command").to_owned();
+    if list {
+        row[1].as_array().expect("an item's commands").iter().map(text).collect()
+    } else if row.get(2).is_some_and(|c| c.is_string()) {
+        vec![text(&row[1]), text(&row[2])]
+    } else {
+        Vec::new()
+    }
+}
+
+fn defs(src: &str) -> String {
+    let mut out = String::from("pub const DEF_TABLES: &[DefTable] = &[\n");
+    for &(kind, table, kimchi, constants, list) in KINDS {
+        let all = rows(src, table);
+        out += &format!("    DefTable {{\n        kind: {kind:?},\n        names: &[");
+        for r in &all {
+            out += &format!("{:?},", r[0].as_str().expect("a name"));
+        }
+        out += "],\n        commands: &[";
+        for r in &all {
+            out += &format!("&{:?},", commands(r, list));
+        }
+        out += "],\n        kimchi: &[";
+        if !kimchi.is_empty() {
+            for r in rows(src, kimchi) {
+                out += &format!("({}, &{:?}),", r[0], commands(&r[1], list));
+            }
+        }
+        out += "],\n        constants: &[";
+        for c in rows(src, constants) {
+            out += &format!("({:?}, {}),", c[0].as_str().expect("a constant"), c[1]);
+        }
+        out += "],\n    },\n";
+    }
+    out + "];\n"
+}
 
 #[derive(Debug, PartialEq)]
 enum Token {
@@ -206,4 +276,9 @@ fn main() {
     }
     let to = PathBuf::from(env::var("OUT_DIR").unwrap()).join("api.rs");
     fs::write(&to, out).unwrap_or_else(|e| panic!("{}: {e}", to.display()));
+    let defs_ts = dir.join(DEFS);
+    println!("cargo::rerun-if-changed={}", defs_ts.display());
+    let src = fs::read_to_string(&defs_ts).unwrap_or_else(|e| panic!("{}: {e}", defs_ts.display()));
+    let to = PathBuf::from(env::var("OUT_DIR").unwrap()).join("defs.rs");
+    fs::write(&to, defs(&src)).unwrap_or_else(|e| panic!("{}: {e}", to.display()));
 }

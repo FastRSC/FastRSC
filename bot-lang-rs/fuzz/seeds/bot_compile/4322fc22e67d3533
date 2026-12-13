@@ -1,0 +1,6 @@
+function __proto__(): Action {
+    return idle();
+}
+export function onTick(): Action {
+    return __proto__();
+}

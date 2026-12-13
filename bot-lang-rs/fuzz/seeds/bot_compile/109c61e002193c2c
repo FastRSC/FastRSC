@@ -1,0 +1,6 @@
+import {gather, inventoryFull, lowHP, walkTo} from "@fastrsc/library";
+export const scriptConfig = {lab: {inventory: [{item: ItemId.IRON_AXE, amount: 1, worn: true}], bank: []}};
+
+export function onTick(): Action {
+return done();
+}

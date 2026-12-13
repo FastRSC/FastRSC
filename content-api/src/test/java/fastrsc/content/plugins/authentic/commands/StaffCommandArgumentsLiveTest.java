@@ -8,7 +8,6 @@ import fastrsc.server.ContentLiveWorld;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -26,7 +25,7 @@ class StaffCommandArgumentsLiveTest {
 
     @Test
     void eachEndsWithoutThrowing(@TempDir Path dir) throws Exception {
-        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", Map.of(),
+        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", ContentLiveWorld.QUICK,
                 new ContentLiveWorld.Character("staffer", ADMIN, 120, 648));
                 ContentLiveWorld.Client client = live.logIn("staffer")) {
             live.ticks(2);
@@ -50,7 +49,7 @@ class StaffCommandArgumentsLiveTest {
      */
     @Test
     void eachNumberGivenANameEnds(@TempDir Path dir) throws Exception {
-        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", Map.of(),
+        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", ContentLiveWorld.QUICK,
                 new ContentLiveWorld.Character("staffer", ADMIN, 120, 648));
                 ContentLiveWorld.Client client = live.logIn("staffer")) {
             live.ticks(2);

@@ -83,8 +83,8 @@ val compilerWasm = tasks.register<Sync>("compilerWasm") {
 }
 
 // The game world built for WebAssembly by :sandbox (docs/wasm-sandbox.md), for the lab's tests (lab/bots/game): in
-// target/sandbox/ the module and its runtime, and in target/lab-bundle/ the bundle of radium's world on the test data
-// root. The page runs its realm's, from the realm's bake.
+// target/sandbox/ the module and its runtime, and in target/lab-bundle/<realm>/ the bundle of each realm's world on the
+// test data root. The page runs its realm's, from the realm's bake.
 val worldModuleScope = configurations.dependencyScope("worldModule")
 val worldModuleFiles = configurations.resolvable("worldModuleFiles") { extendsFrom(worldModuleScope.get()) }
 val labBundleScope = configurations.dependencyScope("labBundle")
@@ -99,7 +99,7 @@ val worldModule = tasks.register<Sync>("worldModule") {
     into(layout.buildDirectory.dir("sandbox"))
 }
 val labBundle = tasks.register<Sync>("labBundle") {
-    description = "Copies the lab's tests' world bundle to target/lab-bundle/world.bundle."
+    description = "Copies the lab's tests' world bundles to target/lab-bundle/<realm>/world.bundle."
     from(labBundleFiles) { rename { "world.bundle" } }
     into(layout.buildDirectory.dir("lab-bundle"))
 }
@@ -131,6 +131,8 @@ val typecheck = npmRun("typecheck", "typecheck", "tsc")
 val test = npmRun("test", "test", "The unit tests (node --test)")
 test.configure {
     inputs.files(worldModule, labBundle).withPropertyName("world").withPathSensitivity(PathSensitivity.RELATIVE)
+    // The stock GUI's assets the map's tests load from target/stock (world/stock/testAssets.ts).
+    inputs.files(stockAssets).withPropertyName("stock").withPathSensitivity(PathSensitivity.RELATIVE)
     // The public mode's skips (lab/bots/game/nodeWorld.ts), listed where buildSrc's MissingInputsReport reads a test
     // task's: relative, as the environment is the task's input.
     val missing = layout.buildDirectory.dir("missing-inputs/test")

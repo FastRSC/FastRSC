@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import openrsc.gamedata.ServerConf;
+import openrsc.gamedata.WorldProfile;
 import openrsc.mapbake.BakedTree;
 import openrsc.mapbake.WorldBake;
 
@@ -35,7 +36,10 @@ public final class RealmBake {
 
     /** Where the bake keeps the realm's world bundle, which the bot lab fetches from the realm's root. */
     public static final String WORLD_BUNDLE = "api/lab/world.bundle";
-    /** What the lab boots of the bundle: {@code {"conf": <the realm's conf, by its path in the bundle>}}. */
+    /**
+     * What the lab boots of the bundle: {@code {"conf": <the realm's conf, by its path in the bundle>, "landscape":
+     * "authentic" | "custom"}}, the landscape its client's collision is of.
+     */
     public static final String WORLD_JSON = "api/lab/world.json";
     /** The world's module and the runtime that loads it, which the lab runs the bundle in. */
     public static final String WORLD_MODULE = "api/lab/world.wasm";
@@ -107,7 +111,9 @@ public final class RealmBake {
             if (o.containsKey("--world-bundle")) {
                 Path world = Files.createTempFile("world", ".json");
                 try {
-                    Files.writeString(world, "{\"conf\":\"" + o.get("--conf").toString().replace("\\", "/") + "\"}\n");
+                    String landscape = in.world().has(WorldProfile.Feature.CUSTOM_LANDSCAPE) ? "custom" : "authentic";
+                    Files.writeString(world, "{\"conf\":\"" + o.get("--conf").toString().replace("\\", "/")
+                            + "\",\"landscape\":\"" + landscape + "\"}\n");
                     Path module = o.get("--world-module");
                     Rebake.add(out, Map.of(WORLD_BUNDLE, worldBundle(o.get("--world-bundle")), WORLD_JSON, world,
                             WORLD_MODULE, module.resolve("world.wasm"), WORLD_RUNTIME, module.resolve("world-runtime.js")), keep,

@@ -53,7 +53,8 @@ tasks.withType<JavaCompile>().configureEach {
 }
 
 // The tests on a Cabbage world, tagged "cabbage", in a JVM of their own: Skill holds one world's skill table per JVM,
-// and Cabbage's has skills Uranium's has not. They run after the module's other tests.
+// and Cabbage's has skills Uranium's has not. They run after the module's other tests, in `check` (and so `build`), not
+// behind every run of `test`: a run of one class (--tests) leaves them out.
 val cabbageTest = tasks.register<Test>("cabbageTest") {
     description = "The content tests on a Cabbage world."
     group = "verification"
@@ -84,5 +85,6 @@ tasks.test {
     // The reference jar whose data root PluginOrderTest's command-order table was made on (-Pcontent.referenceJar,
     // buildSrc's TestInputs): its bytes, not its classes.
     TestInputs.declare(this, "content.referenceJar") { withPathSensitivity(PathSensitivity.NONE) }
-    finalizedBy(cabbageTest)
 }
+cabbageTest.configure { mustRunAfter(tasks.test) }
+tasks.check { dependsOn(cabbageTest) }

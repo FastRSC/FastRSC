@@ -4,7 +4,7 @@
 //! need evaluated (a warning's condition, read with its values) is evaluated either way, since it counts as work and asks
 //! the host, as in the lab.
 
-use crate::api::{BUDGET, Command, CompareOp, MAX_CALLS, MAX_COMMANDS, MathFn, Name};
+use crate::api::{BUDGET, Command, CompareOp, DEF_KINDS, MAX_CALLS, MAX_COMMANDS, MathFn, Name};
 use crate::host::{Host, Made};
 use crate::program::{ArithOp, AssignOp, NONE, Program, S, Side, Span, X};
 use crate::text::{self, js_num, json_str, utf16_cmp, utf16_index_of, utf16_len, words};
@@ -149,8 +149,11 @@ enum Sig {
     Return,
 }
 
-/// A fault: its error is the machine's.
-struct Stop;
+/// Why evaluation stopped: a fault, its error the machine's; or a `?.` on undefined, unwinding to its chain.
+enum Stop {
+    Fault,
+    Short,
+}
 
 type R<T> = Result<T, Stop>;
 
@@ -258,7 +261,7 @@ impl<P: Clone> Machine<P> {
         for (i, g) in p.globals.iter().enumerate() {
             match r.expr(g.init) {
                 Ok(v) => r.g[i] = r.m.heap.keep(&v),
-                Err(Stop) => return Err(r.m.error.take().expect("a fault's error")),
+                Err(_) => return Err(r.m.error.take().expect("a fault's error")),
             }
         }
         Ok(Bot { globals, serial: self.heap.serial })
@@ -323,6 +326,11 @@ fn show<P, H: Host<Packet = P>>(p: &Program, heap: &Heap<P>, host: &H, out: &mut
         Value::Cmd(_) | Value::KeptCmd(_) => {
             out.push('[');
             out.push_str(cmd_of(heap, v).map_or("", |c| c.cmd.as_str()));
+            out.push(']');
+        }
+        Value::Def { kind, .. } => {
+            out.push('[');
+            out.push_str(DEF_KINDS[*kind as usize]);
             out.push(']');
         }
         _ => {
@@ -554,7 +562,44 @@ where
     #[cold]
     fn fault(&mut self, at: Span, message: String) -> Stop {
         self.m.error = Some(Error { site: Site { at: at.at, end: at.end, lib: self.lib }, message });
-        Stop
+        Stop::Fault
+    }
+
+    /// A fault whose message is a host's text.
+    #[cold]
+    fn fault_text(&mut self, at: Span, text: &Value<H::Packet>) -> Stop {
+        let message = str_of(self.p, &self.m.heap, text).unwrap_or("").to_owned();
+        self.fault(at, message)
+    }
+
+    /// Faults on an argument, from `base` on the value stack, that the realm running cannot use: a def, or for `bot`'s
+    /// facts a skill's name, of another realm's alone. A list's items are its arguments too.
+    fn usable(&mut self, e: u32, base: usize, bot: bool) -> R<()> {
+        for i in base..self.m.vals.len() {
+            let a = self.m.vals[i].clone();
+            match list_len(&a) {
+                Some(n) => {
+                    for j in 0..n {
+                        let x = list_item(self.p, &self.m.heap, &a, j);
+                        self.usable_one(e, &x, bot)?;
+                    }
+                }
+                None => self.usable_one(e, &a, bot)?,
+            }
+        }
+        Ok(())
+    }
+
+    #[inline]
+    fn usable_one(&mut self, e: u32, x: &Value<H::Packet>, bot: bool) -> R<()> {
+        if !matches!(x, Value::Def { .. }) && !(bot && str_of(self.p, &self.m.heap, x).is_some()) {
+            return Ok(());
+        }
+        let m = &mut *self.m;
+        if let Some(why) = self.host.lacks(&mut Cx { heap: &mut m.heap, prog: self.p }, x) {
+            return Err(self.fault_text(self.xspan(e), &why));
+        }
+        Ok(())
     }
 
     #[inline]
@@ -967,13 +1012,35 @@ where
             X::Done { warning, msg } => self.done(e, warning, msg),
             X::Bot { name, args, n, has } => {
                 let base = self.push_args(args, n)?;
+                if has {
+                    self.usable(e, base, true)?;
+                }
                 let m = &mut *self.m;
                 let a = if has { Some(&m.vals[base..]) } else { None };
                 let v = self.host.bot(&mut Cx { heap: &mut m.heap, prog: self.p }, name, a);
                 m.vals.truncate(base);
                 Ok(v)
             }
-            X::Member { e: on, name, args, n, has } => self.member(e, on, name, args, n, has),
+            X::Member { e: on, name, args, n, has, opt } => self.member(e, on, name, args, n, has, opt),
+            X::Chain(x) => {
+                let base = self.m.vals.len();
+                match self.expr(x) {
+                    Err(Stop::Short) => {
+                        self.m.vals.truncate(base);
+                        Ok(Value::Undef)
+                    }
+                    r => r,
+                }
+            }
+            X::Def { kind, id, .. } => Ok(Value::Def { kind, id }),
+            X::DefOf { kind, by_name, e: x } => {
+                let key = self.expr(x)?;
+                let m = &mut *self.m;
+                match self.host.lookup(&mut Cx { heap: &mut m.heap, prog: self.p }, kind, by_name, &key) {
+                    Ok(d) => Ok(d),
+                    Err(why) => Err(self.fault_text(self.xspan(e), &why)),
+                }
+            }
             X::Math { f: MathFn::List, args, .. } => {
                 let v = self.expr(args)?;
                 if list_len(&v).is_some() {
@@ -1022,9 +1089,16 @@ where
         }
     }
 
-    fn member(&mut self, e: u32, on: u32, name: Name, args: u32, n: u32, has: bool) -> R<Value<H::Packet>> {
+    #[allow(clippy::too_many_arguments)]
+    fn member(&mut self, e: u32, on: u32, name: Name, args: u32, n: u32, has: bool, opt: bool) -> R<Value<H::Packet>> {
         let ov = self.expr(on)?;
+        if opt && matches!(ov, Value::Undef) {
+            return Err(Stop::Short);
+        }
         let base = self.push_args(args, n)?;
+        if has {
+            self.usable(e, base, false)?;
+        }
         let arg0 = if has { self.m.vals.get(base).cloned().unwrap_or(Value::Undef) } else { Value::Undef };
         let r = if let Some(len) = list_len(&ov) {
             match name {
@@ -1064,6 +1138,12 @@ where
         } else if matches!(ov, Value::Undef) {
             let message = format!("undefined has no {}: test for undefined first.", name.as_str());
             return Err(self.fault(self.xspan(e), message));
+        } else if let Value::Def { kind, id } = ov {
+            if has {
+                return Err(self.fault(self.xspan(e), format!("A def has no {}.", name.as_str())));
+            }
+            let m = &mut *self.m;
+            self.host.def(&mut Cx { heap: &mut m.heap, prog: self.p }, kind, id, name)
         } else {
             return Err(self.fault(self.xspan(e), format!("Not something with a {}.", name.as_str())));
         };
@@ -1087,6 +1167,7 @@ where
             }
         }
         let base = self.push_args(args, n)?;
+        self.usable(fact, base, on == NONE)?;
         let rhs = self.expr(other)?;
         let Value::Num(rhs) = rhs else {
             self.m.vals.truncate(base);
@@ -1215,12 +1296,14 @@ where
     /// A command: its packet, made now and sent if the tick returns it; null, a warning, when its target is not there.
     fn command(&mut self, e: u32, cmd: Command, args: u32, n: u32) -> R<Value<H::Packet>> {
         let base = self.push_args(args, n)?;
+        self.usable(e, base, false)?;
         let s = self.xspan(e);
         let site = Site { at: s.at, end: s.end, lib: self.lib };
         let m = &mut *self.m;
         let made = self.host.command(&mut Cx { heap: &mut m.heap, prog: self.p }, cmd, &m.vals[base..]);
         m.vals.truncate(base);
         match made {
+            Made::Fault(why) => Err(self.fault_text(s, &why)),
             Made::Warn(text) => {
                 let mut note = Note { mark: NONE, warning: true, text: None, cond: None, depth: NONE };
                 if T {
@@ -1409,10 +1492,18 @@ where
             X::Cmp { op, l, r, .. } => self.et_bin(e, op.as_str(), l, r, vals)?,
             X::Arith { op, l, r } => self.et_bin(e, arith_str(op), l, r, vals)?,
             X::Bot { name, args, n, has } => self.bot_text(name, args, if has { n } else { 0 }, vals, false)?,
-            X::Member { e: on, name, .. } => {
-                if name == Name::Exists {
-                    let t = self.et(on, vals)?;
-                    return Ok(if T { format!("{t} there") } else { t });
+            X::Chain(x) | X::DefOf { e: x, .. } => self.et(x, vals)?,
+            X::Def { text, .. } => {
+                if T {
+                    p.str(text).to_owned()
+                } else {
+                    String::new()
+                }
+            }
+            X::Member { e: on, name, has, .. } => {
+                // A thing's def reads as the thing: `tree.def.level` is "tree's level".
+                if name == Name::Def && !has {
+                    return self.et(on, vals);
                 }
                 if let Some(v) = self.values(e, vals)? {
                     return Ok(v);
@@ -1475,8 +1566,9 @@ where
     fn et_not(&mut self, x: u32, vals: bool) -> R<String> {
         match self.p.x[x as usize] {
             X::Bot { name, args, n, has } => self.bot_text(name, args, if has { n } else { 0 }, vals, true),
-            X::Member { e: on, name: Name::Exists, .. } => {
-                let t = self.et(on, vals)?;
+            // A variable of nothing found, or not there yet: `!tree` is "no tree".
+            X::Local { .. } | X::Global(_) if self.values(x, vals)?.is_none() => {
+                let t = self.et(x, false)?;
                 Ok(if T { format!("no {t}") } else { t })
             }
             X::Cmp { op, l, r, .. } => self.et_bin(x, negated(op).as_str(), l, r, vals),
@@ -1600,10 +1692,35 @@ where
             X::Local { slot, .. } => self.m.vals[self.base + slot as usize].clone(),
             X::Global(g) => self.g[g as usize].clone(),
             X::Member { e: on, .. } if matches!(self.p.x[on as usize], X::Local { .. } | X::Global(_)) => {
-                self.expr(e)?
+                match self.expr(e) {
+                    Err(Stop::Short) => Value::Undef,
+                    r => r?,
+                }
             }
             _ => return Ok(None),
         };
+        // A def reads as its name; a list of defs as their names, "a, b or c".
+        if let Value::Def { kind, id } = v {
+            let name = self.def_name(kind, id);
+            return Ok(Some(name));
+        }
+        if let Some(n) = list_len(&v)
+            && n > 0
+            && (0..n).all(|i| matches!(list_item(self.p, &self.m.heap, &v, i), Value::Def { .. }))
+        {
+            let mut names = Vec::with_capacity(n);
+            for i in 0..n {
+                let Value::Def { kind, id } = list_item(self.p, &self.m.heap, &v, i) else { unreachable!("a def") };
+                names.push(self.def_name(kind, id));
+            }
+            if !T {
+                return Ok(Some(String::new()));
+            }
+            return Ok(Some(match names.split_last() {
+                Some((last, rest)) if !rest.is_empty() => format!("{} or {last}", rest.join(", ")),
+                _ => names.pop().unwrap_or_default(),
+            }));
+        }
         let Value::Handle { kind, id, .. } = v else {
             if matches!(v, Value::Undef) {
                 return Ok(None);
@@ -1611,11 +1728,30 @@ where
             return Ok(Some(if T { value_text(self.p, &self.m.heap, &*self.host, &v) } else { String::new() }));
         };
         let m = &mut *self.m;
-        let name = self.host.member(&mut Cx { heap: &mut m.heap, prog: self.p }, kind, id, Name::Name, None);
+        let name = if self.host.kind_name(kind) == "player" {
+            self.host.member(&mut Cx { heap: &mut m.heap, prog: self.p }, kind, id, Name::Name, None)
+        } else {
+            match self.host.member(&mut Cx { heap: &mut m.heap, prog: self.p }, kind, id, Name::Def, None) {
+                Value::Def { kind, id } => {
+                    let s = self.def_name(kind, id);
+                    return Ok(if s.is_empty() { None } else { Some(s) });
+                }
+                _ => return Ok(None),
+            }
+        };
         Ok(match str_of(self.p, &m.heap, &name) {
             Some(s) if !s.is_empty() => Some(if T { s.to_owned() } else { String::new() }),
             _ => None,
         })
+    }
+
+    /// A def's name, as the host gives it: whether it is empty decides what else the words ask, trace or not.
+    fn def_name(&mut self, kind: u8, id: i32) -> String {
+        let m = &mut *self.m;
+        let name = self.host.def(&mut Cx { heap: &mut m.heap, prog: self.p }, kind, id, Name::Name);
+        let mut out = String::new();
+        show(self.p, &m.heap, &*self.host, &mut out, &name);
+        out
     }
 }
 

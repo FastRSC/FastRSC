@@ -71,7 +71,7 @@ class HostilePacketsLiveTest {
     @Test
     void a_handler_that_throws_asks_its_player_alone_to_leave_and_the_tick_goes_on(@TempDir Path dir) throws Exception {
         GameServer server = boot(dir, Map.of(), List.of("attacker", "follower", "bystander"));
-        RsaKeys keys = RsaKeys.load(Path.of(System.getProperty("fastrsc.dataRoot")));
+        RsaKeys keys = RsaKeys.load(TestInputs.dataRoot());
         try {
             server.startLiveTicks();
             try (Socket attacker = logIn(server.port(), "attacker", keys); Socket follower = logIn(server.port(), "follower", keys);
@@ -108,7 +108,7 @@ class HostilePacketsLiveTest {
     @Test
     void a_handler_that_throws_an_error_asks_its_player_alone_to_leave_and_the_tick_goes_on(@TempDir Path dir) throws Exception {
         GameServer server = boot(dir, Map.of(), List.of("chatter", "bystander"));
-        RsaKeys keys = RsaKeys.load(Path.of(System.getProperty("fastrsc.dataRoot")));
+        RsaKeys keys = RsaKeys.load(TestInputs.dataRoot());
         try {
             server.startLiveTicks();
             try (Socket chatter = logIn(server.port(), "chatter", keys); Socket bystander = logIn(server.port(), "bystander", keys)) {
@@ -138,7 +138,7 @@ class HostilePacketsLiveTest {
     @Test
     void three_ticks_of_packets_the_parser_throws_on_drop_the_connection(@TempDir Path dir) throws Exception {
         GameServer server = boot(dir, Map.of(), List.of("garbler"));
-        RsaKeys keys = RsaKeys.load(Path.of(System.getProperty("fastrsc.dataRoot")));
+        RsaKeys keys = RsaKeys.load(TestInputs.dataRoot());
         try {
             server.startLiveTicks();
             try (Socket garbler = logIn(server.port(), "garbler", keys)) {
@@ -164,7 +164,7 @@ class HostilePacketsLiveTest {
     @Test
     void past_packet_limit_waiting_a_packet_is_dropped(@TempDir Path dir) throws Exception {
         GameServer server = boot(dir, Map.of("packet_limit", "3", "max_packets_per_second", "1000"), List.of("flooder"));
-        RsaKeys keys = RsaKeys.load(Path.of(System.getProperty("fastrsc.dataRoot")));
+        RsaKeys keys = RsaKeys.load(TestInputs.dataRoot());
         // GameSettingHandler's cache settings that take an Integer (GameSettingHandler.java:18-107), each set to 77.
         int[] settings = {4, 9, 16, 17, 18, 19, 20, 22, 23, 28};
         String[] keysSet = {"setting_android_longpress", "setting_block_global", "setting_volume_function", "setting_swipe_rotate_mode",

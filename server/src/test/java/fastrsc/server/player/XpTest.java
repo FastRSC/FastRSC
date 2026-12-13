@@ -11,7 +11,7 @@ import java.util.Arrays;
 import org.junit.jupiter.api.Test;
 
 /**
- * Experience as a world holds it ({@link Xp}): upstream's int without {@code uncapped_experience}; with it, a long that
+ * Experience as a world holds it ({@link Xp}): upstream's int under {@code want_experience_cap}; without it, a long that
  * only stops at its top, a deliberate deviation (design §2, D-uncapped-experience).
  */
 class XpTest {
@@ -40,7 +40,7 @@ class XpTest {
         assertEquals(TWO_32 * 3, Xp.add(true, TWO_32 * 3 - Integer.MAX_VALUE, Integer.MAX_VALUE));
     }
 
-    /** Without the switch, upstream's int: negative past 2^31 (Skills.java:212), back past zero at 2^32 (:213). */
+    /** Capped, upstream's int: negative past 2^31 (Skills.java:212), back past zero at 2^32 (:213). */
     @Test
     void cappedWrapsAsUpstreamsInt() {
         assertEquals(Integer.MIN_VALUE, Xp.add(false, Integer.MAX_VALUE, 1));

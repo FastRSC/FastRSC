@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import fastrsc.server.ContentLiveWorld;
 import java.nio.ByteBuffer;
 import java.nio.file.Path;
-import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -21,7 +20,7 @@ class CaptainRovinLiveTest {
 
     @Test
     void walkingAwayFromHisMenuEndsTheDialogue(@TempDir Path dir) throws Exception {
-        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", Map.of(),
+        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", ContentLiveWorld.QUICK,
                 new ContentLiveWorld.Character("visitor", 10, 120, 648));
                 ContentLiveWorld.Client client = live.logIn("visitor")) {
             int[] npc = live.besideNpc("visitor", CAPTAIN_ROVIN);

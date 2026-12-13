@@ -15,7 +15,7 @@ import tools.jackson.databind.JsonNode;
 /**
  * A realm's hiscores ({@code /api/hiscores/{realm}}) over a real database ({@link WebFixture}), ranked as rsc.vet's
  * are, but staff too: no ban in force, no account hidden from the map, no Transfer iron man;
- * Overall by total level then experience; a skill by who reached the limit first, then experience, level 30 up; an
+ * Overall by total experience then level; a skill by who reached the limit first, then experience, level 30 up; an
  * NPC by its kills; a mode by the iron man mode; 21 a page, or as many as asked up to 100, a name narrowing the rows. A
  * character's page ({@code /api/hiscores/{realm}/{name}}): its rank in each table, the table's own, and none for a
  * character the hiscores leave out. And how many played a realm lately ({@code /api/activity}).
@@ -83,7 +83,7 @@ class HiscoresTest {
     }
 
     @Test
-    void overallTakesEveryoneStaffTooByTotalLevelThenExperience() throws Exception {
+    void overallTakesEveryoneStaffTooByTotalExperienceThenLevel() throws Exception {
         f = new WebFixture(dir);
         f.start();
         for (String n : List.of("Helper", "Boss", "Banned", "Hidden", "Transfer", "Tied", "Fresh")) {
@@ -96,7 +96,7 @@ class HiscoresTest {
         f.query("UPDATE users SET map_hidden = true FROM accounts a WHERE a.user_id = users.id AND a.username = 'Hidden' RETURNING users.id");
         plain("Wren", 40, 40_000);
         plain("Tied", 40, 50_000);
-        plain("Helper", 30, 20_000);
+        plain("Helper", 30, 60_000);
         plain("Boss", 20, 10_000);
         plain("Kestrel", 99, 13_034_431);
         plain("Banned", 99, 13_034_431);
@@ -106,10 +106,11 @@ class HiscoresTest {
         f.query("UPDATE characters SET last_login_ws = 0 WHERE id = " + fresh + " RETURNING id");
 
         JsonNode overall = get("");
-        assertEquals(List.of("Kestrel", "Tied", "Wren", "Helper", "Boss"), names(overall),
-                "staff in (Kestrel the fixture's Moderator); the banned, the hidden, Transfer and the never logged in left out");
-        JsonNode tied = overall.path("rows").get(1);
-        assertEquals(2, tied.path("rank").asInt());
+        assertEquals(List.of("Kestrel", "Helper", "Tied", "Wren", "Boss"), names(overall),
+                "staff in (Kestrel the fixture's Moderator), Helper over higher levels by experience; the banned, the hidden,"
+                        + " Transfer and the never logged in left out");
+        JsonNode tied = overall.path("rows").get(2);
+        assertEquals(3, tied.path("rank").asInt());
         assertEquals(18 * 40, tied.path("level").asInt());
         assertEquals(18 * 50_000L, tied.path("value").asLong(), "whole experience");
         assertEquals(5, overall.path("total").asInt());

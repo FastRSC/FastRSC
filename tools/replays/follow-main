@@ -8,7 +8,9 @@
 # it makes a detached worktree of that commit (.worktrees/replays-main of this repository), runs that commit's
 # `gh-replays run --branch --strict --shards 7` there (the full set and the authentic tests; gh-replays fetches the run;
 # 7 shards finish in about 45 minutes and leave the other runners to checks; REPLAYS_SHARDS for another count), and
-# removes the worktree.
+# removes the worktree. Beside the replay, the same commit's check (`gh-check run --main`, docs/checks.md §5): the full
+# check, the tests whose inputs a saved run had already served from the lab's build cache, which it then saves for every
+# other check; its verdict goes to $FASTRSC_DATA/replays/<date>T<hhmm>/main-check, and a failed one is posted too.
 #
 # Each replay writes $FASTRSC_DATA/replays/<date>T<hhmm>/:
 #   summary   one line: `<date> <time> <commit> <verdict> (run <id>)`, the verdict `clean`, `MOVED` with how many moved
@@ -73,10 +75,38 @@ ln -sfn "$(basename "$dir")" "$base/latest"
 
 # --force: a worktree of this path whose directory is gone is still registered.
 rc=0
+check=''
 if git -C "$repo" worktree add -q --force --detach "$wt" "$sha" > "$dir/log" 2>&1; then
+  if [ -x "$wt/tools/checks/gh-check" ] && grep -q -- '--main' "$wt/tools/checks/gh-check"; then
+    (cd "$wt" && tools/checks/gh-check run --main --commit HEAD --no-inputs --no-checkout --out "$dir/main-check.d") \
+      > "$dir/main-check.log" 2>&1 &
+    check=$!
+  fi
   (cd "$wt" && tools/replays/gh-replays run --branch HEAD --strict --shards "${REPLAYS_SHARDS:-7}") > "$dir/log" 2>&1 || rc=$?
 else
   rc=1
+fi
+# The main check's verdict: its report's total and failures, or why there was none.
+if [ -n "$check" ]; then
+  crc=0
+  wait "$check" || crc=$?
+  {
+    if [ "$crc" = 0 ]; then
+      echo "${now/T/ } ${sha:0:9} main check clean: $(grep -m1 '^total: ' "$dir/main-check.log" || echo 'no tests')"
+    else
+      echo "${now/T/ } ${sha:0:9} main check FAILED: $(grep -m1 '^total: ' "$dir/main-check.log" || tail -n 1 "$dir/main-check.log")"
+      grep -E '^(FAILED |shard-[0-9]+: Gradle exit)' "$dir/main-check.log" | head -20
+    fi
+  } > "$dir/main-check"
+  rm -rf "$dir/main-check.d"
+  if [ "$crc" != 0 ] && [ -s "$WEBHOOK" ]; then
+    python3 -I -c 'import json, sys; print(json.dumps({"content": open(sys.argv[1]).read()[:1990], "allowed_mentions": {"parse": []}}))' \
+      "$dir/main-check" > "$dir/main-check.json"
+    printf 'url = "%s"\n' "$(head -n 1 "$WEBHOOK")" |
+      curl -sS -o /dev/null --fail --max-time 30 -K - -H 'Content-Type: application/json' \
+        --data-binary @"$dir/main-check.json" >> "$dir/log" 2>&1 || echo "$TOOL: the main check's post failed" >> "$dir/log"
+    rm -f "$dir/main-check.json"
+  fi
 fi
 
 # The verdict, from gh-replays' output: the line; `ok`, `ran` (a run that came to no verdict) or `none` (no run); the

@@ -1,0 +1,4 @@
+const list = 1;
+export function onTick(): Action {
+return done();
+}

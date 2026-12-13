@@ -3,7 +3,8 @@
 //! writes to a top-level variable outlives it, and is moved to the allocator then ("kept").
 //!
 //! Lists, things seen and commands are objects in JavaScript: each made is a new one, equal (`==`) only to itself. Each
-//! carries a serial for that, unique within a bot, whether it lives in a tick or is kept.
+//! carries a serial for that, unique within a bot, whether it lives in a tick or is kept. A def is one value per def,
+//! equal by its kind and id.
 
 use crate::api::Command;
 use crate::program::{ConstVal, Program};
@@ -44,6 +45,11 @@ pub enum Value<P> {
     /// A command made this tick: the heap's `cmds[i]`.
     Cmd(u32),
     KeptCmd(Rc<CmdRec<P>>),
+    /// A def: `kind` as api.rs's `DEF_KINDS` numbers it; id -1 the def of what is not there.
+    Def {
+        kind: u8,
+        id: i32,
+    },
 }
 
 impl<P> Clone for Value<P> {
@@ -63,6 +69,7 @@ impl<P> Clone for Value<P> {
             Value::Handle { kind, serial, id } => Value::Handle { kind: *kind, serial: *serial, id: *id },
             Value::Cmd(i) => Value::Cmd(*i),
             Value::KeptCmd(c) => Value::KeptCmd(c.clone()),
+            Value::Def { kind, id } => Value::Def { kind: *kind, id: *id },
         }
     }
 }
@@ -82,6 +89,7 @@ impl<P> std::fmt::Debug for Value<P> {
             Value::Handle { kind, id, .. } => write!(f, "handle {kind}:{id}"),
             Value::Cmd(i) => write!(f, "cmd@{i}"),
             Value::KeptCmd(c) => write!(f, "cmd#{}", c.serial),
+            Value::Def { kind, id } => write!(f, "def {kind}:{id}"),
         }
     }
 }
@@ -312,6 +320,7 @@ pub(crate) fn same<P>(prog: &Program, heap: &Heap<P>, a: &Value<P>, b: &Value<P>
         (Value::Bool(x), Value::Bool(y)) => x == y,
         (Value::Undef, Value::Undef) | (Value::Null, Value::Null) => true,
         (Value::Lit(x), Value::Lit(y)) => x == y || prog.str(*x) == prog.str(*y),
+        (Value::Def { kind: k, id: i }, Value::Def { kind: l, id: j }) => k == l && i == j,
         _ => {
             if let (Some(x), Some(y)) = (str_of(prog, heap, a), str_of(prog, heap, b)) {
                 return x == y;

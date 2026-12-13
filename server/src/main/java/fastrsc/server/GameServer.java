@@ -172,7 +172,6 @@ public final class GameServer implements AutoCloseable {
         this.world = new GameWorld(config, image, streams, origin, settings.durationTick());
         world.respawnPopulation = settings.respawnPopulation();
         world.itemRespawnPercent = settings.itemRespawnPercent();
-        world.uncappedExperience = settings.uncappedExperience();
         world.playerCount = () -> byIndex().size();
         // Lockstep or a set origin steps the wall clock from the origin; a live world's is the host's.
         if (settings.clockOrigin().isEmpty() && !settings.lockstep()) {
@@ -217,8 +216,8 @@ public final class GameServer implements AutoCloseable {
             world.wordFilter.load();
         }
         log.line("not_built: " + settings.notBuilt().name().toLowerCase(java.util.Locale.ROOT));
-        // The digest and what feeds it run only under the test capability (design §5).
-        if (!settings.testCapability()) {
+        // The digest and what feeds it run only under the test capability (design §5), and there only where wanted.
+        if (!settings.digest()) {
             streams.untracked();
             world.scenery.off();
         }
@@ -229,6 +228,9 @@ public final class GameServer implements AutoCloseable {
             plugins.add(fastrsc.server.action.Content.Plugin.drawn(i, pluginOrder));
         }
         this.npcAi = new NpcAi(world);
+        if (settings.npcSleep()) {
+            npcAi.sleepFarFromPlayers();
+        }
         this.statRestore = new NpcStatRestore(world);
         world.npcRegistered = statRestore::spawned;
         // Upstream decides the month once, as it loads the config (ServerConfiguration.java:756).
@@ -1097,7 +1099,10 @@ public final class GameServer implements AutoCloseable {
         // Phase 1, the events with no player: the NPCs' stat restoration (boot's events), then what
         // was queued since in insertion order, then the held joins, "Login Player" events queued
         // between ticks (LoginRequest.java:154-170, reference LockstepGate.ticked).
-        statRestore.process();
+        if (settings.npcSleep()) {
+            sleepPass();
+        }
+        statRestore.process(npcAi::asleep);
         while (!logoutCloses.isEmpty() && logoutCloses.peek().tick() <= world.tick()) {
             logoutCloses.poll().connection().close();
         }
@@ -1158,6 +1163,10 @@ public final class GameServer implements AutoCloseable {
         }
         if (timed) {
             timing.logouts = timing.split();
+        }
+        if (settings.npcSleep()) {
+            int standing = playerPositions();
+            npcAi.wakeNear(playerXs, playerYs, standing);
         }
         long flushedBefore = flushed;
         viewUpdater.startUpdates();
@@ -2338,8 +2347,32 @@ public final class GameServer implements AutoCloseable {
         return wrong;
     }
 
+    private int[] playerXs = new int[0];
+    private int[] playerYs = new int[0];
+
+    /** {@code npc_sleep}'s pass, on where every player stands as the tick starts. */
+    private void sleepPass() {
+        int count = playerPositions();
+        npcAi.sleepPass(playerXs, playerYs, count, statRestore);
+    }
+
+    /** Where every player stands now, into {@link #playerXs} and {@link #playerYs}: how many. */
+    private int playerPositions() {
+        int count = players.size();
+        if (playerXs.length < count) {
+            playerXs = new int[count * 2];
+            playerYs = new int[count * 2];
+        }
+        for (int k = 0; k < count; k++) {
+            Player p = players.get(k);
+            playerXs[k] = p.x;
+            playerYs[k] = p.y;
+        }
+        return count;
+    }
+
     private void computeDigest() {
-        if (!settings.testCapability()) {
+        if (!settings.digest()) {
             return;
         }
         List<Streams.Row> rows = world.streams.drawn(true);
@@ -2416,7 +2449,7 @@ public final class GameServer implements AutoCloseable {
     }
 
     public byte[] digest() {
-        requireTestCapability();
+        requireDigest();
         return lastDigest;
     }
 
@@ -2432,8 +2465,60 @@ public final class GameServer implements AutoCloseable {
     }
 
     public String dump() throws TimeoutException {
-        requireTestCapability();
+        requireDigest();
         return call(() -> digest.dump(world, players, lastRows, market), 60_000);
+    }
+
+    /** The character {@code username} plays here as the lab's panel reads it ({@link fastrsc.server.player.LabCharacter#state}); null for none. */
+    public String labCharacter(String username) throws TimeoutException {
+        requireTestCapability();
+        return call(() -> {
+            Player p = byHash.get(Logins.usernameToHash(username));
+            return p == null ? null : fastrsc.server.player.LabCharacter.state(world, p);
+        }, 60_000);
+    }
+
+    /**
+     * The lab's edit of the character {@code username} plays here, {@code edit} a staff edit's JSON object, made at this
+     * tick boundary as the world makes a staff edit from the website (LiveEdits), by the world's owner: {@code {"line"}},
+     * or {@code {"refused"}} with why.
+     */
+    public String labEdit(String username, String edit) throws TimeoutException {
+        requireTestCapability();
+        return call(() -> {
+            Player p = byHash.get(Logins.usernameToHash(username));
+            if (p == null) {
+                return refusal("no " + username + " in the world");
+            }
+            fastrsc.server.staff.StaffEdit e;
+            try {
+                e = fastrsc.server.player.LabCharacter.edit(edit);
+            } catch (IllegalArgumentException bad) {
+                return refusal(bad.getMessage());
+            }
+            fastrsc.server.staff.LiveEdits.Made m = liveEdits.apply(p, new fastrsc.server.social.StaffOrder.CharacterEdit("lab", 0,
+                    host.worldNumber(config.game().worldNumber()), 0, p.databaseId, p.username, "Lab", fastrsc.server.staff.StaffRules.OWNER,
+                    false, e));
+            return m.refused() != null ? refusal(m.refused()) : "{\"line\":" + jsonText(m.line() == null ? "" : m.line()) + "}";
+        }, 60_000);
+    }
+
+    private static String refusal(String why) {
+        return "{\"refused\":" + jsonText(why) + "}";
+    }
+
+    private static String jsonText(String s) {
+        StringBuilder o = new StringBuilder("\"");
+        for (char c : s.toCharArray()) {
+            if (c == '"' || c == '\\') {
+                o.append('\\').append(c);
+            } else if (c < 0x20) {
+                o.append(String.format("\\u%04x", (int) c));
+            } else {
+                o.append(c);
+            }
+        }
+        return o.append('"').toString();
     }
 
     /**
@@ -2491,6 +2576,13 @@ public final class GameServer implements AutoCloseable {
     private void requireTestCapability() {
         if (!settings.testCapability()) {
             throw new IllegalStateException("needs test_capability");
+        }
+    }
+
+    private void requireDigest() {
+        requireTestCapability();
+        if (!settings.digest()) {
+            throw new IllegalStateException("this world keeps no digest: digest=false");
         }
     }
 

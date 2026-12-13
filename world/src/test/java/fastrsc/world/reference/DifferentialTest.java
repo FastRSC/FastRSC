@@ -6,44 +6,102 @@ import fastrsc.world.WorldImage;
 import fastrsc.world.config.ConfSettings;
 import fastrsc.world.config.ConfigParser;
 import fastrsc.world.config.ServerConfig;
+import fastrsc.world.drops.NpcDrops;
+import fastrsc.world.drops.NpcDropsFormat;
+import fastrsc.world.quests.Quest;
+import fastrsc.world.quests.QuestList;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
 
 /**
- * One world config: the reference booted on it and fastrsc's config and image built from the same
- * files, compared field by field. A subclass per config, so each boots in a JVM of its own.
+ * One world config: the reference booted on it once, and fastrsc's config, image, quest list and NPC drop tables built
+ * from the same files, each compared with the reference's. A subclass per config, so each boots in a JVM of its own.
  */
 @Tag("differential")
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
 abstract class DifferentialTest {
 
     abstract String conf();
 
+    private Path root;
+    private ReferenceWorld ref;
+    private ConfSettings settings;
+    private ServerConfig config;
+
+    @BeforeAll
+    void boot() throws Exception {
+        root = ReferenceWorld.dataRoot();
+        ref = ReferenceWorld.boot(conf(), Map.of());
+        settings = settings(ref, root, conf());
+        config = ConfigParser.parse(settings, root, conf());
+    }
+
+    @AfterAll
+    void close() throws Exception {
+        if (ref != null) {
+            ref.close();
+        }
+    }
+
+    /** The image against the reference's loaded world, field by field. */
     @Test
     void imageMatchesReference() throws Exception {
-        Path root = ReferenceWorld.dataRoot();
-        try (ReferenceWorld ref = ReferenceWorld.boot(conf(), Map.of())) {
-            ConfSettings settings = settings(ref, root, conf());
-            ServerConfig config = ConfigParser.parse(settings, root, conf());
-            long t0 = System.nanoTime();
-            WorldImage image = WorldImage.build(root, config);
-            long cold = (System.nanoTime() - t0) / 1_000_000;
-            t0 = System.nanoTime();
-            WorldImage.build(root, config);
-            long warm = (System.nanoTime() - t0) / 1_000_000;
+        long t0 = System.nanoTime();
+        WorldImage image = WorldImage.build(root, config);
+        long cold = (System.nanoTime() - t0) / 1_000_000;
+        t0 = System.nanoTime();
+        WorldImage.build(root, config);
+        long warm = (System.nanoTime() - t0) / 1_000_000;
 
-            ImageDiff d = new ImageDiff(ref);
-            d.all(settings, config, image, ImageDiff.upstreamConfigFields(ReferenceWorld.upstreamServer()));
-            System.out.printf("%s: reference boot %d ms (%s); fastrsc image %d ms cold, %d ms warm; %d problems %s%n",
-                    conf(), ref.bootMillis(), referenceLoadTimes(ref), cold, warm, image.problems().size(),
-                    image.problems().subList(0, Math.min(5, image.problems().size())));
-            System.out.print(d.diff().report());
-            assertEquals(0, d.diff().count(), "differences: see the report above");
-        }
+        ImageDiff d = new ImageDiff(ref);
+        d.all(settings, config, image, ImageDiff.upstreamConfigFields(ReferenceWorld.upstreamServer()));
+        System.out.printf("%s: reference boot %d ms (%s); fastrsc image %d ms cold, %d ms warm; %d problems %s%n",
+                conf(), ref.bootMillis(), referenceLoadTimes(ref), cold, warm, image.problems().size(),
+                image.problems().subList(0, Math.min(5, image.problems().size())));
+        System.out.print(d.diff().report());
+        assertEquals(0, d.diff().count(), "differences: see the report above");
+    }
+
+    /**
+     * The reference's {@code World.getQuests()} after its whole boot against {@link QuestList}, in order, each quest's id,
+     * name, members flag, quest points and plugin class.
+     */
+    @Test
+    void questListMatchesReference() throws Exception {
+        List<Quest> theirs = ReferenceQuests.registered(ref);
+        List<Quest> mine = QuestList.registered(config).quests();
+        Diff d = new Diff();
+        d.compare("quests", "quests", theirs, mine);
+        System.out.printf("%s: want_custom_quests %s; reference %d quests, fastrsc %d; ids in order %s%n", conf(),
+                config.custom().wantCustomQuests(), theirs.size(), mine.size(), mine.stream().map(Quest::id).toList());
+        System.out.print(d.report());
+        assertEquals(0, d.count(), "differences: see the report above");
+    }
+
+    /**
+     * The reference's {@code World.npcDrops} after its whole boot against {@link NpcDrops#forConfig}, compared as their
+     * written sections, so every table, entry, accessor, total weight, sharing, bone class and bad-luck modifier in order.
+     */
+    @Test
+    void dropTablesMatchReference() throws Exception {
+        boolean openpk = config.custom().wantOpenpkPoints();
+        boolean customQuests = config.custom().wantCustomQuests();
+        NpcDrops theirs = ReferenceDrops.read(ref);
+        NpcDrops mine = NpcDrops.forConfig(config);
+        String expected = NpcDropsFormat.write(openpk, customQuests, theirs);
+        String actual = NpcDropsFormat.write(openpk, customQuests, mine);
+        System.out.printf("%s: want_openpk_points %s, want_custom_quests %s; reference %d NPC tables, fastrsc %d%n", conf(), openpk,
+                customQuests, theirs.tables().size(), mine.tables().size());
+        assertEquals(expected, actual);
     }
 
     /**

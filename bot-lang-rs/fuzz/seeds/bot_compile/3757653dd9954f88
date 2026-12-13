@@ -1,8 +1,0 @@
-import {walk} from "@fastrsc/bot";
-export function onTick() { return walk(1, 2); }
-import {bot, done, idle, list, walk, stop, WARNING, type Action, type DoneType, type Items} from "@fastrsc/bot";
-import {gather, inventoryFull, lowHP, walkTo} from "@fastrsc/library";
-
-export function onTick(): Action {
-return done();
-}

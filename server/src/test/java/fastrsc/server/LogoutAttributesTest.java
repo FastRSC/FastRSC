@@ -17,10 +17,10 @@ import fastrsc.world.config.ConfSettings;
 import fastrsc.world.config.ConfigParser;
 import fastrsc.world.config.ServerConfig;
 import java.io.DataInputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.Socket;
-import java.net.SocketTimeoutException;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.TreeMap;
@@ -147,25 +147,27 @@ class LogoutAttributesTest {
                 return null;
             });
             if (logout) {
-                // A logout is refused for three seconds after the login (Player.java:831-834): ask once a second until closed.
-                s.setSoTimeout(1_000);
+                // A logout is refused for three seconds after the login (Player.java:831-834): ask once a second until
+                // closed, while another thread reads the world's packets to the close.
+                s.setSoTimeout(0);
                 InputStream in = s.getInputStream();
-                byte[] drain = new byte[4096];
-                long deadline = System.nanoTime() + 20_000_000_000L;
-                boolean closed = false;
-                while (!closed && System.nanoTime() < deadline) {
-                    out.write(LiveLoadTest.frame(102));
-                    out.flush();
+                Thread drain = Thread.ofVirtual().start(() -> {
+                    byte[] buf = new byte[4096];
                     try {
-                        while (in.read(drain) >= 0) {
+                        while (in.read(buf) >= 0) {
                             // the world's packets until the close
                         }
-                        closed = true;
-                    } catch (SocketTimeoutException e) {
-                        // still open: ask again
+                    } catch (IOException e) {
+                        // closed
                     }
+                });
+                long deadline = System.nanoTime() + 20_000_000_000L;
+                while (drain.isAlive() && System.nanoTime() < deadline) {
+                    out.write(LiveLoadTest.frame(102));
+                    out.flush();
+                    drain.join(1_000);
                 }
-                assertEquals(true, closed, "logged out");
+                assertEquals(false, drain.isAlive(), "logged out");
                 until(server, () -> server.online(name) == null ? Boolean.TRUE : null);
             }
         } finally {

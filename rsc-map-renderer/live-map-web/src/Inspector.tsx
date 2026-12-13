@@ -17,14 +17,21 @@ import {
     type NpcDefInfo,
     type OwnedRoute,
     type NpcSpawnInfo,
+    objectDefs,
+    Panel,
     type PickedEntity,
     type PickedItem,
     portrait,
     portraitNow,
     type PortraitImage,
     type PortraitSource,
+    RouteRows,
+    type Settled,
+    settled,
     TRANSPORT_WORD,
     type TransportPlace,
+    useObjectDefs,
+    useSettled,
     wornSlots,
     wholeThousands,
 } from "@world3d";
@@ -34,10 +41,6 @@ import {EquipmentDoll} from "./EquipmentDoll";
 import {compact} from "./format";
 import {HELD_NOTED, HELD_WIELDED, type HoldingsSource, useCardHoldings} from "./holdings";
 import {GAME_ICON, INVENTORY_SLOTS, InventoryGrid, type PackCell, useItemAtlas} from "./ItemSlots";
-import {Panel} from "./Panel";
-import {RouteRows} from "./RouteRows";
-import {type Settled, settled, useSettled} from "./settled";
-import {objectDefs, useObjectDefs} from "./useObjectDefs";
 import "./inspector.css";
 import {PanelTabIcon} from "./PanelTabIcon";
 
@@ -526,7 +529,7 @@ function PileList({
                 {pile.map((it, i) => (
                     <button type="button" key={i} className="list-row pile-row" onClick={() => onPick(it)}>
                         <span className="pile-icon">
-                            <GameIcon atlas={atlas} id={it.id} />
+                            <GameIcon atlas={atlas} id={it.id} name={itemName(it, itemDefs)} />
                         </span>
                         <span className="grow">
                             {itemName(it, itemDefs)}
@@ -714,9 +717,9 @@ function Silhouette() {
     );
 }
 
-/** An item's sprite at the game's size; nothing while it has none. */
-function GameIcon({atlas, id}: {atlas: ItemAtlasIndex | null; id: number}) {
-    return atlas?.frames.has(id) ? <ItemIcon atlas={atlas} id={id} box={GAME_ICON} maxScale={ITEM_GAME_SCALE} /> : null;
+/** An item's sprite at the game's size. */
+function GameIcon({atlas, id, name}: {atlas: ItemAtlasIndex | null; id: number; name: string}) {
+    return <ItemIcon atlas={atlas} id={id} name={name} box={GAME_ICON} maxScale={ITEM_GAME_SCALE} />;
 }
 
 /**

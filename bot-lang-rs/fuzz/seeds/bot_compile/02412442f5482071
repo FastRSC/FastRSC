@@ -1,0 +1,1 @@
+export const scriptConfig = {other: 1};

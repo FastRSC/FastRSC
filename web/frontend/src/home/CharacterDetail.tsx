@@ -5,8 +5,8 @@ import {InventoryGrid, type ItemFacts, type PackCell} from "@livemap/ItemGrid";
 import {PanelTabIcon} from "@livemap/PanelTabIcon";
 import {StatsPanel, type StatsSkill} from "@livemap/StatsPanel";
 import {setAssetRoot} from "@world3d/api";
-import type {WornItem, WornSlot} from "@world3d/wornSlots";
 import {statsLayout} from "@livemap/statsLayout";
+import {useItemFacts, wornItems} from "../itemFacts";
 import {fetchCharacter, type CharacterDetail as Detail, type Realm} from "./api";
 import {useSite} from "./boot";
 import {PageIcon} from "./icons";
@@ -24,59 +24,6 @@ const TABS: {key: Tab; label: string}[] = [
     {key: "equipment", label: "Equipment"},
     {key: "bank", label: "Bank"},
 ];
-
-const WORN_SLOTS = new Set<string>([
-    "head",
-    "cape",
-    "amulet",
-    "weapon",
-    "body",
-    "shield",
-    "legs",
-    "gloves",
-    "boots",
-    "ring",
-    "ammo",
-]);
-
-const defsCache = new Map<string, Promise<ItemFacts>>();
-
-/** The realm's items as its bake describes them (`/api/items/defs-full`), asked once a realm. */
-function factsOf(root: string): Promise<ItemFacts> {
-    let p = defsCache.get(root);
-    if (!p) {
-        p = fetch(`${root}/api/items/defs-full`).then((r) => (r.ok ? (r.json() as Promise<ItemFacts>) : {}));
-        defsCache.set(root, p);
-        p.catch(() => defsCache.delete(root));
-    }
-    return p;
-}
-
-export function useItemFacts(root: string | null): ItemFacts | undefined {
-    const [facts, setFacts] = useState<{root: string; facts: ItemFacts} | null>(null);
-    useEffect(() => {
-        if (root == null) return;
-        let alive = true;
-        factsOf(root).then(
-            (f) => alive && setFacts({root, facts: f}),
-            () => alive && setFacts({root, facts: {}}),
-        );
-        return () => {
-            alive = false;
-        };
-    }, [root]);
-    return facts?.root === root ? facts.facts : undefined;
-}
-
-/** What a character wears, by the doll's slot its item names. */
-export function wornItems(worn: readonly {id: number; amount: number}[], facts: ItemFacts | undefined): WornItem[] {
-    const out: WornItem[] = [];
-    for (const w of worn) {
-        const slot = facts?.[String(w.id)]?.slot;
-        if (slot && WORN_SLOTS.has(slot)) out.push({slot: slot as WornSlot, id: w.id, amount: w.amount});
-    }
-    return out;
-}
 
 /**
  * The stats tab while the character is still to come: its lines where the client puts them (`StatsPanel`), the realm's

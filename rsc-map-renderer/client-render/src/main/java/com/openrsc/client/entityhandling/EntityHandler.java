@@ -3748,8 +3748,8 @@ public class EntityHandler {
         if (config.S_WANT_OPENPK_POINTS) {
             npcs.add(new NPCDef(
                     "Points Shopkeeper",
-                    "He will buy my points and sell me stuff",
-                    "",
+                    "She will buy my points and sell me stuff",
+                    shopOption,
                     0,
                     0,
                     3,
@@ -3792,8 +3792,8 @@ public class EntityHandler {
         if (config.S_WANT_OPENPK_POINTS) {
             npcs.add(new NPCDef(
                     "Points Shopkeeper",
-                    "She will buy my points and sell me stuff",
-                    "",
+                    "He will buy my points and sell me stuff",
+                    shopOption,
                     0,
                     0,
                     3,
@@ -17257,6 +17257,10 @@ public class EntityHandler {
                 6,
                 5,
                 i++));
+        sprites = new int[] {0, 557, 2, -1, -1, -1, -1, -1, -1, -1, -1, -1};
+        npcs.add(new NPCDef(
+                "Ash", "Groovy", "", 20, 20, 20, 20, false, sprites, 0x50321E, 0x00137F, 0x794B1E, 15523536, 160, 220,
+                6, 6, 5, i++));
 
         if (config.S_WANT_CUSTOM_SPRITES) {
             // Ranael
@@ -40150,6 +40154,53 @@ public class EntityHandler {
                 false,
                 1589));
 
+        // Halloween 2024
+        items.add(new ItemDef(
+                "Necronomicon Ex Mortis",
+                "This looks very homemade",
+                "read",
+                1,
+                28,
+                "items:28",
+                false,
+                false,
+                0,
+                0x777777,
+                false,
+                true,
+                false,
+                1590));
+        items.add(new ItemDef(
+                "Ancient amulet",
+                "A sinister looking amulet",
+                "",
+                1,
+                125,
+                "items:125",
+                false,
+                true,
+                1024,
+                0x010101,
+                false,
+                true,
+                false,
+                1591));
+        items.add(new ItemDef(
+                "Boomstick",
+                "A 12-Gauge, Double-Barreled Remington",
+                "",
+                1,
+                606,
+                "items:606",
+                false,
+                true,
+                16,
+                16737817,
+                false,
+                true,
+                false,
+                1592));
+
         // Custom certificate names
         if (config.S_WANT_BANK_NOTES && !config.S_WANT_CERT_AS_NOTES) {
             for (int i : new int[] {1543, 1546, 1547, 1548, 1549, 1550, 1551, 1552}) {
@@ -41049,6 +41100,11 @@ public class EntityHandler {
                     new AnimationDef("fchristmassweater", "equipment", 0xcf7602, 0, true, false, 0)); // 554 - orange
             animations.add(
                     new AnimationDef("fchristmassweater", "equipment", 0x106105, 0, true, false, 0)); // 555 - green
+
+            // Halloween 2024
+            animations.add(new AnimationDef("boomstick", "equipment", 0, 0, true, false, 0)); // 556
+            animations.add(new AnimationDef("ashtorso", "equipment", 0, 0, true, false, 0)); // 557
+            animations.add(new AnimationDef("amulet", "equipment", 16763980, 3, 0, true, false, 0)); // 558
         }
     }
 

@@ -1,6 +1,7 @@
 package fastrsc.testing;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -92,5 +93,34 @@ class TestInputsTest {
         MissingInput tool = assertThrows(MissingInput.class, () -> TestInputs.require("gpg", false, "install GnuPG"));
         assertEquals("gpg", tool.input());
         TestInputs.require("gpg", true, "install GnuPG");
+    }
+
+    @Test
+    void theDataRootIsAViewWhoseWorldFilesAreItsOwnAndClearedAfterEachTest(@TempDir Path dir) throws Exception {
+        String given = System.getProperty("fastrsc.dataRoot");
+        try {
+            Path shared = Files.createDirectories(dir.resolve("shared"));
+            Files.writeString(shared.resolve("uranium.conf"), "conf");
+            Files.writeString(shared.resolve("ipbans.txt"), "10.0.0.1\n");
+            System.setProperty("fastrsc.dataRoot", shared.toString());
+            Path view = TestInputs.dataRoot();
+            assertEquals(view, TestInputs.dataRoot(), "one view a JVM");
+            assertEquals("conf", Files.readString(view.resolve("uranium.conf")));
+            assertFalse(Files.exists(view.resolve("ipbans.txt")), "the data root's world files are not the view's");
+            Files.writeString(view.resolve("ipbans.txt"), "10.0.0.2\n");
+            Files.writeString(view.resolve("badwords.txt"), "zork\n");
+            assertEquals("10.0.0.1\n", Files.readString(shared.resolve("ipbans.txt")), "a world's write stays in the view");
+            assertFalse(Files.exists(shared.resolve("badwords.txt")));
+            TestInputs.clearWorldFiles();
+            assertFalse(Files.exists(view.resolve("ipbans.txt")));
+            assertFalse(Files.exists(view.resolve("badwords.txt")));
+            assertTrue(Files.exists(view.resolve("uranium.conf")));
+        } finally {
+            if (given == null) {
+                System.clearProperty("fastrsc.dataRoot");
+            } else {
+                System.setProperty("fastrsc.dataRoot", given);
+            }
+        }
     }
 }

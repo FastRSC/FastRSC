@@ -63,6 +63,18 @@ The bot's own live map (the runner and the session proxy) runs the same tool at 
 `map-bake/` beside its data, and serves the bake the same way; a bake of the same inputs already there is used as it
 is.
 
+## Write a world's walker file
+
+```bash
+java -cp map-bake/target/map-bake.jar openrsc.mapbake.WalkFileMain --out radium.walk \
+    --data-root <the realm's data root> --conf authentic.conf [--npc-spawns <file.json>]
+```
+
+The walker file (`nav`'s `WalkFile`) is what a walker outside the JVM plans over: the static map's legal steps, the
+transports and their gates, the teleport regions and the banks. Only the tiles a character can be on keep their steps:
+those the planner reaches from where a character starts or respawns, or from a tile a plugin puts one down on. It takes
+the bake's world options above, less the client cache.
+
 ## Build the 3D viewer demo
 
 Prereqs: JDK 26, Node, and a checkout of [OpenRSC](https://gitlab.com/openrsc/openrsc) beside this repo (`../openrsc`).

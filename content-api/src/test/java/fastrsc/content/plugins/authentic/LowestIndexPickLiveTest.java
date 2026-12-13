@@ -15,7 +15,6 @@ import java.nio.ByteBuffer;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -96,7 +95,7 @@ class LowestIndexPickLiveTest {
         @Test
         void anOfficialSevenTilesAwaySearchesThePlayer(@TempDir Path dir) throws Exception {
             String name = "boarder";
-            try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", Map.of(), new ContentLiveWorld.Character(name, USER, 120, 648));
+            try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", ContentLiveWorld.QUICK, new ContentLiveWorld.Character(name, USER, 120, 648));
                     ContentLiveWorld.Client client = live.logIn(name)) {
                 int official = board(live, client, name, 7, 11);
                 assertFalse(client.text().contains(NONE_NEAR), "an official found 7 tiles away");
@@ -108,7 +107,7 @@ class LowestIndexPickLiveTest {
         @Test
         void noOfficialWithinEightTilesLetsNoneBoard(@TempDir Path dir) throws Exception {
             String name = "boarder";
-            try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", Map.of(), new ContentLiveWorld.Character(name, USER, 120, 648));
+            try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", ContentLiveWorld.QUICK, new ContentLiveWorld.Character(name, USER, 120, 648));
                     ContentLiveWorld.Client client = live.logIn(name)) {
                 board(live, client, name, 9, 11);
                 assertTrue(client.text().contains(NONE_NEAR), "none within 8 tiles");
@@ -128,7 +127,7 @@ class LowestIndexPickLiveTest {
         @Test
         void theOgreOfTheLowerIndexSpeaksThoughTheOtherIsLastInView(@TempDir Path dir) throws Exception {
             String name = "friend";
-            try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", Map.of(), new ContentLiveWorld.Character(name, USER, 120, 648));
+            try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", ContentLiveWorld.QUICK, new ContentLiveWorld.Character(name, USER, 120, 648));
                     ContentLiveWorld.Client client = live.logIn(name)) {
                 int[] indexes = live.call(world -> {
                     List<Npc> ogres = npcs(world, OGRE);

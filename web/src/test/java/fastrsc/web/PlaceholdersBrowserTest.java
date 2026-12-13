@@ -44,6 +44,14 @@ class PlaceholdersBrowserTest {
             + "  return real(input, init); };"
             + "})();";
 
+    /**
+     * The staff pages' code is in: a navigation loads it again, and while it comes the site shows the staff page's own
+     * placeholder ({@code StaffToCome}, {@code aria-busy}), whose rows are the list's too, until the page itself draws
+     * its reads' placeholders.
+     */
+    private static final String STAFF_IN = "document.querySelector('.st-page') != null"
+            + " && document.querySelector('.st-page[aria-busy]') == null";
+
     @TempDir
     Path dir;
 
@@ -148,7 +156,7 @@ class PlaceholdersBrowserTest {
             shot(width + "-home-loaded");
 
             held("/staff/p/Wren", "/api/staff/");
-            browser.waitFor("document.querySelector('.st-player .sk') != null"
+            browser.waitFor(STAFF_IN + " && document.querySelector('.st-player .sk') != null"
                     + " && document.querySelectorAll('.st-chars.st-row .sk').length > 0"
                     + " && document.querySelectorAll('.st-act.st-row .sk').length > 0");
             String[] player = {".st-head", ".st-player", ".st-card:nth-of-type(2) .card-title", ".st-card:nth-of-type(2) .realm-switch",
@@ -162,7 +170,7 @@ class PlaceholdersBrowserTest {
 
             for (String list : new String[] {"clist", "llist"}) {
                 held(list.equals("clist") ? "/staff/characters" : "/staff/logins", "/api/staff/");
-                browser.waitFor("document.querySelectorAll('.st-" + list + ".st-row .sk').length > 0");
+                browser.waitFor(STAFF_IN + " && document.querySelectorAll('.st-" + list + ".st-row .sk').length > 0");
                 assertTrue(browser.eval("document.querySelector('.st-foot') == null").asBoolean(), "no More while the first page comes");
                 String[] rows = {".st-tools", ".st-" + list + ".st-thead", ".st-" + list + ".st-row"};
                 Map<String, String> listed = boxes(rows);
@@ -173,7 +181,7 @@ class PlaceholdersBrowserTest {
             }
 
             held("/staff/audit?routine=1", "/api/staff/");
-            browser.waitFor("document.querySelectorAll('.st-act.st-row .sk').length > 0");
+            browser.waitFor(STAFF_IN + " && document.querySelectorAll('.st-act.st-row .sk').length > 0");
             assertTrue(browser.eval("document.querySelector('.st-foot') == null").asBoolean(), "no More while the first page comes");
             shot(width + "-staff-audit-loading");
             release("document.querySelector('.st-page .sk') == null && document.querySelector('.st-act.st-row .st-action') != null");

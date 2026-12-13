@@ -1,0 +1,2 @@
+import {walkTo} from "@fastrsc/library";
+export function f() { return walkTo(1, 2); }

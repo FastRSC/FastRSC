@@ -8,7 +8,6 @@ import fastrsc.content.api.event.rsc.GameTickEvent;
 import fastrsc.server.ContentLiveWorld;
 import fastrsc.server.model.Npc;
 import java.nio.file.Path;
-import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -26,7 +25,7 @@ class PossessionLiveTest {
 
     @Test
     void aSecondPossessionRetiresTheFirstsEvent(@TempDir Path dir) throws Exception {
-        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", Map.of(), new ContentLiveWorld.Character("spirit", ADMIN, 120, 648),
+        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", ContentLiveWorld.QUICK, new ContentLiveWorld.Character("spirit", ADMIN, 120, 648),
                 new ContentLiveWorld.Character("host", 10, 122, 648));
                 ContentLiveWorld.Client spirit = live.logIn("spirit");
                 ContentLiveWorld.Client _ = live.logIn("host")) {
@@ -43,7 +42,7 @@ class PossessionLiveTest {
 
     @Test
     void aLainAloneIsLainNoMore(@TempDir Path dir) throws Exception {
-        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", Map.of(), new ContentLiveWorld.Character("lain", ADMIN, 120, 648));
+        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", ContentLiveWorld.QUICK, new ContentLiveWorld.Character("lain", ADMIN, 120, 648));
                 ContentLiveWorld.Client lain = live.logIn("lain")) {
             live.ticks(2);
             lain.command("lain");
@@ -57,7 +56,7 @@ class PossessionLiveTest {
 
     @Test
     void weirdOfALainPossessingAnNpcEnds(@TempDir Path dir) throws Exception {
-        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", Map.of(), new ContentLiveWorld.Character("lain", ADMIN, 120, 648),
+        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", ContentLiveWorld.QUICK, new ContentLiveWorld.Character("lain", ADMIN, 120, 648),
                 new ContentLiveWorld.Character("host", 10, 122, 648));
                 ContentLiveWorld.Client lain = live.logIn("lain");
                 ContentLiveWorld.Client _ = live.logIn("host")) {

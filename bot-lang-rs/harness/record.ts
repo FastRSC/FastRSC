@@ -19,7 +19,7 @@ import {itemId, SKILLS} from "../../web/frontend/src/lab/bots/gamedata/index.ts"
 import {clientView} from "../../web/frontend/src/lab/bots/game/facts.ts";
 import type {LabBot, Script, Setup} from "../../web/frontend/src/lab/bots/game/lab.ts";
 import {bootLabWorld} from "../../web/frontend/src/lab/bots/game/nodeWorld.ts";
-import {placeOf} from "../../web/frontend/src/lab/bots/game/places.ts";
+import {startOf} from "../../web/frontend/src/lab/bots/game/start.ts";
 import {Stage} from "../../web/frontend/src/lab/bots/game/stage.ts";
 import {compile} from "../../web/frontend/src/lab/bots/lang/compiler.ts";
 import {irJson} from "../../web/frontend/src/lab/bots/lang/export.ts";
@@ -28,6 +28,7 @@ import type {Compiled} from "../../web/frontend/src/lab/bots/lang/ir.ts";
 import {words} from "../../web/frontend/src/lab/bots/lang/view.ts";
 import {
     isCmd,
+    isDef,
     start,
     tick,
     type Host,
@@ -46,7 +47,10 @@ function compiled(src: string, lib: Compiled | null, name: string): Compiled {
 
 const LIB = compiled(source("library.ts"), null, "library.ts");
 
-/** A value as the corpus writes it: what JSON lacks (undefined, NaN, ±Infinity, -0, handles, commands) as objects. */
+/**
+ * A value as the corpus writes it: what JSON lacks (undefined, NaN, ±Infinity, -0, handles, defs, commands) as
+ * objects.
+ */
 function enc(v: Value): unknown {
     if (v === undefined) return {u: 1};
     if (typeof v === "number")
@@ -54,6 +58,7 @@ function enc(v: Value): unknown {
     if (v === null || typeof v === "boolean" || typeof v === "string") return v;
     if (Array.isArray(v)) return v.map(enc);
     if (isCmd(v)) return {c: v.fn, p: v.cmd};
+    if (isDef(v)) return {d: v.def, id: v.id};
     return {h: v.handle, of: v.of};
 }
 
@@ -74,7 +79,23 @@ function recorder(h: Host, calls: unknown[]): Host {
         },
         command: (fn, args) => {
             const r = h.command(fn, args);
-            calls.push(["command", fn, encArgs(args), "warn" in r ? {warn: r.warn} : {p: r.packet, why: r.why}]);
+            const a = "warn" in r ? {warn: r.warn} : "fault" in r ? {fault: r.fault} : {p: r.packet, why: r.why};
+            calls.push(["command", fn, encArgs(args), a]);
+            return r;
+        },
+        def: (d, name) => {
+            const r = h.def(d, name);
+            calls.push(["def", enc(d), name, enc(r)]);
+            return r;
+        },
+        lookup: (kind, by, key) => {
+            const r = h.lookup(kind, by, key);
+            calls.push(["lookup", kind, by, enc(key), typeof r === "string" ? {err: r} : enc(r)]);
+            return r;
+        },
+        lacks: (v) => {
+            const r = h.lacks(v);
+            calls.push(["lacks", enc(v), r]);
             return r;
         },
         compare: (on, name, args, op, rhs) => {
@@ -131,22 +152,21 @@ const recordings: Recording[] = [];
 const stage = await Stage.of(await bootLabWorld());
 let bots = 0;
 
-/** The template each program is, whose place its bot starts at. */
+/** The template each program is, whose scriptConfig's start its bot starts at; the woodcutter's for the rest. */
 const TEMPLATE: Record<string, string> = {
-    woodcutter: "Woodcutter script",
-    clicker: "Woodcutter script",
-    miner: "Miner script",
-    powerchopper: "Power chopper script",
-    oreminer: "Ore miner script",
-    fighter: "Fighter script",
-    shopper: "Shopper script",
-    lootrun: "Loot run script",
-    fisher: "Fisher script",
-    fishcook: "Fish cook script",
-    stallthief: "Stall thief script",
-    harvest: "Harvest script",
-    shearer: "Harvest script",
-    processor: "Processor script",
+    clicker: "woodcutter.ts",
+    miner: "miner.ts",
+    powerchopper: "powerchopper.ts",
+    oreminer: "oreminer.ts",
+    fighter: "fighter.ts",
+    shopper: "shopper.ts",
+    lootrun: "lootrun.ts",
+    fisher: "fisher.ts",
+    fishcook: "fishcook.ts",
+    stallthief: "stallthief.ts",
+    harvest: "harvest.ts",
+    shearer: "harvest.ts",
+    processor: "processor.ts",
 };
 
 /** A bot of its own name, set up as `setup` says. */
@@ -155,7 +175,10 @@ function join(setup: Omit<Setup, "name">): Promise<LabBot> {
     return stage.join({...setup, name: `Rec${String(bots)}`});
 }
 
-const placed = (programName: string): Omit<Setup, "name"> => placeOf(TEMPLATE[programName] ?? "");
+function placed(programName: string): Omit<Setup, "name"> {
+    const file = TEMPLATE[programName] ?? "woodcutter.ts";
+    return startOf(compiled(source(file), LIB, file).config, "radium").setup;
+}
 
 /** A scenario's script, started for a bot set up as `setup` says, and its recording. */
 class Rec {
@@ -181,7 +204,11 @@ class Rec {
         if (programs[programName] !== irJson(program)) throw new Error(`${programName} compiled two ways`);
         const bot = await join(setup);
         const calls: unknown[] = [];
-        const st = start(program, LIB, recorder(hostOf(clientView(bot.client, bot.refs, bot.followed)), calls));
+        const st = start(
+            program,
+            LIB,
+            recorder(hostOf(clientView(bot.client, bot.refs, bot.followed), bot.client.realm), calls),
+        );
         const out = {
             name,
             program: programName,
@@ -203,7 +230,8 @@ class Rec {
     /** One tick of the script, the world not moving. */
     once(): TickResult {
         const calls: unknown[] = [];
-        const host = recorder(hostOf(clientView(this.bot.client, this.bot.refs, this.bot.followed)), calls);
+        const view = clientView(this.bot.client, this.bot.refs, this.bot.followed);
+        const host = recorder(hostOf(view, this.bot.client.realm), calls);
         const r = tick(this.b.program, LIB, this.b.state, this.b.consts, host);
         this.note(calls, r);
         return r;

@@ -1,0 +1,12 @@
+import {gather, inventoryFull, lowHP, walkTo} from "@fastrsc/library";
+function f(n: number): Action {
+let v = 1;
+v++;
+++v;
+v--;
+--v;
+}
+
+export function onTick(): Action {
+return done();
+}

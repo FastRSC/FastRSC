@@ -1,0 +1,9 @@
+let n = 0;
+export function onTick(): Action {
+count();
+return done();
+}
+function count() {
+n += 1;
+return n;
+}

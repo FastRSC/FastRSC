@@ -77,10 +77,10 @@ public record DeploymentConfig(Database.Config database, boolean memoryBus, Dura
 
     /**
      * The settings that are a realm's and never one world's: {@code max_players_per_ip} counts across its worlds;
-     * {@code uncapped_experience} decides how its characters' experience is held, and a world without it would load a
+     * {@code want_experience_cap} decides how its characters' experience is held, and a world with it would load a
      * count past an unsigned int's as that int's top and save it so (Xp.loaded).
      */
-    static final java.util.Set<String> REALM_ONLY = java.util.Set.of("max_players_per_ip", "uncapped_experience");
+    static final java.util.Set<String> REALM_ONLY = java.util.Set.of("max_players_per_ip", "want_experience_cap");
 
     /**
      * How many heartbeat intervals the expiry is at least (docs/backbone.md, Heartbeat and expiry): a world back from an

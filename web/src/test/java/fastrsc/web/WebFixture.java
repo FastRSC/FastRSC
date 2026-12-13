@@ -115,18 +115,42 @@ final class WebFixture implements AutoCloseable {
      * collision, and the route planner's files under {@code api/nav/} ({@link #radiumBake}).
      */
     static WebFixture realBake(Path dir, String... extraSettings) throws Exception {
-        return new WebFixture(dir, new LinkedHashMap<>(Map.of("radium", List.of(1))), null, true, radiumBake(), extraSettings);
+        return new WebFixture(dir, new LinkedHashMap<>(Map.of("radium", List.of(1))), null, true,
+                Map.of("radium", new Baked(radiumBake(), "uranium.conf")), extraSettings);
     }
+
+    /**
+     * The bot lab's two realms, radium (Uranium's conf, world 1) and kimchi (Coleslaw's, world 2), each served from its real
+     * bake with the lab's world in it ({@link #labBake}), no world up.
+     */
+    static WebFixture labBakes(Path dir, String... extraSettings) throws Exception {
+        SequencedMap<String, List<Integer>> realms = new LinkedHashMap<>();
+        realms.put("radium", List.of(1));
+        realms.put("kimchi", List.of(2));
+        return new WebFixture(dir, realms, null, true, Map.of(
+                "radium", new Baked(labBake("radium", "uranium.conf"), "uranium.conf"),
+                "kimchi", new Baked(labBake("kimchi", "rsccoleslaw.conf"), "rsccoleslaw.conf")), extraSettings);
+    }
+
+    /** A realm's real bake and the conf it is of. */
+    private record Baked(Path dir, String conf) {}
 
     /** Where {@link #radiumBake} finds nav-web's build folder, which {@code :web:browserTest} names. */
     static final String NAV_WEB = "fastrsc.web.navWeb";
+
+    /**
+     * Where {@link #labBake} finds the world's module and its runtime ({@code :sandbox}'s {@code worldModule}), and the lab's
+     * world bundles, one folder a realm ({@code :sandbox}'s {@code labBundle}), which {@code :web:browserTest} names.
+     */
+    static final String WORLD_MODULE = "fastrsc.web.worldModule";
+    static final String LAB_BUNDLE = "fastrsc.web.labBundle";
 
     /**
      * Where {@link #radiumBake} finds {@code :realm-bake}'s runtime classpath, which {@code :web:browserTest} names: the bake
      * runs on its own, as {@code mapBake-<key>} runs it, for the 2D map's baker stays out of the website's classpath.
      */
     static final String REALM_BAKE = "fastrsc.web.realmBakeClasspath";
-    private static @Nullable Path radium;
+    private static final Map<String, Path> BAKES = new ConcurrentHashMap<>();
 
     /**
      * Radium's bake as a deployment's {@code mapBake-radium} makes it ({@link RealmBake}, in a JVM of its own): Uranium's
@@ -135,9 +159,23 @@ final class WebFixture implements AutoCloseable {
      * world, whose bake takes minutes, and without the bot lab's world. Made once a test JVM, in a folder deleted at the
      * JVM's exit; the bake's log goes to the test's output.
      */
-    static synchronized Path radiumBake() throws Exception {
-        if (radium != null) {
-            return radium;
+    static Path radiumBake() throws Exception {
+        return realBake("radium", "uranium.conf", false);
+    }
+
+    /**
+     * As {@link #radiumBake}, the realm {@code key}'s of {@code conf}, with the bot lab's world in it: the realm's world
+     * bundle ({@code -Dfastrsc.web.labBundle}) and the world's module ({@code -Dfastrsc.web.worldModule}).
+     */
+    static Path labBake(String key, String conf) throws Exception {
+        return realBake(key, conf, true);
+    }
+
+    private static synchronized Path realBake(String key, String conf, boolean lab) throws Exception {
+        String id = key + (lab ? " lab" : "");
+        Path made = BAKES.get(id);
+        if (made != null) {
+            return made;
         }
         Path root = fastrsc.testing.TestInputs.dataRoot();
         String navWeb = System.getProperty(NAV_WEB);
@@ -162,21 +200,34 @@ final class WebFixture implements AutoCloseable {
         }));
         Path spawns = work.resolve("npc-spawns");
         assertEquals(0, NpcSpawnsTool.run(new String[] {"--data-root", root.toString(), "--out", spawns.toString(),
-                "radium=uranium.conf"}, System.out, System.err), "radium's NPC spawns written");
+                key + "=" + conf}, System.out, System.err), key + "'s NPC spawns written");
         Path bake = work.resolve("bake");
-        Process p = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(), "-Xmx1g", "-cp",
-                classpath, RealmBake.class.getName(), "--out", bake.toString(), "--data-root", root.toString(),
-                "--conf", "uranium.conf", "--key", "radium", "--npc-spawns", spawns.resolve("radium.json").toString(),
-                "--nav-web", navWeb)
-                .redirectErrorStream(true).start();
+        List<String> command = new ArrayList<>(List.of(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+                "-Xmx1g", "-cp", classpath, RealmBake.class.getName(), "--out", bake.toString(), "--data-root",
+                root.toString(), "--conf", conf, "--key", key, "--npc-spawns", spawns.resolve(key + ".json").toString(),
+                "--nav-web", navWeb));
+        if (lab) {
+            String module = System.getProperty(WORLD_MODULE);
+            String bundles = System.getProperty(LAB_BUNDLE);
+            if (module == null || !Files.isRegularFile(Path.of(module, "world.wasm"))) {
+                throw new IllegalStateException("no world module: -D" + WORLD_MODULE + "=<:sandbox's worldModule>, which"
+                        + " :web:browserTest gives, is " + module);
+            }
+            if (bundles == null || !Files.isDirectory(Path.of(bundles, key))) {
+                throw new IllegalStateException("no lab bundle of " + key + ": -D" + LAB_BUNDLE + "=<:sandbox's labBundle>,"
+                        + " which :web:browserTest gives, is " + bundles);
+            }
+            command.addAll(List.of("--world-bundle", Path.of(bundles, key).toString(), "--world-module", module));
+        }
+        Process p = new ProcessBuilder(command).redirectErrorStream(true).start();
         long start = System.nanoTime();
         try (var lines = new java.io.BufferedReader(new java.io.InputStreamReader(p.getInputStream()))) {
             for (String line; (line = lines.readLine()) != null; ) {
                 System.out.printf("realm bake +%ds: %s%n", (System.nanoTime() - start) / 1_000_000_000L, line);
             }
         }
-        assertEquals(0, p.waitFor(), "radium baked");
-        radium = bake;
+        assertEquals(0, p.waitFor(), id + " baked");
+        BAKES.put(id, bake);
         return bake;
     }
 
@@ -195,12 +246,12 @@ final class WebFixture implements AutoCloseable {
 
     private WebFixture(Path dir, SequencedMap<String, List<Integer>> realms, @Nullable String conf, boolean items,
             String... extraSettings) throws Exception {
-        this(dir, realms, conf, items, null, extraSettings);
+        this(dir, realms, conf, items, Map.of(), extraSettings);
     }
 
-    /** {@code baked}: the one realm's bake, which the fixture serves in place of a stand-in it writes. */
+    /** {@code baked}: real bakes by realm, which the fixture serves in place of the stand-ins it writes. */
     private WebFixture(Path dir, SequencedMap<String, List<Integer>> realms, @Nullable String conf, boolean items,
-            @Nullable Path baked, String... extraSettings) throws Exception {
+            Map<String, Baked> baked, String... extraSettings) throws Exception {
         this.dir = dir;
         provider = new FakeProvider();
         Files.writeString(dir.resolve("discord-secret"), FakeProvider.SECRET + "\n");
@@ -213,7 +264,7 @@ final class WebFixture implements AutoCloseable {
         Files.writeString(root.resolve("empty.conf"), conf == null ? "" : conf);
         // A real bake's realm is listed (map.realms), so that it names the bake's inputs under its own key: their conf gives
         // the page the realm's client flags (ClientFlags), where a lone realm's conf would name it.
-        boolean one = realms.size() == 1 && baked == null;
+        boolean one = realms.size() == 1 && baked.isEmpty();
         List<String> deployment = new ArrayList<>(List.of(
                 "database.user = " + TestPostgres.USER,
                 "database.pool = 2",
@@ -226,10 +277,12 @@ final class WebFixture implements AutoCloseable {
             String key = r.getKey();
             String label = Character.toUpperCase(key.charAt(0)) + key.substring(1);
             Path bake;
-            if (baked != null) {
-                bake = baked;
+            Baked real = baked.get(key);
+            String realmConf = real == null ? "uranium.conf" : real.conf();
+            if (real != null) {
+                bake = real.dir();
                 map.addAll(List.of("map.realm." + key + ".data_root = " + fastrsc.testing.TestInputs.dataRoot(),
-                        "map.realm." + key + ".conf = uranium.conf"));
+                        "map.realm." + key + ".conf = " + realmConf));
             } else {
                 bake = dir.resolve(one ? "bake" : "bake-" + key);
                 bake(bake, key, items ? fastrsc.testing.TestInputs.dataRoot() : null);
@@ -237,7 +290,7 @@ final class WebFixture implements AutoCloseable {
             for (int w : r.getValue()) {
                 deployment.addAll(List.of("world." + w + ".name = " + label + " " + w, "world." + w + ".realm = " + key,
                         "world." + w + ".data_root = " + (conf == null ? fastrsc.testing.TestInputs.dataRoot() : "root"),
-                        "world." + w + ".conf = " + (conf == null ? "uranium.conf" : "empty.conf")));
+                        "world." + w + ".conf = " + (conf == null ? realmConf : "empty.conf")));
             }
             String feeds = String.join(", ", r.getValue().stream().map(String::valueOf).toList());
             String prefix = one ? "map." : "map.realm." + key + ".";

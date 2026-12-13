@@ -50,16 +50,12 @@ public final class NpcAi {
     private fastrsc.server.player.Crowns crowns;
     private fastrsc.server.player.Experience experience;
 
-    /** By definition, whether its name lower-cased is "gnome baller": the name never changes, so each is worked out once. */
-    private final java.util.IdentityHashMap<fastrsc.world.defs.NpcDef, Boolean> gnomeBallers = new java.util.IdentityHashMap<>();
-
-    private boolean gnomeBaller(Npc n) {
-        Boolean b = gnomeBallers.get(n.def);
-        if (b == null) {
-            b = "gnome baller".equals(n.def.name().toLowerCase());
-            gnomeBallers.put(n.def, b);
+    /** Whether its name lower-cased is "gnome baller": its definition never changes, so it is worked out once an NPC. */
+    private static boolean gnomeBaller(Npc n) {
+        if (n.gnomeBaller == 0) {
+            n.gnomeBaller = "gnome baller".equals(n.def.name().toLowerCase()) ? (byte) 2 : (byte) 1;
         }
-        return b;
+        return n.gnomeBaller == 2;
     }
 
     public NpcAi(GameWorld world) {
@@ -82,6 +78,136 @@ public final class NpcAi {
         return pathing;
     }
 
+    /**
+     * The tiles beyond the view range ({@code VIEW_DISTANCE * 8 - 1}) that a sleeping NPC wakes within: a woken NPC's
+     * catch-up walk stays within its box and the 12 tiles past it, never into a player's view unseen.
+     */
+    static final int WAKE_MARGIN = 16;
+    /** The most ticks of idle walking a woken NPC catches up on: enough walks that where it stands is spread over its box. */
+    static final int CATCH_UP_TICKS = 256;
+
+    /** By index, the NPC asleep in that slot ({@code npc_sleep}), else null; and the tick it fell asleep. */
+    private Npc[] asleep;
+    private long[] asleepSince;
+    private int wakeDistance;
+
+    /**
+     * {@code npc_sleep}: from now on an idle NPC far from every player sleeps, its behaviour and its step skipped, and
+     * catches up on its idle walking when it wakes ({@link #sleepPass}).
+     */
+    public void sleepFarFromPlayers() {
+        if (world.config.game().wantCustomWalkSpeed()) {
+            throw new IllegalStateException("npc_sleep needs want_custom_walking_speed off");
+        }
+        asleep = new Npc[world.npcs.length];
+        asleepSince = new long[world.npcs.length];
+        wakeDistance = world.config.client().viewDistance() * 8 - 1 + WAKE_MARGIN;
+    }
+
+    /** Whether the NPC sleeps this tick: {@link #process} skips it, and so does the stat restoration. */
+    public boolean asleep(Npc n) {
+        return asleep != null && asleep[n.index] == n;
+    }
+
+    /**
+     * With {@code npc_sleep}, before the tick's NPC phases: in index order, an NPC that may sleep ({@link #maySleep}) and is
+     * more than {@link #wakeDistance} tiles on either axis from every player at ({@code xs[k]}, {@code ys[k]}) falls
+     * asleep, and a sleeper that is within it of one, or may sleep no longer, wakes and catches up on the ticks it slept
+     * ({@link #catchUp}).
+     */
+    public void sleepPass(int[] xs, int[] ys, int players, NpcStatRestore restore) {
+        if (asleep == null) {
+            return;
+        }
+        long tick = world.tick();
+        for (int i = 0; i < world.npcCount; i++) {
+            Npc n = world.npcs[i];
+            if (n == null) {
+                asleep[i] = null;
+                continue;
+            }
+            boolean sleeps = maySleep(n, restore) && farFrom(n, xs, ys, players);
+            if (asleep[i] == n) {
+                if (!sleeps) {
+                    asleep[i] = null;
+                    try {
+                        catchUp(n, (int) Math.min(CATCH_UP_TICKS, tick - asleepSince[i]));
+                    } catch (RuntimeException e) {
+                        world.log("Error while waking " + n + ": " + e);
+                    }
+                }
+            } else if (sleeps) {
+                asleep[i] = n;
+                asleepSince[i] = tick;
+            } else {
+                asleep[i] = null;
+            }
+        }
+    }
+
+    /**
+     * With {@code npc_sleep}, after the players' phases and before the views are written: each sleeper within
+     * {@link #wakeDistance} of a player at ({@code xs[k]}, {@code ys[k]}), one that logged in, walked or teleported this
+     * tick, wakes and catches up now, so the views written next show none asleep. A join's first view, written in the
+     * join, may show a sleeper where it slept: {@link #catchUp}'s teleport sends it anew.
+     */
+    public void wakeNear(int[] xs, int[] ys, int players) {
+        if (asleep == null) {
+            return;
+        }
+        long tick = world.tick();
+        for (int i = 0; i < world.npcCount; i++) {
+            Npc n = asleep[i];
+            if (n != null && world.npcs[i] == n && !farFrom(n, xs, ys, players)) {
+                asleep[i] = null;
+                try {
+                    catchUp(n, (int) Math.min(CATCH_UP_TICKS, tick - asleepSince[i]));
+                } catch (RuntimeException e) {
+                    world.log("Error while waking " + n + ": " + e);
+                }
+            }
+        }
+    }
+
+    private boolean farFrom(Npc n, int[] xs, int[] ys, int players) {
+        for (int k = 0; k < players; k++) {
+            if (Math.abs(xs[k] - n.x) <= wakeDistance && Math.abs(ys[k] - n.y) <= wakeDistance) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * An NPC of the world's spawns, roaming and idle, held by nothing and no player, its stats whole and none restoring:
+     * one whose tick would be its idle walk and nothing else.
+     */
+    private boolean maySleep(Npc n, NpcStatRestore restore) {
+        return n.state == State.ROAM && Pathing.authentic(n) && !n.inCombat() && !n.busy && !n.respawning && !n.removed
+                && !n.unregistering && n.interactingPlayer == null && !huntsOnEntry(n) && restore.idle(n);
+    }
+
+    /**
+     * A woken NPC's {@code ticks} of idle walking, as its ticks would have run them with no player near: each the roll and
+     * the walk it starts ({@link #idleWalk}), then the step, on its own streams, the NPCs still asleep standing where they
+     * sleep. One that ends on another tile is shown as a teleport: a viewer may still know it where it slept, from a
+     * join's first view, and its last step is not the way there.
+     */
+    void catchUp(Npc n, int ticks) {
+        if (n.id >= FIRST_PLAGUE_SHEEP && n.id <= FOURTH_PLAGUE_SHEEP) {
+            return;
+        }
+        int x = n.x;
+        int y = n.y;
+        for (int t = 0; t < ticks && n.state == State.ROAM && !n.inCombat() && !n.busy && !n.respawning && !n.removed; t++) {
+            idleWalk(n);
+            pathing.step(n);
+        }
+        if (n.x != x || n.y != y) {
+            n.teleporting = true;
+        }
+    }
+
     /** The phase: every NPC, behaviour then step. An exception skips the rest of that NPC's turn. */
     public void process() {
         boolean updatePosition = !world.config.game().wantCustomWalkSpeed();
@@ -93,6 +219,9 @@ public final class NpcAi {
             try {
                 if (n.unregistering) {
                     world.unregisterNpc(n);
+                    continue;
+                }
+                if (asleep != null && asleep[i] == n) {
                     continue;
                 }
                 if (updatePosition) {
@@ -318,6 +447,11 @@ public final class NpcAi {
                 return;
             }
         }
+        idleWalk(n);
+    }
+
+    /** The idle walk (U193): the roll, and the walk it starts. */
+    private void idleWalk(Npc n) {
         // Jagex's NPCs start a walk on any idle tick, at a chance of 1 in 8 per 640 ms, as the recordings show,
         // a deliberate deviation (design §2, U193).
         // The roll no longer re-arms lastMovement, so only a chase (handleAggro) holds the next walk off for five ticks, and

@@ -2,24 +2,34 @@
 # gh-check: a lab branch's Gradle build and tests on GitHub's runners (.github/workflows/checks.yml), from its checkout.
 # Strict: every input the tests read is there (the inputs table, ops/inputs.tsv), so nothing skips.
 #
-#   gh-check run [--shards N] [--fetch PATH]... [--commit [REF]] [--all | --nightly] [--coverage] [--conclusion tests]
-#                [--installer [SYSTEMS]] [--no-inputs] [--no-watch] [--out DIR] [--no-checkout] [--] [GRADLE ARGS...]
+#   gh-check run [--shards N] [--fetch PATH]... [--commit [REF]] [--auto | --failed RUN | --full | --all | --nightly]
+#                [--no-cache] [--coverage] [--conclusion tests] [--installer [SYSTEMS]] [--no-inputs] [--no-watch]
+#                [--out DIR] [--no-checkout] [--] [GRADLE ARGS...]
 #       Sends the checkout as it is (uncommitted changes and untracked files that are not ignored included; with
 #       --commit, the commit REF, default HEAD, instead) age-encrypted to src/<id> of the private scratch repository,
 #       and the arguments encrypted in the run's input; starts the run on main, waits for it (unless --no-watch) and
-#       fetches it as `fetch` does. Exits 1 when the build or a test failed.
-#       GRADLE ARGS  what ./gradlew would take; default the full check:
+#       fetches it as `fetch` does. Exits 1 when the build or a test failed. Each run is logged to
+#       $FASTRSC_DATA/gh-check/runs.tsv: when, the run, its shards, the checkout, its branch and the arguments.
+#       GRADLE ARGS  what ./gradlew would take: the tasks the change touches. With none, one of:
+#       --auto       the tasks the change reaches since its merge base with origin/main (`suggest` prints them): each
+#                    reached project's `build`, and the differential tests for :server and :world. A change to the
+#                    build itself reaches everything (the full check); one that reaches nothing runs nothing.
+#       --failed RUN what failed in a fetched run, again: each failed test class (--tests) and each task that failed
+#                    without a failed test.
+#       --full       the full check:
 #                    --continue build :content-api:cabbageTest :server:differentialTest :world:differentialTest
 #                    less the parts of tools/checks/nightly.tsv that run each night instead: each part comes back when
 #                    the checkout changes one of its paths since its merge base with origin/main, and all of them when
 #                    no nightly check ran in the last 36 hours.
 #       --all        the full check with every part of nightly.tsv.
-#       --nightly    the nightly check (tools/checks/nightly): --all, the run named `nightly` in place of `lab`, so that
-#                    a full check finds it, concluding on the tests.
+#       --nightly    the nightly check (tools/checks/nightly): --all with --no-cache, saving the lab's cache, the run
+#                    named `nightly` in place of `lab`, so that a full check finds it, concluding on the tests.
+#       --main       a check of the lab's main that saves the lab's cache (tools/replays/follow-main): --full of the
+#                    commit (--commit), which must be on origin/main, named `main`, on at most 6 shards.
+#       --no-cache   every test runs: none comes from the lab's build cache (other tasks still do).
 #       --no-inputs  takes enc/inputs as it is, without publishing the private inputs (a machine that lacks them).
-#       --shards     runners to deal the work out to (shard.init.gradle), 1 to 19: default 16 for a run of `build`,
-#                    `check` or `test` (12 for a full check that leaves nightly parts out), 1 for one with --tests,
-#                    else 4.
+#       --shards     runners to deal the work out to (shard.init.gradle), 1 to 19: default 1 with --tests, else as many
+#                    as end the work the arguments ask for, by tools/checks/test-times.tsv, in about 4 minutes each.
 #       --fetch      a file of the tree to bring back, built (backbone/build/libs/fastrsc-deployment.jar), into the
 #                    checkout at its path: of the shards' copies the newest, so a shard that skipped the task, which
 #                    sends the tree's old copy, never overwrites the built one.
@@ -50,6 +60,9 @@
 #       exits 1 on any, and when the run failed: it fails only when its machinery did (checks.yml), never for a test.
 #       An --installer run's: its conclusion; its jobs' and the installer's logs and screenshots in DIR/installer-logs.
 #       A CI run of a snapshot on main (ci.yml's Checks) is fetched by its id the same way.
+#   gh-check suggest [--commit [REF]]
+#       The tasks the checkout's change (or the commit's) reaches since its merge base with origin/main, what --auto
+#       runs, and the shards it takes; on stderr, what each changed path reaches.
 #   gh-check list [N]
 #       The workflow's last runs.
 #   gh-check inputs [--check]
@@ -77,10 +90,8 @@ WF=checks.yml
 # shellcheck source=../gh/lib.sh
 . "$here/../gh/lib.sh"
 FULL=(--continue build :content-api:cabbageTest :server:differentialTest :world:differentialTest)
-FULL_SHARDS=16
-# Without the nightly parts a full check has half the work: 12 runners end it within a minute of 16, and leave others
-# theirs (GitHub's 20, the replays' 7 among them).
-SHORT_SHARDS=12
+# A check of main beside the hourly replays' 7 runners leaves the others to the agents' checks.
+MAIN_SHARDS=6
 NIGHTLY_HOURS=36
 
 usage() { sed -n '2,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//' >&2; exit 2; }
@@ -145,6 +156,33 @@ inputs() {
   for f in "$tmp"/*.tar; do pairs+=("$(basename "$f")=$f"); done
   echo "publishing the private inputs to enc/inputs ($(du -ch "$tmp"/*.tar | tail -1 | cut -f1))" >&2
   push_private enc/inputs "The private test inputs" "${pairs[@]}"
+}
+
+# suggest_args [REF]: the Gradle arguments --auto runs for the change, one a line: FULL for the full check, nothing when
+# it reaches no task. What each changed path reaches goes to stderr.
+suggest_args() {
+  local paths top
+  top=$(git rev-parse --show-toplevel)
+  paths=$(changed "${1:-}") || die "no merge base with origin/main: name the tasks, or --full"
+  printf '%s\n' "$paths" | python3 -I "$here/checks.py" affected "$top" | tr ' ' '\n' | grep -v '^$' || true
+}
+
+suggest() {
+  local commit='' a
+  case ${1:-} in
+    --commit) commit=${2:-HEAD} ;;
+    '') ;;
+    *) usage ;;
+  esac
+  mapfile -t a < <(suggest_args "$commit")
+  if [ ${#a[@]} -eq 0 ]; then
+    echo "the change reaches no task: nothing to run"
+  elif [ "${a[0]}" = FULL ]; then
+    echo "the change is to the build itself: gh-check run --full"
+  else
+    echo "gh-check run ${a[*]}"
+    echo "($(python3 -I "$here/checks.py" estimate "$(git rev-parse --show-toplevel)" "${a[@]}" | awk '{ print $1 " shard(s), about " int($2 / 60) " min of work" }'))"
+  fi
 }
 
 fetch() {
@@ -275,12 +313,17 @@ left_out() {
 
 run() {
   local shards='' fetchp=() installer='' systems='' commit='' watch=1 out=() coverage='' conclusion=machinery gradle=()
-  local all='' nightly='' publish=1
+  local all='' nightly='' publish=1 full='' auto='' failed='' fresh='' save='' main=''
   while [ $# -gt 0 ]; do
     case $1 in
       --shards) shards=$2; shift 2 ;;
-      --all) all=1; shift ;;
-      --nightly) all=1; nightly=1; conclusion=tests; shift ;;
+      --full) full=1; shift ;;
+      --auto) auto=1; shift ;;
+      --failed) failed=$2; shift 2 ;;
+      --no-cache) fresh=1; shift ;;
+      --all) all=1; full=1; shift ;;
+      --nightly) all=1; full=1; nightly=1; fresh=1; save=1; conclusion=tests; shift ;;
+      --main) full=1; main=1; save=1; shift ;;
       --no-inputs) publish=''; shift ;;
       --fetch) fetchp+=("$2"); shift 2 ;;
       --commit)
@@ -303,28 +346,64 @@ run() {
       die "--installer takes no Gradle arguments, --fetch, --coverage or --conclusion"
     shards=1
   fi
-  local a full=$FULL_SHARDS
+  local a picks=0
+  for a in "$full" "$auto" "$failed"; do [ -z "$a" ] || picks=$((picks + 1)); done
+  [ "$picks" -le 1 ] || die "one of --full (--all, --nightly, --main), --auto and --failed"
+  if [ "$picks" -eq 1 ] && { [ ${#gradle[@]} -gt 0 ] || [ -n "$installer" ]; }; then
+    die "--full, --auto and --failed choose the tasks: no Gradle arguments or --installer beside them"
+  fi
+  if [ -n "$save" ]; then
+    git fetch -q origin main || die "no fetch of origin: a run that saves the lab's cache checks out origin/main"
+    [ -n "$commit" ] && git merge-base --is-ancestor "$commit" origin/main ||
+      die "only a check of a commit of origin/main (--commit) saves the lab's cache"
+  fi
+  if [ -n "$auto" ]; then
+    mapfile -t gradle < <(suggest_args "$commit")
+    if [ ${#gradle[@]} -eq 0 ]; then
+      echo "$TOOL: the change reaches no task (gh-check suggest): nothing to run"
+      return 0
+    fi
+    if [ "${gradle[0]}" = FULL ]; then
+      gradle=()
+      full=1
+    else
+      gradle=(--continue "${gradle[@]}")
+      echo "$TOOL: --auto runs ${gradle[*]}" >&2
+    fi
+  fi
+  if [ -n "$failed" ]; then
+    local dir=$failed
+    [ -d "$dir" ] || dir=$(out_dir "$failed")
+    [ -d "$dir" ] || die "no fetched run at $dir: gh-check fetch $failed first"
+    mapfile -d '' -t gradle < <(python3 -I "$here/checks.py" failed "$dir" | tr -d '\n')
+    [ ${#gradle[@]} -gt 0 ] || die "nothing failed in run $failed"
+    gradle=(--continue "${gradle[@]}")
+    echo "$TOOL: --failed runs ${gradle[*]}" >&2
+  fi
   if [ ${#gradle[@]} -eq 0 ] && [ -z "$installer" ]; then
+    if [ -z "$full" ]; then
+      {
+        echo "$TOOL: name the tasks your change touches (what ./gradlew takes), or --auto for the ones it reaches:"
+        suggest ${commit:+--commit "$commit"} | sed 's/^/  /'
+        echo "  The full check (--full) is for a change to the build or the inputs, or when asked."
+      } >&2
+      exit 2
+    fi
     gradle=("${FULL[@]}")
     if [ -z "$all" ]; then
       mapfile -t a < <(left_out "$commit")
       gradle+=("${a[@]}")
-      [ ${#a[@]} -eq 0 ] || full=$SHORT_SHARDS
     fi
-  elif [ -n "$all" ]; then
-    die "--all and --nightly are the full check: no Gradle arguments or --installer"
   fi
+  [ -z "$fresh" ] || gradle+=(-Pchecks.fresh=true)
   # The tree's own deal (its tools/checks/shard.init.gradle), ahead of the workflow's copy: dealing all the work to
   # one shard (-Pchecks.shards=1, which only the workflow's copy reads), that copy leaves every task to the tree's.
   if [ -z "$installer" ] && git cat-file -e "${commit:-HEAD}:tools/checks/shard.init.gradle" 2> /dev/null; then
     gradle+=(--init-script tools/checks/shard.init.gradle -Pchecks.shards=1 -Pchecks.shard=0)
   fi
   if [ -z "$shards" ]; then
-    shards=4
-    for a in "${gradle[@]}"; do
-      case $a in build | check | test) shards=$full ;; esac
-    done
-    for a in "${gradle[@]}"; do [ "$a" = --tests ] && shards=1; done
+    shards=$(python3 -I "$here/checks.py" estimate "$(git rev-parse --show-toplevel)" "${gradle[@]}" | cut -d' ' -f1)
+    [ -z "$main" ] || [ "$shards" -le "$MAIN_SHARDS" ] || shards=$MAIN_SHARDS
   fi
   [[ $shards =~ ^[1-9][0-9]?$ ]] && [ "$shards" -le 19 ] || die "--shards: 1 to 19"
   [[ $conclusion == machinery || $conclusion == tests ]] || die "--conclusion: machinery or tests"
@@ -342,8 +421,10 @@ run() {
   local name sha
   name=$(src_name "$source") sha=$(src_commit "$source")
   [ -z "$nightly" ] || name=nightly
-  local options=${coverage:+ · coverage}${installer:+ · installer}${systems:+ $systems} extra=()
+  [ -z "$main" ] || name=main
+  local options=${coverage:+ · coverage}${installer:+ · installer}${systems:+ $systems}${save:+ · cache} extra=()
   [ -z "$coverage" ] || extra+=(-f coverage=true)
+  [ -z "$save" ] || extra+=(-f cache=save)
   [ -z "$installer" ] || extra+=(-f installer=true)
   # The workflow's default, every system, is not sent.
   [ -z "$systems" ] || extra+=(-f "systems=$systems")
@@ -354,11 +435,21 @@ run() {
   run=$(dispatch "$title" -f "source=$source" -f "branch=$name" -f "commit=$sha" -f "args=$args" -f "shards=$shards" \
     -f "tag=$tag" "${extra[@]}")
   echo "run $run ($title, $shards shard(s)): $(gh run view "$run" -R "$REPO" --json url --jq .url)"
+  log_run "$run" "$shards" "${gradle[@]}"
   # While the run starts.
   clean
   [ "$watch" = 1 ] || return 0
   await_run "$run" 10
   fetch "$run" "${out[@]}"
+}
+
+# log_run <run> <shards> <gradle args>...: a line of runs.tsv beside the fetched runs, to tell later who ran what.
+log_run() {
+  local f
+  f=$(dirname "$(out_dir x)")/runs.tsv
+  mkdir -p "$(dirname "$f")"
+  printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$(date -u +%FT%TZ)" "$1" "$2" "$(git rev-parse --show-toplevel)" \
+    "$(git symbolic-ref --short -q HEAD || echo detached)" "${*:3}" >> "$f" || true
 }
 
 times() {
@@ -394,6 +485,7 @@ case $cmd in
   watch) follow_run "${1:-$(default_run)}" 10 ;;
   fetch) fetch "$@" ;;
   list) gh run list -R "$REPO" --workflow "$WF" -L "${1:-10}" ;;
+  suggest) suggest "$@" ;;
   inputs) inputs "$@" ;;
   times) times "$@" ;;
   clean) clean ;;

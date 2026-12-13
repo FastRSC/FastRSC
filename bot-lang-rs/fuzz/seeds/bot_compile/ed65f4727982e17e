@@ -1,0 +1,4 @@
+export function onTick(): Action {
+let s: Scenery | null = null;
+return done();
+}

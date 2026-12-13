@@ -4,8 +4,9 @@ import "@world3d/ui/tokens.css";
 import "../font.css";
 import {BotsLab} from "./bots/BotsLab";
 import {fetchRealms} from "../home/api";
+import {REALMS, type Realm} from "./bots/lang/api.ts";
 
-// The lab's pages: /lab/bots, the bot program builder's demo, in the first realm's world, from its bake.
+// The lab's pages: /lab/bots, the bot program builder's demo, in the realms' worlds, each from its bake.
 const rootElement = document.getElementById("root");
 if (!rootElement) throw new Error("root element missing from index.html");
 const root = createRoot(rootElement);
@@ -14,13 +15,18 @@ if (location.pathname.replace(/\/$/, "") !== "/lab/bots") none("Not found");
 else
     fetchRealms().then(
         (realms) => {
-            const first = realms.at(0);
-            if (!first) {
+            const roots: Partial<Record<Realm, string>> = {};
+            for (const r of REALMS) {
+                const found = realms.find((x) => x.key === r);
+                if (found) roots[r] = found.root;
+            }
+            const first = REALMS.find((r) => roots[r] !== undefined);
+            if (first === undefined) {
                 none("No realm to run in");
                 return;
             }
-            setAssetRoot(first.root, true);
-            root.render(<BotsLab root={first.root} />);
+            setAssetRoot(roots[first] ?? "", true);
+            root.render(<BotsLab roots={roots} />);
         },
         () => none("No realm to run in"),
     );

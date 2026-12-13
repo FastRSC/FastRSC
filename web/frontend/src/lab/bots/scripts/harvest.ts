@@ -1,57 +1,69 @@
 // Picks flax, or shears sheep, and spins it at the kitchen's wheel, dropping what it spins, after HarvestV2.
 
-import {bot, done, drop, interact, use, type Action, type InventoryItem, type Items} from "@fastrsc/bot";
-import {breakOff, buyOne, have, walkNear, walkTo} from "@fastrsc/library";
+import {breakOff, buyOne, have, sleep, walkNear, walkTo} from "@fastrsc/library";
+
+export const scriptConfig: ScriptConfig = {
+    lab: {
+        // Falador's farm: its sheep, and the spinning wheel in the town.
+        start: {x: 340, y: 588},
+        stats: {Crafting: 10},
+        inventory: [{item: ItemId.SHEARS, amount: 1}],
+    },
+};
 
 const shear = true;
-const raw: Items = shear ? "wool" : "flax";
-const product: Items = shear ? "Ball of wool" : "bow string";
+const raw: Items = shear ? ItemId.WOOL : ItemId.FLAX;
+const product: Items = shear ? ItemId.BALL_OF_WOOL : ItemId.BOW_STRING;
 const fieldX = shear ? 326 : 485;
 const fieldY = shear ? 584 : 485;
-// The tile beside the wheel, inside the kitchen.
-const wheelX = 296;
+// The wheel, and the tile beside it.
+const wheelX = 295;
 const wheelY = 579;
+const standX = 296;
+const standY = 579;
 
 export function onTick(): Action {
-    return breakOff(fieldX, fieldY) ?? getShears() ?? spinDrop();
+    return breakOff(fieldX, fieldY) ?? getShears() ?? sleep() ?? spinDrop();
 }
 
 /** Shears, when it shears: from the bank when it may have them, else bought at the general store. */
 function getShears(): Action {
-    if (!shear || bot.count("shears") > 0) return done();
-    if (bot.banked("shears") != 0) return walkNear("Banker", 331, 553) ?? have(1, "shears", false);
-    return buyOne("shears", "Shopkeeper", 320, 535);
+    if (!shear || bot.count(ItemId.SHEARS) > 0) return done();
+    if (bot.banked(ItemId.SHEARS) != 0) return walkNear(NpcId.BANKER, 331, 553) ?? have(1, ItemId.SHEARS, false);
+    return buyOne(ItemId.SHEARS, NpcId.SHOPKEEPER_FALADOR, 320, 535);
 }
 
 /** Spins at the wheel, or harvests; a spun one is dropped ahead of the next click made where the bot stands. */
 function spinDrop(): Action {
-    const made = bot.item(product);
-    const wheel = bot.nearestScenery("Spinning wheel");
-    const atWheel = wheel.exists && wheel.distance <= 1 && bot.reachable(wheel.x, wheel.y);
-    if (bot.count(raw) > 0 && (atWheel || (!made.exists && bot.freeSlots == 0))) {
-        if (!atWheel) return walkTo(wheelX, wheelY);
-        return shedAhead(made, use(bot.item(raw), wheel));
+    const made = bot.item(product, {worn: false});
+    const spin = bot.item(raw, {worn: false});
+    const wheel = bot.sceneryAt(wheelX, wheelY, SceneryId.SPINNING_WHEEL);
+    const atWheel = wheel != undefined && wheel.distance <= 1 && bot.reachable(wheel.x, wheel.y);
+    if (spin && (atWheel || (!made && bot.freeSlots == 0))) {
+        if (!wheel || !atWheel) return walkTo(standX, standY);
+        return shedAhead(made, bot.use(spin, wheel));
     }
     return harvestTarget() <= 1 ? shedAhead(made, harvest()) : harvest();
 }
 
 /** A busy player's drop is refused as its click is: both ride together. */
-function shedAhead(made: InventoryItem, work: Action): Action {
-    return made.exists ? [drop(made), work] : work;
+function shedAhead(made: InventoryItem | undefined, work: Action): Action {
+    return made ? [bot.drop(made), work] : work;
 }
 
-/** How far the next harvest's target is. */
+/** How far the next harvest's target is; Infinity when none is in view. */
 function harvestTarget(): number {
-    if (shear) return bot.nearestNpc("Sheep").distance;
-    return bot.nearestScenery("flax").distance;
+    if (shear) return bot.nearestNpc(NpcId.SHEEP)?.distance ?? Infinity;
+    return bot.nearestScenery(SceneryId.FLAX)?.distance ?? Infinity;
 }
 
 function harvest(): Action {
     if (!shear) {
-        const flax = bot.nearestScenery("flax");
-        return flax.exists ? interact(flax) : walkTo(fieldX, fieldY);
+        const flax = bot.nearestScenery(SceneryId.FLAX);
+        return flax ? bot.interact(flax) : walkTo(fieldX, fieldY);
     }
-    const sheep = bot.nearestNpc("Sheep");
-    if (!sheep.exists) return walkTo(fieldX, fieldY);
-    return use(bot.item("shears"), sheep);
+    const sheep = bot.nearestNpc(NpcId.SHEEP);
+    const shears = bot.item(ItemId.SHEARS, {worn: false});
+    if (!sheep || !shears) return walkTo(fieldX, fieldY);
+    return bot.use(shears, sheep);
 }

@@ -8,7 +8,7 @@ import {
     liveDoorEdges,
     liveWallsKey,
     withLiveWalls,
-} from "./liveDoors.ts";
+} from "../../viewer/src/liveDoors.ts";
 
 void test("a baked door feature's edge reads back from its line, for every direction", () => {
     for (const dir of [0, 1, 2, 3]) {

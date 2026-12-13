@@ -60,7 +60,10 @@ import {need} from "./need";
 import {GroundSurface, tileTriangles, type TileCorners} from "./tileSurface";
 import {TwoFingerGesture} from "./twoFingerGesture";
 import {DataTips, Tooltip} from "./ui/Tooltip";
+import {BottomSheet} from "./ui/BottomSheet";
 import {CameraRail} from "./ui/CameraRail";
+import {Panel} from "./ui/Panel";
+import {ViewSwitches, type World3DToggles} from "./ui/ViewSwitches";
 import {useLayoutClass} from "./ui/useLayoutClass";
 import {groundAim, HOME_PITCH, HOME_YAW} from "./camera";
 import {botMenu, menuWanted as menuWantedBy, type TileMenu, tileMenuEntries} from "./tileMenu";
@@ -122,18 +125,9 @@ export interface MenuLine {
     count?: number;
 }
 
-// The toolbar's display order. Numeric floors everywhere else are the game's: 0 ground, 1 and 2
-// upper, 3 underground; convert through FLOOR_KEYS_BY_INDEX, never this array.
-const FLOORS = [
-    {key: "underground", label: "Underground"},
-    {key: "ground", label: "Ground"},
-    {key: "floor1", label: "Floor 1"},
-    {key: "floor2", label: "Floor 2"},
-] as const;
-type FloorKey = (typeof FLOORS)[number]["key"];
-
 /** Floor keys by the game's floor index: 0 ground, 1 and 2 upper, 3 underground. */
 const FLOOR_KEYS_BY_INDEX = ["ground", "floor1", "floor2", "underground"] as const;
+type FloorKey = (typeof FLOOR_KEYS_BY_INDEX)[number];
 const floorKeyForIndex = (i: number): FloorKey => FLOOR_KEYS_BY_INDEX[Math.max(0, Math.min(3, Math.trunc(i)))];
 /** The floor index of a key, as `?floor=` carries it; ground for anything unknown. */
 export const floorIndexForKey = (k: string | null | undefined): number => {
@@ -882,13 +876,14 @@ export interface World3DViewProps {
      * once; default false.
      */
     warm?: boolean;
-    /** Shows the in-view toolbar; default true. */
+    /**
+     * Shows a Layers button in the view's own rail, whose panel holds the view's own switches and then
+     * `layerSwitches`; default true.
+     */
     toolbar?: boolean;
-    extraToggles?: ReactNode;
-    togglesAfterRoofs?: ReactNode;
-    /** Controls placed after "tags", before the pathfinder's layers. */
-    togglesAfterTags?: ReactNode;
-    /** Hides the "sight" checkbox. */
+    /** The host's switches in the view's own Layers panel, under the view's. */
+    layerSwitches?: ReactNode;
+    /** Leaves the sight outline's switch out of the view's own Layers panel. */
     hideSight?: boolean;
 }
 
@@ -907,7 +902,7 @@ export function World3DView(props: World3DViewProps) {
     const [localFloorIndex, setLocalFloorIndex] = useState<number>(() =>
         floorIndexForKey(new URLSearchParams(location.search).get("floor")),
     );
-    const toolbar = props.toolbar ?? true;
+    const [layersOpen, setLayersOpen] = useState(false);
     // Standalone the view keeps its own floor, seeded from `?floor=`; embedded, the host owns it.
     const floorIndex = props.floorIndex ?? localFloorIndex;
     const floor: FloorKey = floorKeyForIndex(floorIndex);
@@ -981,7 +976,7 @@ export function World3DView(props: World3DViewProps) {
     // Set by snapNext, cleared by the first entity update after it.
     const snapNextRef = useRef(false);
     const captureFps = readCaptureFps();
-    // Recording needs a user gesture for its folder picker, so the Fly button starts it through this.
+    // Recording needs a user gesture for its folder picker, so the Record button starts it through this.
     const startCaptureRef = useRef<((size: {w: number; h: number} | null) => Promise<void>) | null>(null);
     // The recording size, from `?size=WxH`; blank records at the canvas size.
     const [captureRes, setCaptureRes] = useState(() => new URLSearchParams(location.search).get("size") ?? "");
@@ -1146,7 +1141,7 @@ export function World3DView(props: World3DViewProps) {
     const ownRail = !hostRail && (props.rail ?? true);
     const compassSlot = hostRail ? props.compassHost : ownRail ? ownCompassHost : null;
     // Zoom buttons for a mouse; a finger pinches.
-    const canHover = useLayoutClass().hover;
+    const {layout, hover: canHover} = useLayoutClass();
     // When the compass was last clicked, so a second click soon after reads as a double click, mouse or touch.
     const compassClickAtRef = useRef(0);
     const clickCompass = () => {
@@ -6716,6 +6711,71 @@ void main() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
+    const startCapture = () => {
+        if (flying) return;
+        let size: {w: number; h: number} | null;
+        try {
+            size = parseCaptureSize(captureRes);
+        } catch (err) {
+            alert(String(err instanceof Error ? err.message : err));
+            return;
+        }
+        void startCaptureRef.current?.(size);
+    };
+    const toggleSetters = {
+        roofs: setRoofs,
+        sight: setSight,
+        tags: setTags,
+        clusters: setClusters,
+        components: setComponents,
+        below: setBelow,
+    };
+    const layersPanel =
+        ownRail && layersOpen && props.toolbar !== false ? (
+            <Panel title="Layers" onClose={() => setLayersOpen(false)} control="layers-panel">
+                <ViewSwitches
+                    view="world"
+                    w3d={all}
+                    onW3d={(next) => {
+                        for (const k of Object.keys(toggleSetters) as (keyof World3DToggles)[]) {
+                            if (next[k] !== all[k]) toggleSetters[k](next[k]);
+                        }
+                    }}
+                    flying={flying}
+                    // Recording takes the flyby: its Record button starts it.
+                    onFly={captureFps > 0 ? undefined : toggleFly}
+                    hideSight={props.hideSight}
+                />
+                {props.layerSwitches}
+            </Panel>
+        ) : null;
+
+    const statusShown = status !== "" && !props.onLoading;
+    // The Record controls with the status: at the view's corner, or atop its own grid.
+    const toolbarBar =
+        captureFps > 0 || statusShown ? (
+            <div className="w3d-toolbar">
+                {captureFps > 0 && (
+                    <>
+                        {!flying && (
+                            <input
+                                aria-label="recording resolution"
+                                type="text"
+                                value={captureRes}
+                                onChange={(e) => setCaptureRes(e.target.value)}
+                                placeholder={`${window.innerWidth}x${window.innerHeight} (blank = window)`}
+                                style={{width: 150, padding: "2px 6px", font: "inherit"}}
+                            />
+                        )}
+                        <button type="button" onClick={startCapture}>
+                            {flying ? `● Recording ${captureFps}fps…` : "● Record flyby"}
+                        </button>
+                    </>
+                )}
+                {statusShown && <span className="w3d-status">{status}</span>}
+            </div>
+        ) : null;
+
     return (
         <div
             ref={setTipRoot}
@@ -6728,114 +6788,48 @@ void main() {
                 the menu 2000000) stay inside it, so whatever the page floats over the view paints above. */}
             <div ref={hostRef} style={{position: "absolute", inset: 0, overflow: "hidden"}} />
             <DataTips root={tipRoot} />
-            {(toolbar || (status && !props.onLoading)) && (
-                <div className="w3d-toolbar">
-                    {toolbar &&
-                        FLOORS.map((f) => (
-                            <button
-                                type="button"
-                                key={f.key}
-                                className={floor === f.key ? "active" : ""}
-                                onClick={() => setFloorIndex(FLOOR_KEYS_BY_INDEX.indexOf(f.key))}
-                            >
-                                {f.label}
-                            </button>
-                        ))}
-                    {toolbar && (
-                        <>
-                            <label className="w3d-toggle">
-                                <input type="checkbox" checked={roofs} onChange={(e) => setRoofs(e.target.checked)} />
-                                roofs
-                            </label>
-                            <label className="w3d-toggle">
-                                <input type="checkbox" checked={below} onChange={(e) => setBelow(e.target.checked)} />
-                                floors below
-                            </label>
-                            {!props.hideSight && (
-                                <label className="w3d-toggle">
-                                    <input
-                                        type="checkbox"
-                                        checked={sight}
-                                        onChange={(e) => setSight(e.target.checked)}
-                                    />
-                                    sight
-                                </label>
-                            )}
-                            {props.togglesAfterRoofs}
-                            <label className="w3d-toggle">
-                                <input type="checkbox" checked={tags} onChange={(e) => setTags(e.target.checked)} />
-                                tags
-                            </label>
-                            {props.togglesAfterTags}
-                            <label className="w3d-toggle">
-                                <input
-                                    type="checkbox"
-                                    checked={clusters}
-                                    onChange={(e) => setClusters(e.target.checked)}
-                                />
-                                clusters
-                            </label>
-                            <label className="w3d-toggle">
-                                <input
-                                    type="checkbox"
-                                    checked={components}
-                                    onChange={(e) => setComponents(e.target.checked)}
-                                />
-                                components
-                            </label>
-                            {props.extraToggles}
-                            {captureFps > 0 && !flying && (
-                                <input
-                                    aria-label="recording resolution"
-                                    type="text"
-                                    value={captureRes}
-                                    onChange={(e) => setCaptureRes(e.target.value)}
-                                    placeholder={`${window.innerWidth}x${window.innerHeight} (blank = window)`}
-                                    style={{marginLeft: 8, width: 150, padding: "2px 6px", font: "inherit"}}
-                                />
-                            )}
-                            <button
-                                type="button"
-                                style={{marginLeft: 8}}
-                                onClick={() => {
-                                    if (captureFps > 0) {
-                                        if (flying) return;
-                                        let size: {w: number; h: number} | null;
-                                        try {
-                                            size = parseCaptureSize(captureRes);
-                                        } catch (err) {
-                                            alert(String(err instanceof Error ? err.message : err));
-                                            return;
-                                        }
-                                        void startCaptureRef.current?.(size);
-                                        return;
-                                    }
-                                    toggleFly();
-                                }}
-                            >
-                                {captureFps > 0
-                                    ? flying
-                                        ? `● Recording ${captureFps}fps…`
-                                        : "● Record flyby"
-                                    : flying
-                                      ? "Stop"
-                                      : "Fly"}
-                            </button>
-                        </>
-                    )}
-                    {status && !props.onLoading && <span className="w3d-status">{status}</span>}
-                </div>
-            )}
+            {!ownRail && toolbarBar}
             {ownRail && (
-                <div className="ov ov-grid w3d-rail">
+                <div className="ov ov-grid w3d-rail" data-layout={layout}>
+                    {captureFps > 0 ? (
+                        <div className="r-center" data-region="center">
+                            {toolbarBar}
+                        </div>
+                    ) : (
+                        statusShown && (
+                            <div className="r-center" data-region="center">
+                                <span className="chip surface w3d-status" role="status">
+                                    {status}
+                                </span>
+                            </div>
+                        )
+                    )}
+                    {layersPanel && layout !== "narrow" && (
+                        <div className="r-end" data-region="end">
+                            {layersPanel}
+                        </div>
+                    )}
                     <CameraRail
                         view="world"
                         compassHost={setOwnCompassHost}
+                        layersOpen={layersOpen}
+                        onLayers={props.toolbar === false ? undefined : () => setLayersOpen((o) => !o)}
                         buttons={props.railButtons}
                         floor={floorIndex}
                         onFloor={setFloorIndex}
                         onZoom={canHover ? (f) => zoomByRef.current?.(f) : undefined}
                     />
+                    {hover && !props.onHoverText && (
+                        <footer className="r-foot foot" data-region="foot">
+                            <span className="spacer" />
+                            <span className="chip surface mono" data-control="coords">
+                                {hover}
+                            </span>
+                        </footer>
+                    )}
+                    {layersPanel && layout === "narrow" && (
+                        <BottomSheet onClose={() => setLayersOpen(false)}>{layersPanel}</BottomSheet>
+                    )}
                 </div>
             )}
             {compassSlot ? (
@@ -6906,7 +6900,7 @@ void main() {
                     ))}
                 </div>
             )}
-            {hover && !props.onHoverText && (
+            {hover && !props.onHoverText && !ownRail && (
                 <div
                     style={{
                         position: "absolute",

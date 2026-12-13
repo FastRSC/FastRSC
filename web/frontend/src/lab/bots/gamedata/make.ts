@@ -1,10 +1,11 @@
-// Writes the game's data the bot language reads from upstream's defs: gamedata/defs.ts, the tables, and
-// scripts/names.d.ts, the names a script may write. Run it again when upstream's defs change:
+// Writes the game's data the bot language reads: gamedata/defs.ts, the tables, and the scripts' types of them: a file a
+// kind of def in scripts/defs/, both realms' defs, built in as the API is (scripts/fastrsc.d.ts). Run it again when the
+// defs change:
 //
 //   node web/frontend/src/lab/bots/gamedata/make.ts <upstream checkout>
 //
-// Only the stock game's: ItemDefs.json, NpcDefs.json, GameObjectDef.xml, DoorDef.xml, PrayerDef.xml, SpellDef.xml and
-// extras/, not the custom defs beside them.
+// The items, NPCs, scenery and walls are each realm's as the server loads them (realms.json, which BotDefsTest keeps);
+// the rest is upstream's defs: PrayerDef.xml, SpellDef.xml and extras/. The constants are content-api's.
 
 import {readFileSync, writeFileSync} from "node:fs";
 
@@ -30,33 +31,43 @@ const entries = (xml: string): [number, string][] =>
         return [Number(m[1]), m[2]];
     });
 
-interface ItemJson {
-    id: number;
-    name: string;
-    command: string;
-    isMembersOnly: number;
-    isStackable: number;
-    isWearable: number;
-    basePrice: number;
-    requiredLevel: number;
-    requiredSkillID: number;
+/** One kind's defs as each realm's conf loads them (BotDefsTest writes realms.json): Radium's, then Kimchi's rows that
+ * differ, and Kimchi's custom defs past the stock ones. */
+interface Layers<Row> {
+    radium: Row[];
+    kimchi: [number, Row][];
 }
-interface NpcJson {
-    id: number;
-    name: string;
-    command: string;
-    command2: string;
-    attack: number;
-    strength: number;
-    defense: number;
-    hits: number;
-    combatlvl: number;
-    attackable: number;
+type ItemRow = [string, string[], boolean, boolean, boolean, number, number, number];
+type NpcRow = [string, string, string, number, number, number, number, number, boolean];
+type SceneryRow = [string, string, string, number, number, number, string];
+type WallRow = [string, string, string, string];
+const realms = JSON.parse(readFileSync(new URL("./realms.json", import.meta.url), "utf8")) as {
+    items: Layers<ItemRow>;
+    npcs: Layers<NpcRow>;
+    scenery: Layers<SceneryRow>;
+    walls: Layers<WallRow>;
+};
+/** Radium's rows, then Kimchi's past them; and Kimchi's rows of the stock ids it changes. */
+function layers<Row>(l: Layers<Row>): {rows: Row[]; kimchi: [number, Row][]} {
+    const rows = [...l.radium];
+    const kimchi: [number, Row][] = [];
+    for (const [id, row] of l.kimchi) {
+        if (id < l.radium.length) kimchi.push([id, row]);
+        else if (id === rows.length) rows.push(row);
+        else throw new Error(`Kimchi's def ${id} past ${rows.length}`);
+    }
+    return {rows, kimchi};
 }
-
-const items = (JSON.parse(read("ItemDefs.json")) as {item: ItemJson[]}).item;
-const npcs = (JSON.parse(read("NpcDefs.json")) as {npcs: NpcJson[]}).npcs;
-for (const [i, x] of [...items.entries(), ...npcs.entries()]) if (x.id !== i) throw new Error(`id ${x.id} at ${i}`);
+const items = layers(realms.items);
+const npcs = layers(realms.npcs);
+const scenery = layers(realms.scenery);
+const walls = layers(realms.walls);
+const STOCK = {
+    items: realms.items.radium.length,
+    npcs: realms.npcs.radium.length,
+    scenery: realms.scenery.radium.length,
+    walls: realms.walls.radium.length,
+};
 
 const heals = new Map(
     entries(read("extras/ItemEdibleHeals.xml")).map(([id, rest]) => [
@@ -65,8 +76,6 @@ const heals = new Map(
     ]),
 );
 
-const scenery = blocks(read("GameObjectDef.xml"), "GameObjectDef");
-const walls = blocks(read("DoorDef.xml"), "DoorDef");
 const prayers = blocks(read("PrayerDef.xml"), "PrayerDef");
 const spells = blocks(read("SpellDef.xml"), "SpellDef");
 
@@ -94,7 +103,7 @@ for (const [id, rest] of entries(read("extras/ObjectFishing.xml"))) {
     });
 }
 const sceneryId = (name: string) => {
-    const i = scenery.findIndex((s) => field(s, "name") === name);
+    const i = scenery.rows.findIndex((s) => s[0] === name);
     if (i < 0) throw new Error(`no scenery ${name}`);
     return i;
 };
@@ -112,17 +121,6 @@ for (const [name, level, loot] of STALLS) gathers(sceneryId(name), 1, level, loo
 // Flax is picked by either command, at any level (Pick.java:16-17, :31).
 for (const op of [0, 1]) gathers(sceneryId("flax"), op, 1, [675]);
 
-// Every rock the game has is a "Rock", what it holds told by its id alone: the language names one by its ore, "Iron
-// rocks", and one mined empty "Rocks".
-const sceneryName = (id: number) => {
-    const name = field(scenery[id], "name");
-    if (name !== "Rock") return name;
-    const ore = gather.get(id)?.[0]?.[1][0];
-    if (ore === undefined) return "Rocks";
-    const metal = items[ore].name.replace(/ ore$/, "");
-    return `${metal.charAt(0).toUpperCase()}${metal.slice(1)} rocks`;
-};
-
 const cooking = entries(read("extras/ItemCookingDef.xml")).map(([raw, rest]) => [
     raw,
     num(rest, "cookedId"),
@@ -130,65 +128,103 @@ const cooking = entries(read("extras/ItemCookingDef.xml")).map(([raw, rest]) => 
     num(rest, "requiredLvl"),
 ]);
 
+/** A constants enum of the server's code (content-api's generated constants), as name and id, past its comments. */
+function constants(name: string): [string, number][] {
+    const java = readFileSync(
+        new URL(
+            `../../../../../../content-api/src/generated/java/fastrsc/content/api/constants/${name}.java`,
+            import.meta.url,
+        ),
+        "utf8",
+    )
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .replace(/\/\/.*$/gm, "");
+    return [...java.matchAll(/^\s*([A-Z][A-Z0-9_]*)\((-?\d+)\)/gm)]
+        .map((m): [string, number] => [m[1], Number(m[2])])
+        .filter(([, id]) => id >= 0);
+}
+/** A prayer's or spell's constant: its name in capitals. */
+const constantOf = (name: string) =>
+    name
+        .toUpperCase()
+        .replace(/[^A-Z0-9]+/g, "_")
+        .replace(/^_|_$/g, "");
+const named = (names: string[]): [string, number][] => names.map((n, id) => [constantOf(n), id]);
+
+const itemRow = (i: ItemRow) => {
+    const [name, commands, stackable, members, wearable, price, level, skill] = i;
+    return [name, commands, stackable, members, wearable, price, level, skill];
+};
+const healing = (id: number, row: ItemRow) => [...itemRow(row), heals.get(id) ?? 0];
+const prayerNames = prayers.map((p) => field(p, "name"));
+const spellNames = spells.map((s) => field(s, "name"));
+/** A kind's rows, Kimchi's changes, where Kimchi's own start, and its constants by name. */
+interface Table {
+    rows: unknown[][];
+    kimchi: [number, unknown[]][];
+    stock: number;
+    constants: [string, number][];
+}
+const kinds: Record<"item" | "npc" | "scenery" | "wall", Table> = {
+    item: {rows: items.rows, kimchi: items.kimchi, stock: STOCK.items, constants: constants("ItemId")},
+    npc: {rows: npcs.rows, kimchi: npcs.kimchi, stock: STOCK.npcs, constants: constants("NpcId")},
+    scenery: {rows: scenery.rows, kimchi: scenery.kimchi, stock: STOCK.scenery, constants: constants("SceneryId")},
+    wall: {rows: walls.rows, kimchi: walls.kimchi, stock: STOCK.walls, constants: constants("BoundaryId")},
+};
+for (const [kind, k] of Object.entries(kinds)) {
+    const seen = new Set<string>();
+    k.constants = k.constants.filter(([name, id]) => {
+        if (seen.has(name)) throw new Error(`${kind} constant ${name} twice`);
+        seen.add(name);
+        return id < k.rows.length;
+    });
+}
+
 const json = (v: unknown) => JSON.stringify(v);
 const rows = (name: string, type: string, rs: unknown[]) =>
     `export const ${name}: readonly ${type}[] = [\n${rs.map((r) => `    ${json(r)},`).join("\n")}\n];\n`;
+const ITEM = "[string, readonly string[], boolean, boolean, boolean, number, number, number, number]";
+const NPC = "[string, string, string, number, number, number, number, number, boolean]";
+const SCENERY = "[string, string, string, number, number, number, string]";
+const WALL = "[string, string, string, string]";
 
 const out = [
-    "// Upstream's defs (server/conf/server/defs), as gamedata/make.ts reads them: generated, run make.ts again to change.",
+    "// The game's defs as each realm's conf loads them (realms.json) and upstream's extras: generated by gamedata/make.ts.",
     "",
-    "/** By id: name, command, stackable, members, wearable, base price, wield level, wield skill (its id), heals. */",
+    "/** The stock game's defs of each kind: ids from these on are Kimchi's custom defs, which Radium has none of. */",
+    `export const STOCK = ${json(STOCK)};`,
+    "",
+    "/** By id, Radium's then Kimchi's: name, commands, stackable, members, wearable, base price, wield level, wield skill (its id), heals. */",
     rows(
         "ITEM_ROWS",
-        "[string, string, boolean, boolean, boolean, number, number, number, number]",
-        items.map((i) => [
-            i.name,
-            i.command,
-            i.isStackable === 1,
-            i.isMembersOnly === 1,
-            i.isWearable === 1,
-            i.basePrice,
-            i.requiredLevel,
-            i.requiredSkillID,
-            heals.get(i.id) ?? 0,
-        ]),
+        ITEM,
+        items.rows.map((r, id) => healing(id, r)),
+    ),
+    "/** The stock items Kimchi's conf changes, by id, as Kimchi has them. */",
+    rows(
+        "KIMCHI_ITEM_ROWS",
+        `[number, ${ITEM}]`,
+        items.kimchi.map(([id, r]) => [id, healing(id, r)]),
     ),
     "/** By id: name, its two commands, attack, strength, defense, hits, combat level, attackable. */",
-    rows(
-        "NPC_ROWS",
-        "[string, string, string, number, number, number, number, number, boolean]",
-        npcs.map((n) => [
-            n.name,
-            n.command,
-            n.command2,
-            n.attack,
-            n.strength,
-            n.defense,
-            n.hits,
-            n.combatlvl,
-            n.attackable === 1,
-        ]),
-    ),
+    rows("NPC_ROWS", NPC, npcs.rows),
+    "/** The stock NPCs Kimchi's conf changes. */",
+    rows("KIMCHI_NPC_ROWS", `[number, ${NPC}]`, npcs.kimchi),
     "/** By id: name, its two commands, width, height, type (1 blocks its tiles), description. */",
-    rows(
-        "SCENERY_ROWS",
-        "[string, string, string, number, number, number, string]",
-        scenery.map((s, id) => [
-            sceneryName(id),
-            field(s, "command1"),
-            field(s, "command2"),
-            num(s, "width"),
-            num(s, "height"),
-            num(s, "type"),
-            field(s, "description"),
-        ]),
-    ),
+    rows("SCENERY_ROWS", SCENERY, scenery.rows),
+    "/** The stock scenery Kimchi's conf changes. */",
+    rows("KIMCHI_SCENERY_ROWS", `[number, ${SCENERY}]`, scenery.kimchi),
     "/** By id: name, its two commands, description. */",
-    rows(
-        "WALL_ROWS",
-        "[string, string, string, string]",
-        walls.map((w) => [field(w, "name"), field(w, "command1"), field(w, "command2"), field(w, "description")]),
-    ),
+    rows("WALL_ROWS", WALL, walls.rows),
+    "/** The stock walls Kimchi's conf changes. */",
+    rows("KIMCHI_WALL_ROWS", `[number, ${WALL}]`, walls.kimchi),
+    "/** The constants a script names defs by, the server code's names (content-api's constants): name, id. */",
+    rows("ITEM_CONSTANTS", "[string, number]", kinds.item.constants),
+    rows("NPC_CONSTANTS", "[string, number]", kinds.npc.constants),
+    rows("SCENERY_CONSTANTS", "[string, number]", kinds.scenery.constants),
+    rows("WALL_CONSTANTS", "[string, number]", kinds.wall.constants),
+    rows("PRAYER_CONSTANTS", "[string, number]", named(prayerNames)),
+    rows("SPELL_CONSTANTS", "[string, number]", named(spellNames)),
     "/** By scenery id, what each of its two commands gathers: the level it needs and the items it gives. */",
     `export const GATHER: Readonly<Record<number, readonly ([number, readonly number[]] | null)[]>> = {\n${[...gather]
         .sort(([a], [b]) => a - b)
@@ -217,46 +253,123 @@ const out = [
 ].join("\n");
 writeFileSync(new URL("./defs.ts", import.meta.url), out);
 
+// The scripts' types: each def's constant typed with its values, as the bot reads them (defFact), and the names
+// `byName` takes; a file a kind in scripts/defs/, global, as the API is. Where Kimchi's conf changes a stock def, a value
+// is either realm's; a def only Kimchi has says so.
+const {defFact} = await import("../lang/host.ts");
+const {defValue} = await import("../lang/run.ts");
+
+type Kind = keyof typeof kinds | "prayer" | "spell";
+type Realm = "radium" | "kimchi";
+/** The fields a kind's def declares (scripts/fastrsc.d.ts), in its order; defTypes.test.ts checks them against it. */
+const FIELDS: Record<Kind, readonly string[]> = {
+    item: ["id", "name", "commands", "stackable", "members", "value", "heals", "wearable", "wieldLevel", "wieldSkill"],
+    npc: ["id", "name", "commands", "combatLevel", "maxHit", "attack", "strength", "defense", "hits"],
+    scenery: ["id", "name", "commands", "width", "height", "level", "gives", "level2", "gives2"],
+    wall: ["id", "name", "commands"],
+    prayer: ["id", "name", "level"],
+    spell: ["id", "name", "level"],
+};
+const CONSTS = {
+    item: "ItemId",
+    npc: "NpcId",
+    scenery: "SceneryId",
+    wall: "WallId",
+    prayer: "PrayerId",
+    spell: "SpellId",
+};
+const NAMES = {
+    item: "ItemName",
+    npc: "NpcName",
+    scenery: "SceneryName",
+    wall: "WallName",
+    prayer: "PrayerName",
+    spell: "SpellName",
+};
+const FILES = {item: "items", npc: "npcs", scenery: "scenery", wall: "walls", prayer: "prayers", spell: "spells"};
+const PLURAL = {item: "items", npc: "NPCs", scenery: "scenery", wall: "walls", prayer: "prayers", spell: "spells"};
+const DOCS = {
+    item: "An item, as the game names it.",
+    npc: "An NPC, as the game names it.",
+    scenery: "Scenery, as the game names it.",
+    wall: "A wall, a door or a window, as the game names it.",
+    prayer: "A prayer, as the prayer menu names it.",
+    spell: "A spell, as the spell book names it.",
+};
+/** Every kind's constants, name and id. */
+const CONSTANTS: Record<Kind, [string, number][]> = {
+    item: kinds.item.constants,
+    npc: kinds.npc.constants,
+    scenery: kinds.scenery.constants,
+    wall: kinds.wall.constants,
+    prayer: named(prayerNames),
+    spell: named(spellNames),
+};
+/** An item's constant, by id: what a scenery's `gives` names it by. */
+const itemConstant = new Map<number, string>();
+for (const [n, id] of CONSTANTS.item) if (!itemConstant.has(id)) itemConstant.set(id, n);
+
+const facts = (kind: Kind, id: number, realm: Realm) =>
+    FIELDS[kind].map((f) => defFact(defValue(kind, id), f, realm) as unknown);
+/** A fact as a literal type: NaN, which has none, as number; a list as a tuple; an item as its constant's type. */
+function literal(v: unknown): string {
+    if (typeof v === "number") return Number.isNaN(v) ? "number" : String(v);
+    if (typeof v === "string" || typeof v === "boolean") return json(v);
+    if (Array.isArray(v)) return `[${v.map(literal).join(", ")}]`;
+    const d = v as {def: string; id: number};
+    const n = itemConstant.get(d.id);
+    if (d.def !== "item" || n === undefined) throw new Error(`no constant for the ${d.def} ${d.id}`);
+    return `ItemIds[${json(n)}]`;
+}
+/**
+ * A def's type: its kind's brand and its values, either realm's where they differ, one object type, which is its
+ * kind's def with its commands. An intersection with the def's interface would say the same, but costs the checker each
+ * property it reads.
+ */
+function typeOf(kind: Kind, id: number): string {
+    const kimchi = facts(kind, id, "kimchi");
+    const radium = id < stockOf(kind) ? facts(kind, id, "radium") : kimchi;
+    const values = FIELDS[kind].map((f, i) => {
+        const [r, k] = [literal(radium[i]), literal(kimchi[i])];
+        return `${f}: ${r === k ? r : `${r} | ${k}`}`;
+    });
+    return `{${values.join("; ")}; [defKind]: ${json(kind)}}`;
+}
 /** A union of names, sorted, as prettier writes one. */
 const union = (doc: string, name: string, names: string[]) =>
-    `/** ${doc} */\nexport type ${name} =\n${[...new Set(names)]
+    `/** ${doc} */\ntype ${name} =\n${[...new Set(names)]
         .filter((n) => n.trim() !== "")
         .sort()
         .map((n) => `    | ${json(n)}`)
         .join("\n")};\n`;
-const names = [
-    "// The names of the game's things, as upstream's defs name them: generated by gamedata/make.ts.",
-    "",
-    union(
-        "An item, as the game names it.",
-        "ItemName",
-        items.map((i) => i.name),
-    ),
-    union(
-        "An NPC, as the game names it.",
-        "NpcName",
-        npcs.map((n) => n.name),
-    ),
-    union(
-        "Scenery, as the game names it; rocks by their ore.",
-        "SceneryName",
-        scenery.map((_, id) => sceneryName(id)),
-    ),
-    union(
-        "A wall, a door or a window, as the game names it.",
-        "WallName",
-        walls.map((w) => field(w, "name")),
-    ),
-    union(
-        "A prayer, as the prayer menu names it.",
-        "PrayerName",
-        prayers.map((p) => field(p, "name")),
-    ),
-    union(
-        "A spell, as the spell book names it.",
-        "SpellName",
-        spells.map((s) => field(s, "name")),
-    ),
-].join("\n");
-writeFileSync(new URL("../scripts/names.d.ts", import.meta.url), names);
-console.log(`${items.length} items, ${npcs.length} NPCs, ${scenery.length} scenery, ${walls.length} walls`);
+/** How a def only Kimchi has says so. */
+const KIMCHI_ONLY = "    /** Kimchi only: on Radium, using it stops the bot. */";
+const constant = (kind: Kind, name: string, id: number) => [
+    ...(id >= stockOf(kind) ? [KIMCHI_ONLY] : []),
+    `    readonly ${name}: ${typeOf(kind, id)};`,
+];
+const ALL: readonly Kind[] = ["item", "npc", "scenery", "wall", "prayer", "spell"];
+const stockOf = (kind: Kind) => (kind === "prayer" || kind === "spell" ? Infinity : kinds[kind].stock);
+const namesOf = (kind: Kind, ids: number[]) => ids.map((id) => defFact(defValue(kind, id), "name", "kimchi") as string);
+const range = (from: number, to: number) => Array.from({length: to - from}, (_, i) => from + i);
+const countOf = (kind: Kind) =>
+    kind === "prayer" ? prayerNames.length : kind === "spell" ? spellNames.length : kinds[kind].rows.length;
+
+for (const kind of ALL) {
+    const out = [
+        `// The ${PLURAL[kind]} of both realms, with their values: generated by gamedata/make.ts.`,
+        "",
+        union(DOCS[kind], NAMES[kind], namesOf(kind, range(0, countOf(kind)))),
+        `/** The ${PLURAL[kind]} by the server's names for them. */`,
+        `declare const ${CONSTS[kind]}: ${CONSTS[kind]}s;`,
+        "",
+        `interface ${CONSTS[kind]}s {`,
+        ...CONSTANTS[kind].flatMap(([n, id]) => constant(kind, n, id)),
+        "}",
+        "",
+    ];
+    writeFileSync(new URL(`../scripts/defs/${FILES[kind]}.d.ts`, import.meta.url), out.join("\n"));
+}
+console.log(
+    `${items.rows.length} items, ${npcs.rows.length} NPCs, ${scenery.rows.length} scenery, ${walls.rows.length} walls`,
+);

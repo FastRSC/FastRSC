@@ -9,7 +9,6 @@ import fastrsc.server.model.player.Item;
 import fastrsc.server.model.player.Player;
 import java.nio.ByteBuffer;
 import java.nio.file.Path;
-import java.util.Map;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -33,7 +32,7 @@ class EakTheMouseLiveTest {
 
     @Test
     void theSideQuestsStageIsReadBack(@TempDir Path dir) throws Exception {
-        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "rsccabbage.conf", Map.of(), new ContentLiveWorld.Character("keeper", USER, 120, 648));
+        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "rsccabbage.conf", ContentLiveWorld.QUICK_CABBAGE, new ContentLiveWorld.Character("keeper", USER, 120, 648));
                 ContentLiveWorld.Client client = live.logIn("keeper")) {
             int slot = live.call(world -> {
                 Player p = world.onlinePlayer.apply(Logins.usernameToHash("keeper"));

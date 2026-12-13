@@ -56,7 +56,7 @@ public final class Skills {
         return total;
     }
 
-    /** Upstream's int: the world's held value, or with {@code uncapped_experience} that held at the int's top ({@code Xp.asInt}). */
+    /** Upstream's int: the world's held value, or on an uncapped world ({@code Xp.uncapped}) that held at the int's top ({@code Xp.asInt}). */
     public int getExperience(int skill) {
         if (exps == null) {
             throw new fastrsc.server.Unreachable("content reads the experience of players only (Skills.java:44-50)");
@@ -124,7 +124,7 @@ public final class Skills {
     /**
      * Skills.java:132-151: the level and the maximum move by the levels the experience gains or loses, under
      * {@code PLAYER_LEVEL_LIMIT}; a player's new maximum is written to the store at once
-     * ({@code savePlayerMaxSkill}, the engine's {@code GameWorld.saveMaxSkill}). With {@code uncapped_experience} the int is
+     * ({@code savePlayerMaxSkill}, the engine's {@code GameWorld.saveMaxSkill}). On an uncapped world ({@code Xp.uncapped}) the int is
      * read unsigned, as upstream compares it with the limit (Skills.java:214), and a long is set whole:
      * a deliberate deviation (design §2, D-uncapped-experience).
      */

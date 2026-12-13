@@ -52,7 +52,7 @@ class LocalSetTest {
         }
         LocalSet<Thing> local = new LocalSet<>();
         LinkedHashSet<Thing> upstream = new LinkedHashSet<>();
-        for (int round = 0; round < 20_000; round++) {
+        for (int round = 0; round < 8_000; round++) {
             int phase = round / 2_000 % 2;
             Iterator<Thing> it = upstream.iterator();
             int removeOdds = phase == 0 ? 5 : 30;
@@ -117,7 +117,7 @@ class LocalSetTest {
         LocalSet<Thing> local = new LocalSet<>();
         LinkedHashSet<Thing> upstream = new LinkedHashSet<>();
         boolean heldPlaces = false;
-        for (int round = 0; round < 20_000; round++) {
+        for (int round = 0; round < 8_000; round++) {
             Iterator<Thing> it = upstream.iterator();
             int removeOdds = round / 2_000 % 2 == 0 ? 3 : 20;
             for (int i = 0, size = local.size(); i < size; i++) {

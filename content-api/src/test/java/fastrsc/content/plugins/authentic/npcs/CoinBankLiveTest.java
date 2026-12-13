@@ -41,7 +41,7 @@ class CoinBankLiveTest {
 
     @Test
     void aDepositIntoAFullBankKeepsTheCoins(@TempDir Path dir) throws Exception {
-        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", Map.of("coin_bank", "true"),
+        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", ContentLiveWorld.with(ContentLiveWorld.QUICK, Map.of("coin_bank", "true")),
                 new ContentLiveWorld.Character("saver", 10, 120, 648));
                 ContentLiveWorld.Client client = live.logIn("saver")) {
             int[] npc = live.besideNpc("saver", BANKER);
@@ -74,7 +74,7 @@ class CoinBankLiveTest {
      */
     @Test
     void aWithdrawalFromTwoStacksTakesAllItGives(@TempDir Path dir) throws Exception {
-        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", Map.of("coin_bank", "true"),
+        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", ContentLiveWorld.with(ContentLiveWorld.QUICK, Map.of("coin_bank", "true")),
                 new ContentLiveWorld.Character("saver", 10, 120, 648));
                 ContentLiveWorld.Client client = live.logIn("saver")) {
             int[] npc = live.besideNpc("saver", BANKER);

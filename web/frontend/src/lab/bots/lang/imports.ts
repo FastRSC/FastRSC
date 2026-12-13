@@ -1,7 +1,7 @@
-// Adding an import to a script: what the editor's completions and quick fixes do for a name it has not imported.
+// Adding an import to a script: what the editor's completions and quick fixes do for a library function it has not
+// imported. The game's names are built in: only the library's are imported.
 
-import {BUILTINS, COMMANDS, DONE_TYPES, ENDS, TYPES} from "./api.ts";
-import {BOT_MODULE, LIBRARY_MODULE} from "./names.ts";
+import {LIBRARY_MODULE} from "./names.ts";
 
 /** A name a script may import: from which module, and whether it is a type. */
 export interface Export {
@@ -10,18 +10,9 @@ export interface Export {
     type: boolean;
 }
 
-/** What the two modules export: `bot`, the commands, done and WARNING, and the types; the library's functions. */
+/** What the library exports: its functions. */
 export function exportsOf(workflows: readonly string[]): Export[] {
-    return [
-        {name: "bot", from: BOT_MODULE, type: false},
-        ...[...Object.keys(COMMANDS), ...Object.keys(ENDS), ...DONE_TYPES, ...Object.keys(BUILTINS)].map((name) => ({
-            name,
-            from: BOT_MODULE,
-            type: false,
-        })),
-        ...[...TYPES].map((name) => ({name, from: BOT_MODULE, type: true})),
-        ...workflows.map((name) => ({name, from: LIBRARY_MODULE, type: false})),
-    ];
+    return workflows.map((name) => ({name, from: LIBRARY_MODULE, type: false}));
 }
 
 /** Text replacing `at`..`end`. */
@@ -54,8 +45,9 @@ export function importedFrom(text: string, from: string): string[] {
 
 /** The import of `names` from `from`, values before types and each sorted, laid out as Prettier lays it out. */
 export function importLine(names: readonly string[], from: string): string {
-    const values = names.filter((n) => !n.startsWith("type ")).sort();
-    const types = names.filter((n) => n.startsWith("type ")).sort();
+    const byName = (a: string, b: string) => a.toLowerCase().localeCompare(b.toLowerCase()) || a.localeCompare(b);
+    const values = names.filter((n) => !n.startsWith("type ")).sort(byName);
+    const types = names.filter((n) => n.startsWith("type ")).sort(byName);
     const all = [...values, ...types];
     const line = `import {${all.join(", ")}} from "${from}";`;
     if (line.length <= PRETTIER.printWidth) return line;
@@ -63,8 +55,8 @@ export function importLine(names: readonly string[], from: string): string {
 }
 
 /**
- * The edit importing `e` into `text`: its module's import written again with it, or a new import line, the bot's
- * before the library's, after the leading comment. Null when it is imported already.
+ * The edit importing `e` into `text`: its module's import written again with it, or a new import line after the others
+ * or the leading comment. Null when it is imported already.
  */
 export function importEdit(text: string, e: Export): TextEdit | null {
     const name = e.type ? `type ${e.name}` : e.name;
@@ -76,11 +68,7 @@ export function importEdit(text: string, e: Export): TextEdit | null {
     const line = `${importLine([name], e.from)}\n`;
     const others = [...text.matchAll(/^import .*\n/gm)];
     if (others.length > 0) {
-        const lib = importOf(LIBRARY_MODULE).exec(text);
-        const at =
-            e.from === BOT_MODULE && lib
-                ? lib.index
-                : others[others.length - 1].index + others[others.length - 1][0].length;
+        const at = others[others.length - 1].index + others[others.length - 1][0].length;
         return {at, end: at, text: line};
     }
     const at = afterLeadingComment(text);
@@ -165,11 +153,11 @@ export function namesUsed(code: string): Set<string> {
 }
 
 /**
- * `text` importing from the two modules exactly the names it uses: the missing ones added, the unused ones dropped,
- * each module's names on one line, values before types and each sorted.
+ * `text` importing from the library exactly the names it uses: the missing ones added, the unused ones dropped, on one
+ * line, sorted.
  */
 export function fixImports(text: string, exports: readonly Export[]): string {
-    const modules = [BOT_MODULE, LIBRARY_MODULE];
+    const modules = [LIBRARY_MODULE];
     let rest = text;
     let at = -1;
     const had = new Map<string, string[]>();

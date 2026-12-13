@@ -1,0 +1,4 @@
+export function onTick(): Action {
+    const a: Action = done();
+    return a == undefined ? done() : done(WARNING);
+}

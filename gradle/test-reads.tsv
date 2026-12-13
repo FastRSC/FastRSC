@@ -1,0 +1,14 @@
+# What a project's tests read in the tree outside their project, classpath and buildSrc TestInputs, declared as the
+# inputs of each of the project's test tasks (build.gradle.kts), so that a cached result never outlives a change to
+# them, and read by gh-check's selection of what a change reaches (tools/checks/checks.py affected).
+# <project>	<path in the tree, a file or a directory>
+:server	web/frontend/src/world/own/data
+:server	web/frontend/src/world/own/parity
+:server	web/frontend/src/world/own/golden
+:server	web/frontend/src/world/play/commands.golden.json
+:content-api	web/frontend/src/world/play/commands.golden.json
+:backbone	deploy
+:backbone	backbone/deployment.example.properties
+:web	deploy/web.properties
+:web	deploy/import.properties
+:web	web/frontend/e2e/fakes.py

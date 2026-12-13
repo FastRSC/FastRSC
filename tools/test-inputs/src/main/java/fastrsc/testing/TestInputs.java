@@ -1,7 +1,15 @@
 package fastrsc.testing;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import org.opentest4j.AssertionFailedError;
 
 /**
@@ -19,9 +27,74 @@ public final class TestInputs {
 
     private TestInputs() {}
 
-    /** The data root the world-booting suites read. */
+    /**
+     * The files a world on its own writes into its data root: the IP bans and mutes for good ({@code PacketFilter}) and the
+     * word lists ({@code WordFilter}).
+     */
+    public static final List<String> WORLD_FILES = List.of("ipbans.txt", "ipmutes.txt", "ipbans.temp", "ipmutes.temp",
+            "badwords.txt", "goodwords.txt", "alertwords.txt");
+    private static final Map<Path, Path> VIEWS = new ConcurrentHashMap<>();
+    private static final Set<Path> CLEARED = ConcurrentHashMap.newKeySet();
+
+    /**
+     * The data root the world-booting suites read, as this JVM's view of it: a directory of links to each of its entries
+     * but {@link #WORLD_FILES}, so a world booted on it writes those in the view, never into the data root, which other
+     * JVMs and the checks' published inputs share. One per JVM, so its worlds share one world image; after each test the
+     * files are gone again ({@link #clearedAfterEachTest}).
+     */
     public static Path dataRoot() {
-        return dir("fastrsc.dataRoot");
+        return VIEWS.computeIfAbsent(dir("fastrsc.dataRoot").toAbsolutePath().normalize(), TestInputs::view);
+    }
+
+    /**
+     * {@code root}, a data root of this JVM's that its worlds write {@link #WORLD_FILES} in, with those files deleted after
+     * each test and each test class ({@link DataRootViewListener}), so what one test's world wrote for good reaches no
+     * other test.
+     */
+    public static Path clearedAfterEachTest(Path root) {
+        CLEARED.add(root);
+        return root;
+    }
+
+    static void clearWorldFiles() {
+        for (Path root : CLEARED) {
+            for (String f : WORLD_FILES) {
+                try {
+                    Files.deleteIfExists(root.resolve(f));
+                } catch (IOException e) {
+                    throw new UncheckedIOException(e);
+                }
+            }
+        }
+    }
+
+    private static Path view(Path source) {
+        try {
+            Path view = Files.createTempDirectory("fastrsc-data-root");
+            List<Path> links = new ArrayList<>();
+            try (var entries = Files.list(source)) {
+                for (Path e : entries.toList()) {
+                    if (!WORLD_FILES.contains(e.getFileName().toString())) {
+                        links.add(Files.createSymbolicLink(view.resolve(e.getFileName().toString()), e));
+                    }
+                }
+            }
+            Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+                try (var left = Files.list(view)) {
+                    for (Path p : left.toList()) {
+                        if (links.contains(p) || !Files.isDirectory(p, LinkOption.NOFOLLOW_LINKS)) {
+                            Files.delete(p);
+                        }
+                    }
+                    Files.delete(view);
+                } catch (IOException ignored) {
+                    // a world still writing there as the JVM goes; the temporary directory is the system's to clear
+                }
+            }));
+            return clearedAfterEachTest(view);
+        } catch (IOException e) {
+            throw new UncheckedIOException(new IOException("could not make this JVM's view of the data root " + source, e));
+        }
     }
 
     /** The directory {@code key} names, read as a whole: not one within the checkout. */

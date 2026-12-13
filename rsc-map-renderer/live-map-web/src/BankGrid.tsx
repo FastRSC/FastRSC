@@ -168,6 +168,7 @@ export const BankGrid = memo(function BankGrid({
                             key={s.slot}
                             atlas={atlas}
                             id={s.id}
+                            name={name(s.id)}
                             count={s.amount}
                             banked
                             native

@@ -1,4 +1,0 @@
-import {bot, done, idle, walk, WARNING, type Action} from "@fastrsc/bot";
-export function onTick(): Action {
-return done("Too far", WARNING);
-}

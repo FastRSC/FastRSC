@@ -1,0 +1,7 @@
+import {gather, inventoryFull, lowHP, walkTo} from "@fastrsc/library";
+
+export function onTick(): Action {
+let n = 1;
+return '\u{1F600}' + '😀' + 'é' + '日' + '\0' + '\x41' + '\u0041';
+return done();
+}

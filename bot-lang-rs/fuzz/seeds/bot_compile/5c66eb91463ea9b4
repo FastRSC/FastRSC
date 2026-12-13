@@ -1,0 +1,3 @@
+export function onTick(): Action {
+return bot.interact(bot.nearestNpc(NpcId.BANKER), "Talk");
+}

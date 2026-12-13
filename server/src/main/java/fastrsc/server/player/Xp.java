@@ -4,10 +4,10 @@ package fastrsc.server.player;
  * A player's experience in quarter points, as a world holds it ({@code Player.xp}).
  *
  * <p>Upstream holds an int (model/Skills.java:25), added to with int arithmetic (:212) and read unsigned against the
- * limit (:214); its clients are sent the int's bits (Payload235Generator.java:207-224). A world without
- * {@code uncapped_experience} holds that int itself, signed, so a skill past 2^31 is negative there as it is upstream.
- * A world with it holds the true count, 0 to {@link Long#MAX_VALUE}, additions held at the top:
- * a deliberate deviation (design §2, D-uncapped-experience). Since the first's values are all ints and the second's are never negative, every
+ * limit (:214); its clients are sent the int's bits (Payload235Generator.java:207-224). A world with
+ * {@code want_experience_cap} holds that int itself, signed, held at {@code experience_limit}. A world without it holds the
+ * true count, 0 to {@link Long#MAX_VALUE}, additions held at the top, where upstream's int goes negative past 2^31 and wraps
+ * past 2^32: a deliberate deviation (design §2, D-uncapped-experience). Since the first's values are all ints and the second's are never negative, every
  * view below but the stores is one formula under either.
  */
 public final class Xp {
@@ -16,6 +16,11 @@ public final class Xp {
     public static final long UNSIGNED_INT_MAX = 0xFFFF_FFFFL;
 
     private Xp() {}
+
+    /** Whether a world of {@code config} holds experience uncapped: without {@code want_experience_cap}. */
+    public static boolean uncapped(fastrsc.world.config.ServerConfig config) {
+        return !config.game().wantExperienceCap();
+    }
 
     /** {@code xp} plus {@code delta}: upstream's int sum without the switch, else the true sum within 0 and the top. */
     public static long add(boolean uncapped, long xp, long delta) {
@@ -61,7 +66,7 @@ public final class Xp {
         return (int) Math.min(xp, UNSIGNED_INT_MAX);
     }
 
-    /** The count a store keeps, never negative: a world without the switch holds a skill past 2^31 negative, read unsigned. */
+    /** The count a store keeps, never negative: a capped world's int past 2^31 (a limit past it) negative, read unsigned. */
     public static long stored(long xp) {
         return xp < 0 ? xp & UNSIGNED_INT_MAX : xp;
     }

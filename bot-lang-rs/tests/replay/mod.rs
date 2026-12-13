@@ -3,7 +3,7 @@
 
 #![allow(dead_code)]
 
-use bot_lang::api::{Command, CompareOp, Name};
+use bot_lang::api::{Command, CompareOp, DEF_KINDS, Name, def_kind};
 use bot_lang::{Cx, Host, Machine, Made, MarkKind, Outcome, Program, Vals, Value};
 use serde_json::{Value as Json, json};
 use std::io::Read;
@@ -87,6 +87,7 @@ impl Book {
                 let k = &self.kinds[*kind as usize];
                 json!({"h": k, "of": {"kind": k, "id": *id as i64}})
             }
+            Value::Def { kind, id } => json!({"d": DEF_KINDS[*kind as usize], "id": id}),
             _ => {
                 if let Some(s) = vals.str(v) {
                     return json!(s);
@@ -130,12 +131,22 @@ impl Book {
                 } else if let Some(h) = o.get("h").and_then(|h| h.as_str()) {
                     let kind = self.kind(h);
                     cx.handle(kind, j["of"]["id"].as_i64().expect("a handle's id") as u64)
+                } else if o.contains_key("d") {
+                    let (kind, id) = def_of(j);
+                    Value::Def { kind, id }
                 } else {
                     panic!("an answer: {j}")
                 }
             }
         }
     }
+}
+
+/// A def as the corpus writes it: `{"d": kind, "id": id}`.
+pub fn def_of(j: &Json) -> (u8, i32) {
+    let kind = j["d"].as_str().expect("a def's kind");
+    let kind = def_kind(kind).unwrap_or_else(|| panic!("no def kind {kind}"));
+    (kind, j["id"].as_i64().expect("a def's id") as i32)
 }
 
 /// A host that answers each call as the recording does, after checking the call is the one recorded.
@@ -208,6 +219,9 @@ impl Host for Replay<'_> {
         if let Some(c) = a.get("warn").and_then(|c| c.as_str()) {
             return Made::Warn(cx.text(c));
         }
+        if let Some(c) = a.get("fault").and_then(|c| c.as_str()) {
+            return Made::Fault(cx.text(c));
+        }
         let packet = a["p"].clone();
         let idle = packet["k"] == "idle";
         self.book.packets.push(packet);
@@ -230,6 +244,34 @@ impl Host for Replay<'_> {
         });
         let call = json!(["compare", on, name.as_str(), self.book.encs(&cx.vals(), Some(args)), op.as_str(), num(rhs)]);
         self.next(call).as_bool()
+    }
+
+    fn def(&mut self, cx: &mut Cx<Packet>, kind: u8, id: i32, name: Name) -> Value<Packet> {
+        let d = self.book.enc(&cx.vals(), &Value::Def { kind, id });
+        let a = self.next(json!(["def", d, name.as_str()]));
+        self.book.dec(cx, a)
+    }
+
+    fn lookup(
+        &mut self,
+        cx: &mut Cx<Packet>,
+        kind: u8,
+        by_name: bool,
+        key: &Value<Packet>,
+    ) -> Result<Value<Packet>, Value<Packet>> {
+        let by = if by_name { "name" } else { "id" };
+        let call = json!(["lookup", DEF_KINDS[kind as usize], by, self.book.enc(&cx.vals(), key)]);
+        let a = self.next(call);
+        match a.get("err").and_then(|e| e.as_str()) {
+            Some(e) => Err(cx.text(e)),
+            None => Ok(self.book.dec(cx, a)),
+        }
+    }
+
+    fn lacks(&mut self, cx: &mut Cx<Packet>, v: &Value<Packet>) -> Option<Value<Packet>> {
+        let call = json!(["lacks", self.book.enc(&cx.vals(), v)]);
+        let a = self.next(call);
+        a.as_str().map(|s| cx.text(s))
     }
 }
 
@@ -302,9 +344,19 @@ pub enum Answer {
     Text(String),
     List(Vec<Answer>),
     Handle(u8, u64),
-    Packet { packet: u32, why: String, idle: bool },
+    Def(u8, i32),
+    Packet {
+        packet: u32,
+        why: String,
+        idle: bool,
+    },
     Warn(String),
+    Fault(String),
     Tested(Option<bool>),
+    /// Why a lookup found no one def.
+    NoDef(String),
+    /// Why the realm cannot use an argument; None when it can.
+    Lacks(Option<String>),
 }
 
 /// A host that answers from answers decoded beforehand, unchecked: what the benchmarks run against, so they measure
@@ -324,6 +376,7 @@ impl Quick<'_> {
             Answer::Num(n) => Value::Num(*n),
             Answer::Text(s) => cx.text(s),
             Answer::Handle(k, id) => cx.handle(*k, *id),
+            Answer::Def(kind, id) => Value::Def { kind: *kind, id: *id },
             Answer::List(items) => {
                 let start = cx.list_start();
                 for x in items {
@@ -368,7 +421,39 @@ impl Host for Quick<'_> {
                 Made::Packet { packet, why, idle }
             }
             Answer::Warn(c) => Made::Warn(cx.text(c)),
+            Answer::Fault(c) => Made::Fault(cx.text(c)),
             _ => panic!("not a command's answer"),
+        }
+    }
+
+    fn def(&mut self, cx: &mut Cx<Packet>, _: u8, _: i32, _: Name) -> Value<Packet> {
+        self.pos += 1;
+        self.make(cx, &self.answers[self.pos - 1])
+    }
+
+    fn lookup(
+        &mut self,
+        cx: &mut Cx<Packet>,
+        _: u8,
+        _: bool,
+        _: &Value<Packet>,
+    ) -> Result<Value<Packet>, Value<Packet>> {
+        match self.next() {
+            Answer::NoDef(e) => {
+                let e = e.clone();
+                Err(cx.text(&e))
+            }
+            a => {
+                let a = a.clone();
+                Ok(self.make(cx, &a))
+            }
+        }
+    }
+
+    fn lacks(&mut self, cx: &mut Cx<Packet>, _: &Value<Packet>) -> Option<Value<Packet>> {
+        match self.next() {
+            Answer::Lacks(why) => why.clone().map(|w| cx.text(&w)),
+            _ => panic!("not a lack's answer"),
         }
     }
 
@@ -407,6 +492,9 @@ pub fn decode(rec: &Json) -> Decoded {
                 if let Some(t) = a.get("warn").and_then(|t| t.as_str()) {
                     return Answer::Warn(t.to_owned());
                 }
+                if let Some(t) = a.get("fault").and_then(|t| t.as_str()) {
+                    return Answer::Fault(t.to_owned());
+                }
                 packets += 1;
                 Answer::Packet {
                     packet: packets - 1,
@@ -415,6 +503,11 @@ pub fn decode(rec: &Json) -> Decoded {
                 }
             }
             Some("compare") => Answer::Tested(a.as_bool()),
+            Some("lacks") => Answer::Lacks(a.as_str().map(str::to_owned)),
+            Some("lookup") => match a.get("err").and_then(|e| e.as_str()) {
+                Some(e) => Answer::NoDef(e.to_owned()),
+                None => value(a, kinds),
+            },
             _ => value(a, kinds),
         }
     };
@@ -427,6 +520,10 @@ pub fn decode(rec: &Json) -> Decoded {
             Json::Array(items) => Answer::List(items.iter().map(|x| value(x, kinds)).collect()),
             Json::Object(o) if o.contains_key("u") => Answer::Undef,
             Json::Object(o) if o.contains_key("n") => Answer::Num(num_of(j)),
+            Json::Object(o) if o.contains_key("d") => {
+                let (kind, id) = def_of(j);
+                Answer::Def(kind, id)
+            }
             _ => {
                 let h = j["h"].as_str().expect("a handle");
                 let k = kinds.iter().position(|k| k == h).unwrap_or_else(|| {

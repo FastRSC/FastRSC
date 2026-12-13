@@ -1,0 +1,6 @@
+import {gather, inventoryFull, lowHP, walkTo} from "@fastrsc/library";
+export let scriptConfig = {};
+
+export function onTick(): Action {
+return done();
+}

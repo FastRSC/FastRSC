@@ -21,11 +21,12 @@ public final class MoveRestrict {
     public static final int INDOORS = 2;
 
     private static final String RESOURCE = "npc-move-restrict.tsv";
-    private static final Map<Integer, Integer> RESTRICT = load();
+    /** By type id, its restriction; a type past the end has none. */
+    private static final byte[] RESTRICT = load();
 
     private MoveRestrict() {}
 
-    private static Map<Integer, Integer> load() {
+    private static byte[] load() {
         Map<Integer, Integer> m = new HashMap<>();
         try (InputStream in = MoveRestrict.class.getResourceAsStream(RESOURCE);
              BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
@@ -45,12 +46,14 @@ public final class MoveRestrict {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
-        return Map.copyOf(m);
+        byte[] byId = new byte[m.keySet().stream().mapToInt(Integer::intValue).max().orElse(-1) + 1];
+        m.forEach((id, restrict) -> byId[id] = (byte) restrict.intValue());
+        return byId;
     }
 
     /** The type's restriction: {@link #NONE}, {@link #OUTDOORS} or {@link #INDOORS}. */
     public static int of(int npcId) {
-        return RESTRICT.getOrDefault(npcId, NONE);
+        return npcId >= 0 && npcId < RESTRICT.length ? RESTRICT[npcId] : NONE;
     }
 
     /** Whether an NPC of this restriction may not stand on a tile that is (or is not) indoors. */

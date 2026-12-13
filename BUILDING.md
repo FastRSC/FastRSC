@@ -56,8 +56,9 @@ instead, and the build ends with the list of what it skipped and for want of wha
 ./gradlew build -Pfastrsc.public
 ```
 
-The lab's branches, and each snapshot pushed to GitHub's `main`, build and run every test strictly on GitHub's runners,
-their trees and private inputs encrypted, the tests' output too (`tools/checks/gh-check`, `.github/workflows/ci.yml`).
+The lab's branches, and a snapshot on GitHub's `main` when its check is dispatched, build and run every test strictly on
+GitHub's runners, their trees and private inputs encrypted, the tests' output too (`tools/checks/gh-check`,
+`.github/workflows/ci.yml`).
 
 - **Large data** (benches, scratch, the embedded MariaDB's binaries for the importer tests) goes in the directory
   `FASTRSC_DATA` names when it exists, else in the build.

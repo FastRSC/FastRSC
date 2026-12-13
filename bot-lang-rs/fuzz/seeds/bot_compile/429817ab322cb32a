@@ -1,0 +1,8 @@
+import {gather, inventoryFull, lowHP, walkTo} from "@fastrsc/library";
+function f(n: number): Action {
+with (bot) {}
+}
+
+export function onTick(): Action {
+return done();
+}

@@ -1,12 +1,13 @@
 # The build and its tests on GitHub's runners.
 #
-# A snapshot pushed to main, or a dispatch on main, gets the lab's own check (checks.yml, called): the snapshot's
+# A snapshot pushed to main is built without its tests, which fills the caches every check restores, from the public
+# tree alone: each change had its check in the lab before it merged, and the lab's main gets the full check each night.
+# A dispatch on main gets the lab's own check (checks.yml, called), on demand: the snapshot's
 # checkout with the files it leaves out laid over it, every private input the tests read, strict, so nothing skips: the
 # full check with every part, and the browser tests. Everything Gradle and the tests print, their reports and anything
 # they write goes age-encrypted into the run's artifacts, which only the maintainers' key reads (tools/checks/gh-check
 # fetch <run>); the public log has each shard's counts and Gradle's exit status, and a failed build or test fails the
-# run. The job below that builds the snapshot without its tests fills the caches every check restores, from the public
-# tree alone.
+# run.
 #
 # A pull request, or a push to another branch, builds in public mode (-Pfastrsc.public, BUILDING.md), with nothing that is
 # not public: no secrets, no data root, no recordings. It skips the tests whose inputs a runner does not have (the suites
@@ -34,7 +35,7 @@ concurrency:
 jobs:
   checks:
     name: Checks
-    if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+    if: ${{ github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' }}
     uses: ./.github/workflows/checks.yml
     with:
       args: '{"gradle": ["--continue", "build", ":content-api:cabbageTest", ":server:differentialTest", ":world:differentialTest", ":web:browserTest"]}'
@@ -45,6 +46,9 @@ jobs:
     name: Build and unit tests
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    permissions:
+      contents: read
+      actions: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -53,7 +57,22 @@ jobs:
         with:
           distribution: temurin
           java-version-file: .tool-versions
+      # setup-gradle's own caches stay off: one entry of dependencies (checks-deps, saved by the build job on main) serves
+      # every Gradle job, within the repository's 10 GB of Actions caches (docs/checks.md §5).
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-disabled: true
+      - name: Dependencies
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper/dists
+            ~/.gradle/caches/*/generated-gradle-jars
+            ~/.gradle/caches/*/kotlin-dsl
+            ~/.npm/_cacache
+          key: checks-deps-${{ hashFiles('**/*.gradle.kts', 'gradle/**', '**/gradle.properties', '**/*.versions.toml', '**/package-lock.json', 'clients/idlersc/**/*.gradle', 'clients/idlersc/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: checks-deps-
       # Gradle tries a resource that answers 408, 429 or 5xx three times within 3 s, too soon for Maven Central's rate
       # limit: six tries, 5 s apart and doubling, 2.5 minutes in all. In the user home's file, which IdleRSC's own build
       # reads too.
@@ -114,6 +133,21 @@ jobs:
         with:
           path: ~/.gradle/caches/build-cache-1
           key: checks-build-cache-${{ github.sha }}
+      # One entry of each kind is enough: the newest dependencies and build cache stay, the older ones and setup-gradle's
+      # (no longer written) go, so that the lab's cache and the launcher's cargo caches are never evicted for them.
+      - name: The older entries, deleted
+        if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh api --paginate "repos/$REPO/actions/caches?ref=refs/heads/main&sort=created_at&direction=desc" \
+            --jq '.actions_caches[] | .key' > "$RUNNER_TEMP/keys"
+          {
+            grep '^checks-deps-' "$RUNNER_TEMP/keys" | tail -n +2
+            grep '^checks-build-cache-' "$RUNNER_TEMP/keys" | tail -n +2
+            grep -E '^gradle-' "$RUNNER_TEMP/keys" || true
+          } | while read -r k; do gh cache delete "$k" -R "$REPO" || true; done
       - name: Test reports
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -135,7 +169,22 @@ jobs:
         with:
           distribution: temurin
           java-version-file: .tool-versions
+      # setup-gradle's own caches stay off: one entry of dependencies (checks-deps, saved by the build job on main) serves
+      # every Gradle job, within the repository's 10 GB of Actions caches (docs/checks.md §5).
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-disabled: true
+      - name: Dependencies
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper/dists
+            ~/.gradle/caches/*/generated-gradle-jars
+            ~/.gradle/caches/*/kotlin-dsl
+            ~/.npm/_cacache
+          key: checks-deps-${{ hashFiles('**/*.gradle.kts', 'gradle/**', '**/gradle.properties', '**/*.versions.toml', '**/package-lock.json', 'clients/idlersc/**/*.gradle', 'clients/idlersc/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: checks-deps-
       - name: Gradle's retries
         run: |
           mkdir -p ~/.gradle
@@ -166,7 +215,22 @@ jobs:
         with:
           distribution: temurin
           java-version-file: .tool-versions
+      # setup-gradle's own caches stay off: one entry of dependencies (checks-deps, saved by the build job on main) serves
+      # every Gradle job, within the repository's 10 GB of Actions caches (docs/checks.md §5).
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-disabled: true
+      - name: Dependencies
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper/dists
+            ~/.gradle/caches/*/generated-gradle-jars
+            ~/.gradle/caches/*/kotlin-dsl
+            ~/.npm/_cacache
+          key: checks-deps-${{ hashFiles('**/*.gradle.kts', 'gradle/**', '**/gradle.properties', '**/*.versions.toml', '**/package-lock.json', 'clients/idlersc/**/*.gradle', 'clients/idlersc/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: checks-deps-
       - name: Gradle's retries
         run: |
           mkdir -p ~/.gradle

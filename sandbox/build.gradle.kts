@@ -205,16 +205,19 @@ val worldBundle = tasks.register<JavaExec>("worldBundle") {
     jvmArgs(worldJvm)
 }
 
-// The lab's tests' world (web/frontend's lab/bots/game): radium's conf, uranium.conf, on the test data root, as WebFixture
-// bakes radium; written to build/lab-bundle/world-<hash>.bundle.
-val labBundle = tasks.register<JavaExec>("labBundle") {
-    description = "Writes the bot lab's tests' world bundle: uranium.conf on the test data root."
+// The lab's tests' worlds (web/frontend's lab/bots/game), a bundle a realm, each written to
+// build/lab-bundle/<realm>/world-<hash>.bundle: radium's conf, uranium.conf, and kimchi's, rsccoleslaw.conf, on the test
+// data root. One JVM boots one realm: its skill table is the JVM's.
+fun labBundle(realm: String, conf: String) = tasks.register<JavaExec>("labBundle${realm.replaceFirstChar { it.uppercase() }}") {
+    description = "Writes the bot lab's tests' $realm world bundle: $conf on the test data root."
     classpath = sourceSets.main.get().runtimeClasspath
     mainClass = "fastrsc.sandbox.WorldBundle"
     fastrsc.gradle.TestInputs.declare(this, "fastrsc.dataRoot") { withPathSensitivity(PathSensitivity.RELATIVE) }
     val root = fastrsc.gradle.TestInputs.path(project, "fastrsc.dataRoot")
-    val out = layout.buildDirectory.dir("lab-bundle")
-    argumentProviders.add(CommandLineArgumentProvider { listOf(root?.path ?: "", out.get().asFile.path, "uranium.conf") })
+    val out = layout.buildDirectory.dir("lab-bundle/$realm")
+    argumentProviders.add(CommandLineArgumentProvider { listOf(root?.path ?: "", out.get().asFile.path, conf) })
+    // The argument provider is no input: the conf is, so that the two realms' tasks are not each other's from the cache.
+    inputs.property("conf", conf)
     outputs.dir(out).withPropertyName("bundle")
     outputs.cacheIf { true }
     // A public build's empty folder is no strict build's result.
@@ -231,6 +234,7 @@ val labBundle = tasks.register<JavaExec>("labBundle") {
     maxHeapSize = "512m"
     jvmArgs(worldJvm)
 }
+val labBundles = listOf(labBundle("radium", "uranium.conf"), labBundle("kimchi", "rsccoleslaw.conf"))
 
 // What other builds take of this one: the module and its runtime (web/frontend's lab page), the bundle maker's class path
 // (web's mapBake-<key>), and the lab's tests' bundle.
@@ -241,7 +245,7 @@ artifacts {
     add("worldModule", wasmDir.map { it.file("world.wasm") }) { builtBy("generateWasmGC") }
     add("worldModule", layout.buildDirectory.file("wasm/world-runtime.js")) { builtBy(wasmRuntime) }
     add("worldBundleTool", tasks.jar)
-    add("labBundle", layout.buildDirectory.dir("lab-bundle")) { builtBy(labBundle) }
+    add("labBundle", layout.buildDirectory.dir("lab-bundle")) { builtBy(labBundles) }
 }
 
 val nodeDist = tasks.register<Sync>("nodeDist") {

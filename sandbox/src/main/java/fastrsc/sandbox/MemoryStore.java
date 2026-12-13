@@ -77,20 +77,27 @@ final class MemoryStore implements WorldStore {
 
     /**
      * Holds {@code c} as a save of it would have left it, in place of any character of its name: a new character's
-     * stats but for {@code c}'s levels, each at the experience its level starts at, and its items.
+     * stats but for {@code c}'s levels, each at the experience its level starts at, and its items, a worn one in the
+     * equipment tab on a world with one ({@code equipmentTab}), else wielded in the inventory.
      */
-    void put(Character c, fastrsc.server.login.SkillTable skills) {
+    void put(Character c, fastrsc.server.login.SkillTable skills, boolean equipmentTab) {
         int[] level = skills.minLevels().clone();
         int[] xp = skills.newXp();
         for (Map.Entry<Integer, Integer> e : c.levels().entrySet()) {
             level[e.getKey()] = e.getValue();
             xp[e.getKey()] = fastrsc.server.login.SkillTable.experienceForLevel(e.getValue());
         }
-        List<CharacterRow.Slot> inventory = slots(c.inventory());
+        List<Character.Item> carried = new ArrayList<>();
+        List<Character.Item> worn = new ArrayList<>();
+        for (Character.Item i : c.inventory()) {
+            (equipmentTab && i.wielded() ? worn : carried).add(i);
+        }
+        List<CharacterRow.Slot> inventory = slots(carried);
+        List<CharacterRow.Slot> equipment = slots(worn);
         List<CharacterRow.Slot> bank = slots(c.bank());
         // Logged in before, so that its login is no new character's, which the world would move and kit out.
         CharacterRow row = new CharacterRow(nextId++, c.username(), c.password(), c.group(), c.x(), c.y(), 1, 1, "0.0.0.0", 0, 0, 0,
-                level, level.clone(), CharacterRow.xp(xp), inventory, List.of(), bank, new TreeMap<>(), new LinkedHashMap<>(),
+                level, level.clone(), CharacterRow.xp(xp), inventory, equipment, bank, new TreeMap<>(), new LinkedHashMap<>(),
                 new LinkedHashMap<>(), NEW_APPEARANCE, new CharacterRow.Counts(0, 0, 0), CharacterRow.Settings.DEFAULT, null, List.of(),
                 List.of(), CharacterRow.noPresets(fastrsc.server.model.player.Player.BANK_PRESETS), null);
         rows.put(c.username().toLowerCase(Locale.ROOT), row);

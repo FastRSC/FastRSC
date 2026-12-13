@@ -11,7 +11,6 @@ import java.nio.ByteBuffer;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -76,7 +75,7 @@ class WaterfallStatueLiveTest {
     }
 
     private static void statue(Path dir, List<String> placed, boolean opens) throws Exception {
-        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", Map.of(), new ContentLiveWorld.Character("diver", 10, 120, 648));
+        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", ContentLiveWorld.FAST, new ContentLiveWorld.Character("diver", 10, 120, 648));
                 ContentLiveWorld.Client client = live.logIn("diver")) {
             int[] statue = beside(live, STATUE, GLARIALS_AMULET, 4, placed);
             use(client, statue);
@@ -110,7 +109,7 @@ class WaterfallStatueLiveTest {
 
     @Test
     void theRewardClearsAllEighteen(@TempDir Path dir) throws Exception {
-        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", Map.of(), new ContentLiveWorld.Character("diver", 10, 120, 648));
+        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", ContentLiveWorld.FAST, new ContentLiveWorld.Character("diver", 10, 120, 648));
                 ContentLiveWorld.Client client = live.logIn("diver")) {
             int[] chalice = beside(live, CHALICE, GLARIALS_URN, 4, placements(true));
             use(client, chalice);

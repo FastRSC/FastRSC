@@ -1,2 +1,0 @@
-import {bot, done, idle, list, walk, stop, WARNING, type Action, type DoneType, type Items} from "@fastrsc/bot";
-import {} from "@fastrsc/bot";

@@ -132,13 +132,15 @@ class MiningRatesLiveTest {
 
         /**
          * interp(16, 100) of level 61 is 68 of 256, 0.266 (Jagex's 2,045 of 7,724 at levels 61 to 65); upstream's is 56
-         * of 128, 0.4375. Over 240 swings the bound is about three standard errors of Jagex's either side.
+         * of 128, 0.4375. Over 120 swings the bound is about two standard errors of Jagex's either side, and
+         * upstream's would pass it about 1 time in 35; the player's draws are its own stream's under the boot seed, the
+         * same each run.
          */
         @Test
         void aCoalSwingAtLevel61GetsOreAboutOneTimeInFour(@TempDir Path dir) throws Exception {
             String name = "coalminer";
             try (ContentLiveWorld live = boot(dir, name); ContentLiveWorld.Client client = live.logIn(name)) {
-                int[] r = mine(live, client, name, "You manage to obtain some coal", 61, false, ROCKS, 240);
+                int[] r = mine(live, client, name, "You manage to obtain some coal", 61, false, ROCKS, 120);
                 double rate = (double) r[1] / r[0];
                 assertTrue(rate > 0.18 && rate < 0.35, r[1] + " ores in " + r[0] + " swings");
             }

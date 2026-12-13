@@ -93,16 +93,22 @@ for (const t of tapped) {
 }
 
 // The catalogue: a script per error the compiler makes, and the TypeScript oxc's tree has otherwise than TypeScript's.
-const BOT =
-    'import {bot, done, idle, list, walk, stop, WARNING, type Action, type DoneType, type Items} from "@fastrsc/bot";\n';
 const LIBS = 'import {gather, inventoryFull, lowHP, walkTo} from "@fastrsc/library";\n';
-const tick = (body: string, more = "") => `${BOT}${LIBS}${more}\nexport function onTick(): Action {\n${body}\n}\n`;
+const tick = (body: string, more = "") => `${LIBS}${more}\nexport function onTick(): Action {\n${body}\n}\n`;
 const fn = (body: string) => tick("return done();", `function f(n: number): Action {\n${body}\n}\n`);
 
 const TOPS = [
     "",
     "export function onTick() { return 1; }",
-    'import {walk} from "@fastrsc/bot";\nexport function onTick() { return walk(1, 2); }',
+    'export function onTick() { return walk(1, 2); }',
+    "export function onTick() { return bot.walk; }",
+    "export function onTick() { return bot.fly(1); }",
+    "export function onTick() { return bot.idle(); }",
+    "const bot = 1;",
+    "let list = 1;",
+    "function done() {}",
+    "function Action() {}",
+    "const ItemId = 1;",
     "export default function () {}",
     "export default function onTick() {}",
     "declare function g(): Action;",
@@ -154,25 +160,29 @@ const TOPS = [
     "export = 1;",
     "import x = require('x');",
     "import './x';",
-    'import "@fastrsc/bot";',
-    'import {} from "@fastrsc/bot";',
-    'import * as all from "@fastrsc/bot";',
-    'import def from "@fastrsc/bot";',
-    'import def, {bot as b2} from "@fastrsc/bot";',
-    'import {walk as go} from "@fastrsc/bot";',
-    'import {walk as walk} from "@fastrsc/bot";',
-    'import {"walk" as go} from "@fastrsc/bot";',
-    'import {fly} from "@fastrsc/bot";',
-    'import {type fly} from "@fastrsc/bot";',
-    'import type {bot as b} from "@fastrsc/bot";',
-    'import type {walk} from "@fastrsc/bot";',
-    'import type {Seen} from "@fastrsc/bot";',
-    'import {type Seen, type Npc} from "@fastrsc/bot";',
-    'import {Seen} from "@fastrsc/bot";',
-    'import {bot} from "@fastrsc/bot";',
-    'import {WARNING} from "@fastrsc/bot";',
-    'import type {WARNING} from "@fastrsc/bot";',
-    'import {type DoneType} from "@fastrsc/bot";',
+    'import "@fastrsc/radium";',
+    'import {} from "@fastrsc/radium";',
+    'import * as all from "@fastrsc/radium";',
+    'import def from "@fastrsc/radium";',
+    'import def, {bot as b2} from "@fastrsc/radium";',
+    'import {walkTo} from "@fastrsc/kimchi";',
+    'import {bot as b} from "@fastrsc/library";',
+    'import {type Action} from "@fastrsc/library";',
+    'import {ItemId} from "@fastrsc/library";',
+    'import {walk as go} from "@fastrsc/radium";',
+    'import {walk as walk} from "@fastrsc/radium";',
+    'import {"walk" as go} from "@fastrsc/radium";',
+    'import {fly} from "@fastrsc/radium";',
+    'import {type fly} from "@fastrsc/radium";',
+    'import type {bot as b} from "@fastrsc/radium";',
+    'import type {walk} from "@fastrsc/radium";',
+    'import type {Seen} from "@fastrsc/radium";',
+    'import {type Seen, type Npc} from "@fastrsc/radium";',
+    'import {Seen} from "@fastrsc/radium";',
+    'import {bot} from "@fastrsc/radium";',
+    'import {WARNING} from "@fastrsc/radium";',
+    'import type {WARNING} from "@fastrsc/radium";',
+    'import {type DoneType} from "@fastrsc/radium";',
     'import {fly} from "@fastrsc/library";',
     'import {gather} from "@fastrsc/library";',
     'import {walkTo} from "./library";',
@@ -216,8 +226,8 @@ const STATEMENTS = [
     "return;",
     "return null;",
     "return undefined;",
-    "return walk(1, 2);",
-    "walk(1, 2);",
+    "return bot.walk(1, 2);",
+    "bot.walk(1, 2);",
     "done();",
     "done(WARNING);",
     "done('a');",
@@ -288,13 +298,13 @@ const STATEMENTS = [
     "n;",
     "'str';",
     "`t`;",
-    "(walk(1, 2));",
+    "(bot.walk(1, 2));",
     "(f(1));",
     "await f(1);",
     "await 1;",
     "f(1) ?? done();",
     "f(...[1]);",
-    "walk(...[1, 2]);",
+    "bot.walk(...[1, 2]);",
     "bot.level(...['Hits']);",
     "x++;",
     ";",
@@ -325,7 +335,7 @@ const STATEMENTS = [
     "return bot.level('Hits', 1);",
     "return bot.x();",
     "return bot.fly();",
-    "return bot.act(walk(1, 2));",
+    "return bot.act(bot.walk(1, 2));",
     "return bot?.x;",
     "return bot.inventory?.length;",
     "return bot.inventory.at?.(0);",
@@ -456,10 +466,10 @@ const STATEMENTS = [
     "return Math.ceil(n);",
     "return Math.hypot(1, 2);",
     "return Math?.min(1);",
-    "return walk(1);",
-    "return walk(1, 2, 3);",
-    "return stop('a');",
-    "return stop();",
+    "return bot.walk(1);",
+    "return bot.walk(1, 2, 3);",
+    "return bot.stop('a');",
+    "return bot.stop();",
     "return done(WARNING, n > 1 ? 'a' : 'b');",
     "return done(WARNING, `${n}`);",
     "return done() ?? done(WARNING);",
@@ -483,8 +493,8 @@ const STATEMENTS = [
     "return WARNING();",
     "return WARNING.x;",
     "return done(WARNING) ?? WARNING;",
-    "return [walk(1, 2), idle()];",
-    "return f(1) ?? walk(1, 2);",
+    "return [bot.walk(1, 2), idle()];",
+    "return f(1) ?? bot.walk(1, 2);",
     "return gather(['Tree']) ?? walkTo(1, 2);",
     "return lowHP() ? idle() : done();",
     "return walkTo(1, 2) ?? f(2);",
@@ -563,7 +573,7 @@ const FUNCTIONS = [
 ];
 const catalogue: string[] = [];
 for (const t of TOPS) {
-    catalogue.push(`${t}\n${tick("return done();")}`, `${BOT}${t}`, t);
+    catalogue.push(`${t}\n${tick("return done();")}`, `${LIBS}${t}`, t);
 }
 for (const s of STATEMENTS) {
     catalogue.push(tick(`let n = 1;\n${s}\nreturn done();`), fn(s), tick(s, "let n = 1;\nconst k = 2;"));
@@ -575,7 +585,8 @@ for (const c of [
     "let x = 1;",
     "export const x = 1;",
     'import {gather} from "@fastrsc/library";',
-    'import {bot, done} from "@fastrsc/bot";\nexport function onTick() { return done(); }',
+    'import {bot, done} from "@fastrsc/radium";\nexport function onTick() { return done(); }',
+    'import {walkTo} from "@fastrsc/library";\nexport function f() { return walkTo(1, 2); }',
     "function f() {}\nexport function g() {}",
     "export default function g() {}",
     "export function onTick(): Action { return 1; }",
@@ -585,9 +596,101 @@ for (const c of [
     add("catalogue, the library", c, false);
     add("catalogue, the library", `${LIBRARY}\n${c}`, false);
 }
+// Defs: constants, lookups and commands, either realm's.
+for (const s of [
+    "return ItemId.COINS.id > 0 ? done() : idle();",
+    "return ItemId.COINS?.id > 0 ? done() : idle();",
+    "return ItemId.NOT_A_THING ? done() : idle();",
+    "return ItemId ? done() : idle();",
+    "return ItemDef ? done() : idle();",
+    "return ItemDef.byName ? done() : idle();",
+    "return ItemDef.byName('Coins') == ItemId.COINS ? done() : idle();",
+    "return ItemDef.byName('Nothing at all') ? done() : idle();",
+    "return ItemDef.byName('Party Hat') ? done() : idle();",
+    "return NpcDef.byName('Goblin') ? done() : idle();",
+    "return ItemDef.byId(10) == ItemId.COINS ? done() : idle();",
+    "return ItemDef.byId(100000) ? done() : idle();",
+    "return ItemDef.byId(-1) ? done() : idle();",
+    "return ItemDef.byId(bot.x) ? done() : idle();",
+    "return ItemDef.byName(bot.messages.at(-1) ?? '') ? done() : idle();",
+    "return ItemDef.byName() ? done() : idle();",
+    "return ItemDef.fly(1) ? done() : idle();",
+    "return ItemId.COINS.fly ? done() : idle();",
+    "return ItemId.COINS.name(1) ? done() : idle();",
+    "return ItemId.BONECRUSHER ? done() : idle();",
+    "return bot.interact(bot.nearestScenery(SceneryId.TREE_WILLOW), 'Chop');",
+    "return bot.interact(bot.nearestScenery(SceneryId.TREE_WILLOW), 'Mine');",
+    "return bot.interact(bot.nearestScenery([SceneryId.TREE_WILLOW, SceneryId.ROCK_IRON]), 'Smash');",
+    "return bot.interact(bot.nearestScenery(list([SceneryId.TREE_WILLOW])), 'Smash');",
+    "return bot.interact(bot.nearestNpc(NpcId.BANKER), 'Bank');",
+    "return bot.interact(bot.nearestWall(WallId.DOOR), bot.messages.at(-1) ?? '');",
+    "return bot.nearestScenery(SceneryId.TREE_WILLOW, {command: 'Fish'}) ? done() : idle();",
+    "return bot.nearestNpc(NpcId.BANKER, {command: 'Talk'}) !== undefined ? done() : idle();",
+    "return bot.nearestNpc(NpcId.GOBLIN_LVL7, {inCombat: false, command: 'Attack'}) ? done() : idle();",
+    "return bot.nearestNpc(NpcId.GOBLIN_LVL7, {inCombat: bot.inCombat}) ? done() : idle();",
+    "return bot.nearestScenery(SceneryId.TREE_WILLOW, {}) ? done() : idle();",
+    "return bot.nearestScenery(SceneryId.TREE_WILLOW, 'Chop') ? done() : idle();",
+    "return bot.nearestScenery(SceneryId.TREE_WILLOW, {inCombat: true}) ? done() : idle();",
+    "return bot.nearestScenery(SceneryId.TREE_WILLOW, {command: 'Chop', command: 'Chop'}) ? done() : idle();",
+    "return bot.nearestWall(WallId.DOOR, {['command']: 'Open'}) ? done() : idle();",
+    "return bot.nearestNpc(NpcId.BANKER, {command: 'Talk'}, 1) ? done() : idle();",
+    "return bot.itemCommand(bot.item(ItemId.TROUT), 'Eat');",
+    "return bot.sceneryAt(1, 2, SceneryId.TREE_WILLOW)?.def == SceneryId.TREE_WILLOW ? done() : idle();",
+    "return bot.wallAt(1, 2) === undefined ? done() : idle();",
+    "return (bot.nearestNpc(NpcId.BANKER) ?? bot.opponent)?.sees(1, 2) ? done() : idle();",
+    "return (ItemDef.byId(bot.x)?.value ?? 0) > 1 ? done() : idle();",
+    "return bot.inventory?.[0] ? done() : idle();",
+    "return bot.item(ItemId.COINS)?.def?.name == 'Coins' ? done() : idle();",
+]) {
+    add("catalogue, defs", tick(s));
+}
+for (const c of [
+    "export function f() { return ItemId.COINS; }",
+    "export function f() { return ItemId.BONECRUSHER; }",
+]) {
+    add("catalogue, the library's defs", c, false);
+}
+
+// scriptConfig: a literal, settled as the script compiles.
+for (const c of [
+    "export const scriptConfig: ScriptConfig = {lab: {start: {x: 1, y: -2}, stats: {Woodcut: 30}}};",
+    "export const scriptConfig = {lab: {inventory: [{item: ItemId.IRON_AXE, amount: 1, worn: true}], bank: []}};",
+    'export const scriptConfig = {lab: {quests: {"Cook\'s Assistant": -1}, cache: {"a b": "x\\n😀", t: true, n: 0}}};',
+    "export const scriptConfig = {lab: {cache: {s: `plain`}}};",
+    "export const scriptConfig = ({lab: {start: {x: 1, y: 2}}});",
+    "export const scriptConfig = {};",
+    "export const scriptConfig = {lab: {start: {x: bot.x, y: 2}}};",
+    "export const scriptConfig = {lab: {start: {x: 1 + 1, y: 2}}};",
+    "export const scriptConfig = {lab: {start: {x: 1.5, y: 2}}};",
+    "export const scriptConfig = {lab: {start: {x: -0.5, y: 2}}};",
+    "export const scriptConfig = {lab: {begin: 1}};",
+    "export const scriptConfig = {other: 1};",
+    "export const scriptConfig = {lab: 1};",
+    "export const scriptConfig = 1;",
+    "export const scriptConfig = {lab: {cache: {1: 2}}};",
+    "export const scriptConfig = {lab: {cache: {a: 1, a: 2}}};",
+    "export const scriptConfig = {lab: {cache: {[`a`]: 1}}};",
+    "export const scriptConfig = {lab: {cache: {a() {}}}};",
+    "export const scriptConfig = {lab: {cache: {...{}}}};",
+    "export const scriptConfig = {lab: {inventory: [, 1]}};",
+    "export const scriptConfig = {lab: {inventory: [...[]]}};",
+    "export const scriptConfig = {lab: {inventory: [ItemId.NOT_A_THING]}};",
+    "export const scriptConfig = {lab: {inventory: [ItemDef.byName('Coins')]}};",
+    "export const scriptConfig = {lab: {cache: {s: `${1}`}}};",
+    "export let scriptConfig = {};",
+    "export const scriptConfig;",
+    "export const scriptConfig = {}, other = 1;",
+    "export const scriptConfig = {};\nexport const scriptConfig = {};",
+    "const ItemId = 1;\nexport const scriptConfig = {lab: {bank: [{item: ItemId.COINS, amount: 1}]}};",
+    "export const scriptConfig = {lab: {start: {x: 1, y: 2}}};\nexport const other = 1;",
+]) {
+    add("catalogue, scriptConfig", tick("return done();", `${c}\n`));
+    add("catalogue, scriptConfig in the library", c, false);
+}
+
 // Where UTF-16 offsets and UTF-8 offsets part: characters of one, two, three and four bytes before the code.
 for (const prefix of ["// é\n", "// 日本\n", "// 😀😀\n", "/* 𐐨 */ ", "﻿", "//  \n"]) {
-    for (const s of ["return walk(1);", "return q;", "return [1, , 2];", "let v = 1;\n(v) = 2;", "return '😀' + n;"]) {
+    for (const s of ["return bot.walk(1);", "return q;", "return [1, , 2];", "let v = 1;\n(v) = 2;", "return '😀' + n;"]) {
         add("catalogue, positions", prefix + tick(`let n = 1;\n${s}`));
     }
 }

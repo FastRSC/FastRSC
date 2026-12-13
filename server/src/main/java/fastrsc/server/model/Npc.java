@@ -104,6 +104,8 @@ public final class Npc extends Mob {
     /** {@code NpcBehavior}'s state and target. */
     public fastrsc.server.npc.NpcAi.State state = fastrsc.server.npc.NpcAi.State.ROAM;
     public Mob target;
+    /** NpcAi's: whether the type is a gnome baller, 0 until asked, then 1 for no and 2 for yes. */
+    public byte gnomeBaller;
 
     /** {@code Npc.addCombatDamage} (Npc.java:149-155): the running total and the damager's username hash. */
     public void addCombatDamage(long usernameHash, int damage) {

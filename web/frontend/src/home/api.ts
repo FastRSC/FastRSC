@@ -1,5 +1,6 @@
 import type {FloorsResponse} from "@livemap/api";
 import {noteAnswer} from "../pageState";
+import type {ClientFlags} from "../world/stock/model";
 
 /** The website's routes the home page reads and writes (docs/2026-11-27-users-and-accounts.md, docs/web-frontend.md). */
 
@@ -11,6 +12,8 @@ export interface Realm {
     /** Whether its 3D world is baked. */
     baked: boolean;
     worlds: number[];
+    /** The conf's flags the stock game GUI draws by; absent where the website has no conf for the realm. */
+    client?: ClientFlags;
 }
 
 export interface World {

@@ -13,15 +13,7 @@
     user-select: none;
 }
 
-.w3d-toggle {
-    margin-left: 8px;
-    display: flex;
-    align-items: center;
-    gap: 4px;
-}
-
 .w3d-status {
-    margin-left: 8px;
     opacity: 0.8;
 }
 
@@ -33,11 +25,20 @@
     cursor: pointer;
 }
 
-/* The view's own camera rail, over its right edge, from its top to its foot. */
+/* The view's own region grid: its camera rail over its right edge, its Layers panel and its foot. */
 .w3d-rail {
     z-index: 1000000;
     --ov-top-h: 0px;
-    --ov-foot-h: 0px;
+}
+
+.w3d-rail .w3d-toolbar {
+    position: static;
+    align-self: start;
+}
+
+/* The hovered tile lets the pointer through: taking it, the view would see the pointer leave and put the tile out. */
+.w3d-rail .foot [data-control="coords"] {
+    pointer-events: none;
 }
 
 .w3d-compass-hosted {
@@ -90,15 +91,9 @@
 }
 
 @media (pointer: coarse) {
-    .w3d-toolbar button,
-    .w3d-toggle {
+    .w3d-toolbar button {
         min-height: 40px;
         font-size: 15px;
-    }
-
-    .w3d-toggle input {
-        width: 20px;
-        height: 20px;
     }
 
     .w3d-menu-entry {

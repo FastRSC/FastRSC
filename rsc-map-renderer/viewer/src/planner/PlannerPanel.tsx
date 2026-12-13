@@ -1519,7 +1519,7 @@ function PackGrid({pack, nameOf}: {pack: PlanPackItem[] | undefined; nameOf: (id
                     }
                 >
                     <div className={`planner-pack-slot${it.equipped ? " worn" : ""}`}>
-                        <ItemIcon atlas={atlas} id={it.id} box={26} />
+                        <ItemIcon atlas={atlas} id={it.id} name={nameOf(it.id)} box={26} />
                         {it.amount > 1 && <span className="planner-pack-n">{it.amount}</span>}
                     </div>
                 </Tooltip>

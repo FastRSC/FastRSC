@@ -8,7 +8,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import fastrsc.server.ContentLiveWorld;
 import java.nio.ByteBuffer;
 import java.nio.file.Path;
-import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -58,7 +57,7 @@ class JoesBeersLiveTest {
 
     @Test
     void aBeerGoneByTheSecondHandOverLeavesJoeSober(@TempDir Path dir) throws Exception {
-        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", Map.of(), new ContentLiveWorld.Character("rescuer", 10, 120, 648));
+        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", ContentLiveWorld.QUICK, new ContentLiveWorld.Character("rescuer", 10, 120, 648));
                 ContentLiveWorld.Client client = live.logIn("rescuer")) {
             offer(live, client, "Would you care for another, my friend?");
             // Of the two left after the first, one goes.
@@ -71,7 +70,7 @@ class JoesBeersLiveTest {
 
     @Test
     void threeBeersMakeJoeDrunk(@TempDir Path dir) throws Exception {
-        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", Map.of(), new ContentLiveWorld.Character("rescuer", 10, 120, 648));
+        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", ContentLiveWorld.QUICK, new ContentLiveWorld.Character("rescuer", 10, 120, 648));
                 ContentLiveWorld.Client client = live.logIn("rescuer")) {
             offer(live, client, "You hand two more beers to the guard");
             ContentLiveWorld.waitFor(() -> drunk(live), "Joe drunk");

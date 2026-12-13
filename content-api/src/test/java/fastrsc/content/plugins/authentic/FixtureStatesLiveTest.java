@@ -9,7 +9,6 @@ import fastrsc.world.spawn.NpcLoc;
 import java.nio.ByteBuffer;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -106,7 +105,7 @@ class FixtureStatesLiveTest {
     }
 
     private static ContentLiveWorld boot(Path dir) throws Exception {
-        return ContentLiveWorld.boot(dir, "uranium.conf", Map.of(), new ContentLiveWorld.Character("fixture", 10, 120, 648));
+        return ContentLiveWorld.boot(dir, "uranium.conf", ContentLiveWorld.FAST, new ContentLiveWorld.Character("fixture", 10, 120, 648));
     }
 
     private static void magic(ContentLiveWorld live, int level) throws Exception {

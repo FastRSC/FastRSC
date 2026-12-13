@@ -1,0 +1,3 @@
+export function onTick() {
+    return idle() ?? bot.idle();
+}

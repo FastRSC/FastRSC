@@ -124,10 +124,18 @@ def report(directory, tree_for_names=None):
                             msg = (e.get('message') or e.text or '').strip().splitlines()
                             failures.append((t, f"{case.get('classname')}.{case.get('name')}", kind,
                                              msg[0][:300] if msg else ''))
+    cached = set()
+    for d in shard_dirs:
+        tsv = os.path.join(d, 'tasks.tsv')
+        if os.path.isfile(tsv):
+            for line in open(tsv, encoding='utf-8'):
+                f = line.rstrip('\n').split('\t')
+                if len(f) == 4 and f[3] == 'cache':
+                    cached.add(f[0])
     print('task                                          tests  failed  errors  skipped')
     for t in sorted(per_task):
         n = per_task[t]
-        print(f'{t:44} {n[0]:6}  {n[1]:6}  {n[2]:6}  {n[3]:7}')
+        print(f'{t:44} {n[0]:6}  {n[1]:6}  {n[2]:6}  {n[3]:7}' + ('  from the cache' if t in cached else ''))
         if n[1] or n[2]:
             bad += 1
     for t in sorted(split):
@@ -315,8 +323,260 @@ def place(run, top):
         print(f'fetched {rel} ({os.path.relpath(f, run).split(os.sep)[0]})')
 
 
+# What a change reaches (gh-check suggest, run --auto): the projects whose directories it changes, the projects whose
+# build files name one of those (project(":x"), the map renderer's openrsc.bot:<name>) or a path it changes, and so on
+# up; each reached project's `build`, and the test tasks the full check names beside `build`. A change to the build
+# itself (FULL_PATHS) reaches everything; one outside every project and every path a build file names reaches nothing.
+FULL_PATHS = ('build.gradle.kts', 'settings.gradle.kts', 'gradle.properties', 'gradle/', 'buildSrc/',
+              'rsc-map-renderer/build-logic/', 'rsc-map-renderer/gradle/', 'rsc-map-renderer/settings.gradle.kts',
+              'rsc-map-renderer/gradle.properties', 'ops/test-inputs.properties', 'ops/inputs.tsv', '.tool-versions')
+# Beside a reached project's `build`: what the full check names on its own.
+EXTRA_TASKS = {':server': [':server:differentialTest'], ':world': [':world:differentialTest']}
+TEST_READS = 'gradle/test-reads.tsv'
+MAP_RENDERER = 'rsc-map-renderer'
+STRING = re.compile(r'"([^"$\n]*)"')
+
+
+def all_projects(tree):
+    """Project directory (relative) -> project path: settings.gradle.kts's includes and the clients' loop."""
+    out = {d: p for d, p in projects(tree).items() if '$' not in d}
+    text = open(os.path.join(tree, 'settings.gradle.kts'), encoding='utf-8').read()
+    loop = re.search(r'for \(\(client, dir\) in listOf\((.*?)\)\)', text, re.S)
+    if loop:
+        for client, d in re.findall(r'"([\w-]+)" to "([\w-]+)"', loop.group(1)):
+            out[f'clients/{d}/{client}'] = f':clients:{client}'
+    out[''] = ':'
+    return out
+
+
+def map_projects(tree):
+    """The map renderer's project directories (relative to the tree) -> its project names."""
+    s = os.path.join(tree, MAP_RENDERER, 'settings.gradle.kts')
+    if not os.path.isfile(s):
+        return {}
+    names = re.findall(r'"(:[\w-]+)"', open(s, encoding='utf-8').read())
+    return {f'{MAP_RENDERER}/{n[1:]}': 'mr' + n for n in names}
+
+
+def project_graph(tree):
+    """(dirs, users, reads): each project's directory; for each project, the projects whose build files name it; for
+    each project, the tree paths its build file names outside its own directory."""
+    dirs = {**all_projects(tree), **map_projects(tree)}
+    by_path = {p: d for d, p in dirs.items()}
+    mr_names = {p[len('mr:'):]: p for p in by_path if p.startswith('mr:')}
+    users = {p: set() for p in by_path}
+    reads = {p: set() for p in by_path}
+    for d, p in dirs.items():
+        f = os.path.join(tree, d, 'build.gradle.kts')
+        if not os.path.isfile(f) or p == ':':
+            continue
+        text = open(f, encoding='utf-8').read()
+        for ref in re.findall(r'"(:[\w:-]+)"', text):
+            ref = ('mr' + ref) if p.startswith('mr:') else ref
+            while ref and ref not in users:
+                ref = ref.rpartition(':')[0]
+            if ref and ref not in (p, 'mr', ':'):
+                users[ref].add(p)
+        for name in re.findall(r'openrsc\.bot:([\w-]+)', text):
+            if name in mr_names:
+                users[mr_names[name]].add(p)
+        for name in re.findall(r'includedBuild\("rsc-map-renderer"\)\.task\(":([\w-]+):', text):
+            if name in mr_names:
+                users[mr_names[name]].add(p)
+        if 'projects.map' in text and ':map' in users:
+            users[':map'].add(p)
+        for s in STRING.findall(text):
+            if s.startswith('../'):
+                rel = os.path.normpath(os.path.join(d, s))
+            elif '/' in s or s in ('docs',):
+                rel = os.path.normpath(s)
+            else:
+                continue
+            if rel.startswith('..') or not os.path.exists(os.path.join(tree, rel)):
+                continue
+            if not (rel == d or rel.startswith(d + '/')):
+                reads[p].add(rel)
+    return dirs, users, reads
+
+
+def owner(dirs, path):
+    """The project whose directory holds path: the deepest one."""
+    best = ''
+    for d in dirs:
+        if d and (path == d or path.startswith(d + '/')) and len(d) > len(best):
+            best = d
+    return dirs[best] if best else None
+
+
+def test_reads(tree):
+    """Path in the tree -> the projects whose tests read it (gradle/test-reads.tsv, the root build's declarations)."""
+    out = {}
+    f = os.path.join(tree, TEST_READS)
+    if os.path.isfile(f):
+        for line in open(f, encoding='utf-8'):
+            line = line.split('#')[0].strip()
+            if line:
+                project, path = line.split('\t')
+                out.setdefault(path.rstrip('/'), set()).add(project)
+    return out
+
+
+def affected(tree, paths):
+    """(full, projects, tasks, why): whether the change reaches everything, the fastrsc projects it reaches, their tasks,
+    and for each changed path what it reached."""
+    dirs, users, reads = project_graph(tree)
+    extra = test_reads(tree)
+    paths = [p for p in paths if p]
+    full = [p for p in paths if any(p == f or (f.endswith('/') and p.startswith(f)) for f in FULL_PATHS)]
+    if full:
+        return True, [], [], {p: 'the build itself: everything' for p in full}
+    # A project's own tests and the notes they read (docs/) reach it alone; its other files, and any other path a build
+    # file names, reach the projects that build on it too.
+    hit, alone, why = set(), set(), {}
+    for p in paths:
+        reached, mine_only = set(), set()
+        o = owner(dirs, p)
+        if o and o != ':':
+            d = next(d for d, q in dirs.items() if q == o)
+            (mine_only if p.startswith(d + '/src/test/') else reached).add(o)
+        for q, rs in reads.items():
+            if any(p == r or p.startswith(r + '/') for r in rs):
+                (mine_only if p.startswith('docs/') else reached).add(q)
+        for prefix, qs in extra.items():
+            if p == prefix or p.startswith(prefix + '/'):
+                mine_only.update(qs)
+        why[p] = ' '.join(sorted(reached | mine_only)) or 'nothing'
+        hit |= reached
+        alone |= mine_only
+    todo = list(hit)
+    while todo:
+        p = todo.pop()
+        for u in users.get(p, ()):
+            if u not in hit:
+                hit.add(u)
+                todo.append(u)
+    mine = sorted(p for p in hit | alone if not p.startswith('mr:') and p != ':')
+    tasks = []
+    for p in mine:
+        tasks.append(f'{p}:build')
+        tasks.extend(EXTRA_TASKS.get(p, []))
+    return False, mine, tasks, why
+
+
+def weights(times_file):
+    """(test task -> its classes' seconds, task -> own seconds) from test-times.tsv."""
+    tests, others = {}, {}
+    if os.path.isfile(times_file):
+        for line in open(times_file, encoding='utf-8'):
+            if line.startswith('#') or not line.strip():
+                continue
+            f = line.rstrip('\n').split('\t')
+            if f[1] == '+':
+                others[f[0]] = others.get(f[0], 0.0) + float(f[2])
+            else:
+                tests[f[0]] = tests.get(f[0], 0.0) + float(f[2])
+    return tests, others
+
+
+# A shard's share by the estimate: about 4 minutes of its work beside its 2 minutes of setting up; the deal's fit
+# (shard.init.gradle): a sixth of the test classes' seconds, a quarter of the other tasks'.
+SHARD_SECONDS = 240.0
+MAX_SHARDS = 16
+
+
+def estimate(tree, gradle_args):
+    """(seconds, shards): the work the Gradle arguments ask for by test-times.tsv, and the shards that end it in about
+    SHARD_SECONDS each. A project's `build`/`check`/`test` counts its test tasks and its other tasks; a named task its
+    own weight and its project's other tasks'; --tests asks for one shard."""
+    if '--tests' in gradle_args:
+        return 0.0, 1
+    tests, others = weights(os.path.join(tree, 'tools/checks/test-times.tsv'))
+    dirs, users, _ = project_graph(tree)
+    known = set(dirs.values())
+    excluded = {gradle_args[i + 1] for i, a in enumerate(gradle_args) if a == '-x' and i + 1 < len(gradle_args)}
+    wanted_projects, wanted_tests = set(), set()
+    skip = False
+    for a in gradle_args:
+        if skip:
+            skip = False
+            continue
+        if a in ('-x', '--init-script', '--tests'):
+            skip = True
+            continue
+        if a.startswith('-'):
+            continue
+        if a in ('build', 'check', 'test'):
+            wanted_projects |= {p for p in known if not p.startswith('mr:') and p != ':'}
+            wanted_tests |= {t for t in tests if a != 'test' or t.endswith(':test')}
+            continue
+        if not a.startswith(':'):
+            continue
+        p, _, name = a.rpartition(':')
+        if p in known:
+            wanted_projects.add(p)
+            if name in ('build', 'check'):
+                wanted_tests |= {t for t in tests if t.rpartition(':')[0] == p}
+            elif a in tests:
+                wanted_tests.add(a)
+    for x in excluded:
+        wanted_tests.discard(x)
+    work = sum(tests[t] for t in wanted_tests) / 6.0
+    work += sum(s for t, s in others.items() if t.rpartition(':')[0] in wanted_projects and t not in excluded) / 4.0
+    shards = max(1, min(MAX_SHARDS, -(-int(work) // int(SHARD_SECONDS))))
+    return work, shards
+
+
+FAILED_TASK = re.compile(r"Execution failed for task '(:[^']+)'")
+
+
+def failed(directory):
+    """The Gradle arguments that run again what failed in a fetched run: each failed test class with --tests after its
+    task, and each task that failed without a failed test (a compile, a lint)."""
+    shard_dirs = sorted(glob.glob(os.path.join(directory, 'shard-*')))
+    if not shard_dirs:
+        sys.exit(f'no shard results in {directory}: gh-check fetch it first')
+    mods = {}
+    for d in shard_dirs:
+        t = os.path.join(d, 'projects.tsv')
+        if os.path.isfile(t):
+            mods = dict(line.rstrip('\n').split('\t') for line in open(t, encoding='utf-8') if '\t' in line)
+            break
+    classes = {}
+    for d in shard_dirs:
+        for head, task, f in reports(d):
+            a = suite(f)
+            if a and (int(a.get('failures', 0)) or int(a.get('errors', 0))):
+                classes.setdefault(task_path(mods, head, task), set()).add(a.get('name', '').split('$')[0])
+    tasks = set()
+    for d in shard_dirs:
+        log = os.path.join(d, 'gradle.log')
+        if os.path.isfile(log):
+            tasks.update(FAILED_TASK.findall(open(log, encoding='utf-8', errors='replace').read()))
+    out = []
+    for t in sorted(classes):
+        out.append(t)
+        for c in sorted(classes[t]):
+            out += ['--tests', c]
+    for t in sorted(tasks - set(classes)):
+        out.append(t)
+    return out
+
+
 def main():
     a = sys.argv[1:]
+    if a[:1] == ['affected'] and len(a) == 2:
+        full, mine, tasks, why = affected(a[1], [p.strip() for p in sys.stdin])
+        for p, w in sorted(why.items()):
+            print(f'# {p}: {w}', file=sys.stderr)
+        print('FULL' if full else ' '.join(tasks))
+        return
+    if a[:1] == ['estimate'] and len(a) >= 2:
+        work, shards = estimate(a[1], a[2:])
+        print(f'{shards} {work:.0f}')
+        return
+    if a[:1] == ['failed'] and len(a) == 2:
+        print('\0'.join(failed(a[1])))
+        return
     if a[:1] == ['args'] and len(a) == 4:
         args(a[1], a[2], a[3])
         return

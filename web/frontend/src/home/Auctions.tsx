@@ -15,7 +15,7 @@ import {
     type Realm,
 } from "./api";
 import {useSite} from "./boot";
-import {useItemFacts} from "./CharacterDetail";
+import {useItemFacts} from "../itemFacts";
 import {PageIcon} from "./icons";
 import {AUCTION_COLUMNS, AUCTIONS_FIRST, each, shownListings, sortClick} from "./logic";
 import {num} from "./numbers";
@@ -179,7 +179,12 @@ export function Auctions({realms, realm, me}: {realms: Realm[]; realm: string | 
                         <div key={l.handle} className={cls + (removed ? " gone" : "")}>
                             <span className="ah-item">
                                 <span className="ah-icon">
-                                    <ItemIcon atlas={atlas} id={l.item} box={32} />
+                                    <ItemIcon
+                                        atlas={atlas}
+                                        id={l.item}
+                                        name={name(l.item) || `Item ${String(l.item)}`}
+                                        box={32}
+                                    />
                                 </span>
                                 <span className="ah-name">{name(l.item)}</span>
                             </span>

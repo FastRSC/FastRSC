@@ -1,0 +1,7 @@
+export function onTick(): Action {
+step();
+return done();
+}
+function step(): Action {
+return idle();
+}

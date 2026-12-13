@@ -7,61 +7,71 @@ import {EMPTY_WORLD} from "@livemap/worldPools";
 import {BakedPlaces, drawnWorld} from "../../../world/ownWorld.ts";
 import {loadCollision} from "../../../world/play/collisionLoad.ts";
 import type {Collision} from "../../../world/play/collision.ts";
+import type {Landscape} from "../../../world/stock/minimapLoad.ts";
+import type {Realm} from "../lang/api.ts";
 import {TICK_MS} from "./lab.ts";
 import {loadWorld} from "./module.ts";
 import type {FromWorker, Snapshot, ToWorker} from "./protocol.ts";
 import {LIBRARY_COMPILED} from "../scriptSources.ts";
 import {LabSession, type WorldSource} from "./session.ts";
+import {StartRefused} from "./start.ts";
 
 const FLOOR_ROWS = 944;
 const HITS = 3;
 /** At most one snapshot this often while running, ms: a 64× world ticks faster than a page draws. */
 const SNAPSHOT_MS = 30;
+/** How far behind its schedule the world may fall and still catch up, ms. */
+const BEHIND_MS = 100;
 
 const post = (m: FromWorker) => postMessage(m);
 
-let source: WorldSource | null = null;
+/** Each realm's world, once booted, and its scenery and doors as baked, once in. */
+const worlds = new Map<Realm, {source: WorldSource; baked: BakedPlaces}>();
 let session: LabSession | null = null;
-let baked = BakedPlaces.NONE;
 let running = false;
 let speed = 1;
 let timer: ReturnType<typeof setTimeout> | undefined;
 /** The work in hand, in order: a start, a tick. One at a time, so no message lands in the middle of a tick. */
 let queue: Promise<void> = Promise.resolve();
 let lastPost = 0;
+/** When the next tick is due, `performance.now()`'s ms. */
+let due = 0;
 
-async function boot(m: Extract<ToWorker, {k: "boot"}>): Promise<void> {
-    const t0 = performance.now();
-    setAssetRoot(m.root, true);
+/** The realm's world, fetched from its bake at `root` the first time. */
+async function boot(realm: Realm, root: string): Promise<{source: WorldSource; baked: BakedPlaces}> {
+    const known = worlds.get(realm);
+    if (known) return known;
+    setAssetRoot(root, true);
     const fetched = async (path: string) => {
         const r = await fetch(asset(path));
         if (!r.ok) throw new Error(`${path}: ${String(r.status)}`);
         return r;
     };
     const bytes = async (path: string) => new Uint8Array(await (await fetched(path)).arrayBuffer());
-    const [runtime, wasm, bundle, about, collision] = await Promise.all([
+    const about = (await (await fetched("/api/lab/world.json")).json()) as {conf: string; landscape: Landscape};
+    const [runtime, wasm, bundle, collision] = await Promise.all([
         fetched("/api/lab/world-runtime.js").then((r) => r.text()),
         bytes("/api/lab/world.wasm"),
         bytes("/api/lab/world.bundle"),
-        fetched("/api/lab/world.json").then((r) => r.json() as Promise<{conf: string}>),
-        everyFloor(),
+        everyFloor(about.landscape),
     ]);
     // The world logs what it does on its standard error (GameWorld.log): the page's console has it as its log.
     const load = () => loadWorld(runtime, wasm, {out: (l) => console.log(l), err: (l) => console.log(l)});
-    source = {load, bundle, conf: about.conf, collision};
+    const world = {source: {load, realm, bundle, conf: about.conf, collision}, baked: BakedPlaces.NONE};
+    worlds.set(realm, world);
     void Promise.all([fetchScenery(), fetchDoorData()]).then(([scenery, doors]) => {
-        baked = new BakedPlaces(
+        world.baked = new BakedPlaces(
             scenery.map((p) => ({id: p.id, x: p.x, z: p.floor * FLOOR_ROWS + p.z, dir: p.dir})),
             (doors?.boundaries ?? []).map((p) => ({id: p.id, x: p.x, z: p.floor * FLOOR_ROWS + p.z, dir: p.dir})),
         );
     });
-    post({k: "booted", ms: Math.round(performance.now() - t0)});
+    return world;
 }
 
 /** The landscape's collision, every floor in: a floor that came in during a run would change what its bot can walk. */
-async function everyFloor(): Promise<Collision> {
+async function everyFloor(landscape: Landscape): Promise<Collision> {
     let wake: () => void = () => undefined;
-    const c = await loadCollision("authentic", () => wake());
+    const c = await loadCollision(landscape, () => wake());
     while ([0, 1, 2, 3].some((p) => c.floor(p) === null)) {
         await new Promise<void>((resolve) => {
             wake = resolve;
@@ -76,38 +86,50 @@ function then(work: () => Promise<void>): void {
         running = false;
         console.error(e);
         post({k: "error", message: `the world stopped: ${String(e)}`});
-        snapshot();
+        return snapshot();
     });
 }
 
 function schedule(): void {
     clearTimeout(timer);
     if (!running) return;
-    const due = performance.now() + TICK_MS / speed;
+    const interval = TICK_MS / speed;
+    const now = performance.now();
+    // Each tick is due a tick after the last one was, not after it ran, so a timer firing late costs the rate nothing;
+    // one too far behind, or due later than a tick from now, starts the count afresh.
+    if (due < now - BEHIND_MS || due > now + interval) due = now;
+    due += interval;
     then(async () => {
         if (!running || !session) return;
         await session.step();
         if (session.bot.stopped !== null) running = false;
-        if (performance.now() - lastPost >= SNAPSHOT_MS || !running) snapshot();
+        if (performance.now() - lastPost >= SNAPSHOT_MS || !running) await snapshot();
         timer = setTimeout(schedule, Math.max(0, due - performance.now()));
     });
 }
 
-function snapshot(): void {
+async function snapshot(): Promise<void> {
     if (!session) return;
     lastPost = performance.now();
-    const {bot, script} = session;
+    const at = session;
+    const character = await at.character();
+    if (session !== at) return;
+    const {bot, script} = at;
     const v = bot.client.view;
     const hits = v?.client.stats ? {current: v.client.stats.current[HITS], max: v.client.stats.base[HITS]} : null;
     const s: Snapshot = {
         k: "tick",
         tick: bot.tick,
-        seed: session.origin.seed,
-        world: v ? drawnWorld({...EMPTY_WORLD, tick: v.tick}, [{view: v, tickOffset: 0}], baked) : EMPTY_WORLD,
+        seed: at.origin.seed,
+        world: v
+            ? drawnWorld({...EMPTY_WORLD, tick: v.tick}, [{view: v, tickOffset: 0}], worlds.get(at.world.realm)?.baked)
+            : EMPTY_WORLD,
         name: bot.client.name,
         at: v ? {x: v.self.x, y: v.self.y} : null,
         hits,
-        inventory: (v?.client.inventory ?? []).map((i) => ({id: i.id, amount: i.amount, wielded: i.wielded})),
+        held: bot.client.held(),
+        character,
+        answers: at.answers(),
         log: bot.log.slice(-40),
         evals: bot.evals.slice(-40),
         run: bot.runFor === script ? bot.run : null,
@@ -123,20 +145,28 @@ onmessage = (e: MessageEvent<ToWorker>) => {
     const m = e.data;
     switch (m.k) {
         case "boot":
-            then(() => boot(m));
+            then(async () => {
+                const t0 = performance.now();
+                await boot(m.realm, m.root);
+                post({k: "booted", ms: Math.round(performance.now() - t0)});
+            });
             break;
         case "open":
             running = false;
             clearTimeout(timer);
             then(async () => {
-                if (!source) return;
                 session = null;
-                session = await LabSession.start(
-                    source,
-                    {seed: m.seed, template: m.template, source: m.source},
-                    LIBRARY_COMPILED,
-                );
-                snapshot();
+                const {source} = await boot(m.realm, m.root);
+                try {
+                    session = await LabSession.start(source, {seed: m.seed, source: m.source}, LIBRARY_COMPILED);
+                } catch (e) {
+                    if (!(e instanceof StartRefused)) throw e;
+                    post({k: "error", message: e.message});
+                    return;
+                }
+                const {fatigue, openpkPoints} = session.world.flags;
+                post({k: "started", quests: session.quests(), traits: {fatigue, openpkPoints}});
+                await snapshot();
             });
             break;
         case "edit": {
@@ -147,10 +177,19 @@ onmessage = (e: MessageEvent<ToWorker>) => {
         case "poke":
             session?.input({k: "poke", poke: m.poke});
             break;
+        case "character":
+            session?.input({k: "character", n: m.n, edit: m.edit});
+            // A paused run is at a tick boundary: the edit is made now, as the next tick would make it first.
+            if (!running)
+                then(async () => {
+                    await session?.applyInputs();
+                    await snapshot();
+                });
+            break;
         case "run":
             running = m.on && session !== null && session.bot.stopped === null;
             schedule();
-            snapshot();
+            then(snapshot);
             break;
         case "speed":
             speed = m.times;
@@ -159,7 +198,7 @@ onmessage = (e: MessageEvent<ToWorker>) => {
             if (!running)
                 then(async () => {
                     await session?.step();
-                    snapshot();
+                    await snapshot();
                 });
             break;
     }

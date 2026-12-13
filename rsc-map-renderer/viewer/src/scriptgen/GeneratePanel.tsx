@@ -309,7 +309,7 @@ export function GeneratePanel(props: GeneratePanelProps) {
                             {settings.items.map((it, i) => (
                                 <tr key={it.id}>
                                     <td>
-                                        <ItemIcon atlas={atlas} id={it.id} box={24} />
+                                        <ItemIcon atlas={atlas} id={it.id} name={nameOf(it.id)} box={24} />
                                     </td>
                                     <td className="scriptgen-name">{nameOf(it.id)}</td>
                                     <td>
@@ -452,7 +452,7 @@ export function GeneratePanel(props: GeneratePanelProps) {
                                                 })
                                             }
                                         >
-                                            <ItemIcon atlas={atlas} id={id} box={20} />
+                                            <ItemIcon atlas={atlas} id={id} name={nameOf(id)} box={20} />
                                         </button>
                                     </Tooltip>
                                 );
@@ -463,7 +463,7 @@ export function GeneratePanel(props: GeneratePanelProps) {
                         {settings.loot.map((id) => (
                             <Tooltip key={id} content={drops ? `${nameOf(id)} · ${valueOf(id)} gp` : nameOf(id)}>
                                 <span className="scriptgen-chip">
-                                    <ItemIcon atlas={atlas} id={id} box={20} />
+                                    <ItemIcon atlas={atlas} id={id} name={nameOf(id)} box={20} />
                                     <button
                                         aria-label={`stop looting ${nameOf(id)}`}
                                         type="button"

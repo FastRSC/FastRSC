@@ -9,6 +9,7 @@ import java.util.HashMap;
 import java.util.Map;
 import org.teavm.jso.JSExport;
 import org.teavm.jso.core.JSPromise;
+import org.teavm.jso.core.JSString;
 import org.teavm.jso.core.JSUndefined;
 import org.teavm.jso.typedarrays.Int8Array;
 
@@ -96,6 +97,12 @@ public final class Exports {
         return world().clientFlags();
     }
 
+    /** What a bot reads of the world's rules, as JSON ({@link fastrsc.sandbox.Sandbox#serverTraits}). */
+    @JSExport
+    public static String serverTraits() {
+        return world().serverTraits();
+    }
+
     /** A new client's connection: its number. */
     @JSExport
     public static int connect() {
@@ -148,6 +155,37 @@ public final class Exports {
     @JSExport
     public static Int8Array drain(int conn) {
         return Int8Array.copyFromJavaArray(world().drain(conn));
+    }
+
+    /** The character {@code username} plays, as the lab's panel reads it: JSON, or the empty text for none in the world. */
+    @JSExport
+    public static JSPromise<JSString> labCharacter(String username) {
+        return JSPromise.callAsync(() -> {
+            try {
+                String s = world().labCharacter(username);
+                return JSString.valueOf(s == null ? "" : s);
+            } catch (java.util.concurrent.TimeoutException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+    }
+
+    /** {@code edit}, a staff edit's JSON object, made to the character {@code username} plays: {@code {"line"}} or {@code {"refused"}}. */
+    @JSExport
+    public static JSPromise<JSString> labEdit(String username, String edit) {
+        return JSPromise.callAsync(() -> {
+            try {
+                return JSString.valueOf(world().labEdit(username, edit));
+            } catch (java.util.concurrent.TimeoutException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+    }
+
+    /** The quests a character's stages are of, as JSON ({@link fastrsc.server.player.LabCharacter#quests}). */
+    @JSExport
+    public static String labQuests() {
+        return fastrsc.server.player.LabCharacter.quests();
     }
 
     /** The world's digest of its last tick. */

@@ -1,0 +1,4 @@
+import {have} from "@fastrsc/library";
+export function onTick(): Action {
+    return bot.wearing([ItemId.RUNE_AXE]) ? done() : have(1, [ItemId.RUNE_AXE], true);
+}

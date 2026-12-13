@@ -1,6 +1,6 @@
 .wsearch {
     position: absolute;
-    top: 50px;
+    top: 8px;
     left: 8px;
     width: 300px;
     max-width: calc(100vw - 16px);
@@ -208,7 +208,6 @@
 
 @media (pointer: coarse) {
     .wsearch {
-        top: 68px;
         font-size: 13px;
     }
 

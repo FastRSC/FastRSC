@@ -1,6 +1,8 @@
 // A bot script, compiled: plain data the interpreter runs. Every node keeps its span in the source, so the trace and the
 // editor point at the code.
 
+import type {DefKind} from "./api.ts";
+
 export interface Span {
     at: number;
     end: number;
@@ -24,7 +26,7 @@ export type Expr = Span &
         | {k: "cond"; c: Expr; t: Expr; f: Expr}
         /** A call of a function of the script or the library; `imported` when from the library, in a script. */
         | {k: "call"; fn: string; args: Expr[]; imported: boolean}
-        /** A command of @fastrsc/bot: a packet, sent when the tick returns it. */
+        /** A command of bot's: a packet, sent when the tick returns it. */
         | {k: "cmd"; fn: string; args: Expr[]}
         /**
          * `done()` or `done(note)`: nothing to do; `done(WARNING)` or `done(WARNING, why)`: nothing can be done, a
@@ -33,8 +35,17 @@ export type Expr = Span &
         | {k: "done"; warning: boolean; msg: Expr | null}
         /** `bot.name`, or `bot.name(args)`. */
         | {k: "bot"; name: string; args: Expr[] | null}
-        /** `e.name`, or `e.name(args)`: of a character, a thing or a list. */
-        | {k: "member"; e: Expr; name: string; args: Expr[] | null}
+        /**
+         * `e.name`, or `e.name(args)`: of a character, a thing, a def or a list. `opt` for `e?.name`: undefined when `e`
+         * is, and so is the rest of its chain.
+         */
+        | {k: "member"; e: Expr; name: string; args: Expr[] | null; opt?: true}
+        /** A chain with a `?.` in it: where a `?.` on undefined ends it, undefined. */
+        | {k: "chain"; e: Expr}
+        /** A def the script names, `ItemId.COINS` or `ItemDef.byName("Coins")`, settled as it compiled; `text` its name. */
+        | {k: "def"; kind: DefKind; id: number; text: string}
+        /** A def looked up by a value: `ItemDef.byId(n)`, by "id", or `ItemDef.byName(name)`, by "name". */
+        | {k: "defOf"; kind: DefKind; by: "id" | "name"; e: Expr}
         /** A function of the language's own: one of Math's, or `list`. */
         | {k: "math"; name: string; args: Expr[]}
         | {k: "index"; e: Expr; i: Expr}
@@ -84,6 +95,16 @@ export interface Compiled {
     /** Top-level `let`s and `const`s, in order: the `let`s are the bot's state. */
     globals: Global[];
     fns: Record<string, Fn>;
+    /** scriptConfig's value, where the script exports one: its ticks never read it. */
+    config?: ConfigValue;
+}
+
+/** A value of scriptConfig, a def as its kind and id. */
+export type ConfigValue = number | string | boolean | DefRef | ConfigValue[] | {[field: string]: ConfigValue};
+
+export interface DefRef {
+    def: DefKind;
+    id: number;
 }
 
 export interface CompileError extends Span {

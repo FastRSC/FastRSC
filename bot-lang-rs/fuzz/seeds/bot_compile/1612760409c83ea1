@@ -1,7 +1,0 @@
-import {bot, done, idle, walk, WARNING, type Action} from "@fastrsc/bot";
-let grid = [[1, 2], [3, 4]];
-export function onTick(): Action {
-    grid = [...grid, [5]];
-    if (grid.length > 3) return grid;
-    return grid[0][1] == 2 ? idle() : done();
-}

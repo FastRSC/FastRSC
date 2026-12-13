@@ -1,4 +1,0 @@
-import {bot, done, idle, walk, WARNING, type Action} from "@fastrsc/bot";
-export function onTick(): Action {
-    return [walk(1, 1), [done(), walk(2, 2)], done(WARNING), walk(3, 3)];
-}

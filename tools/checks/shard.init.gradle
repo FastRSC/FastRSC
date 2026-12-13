@@ -20,8 +20,12 @@
 // A shard runs what it was dealt and what that needs; every other task of the graph is disabled. A task split by class
 // runs on each shard dealt a class of it, the class files of the others' classes excluded; a class file of no known
 // class goes to the lowest such shard. So each class file of each test task runs on exactly one shard. A split task
-// does not fail for finding no test on one shard (gh-check counts each across the shards). No test task's result is
-// taken from or put in the build cache: a check runs every test.
+// does not fail for finding no test on one shard (gh-check counts each across the shards), and its cache key holds the
+// classes this shard runs of it, so a result the cache holds is of the same classes.
+//
+// A test task's result comes from the build cache when its inputs match one a trusted run saved (the lab's cache,
+// docs/checks.md §5), unless the build says never (the soaks, the browser tests) or CHECK_FRESH (-Pchecks.fresh,
+// gh-check run --no-cache, and the nightly check) is set: then every test runs.
 //
 // CHECK_PLAN names a directory for plan.txt, the deal, and deal.tsv, every unit's shard, weight and cost alone;
 // inputs.txt, the paths under the home directory that this shard's test tasks and other forked JVMs (a JavaExec's -D
@@ -56,8 +60,11 @@ def scriptDir = buildscript.sourceFile.parentFile
 double PROCESSORS = 4.0d
 double PARALLEL = 6.0d
 
-allprojects {
-    tasks.withType(Test).configureEach { outputs.doNotCacheIf('a check runs every test') { true } }
+def fresh = (setting('fresh', 'CHECK_FRESH') ?: 'false') != 'false'
+if (fresh) {
+    allprojects {
+        tasks.withType(Test).configureEach { outputs.doNotCacheIf('a fresh check runs every test') { true } }
+    }
 }
 
 // Maven Central answers a run's many runners with 429. What the restored dependency cache has no metadata for from
@@ -361,6 +368,8 @@ if (gradle.parent == null) gradle.taskGraph.whenReady { graph ->
             s != shard
         }
         t.filter.failOnNoMatchingTests = false
+        def mineOf = deal.findAll { it.value == shard }.keySet().sort().join(' ')
+        t.inputs.property('checks.classes', mineOf + (fallback == shard ? ' +unlisted' : ''))
         if (t.hasProperty('failOnNoDiscoveredTests')) t.failOnNoDiscoveredTests.set(false)
     }
 

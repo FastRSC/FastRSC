@@ -10,6 +10,8 @@ export interface WorldExports {
     loginLimits(): Int8Array;
     /** The flags the world's custom client draws and sends by, as JSON. */
     clientFlags(): string;
+    /** What a bot reads of the world's rules, as JSON: {@link ServerTraits}. */
+    serverTraits(): string;
     connect(): number;
     send(conn: number, bytes: Int8Array): void;
     close(conn: number): void;
@@ -18,6 +20,22 @@ export interface WorldExports {
     drain(conn: number): Int8Array;
     seed(seed: string): Promise<void>;
     digest(): Int8Array;
+    /** The character a player plays, as the lab's panel reads it: JSON, or the empty text for none in the world. */
+    labCharacter(username: string): Promise<string>;
+    /** A staff edit's JSON object made to the character a player plays: `{"line"}` or `{"refused"}`. */
+    labEdit(username: string, edit: string): Promise<string>;
+    /** The quests a character's stages are of, as JSON. */
+    labQuests(): string;
+}
+
+/** What a bot reads of the world's rules, from its conf (fastrsc.sandbox.Sandbox.serverTraits). */
+export interface ServerTraits {
+    /** The game tick. */
+    tickMs: number;
+    /** The ticks from the warning to stand still no longer to the logout. */
+    idleTimeOut: number;
+    /** A fight's ticks count towards that logout. */
+    idleInFights: boolean;
 }
 
 interface Imports {

@@ -327,7 +327,8 @@
 :sandbox:compileJava	+	1.0
 :sandbox:generateConformance	+	12.4
 :sandbox:generateWasmGC	+	146.9
-:sandbox:labBundle	+	6.3
+:sandbox:labBundleKimchi	+	6.3
+:sandbox:labBundleRadium	+	6.3
 :sandbox:nodeDist	+	4.8
 :sandbox:test	fastrsc.sandbox.BundleTest	0.7
 :sandbox:test	fastrsc.sandbox.ConformanceTest	0.2

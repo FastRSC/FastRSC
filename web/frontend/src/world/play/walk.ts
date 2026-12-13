@@ -37,74 +37,67 @@ const TILE = 128;
 
 const pathX = new Int32Array(PATH_LENGTH);
 const pathZ = new Int32Array(PATH_LENGTH);
+/** Each tile's way in during a search, 0 for one not yet reached. */
+const source = new Int32Array(SIDE * SIDE);
+/** Each reached tile's steps from the start. */
+const stepsAt = new Int32Array(SIDE * SIDE);
+
+const at = (x: number, z: number) => x * SIDE + z;
+
+/** An area a walk heads for, in the region's tiles; `border` when beside it will do. */
+interface Area {
+    x1: number;
+    z1: number;
+    x2: number;
+    z2: number;
+    border: boolean;
+}
+
+/** findPath's test of each tile it takes (World.java:341-507): in the area, or with `border` beside it, no wall between. */
+function arrives(f: Int32Array, x: number, z: number, a: Area): boolean {
+    if (x >= a.x1 && x <= a.x2 && z >= a.z1 && z <= a.z2) return true;
+    if (!a.border) return false;
+    if (x > 0 && a.x1 <= x - 1 && a.x2 >= x - 1 && a.z1 <= z && a.z2 >= z && (f[at(x - 1, z)] & WALL_WEST) === 0) {
+        return true;
+    }
+    if (x < 95 && 1 + x >= a.x1 && x + 1 <= a.x2 && z >= a.z1 && a.z2 >= z && (WALL_EAST & f[at(x + 1, z)]) === 0) {
+        return true;
+    }
+    if (z > 0 && a.x1 <= x && a.x2 >= x && z - 1 >= a.z1 && a.z2 >= z - 1 && (WALL_SOUTH & f[at(x, z - 1)]) === 0) {
+        return true;
+    }
+    return z < 95 && a.x1 <= x && x <= a.x2 && a.z1 <= z + 1 && a.z2 >= z + 1 && (WALL_NORTH & f[at(x, z + 1)]) === 0;
+}
 
 /**
- * findPath (World.java:341-507): a breadth-first search from the start over the world's flags, out to the first tile in
- * the area (or, with `reachBorder`, beside it with no wall between); the path back is written into `pathX`, `pathZ` from
- * the end, a tile at each turn. The number of tiles written, -1 for none.
+ * findPath's breadth-first search (World.java:341-507) from the start over the world's flags, a tile at a time in its
+ * order until `stop` holds for one: that tile's index (`at`), -1 for none. `source` holds each reached tile's way in,
+ * `stepsAt` its steps from the start, a diagonal one step.
  */
-function findPath(
-    world: ClientWorld,
-    startX: number,
-    startZ: number,
-    xLow: number,
-    xHigh: number,
-    zLow: number,
-    zHigh: number,
-    reachBorder: boolean,
-): number {
+function search(world: ClientWorld, startX: number, startZ: number, stop: (x: number, z: number) => boolean): number {
     const f = world.flags;
-    const source = new Int32Array(SIDE * SIDE);
-    const at = (x: number, z: number) => x * SIDE + z;
+    source.fill(0);
     let read = 0;
-    let x = startX;
-    let z = startZ;
     source[at(startX, startZ)] = 99;
+    stepsAt[at(startX, startZ)] = 0;
     pathX[0] = startX;
     pathZ[0] = startZ;
     let write = 1;
     const size = pathX.length;
-    let complete = false;
+    let steps = 0;
     const push = (nx: number, nz: number, from: number) => {
         pathX[write] = nx;
         pathZ[write] = nz;
         source[at(nx, nz)] = from;
+        stepsAt[at(nx, nz)] = steps + 1;
         write = (write + 1) % size;
     };
     while (read !== write) {
-        x = pathX[read];
-        z = pathZ[read];
+        const x = pathX[read];
+        const z = pathZ[read];
         read = (1 + read) % size;
-        if (x >= xLow && x <= xHigh && z >= zLow && z <= zHigh) {
-            complete = true;
-            break;
-        }
-        if (reachBorder) {
-            if (x > 0 && xLow <= x - 1 && xHigh >= x - 1 && zLow <= z && zHigh >= z) {
-                if ((f[at(x - 1, z)] & WALL_WEST) === 0) {
-                    complete = true;
-                    break;
-                }
-            }
-            if (x < 95 && 1 + x >= xLow && x + 1 <= xHigh && z >= zLow && zHigh >= z) {
-                if ((WALL_EAST & f[at(x + 1, z)]) === 0) {
-                    complete = true;
-                    break;
-                }
-            }
-            if (z > 0 && xLow <= x && xHigh >= x && z - 1 >= zLow && zHigh >= z - 1) {
-                if ((WALL_SOUTH & f[at(x, z - 1)]) === 0) {
-                    complete = true;
-                    break;
-                }
-            }
-            if (z < 95 && xLow <= x && x <= xHigh && zLow <= z + 1 && zHigh >= z + 1) {
-                if ((WALL_NORTH & f[at(x, z + 1)]) === 0) {
-                    complete = true;
-                    break;
-                }
-            }
-        }
+        if (stop(x, z)) return at(x, z);
+        steps = stepsAt[at(x, z)];
         if (x > 0 && source[at(x - 1, z)] === 0 && (f[at(x - 1, z)] & WEST_BLOCKED) === 0) {
             push(x - 1, z, SOURCE_WEST);
         }
@@ -158,7 +151,19 @@ function findPath(
             push(1 + x, 1 + z, SOURCE_NORTH | SOURCE_EAST);
         }
     }
-    if (!complete) return -1;
+    return -1;
+}
+
+/**
+ * findPath (World.java:341-507): the search out to the first tile that arrives at the area; the path back is written
+ * into `pathX`, `pathZ` from the end, a tile at each turn. The number of tiles written, -1 for none.
+ */
+function findPath(world: ClientWorld, startX: number, startZ: number, a: Area): number {
+    const f = world.flags;
+    const end = search(world, startX, startZ, (x, z) => arrives(f, x, z, a));
+    if (end === -1) return -1;
+    let x = Math.trunc(end / SIDE);
+    let z = end % SIDE;
     pathX[0] = x;
     pathZ[0] = z;
     let n = 1;
@@ -201,24 +206,19 @@ function walkPacket(world: ClientWorld, count: number, entity: boolean): Command
  * walkToArea (mudclient.java:18096-18147): the path to the area from the character's tile, else for an entity a walk
  * to the area's corner itself; nothing for a point it cannot reach.
  */
-function walkToArea(
-    world: ClientWorld,
-    x1: number,
-    z1: number,
-    x2: number,
-    z2: number,
-    reachBorder: boolean,
-    entity: boolean,
-): Command | null {
-    let count = findPath(world, world.playerLocalX, world.playerLocalZ, x1, x2, z1, z2, reachBorder);
+function walkToArea(world: ClientWorld, a: Area, entity: boolean): Command | null {
+    let count = findPath(world, world.playerLocalX, world.playerLocalZ, a);
     if (count === -1) {
         if (!entity) return null;
         count = 1;
-        pathX[0] = x1;
-        pathZ[0] = z1;
+        pathX[0] = a.x1;
+        pathZ[0] = a.z1;
     }
     return walkPacket(world, count, entity);
 }
+
+/** The tile alone, or with `border` beside it too. */
+const tileArea = (x: number, z: number, border: boolean): Area => ({x1: x, z1: z, x2: x, z2: z, border});
 
 /**
  * The walk the client sends for `target` from where it stands now, as its menu actions send it (mudclient.java:
@@ -236,7 +236,7 @@ export function walkCommand(world: ClientWorld, target: WalkTarget): Command | n
         if (m === null) return null;
         const x = Math.trunc((m.currentX - 64) / TILE);
         const z = Math.trunc((m.currentZ - 64) / TILE);
-        return walkToArea(world, x, z, x, z, false, true);
+        return walkToArea(world, tileArea(x, z, false), true);
     }
     const x = target.x - world.midRegionBaseX;
     const z = target.z - world.midRegionBaseZ;
@@ -244,21 +244,107 @@ export function walkCommand(world: ClientWorld, target: WalkTarget): Command | n
         case "tile":
             // walkToActionSource (:18086-18094): LANDSCAPE_WALK_HERE's (:13668-13675), and LANDSCAPE_CAST_SPELL's as an
             // entity's (:13657-13658).
-            return walkToArea(world, x, z, x, z, false, target.entity === true);
+            return walkToArea(world, tileArea(x, z, false), target.entity === true);
         case "item": {
             // walkToGroundItem (:18149-18159): onto its tile, else beside it, through sendWalkToGroundItem (:15986-16023).
-            const count = findPath(world, world.playerLocalX, world.playerLocalZ, x, x, z, z, false);
+            const count = findPath(world, world.playerLocalX, world.playerLocalZ, tileArea(x, z, false));
             if (count !== -1) return walkPacket(world, count, true);
-            return walkToArea(world, x, z, x, z, true, true);
+            return walkToArea(world, tileArea(x, z, true), true);
         }
         case "object":
-            return walkToObject(world, x, z, target.dir, target.id);
-        case "boundary":
-            // walkToWall (:18207-18220).
-            if (target.dir === 0) return walkToArea(world, x, z - 1, x, z, false, true);
-            if (target.dir !== 1) return walkToArea(world, x, z, x, z, true, true);
-            return walkToArea(world, x - 1, z, x, z, false, true);
+        case "boundary": {
+            const a = areaOf(world, target);
+            return a === null ? null : walkToArea(world, a, true);
+        }
     }
+}
+
+/**
+ * The area the client walks to for scenery or a wall: walkToObject (mudclient.java:18161-18205), the footprint's edge,
+ * or a gate's (types 2 and 3) either side; walkToWall (:18207-18220), either side of the wall. Null for scenery whose
+ * def the client lacks.
+ */
+function areaOf(world: ClientWorld, target: WalkTarget & {kind: "object" | "boundary"}): Area | null {
+    let x = target.x - world.midRegionBaseX;
+    let z = target.z - world.midRegionBaseZ;
+    const dir = target.dir;
+    if (target.kind === "boundary") {
+        if (dir === 0) return {x1: x, z1: z - 1, x2: x, z2: z, border: false};
+        if (dir !== 1) return {x1: x, z1: z, x2: x, z2: z, border: true};
+        return {x1: x - 1, z1: z, x2: x, z2: z, border: false};
+    }
+    const def = world.objectDef(target.id);
+    if (def === null) return null;
+    const [type, width, height] = def;
+    let worldWidth = dir !== 0 && dir !== 4 ? height : width;
+    let worldHeight = dir !== 0 && dir !== 4 ? width : height;
+    if (type !== 2 && type !== 3) {
+        return {x1: x, z1: z, x2: worldWidth - 1 + x, z2: z + worldHeight - 1, border: true};
+    }
+    if (dir === 0) {
+        worldWidth++;
+        x--;
+    }
+    if (dir === 2) worldHeight++;
+    if (dir === 6) {
+        z--;
+        worldHeight++;
+    }
+    if (dir === 4) worldWidth++;
+    return {x1: x, z1: z, x2: worldWidth + (x - 1), z2: worldHeight + z - 1, border: false};
+}
+
+/**
+ * What a walk arrives at: scenery or a wall, the area a click on it walks to (`areaOf`); a tile, onto it, or with
+ * `beside` beside it too.
+ */
+export type Goal = (WalkTarget & {kind: "object" | "boundary"}) | {kind: "tile"; x: number; z: number; beside: boolean};
+
+/** The goals a walk arrives at soonest, by their index among those asked about, in order; and in how many steps. */
+export interface Nearest {
+    steps: number;
+    goals: number[];
+}
+
+/**
+ * The fewest steps the client's findPath takes from where the character stands to arrive at one of `goals`, a diagonal
+ * one step, and each goal it arrives at that soon; null when it arrives at none. A click on any of them walks that path,
+ * found the same way. One search for all of them, which stops once it is past the nearest's steps.
+ */
+export function nearestGoals(world: ClientWorld, goals: readonly Goal[]): Nearest | null {
+    if (!world.worldDrawn()) return null;
+    const f = world.flags;
+    // The tiles on which the search would stop for each goal.
+    const stopsFor = new Map<number, number[]>();
+    for (const [i, g] of goals.entries()) {
+        const a =
+            g.kind === "tile"
+                ? tileArea(g.x - world.midRegionBaseX, g.z - world.midRegionBaseZ, g.beside)
+                : areaOf(world, g);
+        if (a === null) continue;
+        const r = a.border ? 1 : 0;
+        for (let x = Math.max(0, a.x1 - r); x <= Math.min(SIDE - 1, a.x2 + r); x++) {
+            for (let z = Math.max(0, a.z1 - r); z <= Math.min(SIDE - 1, a.z2 + r); z++) {
+                if (!arrives(f, x, z, a)) continue;
+                const on = stopsFor.get(at(x, z));
+                if (on === undefined) stopsFor.set(at(x, z), [i]);
+                else if (!on.includes(i)) on.push(i);
+            }
+        }
+    }
+    if (stopsFor.size === 0) return null;
+    let steps = -1;
+    const nearest = new Set<number>();
+    search(world, world.playerLocalX, world.playerLocalZ, (x, z) => {
+        const s = stepsAt[at(x, z)];
+        if (steps >= 0 && s > steps) return true;
+        const on = stopsFor.get(at(x, z));
+        if (on === undefined) return false;
+        steps = s;
+        for (const i of on) nearest.add(i);
+        return false;
+    });
+    return steps < 0 ? null : {steps, goals: [...nearest].sort((a, b) => a - b)};
 }
 
 /**
@@ -269,31 +355,8 @@ export function reaches(world: ClientWorld, tileX: number, tileZ: number): boole
     if (!world.worldDrawn()) return false;
     const x = tileX - world.midRegionBaseX;
     const z = tileZ - world.midRegionBaseZ;
-    const from = [world, world.playerLocalX, world.playerLocalZ, x, x, z, z] as const;
-    return findPath(...from, false) !== -1 || findPath(...from, true) !== -1;
-}
-
-/** walkToObject (mudclient.java:18161-18205): to the footprint's edge, or a gate's (types 2 and 3) either side. */
-function walkToObject(world: ClientWorld, destX: number, destZ: number, dir: number, id: number): Command | null {
-    const def = world.objectDef(id);
-    if (def === null) return null;
-    const [type, width, height] = def;
-    let worldWidth = dir !== 0 && dir !== 4 ? height : width;
-    let worldHeight = dir !== 0 && dir !== 4 ? width : height;
-    if (type !== 2 && type !== 3) {
-        return walkToArea(world, destX, destZ, worldWidth - 1 + destX, destZ + worldHeight - 1, true, true);
-    }
-    if (dir === 0) {
-        worldWidth++;
-        destX--;
-    }
-    if (dir === 2) worldHeight++;
-    if (dir === 6) {
-        destZ--;
-        worldHeight++;
-    }
-    if (dir === 4) worldWidth++;
-    return walkToArea(world, destX, destZ, worldWidth + (destX - 1), worldHeight + destZ - 1, false, true);
+    const from = [world, world.playerLocalX, world.playerLocalZ] as const;
+    return findPath(...from, tileArea(x, z, false)) !== -1 || findPath(...from, tileArea(x, z, true)) !== -1;
 }
 
 /**

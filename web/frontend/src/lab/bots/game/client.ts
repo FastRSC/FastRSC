@@ -1,6 +1,7 @@
 // A lab bot's game client: a real session on the world, logged in with the custom client's login, its stream read as
 // the site's client reads a character's own (world/own), its region and collision kept as the stock client keeps them
 // (play/clientWorld.ts), and its commands sent as the stock client's packets (play/encode.ts).
+import {stripRscMarkup} from "../../../../../../rsc-map-renderer/viewer/src/rscMarkup.ts";
 import {itemLookup, type Message} from "../../../world/own/client.ts";
 import {decodeCustom} from "../../../world/own/custom.ts";
 import {OwnView, VIEW_CUSTOM} from "../../../world/own/view.ts";
@@ -11,6 +12,9 @@ import {shopPrice} from "../../../world/stock/shop.ts";
 import {emptyModel, type ClientFlags, type Command, type GuiModel, type ItemInfo} from "../../../world/stock/model.ts";
 import {item as itemData} from "../gamedata/index.ts";
 import {ITEM_ROWS} from "../gamedata/defs.ts";
+import type {Realm} from "../lang/api.ts";
+import type {ServerTraits} from "./module.ts";
+import type {Held} from "./protocol.ts";
 
 /** The custom client's version, a world's `client_version` of 10009 (custom family, plain login). */
 export const CLIENT_VERSION = 10009;
@@ -44,21 +48,34 @@ const AREA = 25;
 /** A login answer's code that the world took the login (LoginResponse's success bit). */
 const LOGIN_OK = 0x40;
 
-/** The item definitions the client's packets are read by, from the game's data. */
-const ITEMS = itemLookup(Object.fromEntries(ITEM_ROWS.map((r, id) => [String(id), {stackable: r[2], wearable: r[4]}])));
-
-const itemInfo = (id: number): ItemInfo | null => {
-    if (id < 0 || id >= ITEM_ROWS.length) return null;
-    const d = itemData(id);
-    return {
-        name: d.name,
-        stackable: d.stackable,
-        command: d.command || null,
-        wearable: d.wearable,
-        wield: d.wearable,
-        basePrice: d.value,
-    };
+/** The item definitions the client's packets are read by, from the realm's game data; made once a realm. */
+const ITEMS = new Map<Realm, ReturnType<typeof itemLookup>>();
+const itemsOf = (realm: Realm) => {
+    let items = ITEMS.get(realm);
+    if (items === undefined) {
+        const ids = ITEM_ROWS.map((_, id) => itemData(id, realm));
+        items = itemLookup(
+            Object.fromEntries(ids.map((d) => [String(d.id), {stackable: d.stackable, wearable: d.wearable}])),
+        );
+        ITEMS.set(realm, items);
+    }
+    return items;
 };
+
+const itemInfoOf =
+    (realm: Realm) =>
+    (id: number): ItemInfo | null => {
+        if (id < 0 || id >= ITEM_ROWS.length) return null;
+        const d = itemData(id, realm);
+        return {
+            name: d.name,
+            stackable: d.stackable,
+            command: d.commands[0] ?? null,
+            wearable: d.wearable,
+            wield: d.wearable,
+            basePrice: d.value,
+        };
+    };
 
 /** The custom client's login packet in its plain mode, framed (the server's `BotTransport.loginFrame`). */
 export function loginFrame(username: string, password: string, limits: Uint8Array): Uint8Array {
@@ -89,17 +106,36 @@ export function loginFrame(username: string, password: string, limits: Uint8Arra
     return Uint8Array.from([length >> 8, length & 0xff, 0, ...payload]);
 }
 
-/** A message the client was shown, and the tick of its client it came at. */
+/** A line the client was shown, as it shows it (its colour codes drawn, not written), and the tick it came at. */
 export interface Heard {
     tick: number;
     text: string;
+    /** The player who said it: in chat nearby, privately, or on global chat; null for the server's own line. */
+    from: string | null;
+}
+
+/**
+ * Global chat, which the server may send a listener as a line without a sender: "Global$" after a colour code, a staff
+ * member's rank in brackets, then the player in brackets (World.java:1142-1177).
+ */
+const GLOBAL = /^Global\$(?:\[(?:Admin|Mod|Event|Pmod)\])?\[([^\]]*)\]: /;
+
+/** A line as heard: who said it, and its text without the codes the client draws as colours. */
+export function heardOf(m: Message, tick: number): Heard {
+    const text = stripRscMarkup(m.text);
+    if (m.sender) return {tick, text, from: m.sender};
+    const global = GLOBAL.exec(text);
+    return global ? {tick, text: text.slice(global[0].length), from: global[1]} : {tick, text, from: null};
 }
 
 /** The session of one character: what its client holds, and what it sends. */
 export class LabClient {
     readonly name: string;
     readonly conn: number;
+    /** The realm of the world it is logged in to, whose game data it reads by. */
+    readonly realm: Realm;
     readonly flags: ClientFlags;
+    readonly traits: ServerTraits;
     private readonly collision: Collision;
     /** The login's answer; null until it comes. */
     code: number | null = null;
@@ -108,7 +144,7 @@ export class LabClient {
     private readonly side = new ClientSide();
     /** The client's ticks since its login. */
     tick = 0;
-    /** The server messages shown, oldest first, and those this tick. */
+    /** The server's lines shown, the latest 200, oldest first; and every line this tick, players' too. */
     readonly heard: Heard[] = [];
     heardNow: Heard[] = [];
     private lastShown: Message | null = null;
@@ -120,10 +156,19 @@ export class LabClient {
     /** The bank as last seen open; null when it never was. */
     bankSeen: Map<number, number> | null = null;
 
-    constructor(name: string, conn: number, flags: ClientFlags, collision: Collision) {
+    constructor(
+        name: string,
+        conn: number,
+        realm: Realm,
+        flags: ClientFlags,
+        traits: ServerTraits,
+        collision: Collision,
+    ) {
         this.name = name;
         this.conn = conn;
+        this.realm = realm;
         this.flags = flags;
+        this.traits = traits;
         this.collision = collision;
     }
 
@@ -146,7 +191,7 @@ export class LabClient {
                 sprite: 0,
             });
             for (const op of STATE_OPS) v.stateOps.set(op, op);
-            v.setItems(ITEMS);
+            v.setItems(itemsOf(this.realm));
             const w = new ClientWorld(this.collision, this.flags.movePerFrame);
             w.follow(v);
             // The character's own index comes in the area packet, which the view leaves to the client's world.
@@ -170,8 +215,8 @@ export class LabClient {
     private noteMessages(v: OwnView): void {
         const all = v.client.messages;
         const from = this.lastShown === null ? 0 : all.lastIndexOf(this.lastShown) + 1;
-        this.heardNow = all.slice(from).map((m) => ({tick: this.tick, text: m.text}));
-        this.heard.push(...this.heardNow);
+        this.heardNow = all.slice(from).map((m) => heardOf(m, this.tick));
+        this.heard.push(...this.heardNow.filter((h) => h.from === null));
         if (this.heard.length > 200) this.heard.splice(0, this.heard.length - 200);
         this.lastShown = all.at(-1) ?? null;
     }
@@ -182,12 +227,25 @@ export class LabClient {
         if (c.shop.open && !this.shopWasOpen && this.talkedTo !== null) {
             const prices = new Map<number, number>();
             for (const i of c.shop.items) {
-                const base = itemInfo(i.id)?.basePrice ?? 0;
+                const base = itemInfoOf(this.realm)(i.id)?.basePrice ?? 0;
                 prices.set(i.id, shopPrice(base, i.base, c.shop.buyModifier, true, 1, i.base, c.shop.sensitivity ?? 1));
             }
             this.shopsSeen.set(this.talkedTo, prices);
         }
         this.shopWasOpen = c.shop.open;
+    }
+
+    /** What it holds, as the lab shows it. */
+    held(): Held {
+        const c = this.view?.client;
+        return {
+            inventory: (c?.inventory ?? []).map((i) => ({id: i.id, amount: i.amount, wielded: i.wielded})),
+            equipment: this.flags.equipmentTab
+                ? [...(c?.equipment ?? new Map<number, {id: number; amount: number}>())]
+                      .sort(([p], [q]) => p - q)
+                      .map(([slot, i]) => ({slot, id: i.id, amount: i.amount}))
+                : null,
+        };
     }
 
     /**
@@ -200,7 +258,7 @@ export class LabClient {
         const c = v.client;
         const shop = c.shop;
         return {
-            ...emptyModel(itemInfo, this.flags),
+            ...emptyModel(itemInfoOf(this.realm), this.flags),
             inventory: c.inventory.map((i) => ({id: i.id, amount: i.amount, noted: i.noted, wielded: i.wielded})),
             equipment: c.equipment,
             bank: c.bank.open ? {items: c.bank.items, memory: false} : null,

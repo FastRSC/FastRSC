@@ -1,0 +1,2 @@
+const ItemId = 1;
+export const scriptConfig = {lab: {bank: [{item: ItemId.COINS, amount: 1}]}};

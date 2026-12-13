@@ -56,14 +56,16 @@ export function ViewToggle({
 
 /**
  * The camera's controls, for a grid's rail region (overlay.css `.r-rail`): the compass's host at the top in 3D, then
- * `top` (a view toggle, say) and the host's own buttons (`buttons`, one group under the compass); at the foot the
- * floor stepper and, when `onZoom` is given, zoom in and out. `onZoom` takes the factor the view's height in tiles is
- * multiplied by.
+ * `top` (a view toggle, say) and one group under the compass of the Layers button, when `onLayers` is given, and the
+ * host's own buttons (`buttons`); at the foot the floor stepper and, when `onZoom` is given, zoom in and out. `onZoom`
+ * takes the factor the view's height in tiles is multiplied by.
  */
 export function CameraRail({
     view,
     compassHost,
     top,
+    layersOpen = false,
+    onLayers,
     buttons,
     floor,
     onFloor,
@@ -73,6 +75,10 @@ export function CameraRail({
     /** Receives the compass's slot, for the 3D view's `compassHost`. */
     compassHost: (el: HTMLDivElement | null) => void;
     top?: ReactNode;
+    /** Whether the Layers panel is open: the Layers button shows pressed. */
+    layersOpen?: boolean;
+    /** A press on the Layers button, which opens or closes the host's Layers panel. */
+    onLayers?: () => void;
     buttons?: ReactNode;
     floor: number;
     onFloor: (floor: number) => void;
@@ -92,8 +98,22 @@ export function CameraRail({
                     style={view === "world" ? undefined : {display: "none"}}
                 />
                 {top}
-                {buttons != null && (
-                    <div className={"rail-group surface" + (view === "world" ? " under-compass" : "")}>{buttons}</div>
+                {(onLayers != null || buttons != null) && (
+                    <div className={"rail-group surface" + (view === "world" ? " under-compass" : "")}>
+                        {onLayers && (
+                            <button
+                                type="button"
+                                className={"btn" + (layersOpen ? " on" : "")}
+                                aria-pressed={layersOpen}
+                                aria-label="Layers"
+                                data-control="layers"
+                                onClick={onLayers}
+                            >
+                                <Icon name="layers" />
+                            </button>
+                        )}
+                        {buttons}
+                    </div>
                 )}
             </div>
             <div className="rail-stack">

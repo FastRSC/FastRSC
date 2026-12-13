@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Both realms' stretches replayed, one JVM a realm, side by side: radium's on authentic.conf, kimchi's on coleslaw.conf.
+#
+#   tools/walk-lockstep/both-realms <data root> <dir of radium.stretches.tsv and kimchi.stretches.tsv> <out dir> [walk-lockstep args...]
+#
+# Builds the tool first (Gradle under the shared build lock), so run one at a time: a build replaces the jar a running one
+# reads. Each realm's results go in <out dir>/<realm>/.
+set -euo pipefail
+[ $# -ge 3 ] || { sed -n 2,6p "$0" >&2; exit 2; }
+root=$1 stretches=$2 out=$3
+shift 3
+here=$(cd "$(dirname "$0")/../.." && pwd)
+(cd "$here" && flock /tmp/headless-bot-java-build.lock ./gradlew -q :walk-lockstep:installDist)
+bin=$here/tools/walk-lockstep/build/install/walk-lockstep/bin/walk-lockstep
+mkdir -p "$out/radium" "$out/kimchi"
+"$bin" "$root" authentic.conf "$stretches/radium.stretches.tsv" "$out/radium" "$@" > "$out/radium/run.log" 2>&1 &
+r=$!
+"$bin" "$root" coleslaw.conf "$stretches/kimchi.stretches.tsv" "$out/kimchi" "$@" > "$out/kimchi/run.log" 2>&1 &
+k=$!
+status=0
+wait $r || { echo "radium failed: $out/radium/run.log" >&2; status=1; }
+wait $k || { echo "kimchi failed: $out/kimchi/run.log" >&2; status=1; }
+cat "$out/radium/summary.txt" "$out/kimchi/summary.txt" 2>/dev/null || true
+exit $status

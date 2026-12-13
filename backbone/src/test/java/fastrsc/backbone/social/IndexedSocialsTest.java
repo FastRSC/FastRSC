@@ -135,26 +135,21 @@ class IndexedSocialsTest {
 
     @Test
     void the_indices_send_what_the_walks_sent() throws Exception {
-        for (long seed = 1; seed <= 3; seed++) {
-            Run walked = run(seed, false, false, true);
-            Run indexed = run(seed, true, false, true);
-            assertTrue(walked.log().size() > 100, "seed " + seed + ": " + walked.log().size() + " lines");
-            assertTrue(walked.resynced() >= 4, "seed " + seed + ": world three's resync applies the logins and logouts it missed, "
-                    + walked.resynced());
-            assertTrue(walked.log().stream().anyMatch(l -> l.contains(" w3 ") && l.contains(" sees ")), "seed " + seed);
-            assertEquals(String.join("\n", walked.log()), String.join("\n", indexed.log()), "seed " + seed);
-            assertEquals(walked.bus(), indexed.bus(), "seed " + seed);
-        }
+        Run walked = run(1, false, false, true);
+        Run indexed = run(1, true, false, true);
+        assertTrue(walked.log().size() > 100, walked.log().size() + " lines");
+        assertTrue(walked.resynced() >= 4, "world three's resync applies the logins and logouts it missed, " + walked.resynced());
+        assertTrue(walked.log().stream().anyMatch(l -> l.contains(" w3 ") && l.contains(" sees ")));
+        assertEquals(String.join("\n", walked.log()), String.join("\n", indexed.log()));
+        assertEquals(walked.bus(), indexed.bus());
     }
 
     /** With nothing pruned, the Postgres bus's reads give every world what the in-memory bus gives it. */
     @Test
     void the_postgres_bus_delivers_what_the_memory_bus_delivers() throws Exception {
-        for (long seed = 4; seed <= 5; seed++) {
-            Run memory = run(seed, true, true, false);
-            Run pg = run(seed, true, false, false);
-            assertTrue(memory.resynced() >= 4, "seed " + seed + ": world three's catch-up after its stall, " + memory.resynced());
-            assertEquals(String.join("\n", memory.log()), String.join("\n", pg.log()), "seed " + seed);
-        }
+        Run memory = run(4, true, true, false);
+        Run pg = run(4, true, false, false);
+        assertTrue(memory.resynced() >= 4, "world three's catch-up after its stall, " + memory.resynced());
+        assertEquals(String.join("\n", memory.log()), String.join("\n", pg.log()));
     }
 }

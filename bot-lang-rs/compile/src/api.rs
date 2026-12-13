@@ -1,18 +1,54 @@
-//! The names a script may use besides its own, from the lab's `lang/api.ts` (build.rs), and the modules it imports them
-//! from.
+//! The names a script may use besides its own, from the lab's `lang/api.ts` (build.rs), the library's module, and the
+//! defs it names, both realms', from the lab's `gamedata/defs.ts` (build.rs).
 
 /// How many arguments a name takes, the fewest and the most.
 pub type Arity = (u32, u32);
 
 include!(concat!(env!("OUT_DIR"), "/api.rs"));
 
+/// One kind of def: by id, its name and its commands (an item's list; the rest's two slots, "" where a slot has none).
+pub struct DefTable {
+    pub kind: &'static str,
+    pub names: &'static [&'static str],
+    pub commands: &'static [&'static [&'static str]],
+    /// The stock defs whose commands Kimchi's conf changes, by id, as Kimchi has them.
+    pub kimchi: &'static [(u32, &'static [&'static str])],
+    pub constants: &'static [(&'static str, u32)],
+}
+
+include!(concat!(env!("OUT_DIR"), "/defs.rs"));
+
+impl DefTable {
+    /// The def's commands in the realm, Kimchi's when `kimchi`.
+    pub fn commands_of(&self, id: u32, kimchi: bool) -> &'static [&'static str] {
+        if kimchi && let Some((_, c)) = self.kimchi.iter().find(|(i, _)| *i == id) {
+            return c;
+        }
+        self.commands.get(id as usize).copied().unwrap_or(&[])
+    }
+
+    /// The constant's id; None when the kind has no such constant.
+    pub fn constant(&self, name: &str) -> Option<u32> {
+        self.constants.iter().find(|(n, _)| *n == name).map(|(_, id)| *id)
+    }
+
+    /// The ids of the defs named `name`, of either realm.
+    pub fn named(&self, name: &str) -> Vec<u32> {
+        self.names.iter().enumerate().filter(|(_, x)| **x == name).map(|(i, _)| i as u32).collect()
+    }
+
+    /// The constants of a def, or its id when it has none: how an error names it.
+    pub fn called(&self, id: u32, of: &str) -> String {
+        let names: Vec<String> =
+            self.constants.iter().filter(|(_, i)| *i == id).map(|(n, _)| format!("{of}.{n}")).collect();
+        if names.is_empty() { format!("{of}.byId({id})") } else { names.join(" or ") }
+    }
+}
+
 /// A name's arguments in one of the tables; None when it is not there.
 pub fn arity(table: &[(&str, Arity)], name: &str) -> Option<Arity> {
     table.iter().find(|(n, _)| *n == name).map(|(_, a)| *a)
 }
 
-/// The module of `bot`, the commands and the types.
-pub const BOT_MODULE: &str = "@fastrsc/bot";
-
-/// The module a script imports the library's functions from.
+/// The module a script imports the library's functions from: the one module there is.
 pub const LIBRARY_MODULE: &str = "@fastrsc/library";

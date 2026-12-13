@@ -1,5 +1,8 @@
-/* The script editor: its frame and file tabs, and the tick's marks on the code. */
+/* The script editor: its frame and file tabs, the code filling the rest of its height, and the tick's marks on the code. */
 .bl-code {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
     border: 1px solid var(--ov-line);
     border-radius: var(--ov-r-panel);
     overflow: hidden;
@@ -53,8 +56,8 @@
     color: var(--ov-text);
 }
 .bl-monaco {
-    height: calc(100vh - var(--ov-top-h) - 150px);
-    min-height: 320px;
+    flex: 1 1 0;
+    min-height: 0;
 }
 /* The trace: faded = did not run; a condition green or red as it held or not; gold = the action's calls; a called
    function's name coloured by what it came to (green done, gold sent or idle, orange a warning); grey line-end notes

@@ -25,9 +25,11 @@ import tools.jackson.databind.JsonNode;
  * logins, the audit, a player's activity and sessions, and a character's staff rows, sessions and hand-overs, each in
  * its first way and reversed. Each order read a
  * page of three at a time is the order read whole, ties included, and reversed is the whole order the other way round;
- * its first way holds to the column's values, an empty one last, names as the database collates them. An unknown
- * column, a way that is not one, a column a Moderator may not sort by and a cursor of another order are refused; each
- * read's staff row names its order. Its tests are three classes, each a JVM's own.
+ * its first way holds to the column's values, an empty one last, names as the database collates them. The columns are
+ * read as an Admin, who may sort by every one; a Moderator's reads differ only in the address column, which is refused
+ * them. A search keeps the order and its pages. An unknown column, a way that is not one, a column a Moderator may not
+ * sort by and a cursor of another order are refused; each read's staff row names its order. Its tests are five classes,
+ * each a JVM's own.
  */
 abstract class StaffSortTest {
 
@@ -226,7 +228,7 @@ abstract class StaffSortTest {
                 + " CASE WHEN a.id % 5 = 0 THEN 0 ELSE 1700000001000 + a.id % 2 END FROM accounts a WHERE a.username LIKE 's_' RETURNING id");
     }
 
-    private static Map<String, Col> characterColumns(boolean ips) {
+    private static Map<String, Col> characterColumns() {
         Map<String, Col> m = new LinkedHashMap<>();
         m.put("account", col(false, false, r -> parts(lower(r.path("account")))));
         m.put("user", col(false, true, r -> parts(lower(r.path("label")))));
@@ -240,9 +242,7 @@ abstract class StaffSortTest {
             long world = !online.isNull() ? online.path("world").asLong() : r.path("lastWorld").isNull() ? 0 : r.path("lastWorld").asLong();
             return parts(state, world, lower(r.path("account")));
         }));
-        if (ips) {
-            m.put("ip", col(false, true, r -> parts(inet(r.path("lastIp")))));
-        }
+        m.put("ip", col(false, true, r -> parts(inet(r.path("lastIp")))));
         return m;
     }
 
@@ -254,9 +254,10 @@ abstract class StaffSortTest {
             f.start();
             String mod = cookie("Kestrel");
             String admin = cookie("Heron");
-            sorts("/api/staff/characters?realm=radium", "characters", mod, characterColumns(false), NAMES.length);
-            sorts("/api/staff/characters?realm=radium", "characters", admin, characterColumns(true), NAMES.length);
-            sorts("/api/staff/characters?realm=radium&q=s", "characters", admin, characterColumns(true), NAMES.length);
+            sorts("/api/staff/characters?realm=radium", "characters", admin, characterColumns(), NAMES.length);
+            Map<String, Col> searched = new LinkedHashMap<>(characterColumns());
+            searched.keySet().retainAll(List.of("account", "ip"));
+            sorts("/api/staff/characters?realm=radium&q=s", "characters", admin, searched, NAMES.length);
             List<JsonNode> first = all("/api/staff/characters?realm=radium", "characters", mod, 500);
             assertEquals(text(all("/api/staff/characters?realm=radium&sort=created&desc=true", "characters", mod, 500)), text(first),
                     "newest made first until another order is asked for");
@@ -331,7 +332,7 @@ abstract class StaffSortTest {
                 + " FROM generate_series(1, 17) g JOIN accounts a ON a.username = 'sb' JOIN characters ch ON ch.account_id = a.id RETURNING seq");
     }
 
-    private static Map<String, Col> sessionColumns(boolean ips) {
+    private static Map<String, Col> sessionColumns() {
         Map<String, Col> columns = new LinkedHashMap<>();
         columns.put("login", col(true, true, r -> parts(number(r.path("loginAt")))));
         columns.put("account", col(false, true, r -> parts(lower(r.path("account").isNull() ? r.path("username") : r.path("account")))));
@@ -341,9 +342,7 @@ abstract class StaffSortTest {
                 : parts(0L, r.path("logoutAt").asLong() - r.path("loginAt").asLong())));
         columns.put("end", col(false, true, r -> parts(r.path("logoutAt").isNull() ? "online" : lower(r.path("end")))));
         columns.put("client", col(false, true, r -> parts(lower(r.path("client").path("family")), number(r.path("client").path("version")))));
-        if (ips) {
-            columns.put("ip", col(false, true, r -> parts(inet(r.path("ip")))));
-        }
+        columns.put("ip", col(false, true, r -> parts(inet(r.path("ip")))));
         return columns;
     }
 
@@ -383,8 +382,7 @@ abstract class StaffSortTest {
             String target = f.query("SELECT u.handle FROM users u JOIN accounts a ON a.user_id = u.id WHERE a.username = 'sb'").getFirst();
             sessionRows();
             int sessions = count("SELECT count(*) FROM game_session_log WHERE user_id = (SELECT user_id FROM accounts WHERE username = 'sb')");
-            sorts("/api/staff/players/sessions?user=" + target, "sessions", mod, sessionColumns(false), sessions);
-            sorts("/api/staff/players/sessions?user=" + target, "sessions", admin, sessionColumns(true), sessions);
+            sorts("/api/staff/players/sessions?user=" + target, "sessions", admin, sessionColumns(), sessions);
             assertEquals("rules", read("/api/staff/players/sessions?user=" + target + "&sort=ip", mod, 400).path("error").asString(),
                     "no order by address below Admin");
             assertEquals(text(all("/api/staff/players/sessions?user=" + target + "&sort=login&desc=true", "sessions", mod, 500)),
@@ -408,8 +406,7 @@ abstract class StaffSortTest {
             sessionRows();
             int sessions = count("SELECT count(*) FROM game_session_log WHERE character_id = (SELECT ch.id FROM characters ch JOIN accounts a"
                     + " ON a.id = ch.account_id WHERE a.username = 'sb')");
-            sorts(base + "sessions?x=", "sessions", mod, sessionColumns(false), sessions);
-            sorts(base + "sessions?x=", "sessions", admin, sessionColumns(true), sessions);
+            sorts(base + "sessions?x=", "sessions", admin, sessionColumns(), sessions);
             assertEquals("rules", read(base + "sessions?sort=ip", mod, 400).path("error").asString(), "no order by address below Admin");
         }
     }

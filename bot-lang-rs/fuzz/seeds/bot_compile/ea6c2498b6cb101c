@@ -1,0 +1,4 @@
+export function onTick(): Action {
+await sleep(5);
+return done();
+}

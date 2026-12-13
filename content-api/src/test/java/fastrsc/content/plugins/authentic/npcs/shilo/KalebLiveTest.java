@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import fastrsc.server.ContentLiveWorld;
 import java.nio.ByteBuffer;
 import java.nio.file.Path;
-import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -73,7 +72,7 @@ class KalebLiveTest {
 
     @Test
     void theFifthOptionSellsFiveTickets(@TempDir Path dir) throws Exception {
-        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", Map.of(), new ContentLiveWorld.Character("guest", 10, 120, 648));
+        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", ContentLiveWorld.QUICK, new ContentLiveWorld.Character("guest", 10, 120, 648));
                 ContentLiveWorld.Client client = live.logIn("guest")) {
             int npc = behindHisCounter(live);
             live.of("guest", p -> {
@@ -92,7 +91,7 @@ class KalebLiveTest {
 
     @Test
     void ticketsThePackCannotHoldAreDropped(@TempDir Path dir) throws Exception {
-        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", Map.of(), new ContentLiveWorld.Character("guest", 10, 120, 648));
+        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", ContentLiveWorld.QUICK, new ContentLiveWorld.Character("guest", 10, 120, 648));
                 ContentLiveWorld.Client client = live.logIn("guest")) {
             int npc = behindHisCounter(live);
             live.of("guest", p -> {

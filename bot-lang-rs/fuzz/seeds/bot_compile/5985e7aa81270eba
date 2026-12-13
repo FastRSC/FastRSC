@@ -1,0 +1,7 @@
+import {gather} from "@fastrsc/library";
+export function onTick(): Action {
+    return inventoryFull() ? gather([SceneryId.TREE_WILLOW]) : bot.stop("not full");
+}
+function inventoryFull() {
+    return bot.x == 512;
+}

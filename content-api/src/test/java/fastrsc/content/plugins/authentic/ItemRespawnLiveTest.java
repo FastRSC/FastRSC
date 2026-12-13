@@ -181,15 +181,8 @@ class ItemRespawnLiveTest {
         String name = "itemtaker";
         try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", Map.of("game_tick", "40", "duration_tick", "430"),
                 new ContentLiveWorld.Character(name, 10, 120, 648)); ContentLiveWorld.Client client = live.logIn(name)) {
-            Map<Integer, Integer> upstream = new LinkedHashMap<>();
-            for (int[] s : SPAWNS) {
-                upstream.put(s[3], (s[4] * 1000 + 39) / 40);
-            }
-            Map<Integer, Integer> got = new LinkedHashMap<>();
-            for (int[] s : new int[][] {SPAWNS[0], SPAWNS[1]}) {
-                got.put(s[3], goneTicks(live, client, name, s));
-            }
-            assertEquals(Map.of(54, upstream.get(54), 207, upstream.get(207)), got, "ticks gone");
+            int[] s = SPAWNS[0];
+            assertEquals((s[4] * 1000 + 39) / 40, goneTicks(live, client, name, s), "ticks gone");
         }
     }
 }

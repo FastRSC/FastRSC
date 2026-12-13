@@ -1,12 +1,14 @@
 import * as monaco from "monaco-editor";
-import {useEffect, useRef, useState} from "react";
+import {useEffect, useMemo, useRef, useState} from "react";
 import {marksOn} from "./lang/code.ts";
 import {formatScript} from "./lang/format.ts";
-import {BOT_MODULE, LIBRARY_MODULE} from "./lang/names.ts";
+import {LIBRARY_MODULE} from "./lang/names.ts";
+import type {Realm} from "./lang/api.ts";
+import {codeFiles, type CodeFile} from "./lang/declarations.ts";
 import {exportsOf, importEdit, importedFrom, type Export} from "./lang/imports.ts";
 import type {Compiled, CompileError} from "./lang/ir.ts";
 import type {TickResult} from "./lang/run.ts";
-import {API_SOURCE, LIBRARY_ITEMS, LIBRARY_SOURCE, NAMES_SOURCE, SCRIPT_LIB_SOURCE} from "./scriptSources.ts";
+import {API_FILES, LIBRARY_ITEMS, LIBRARY_SOURCE} from "./scriptSources.ts";
 import {Tooltip} from "@world3d";
 import "./code.css";
 import {History, type Place} from "./history.ts";
@@ -22,17 +24,16 @@ self.MonacoEnvironment = {
 const LIBRARY_FILE = `node_modules/${LIBRARY_MODULE}/index.ts`;
 
 /**
- * The files a script is checked with, read-only beside it: ctrl-click opens them. The two modules are packages, as a
- * script's folder has them installed. The language's own library has a tab only while it is shown.
+ * The files a script is checked with, read-only beside it: ctrl-click opens them. The API is built in, as the realm's
+ * editor shows it; the library is the package a script imports, at its installed path.
  */
-const FILES = [
-    {name: `node_modules/${BOT_MODULE}/index.d.ts`, label: BOT_MODULE, text: API_SOURCE, tab: true},
-    {name: LIBRARY_FILE, label: LIBRARY_MODULE, text: LIBRARY_SOURCE, tab: true},
-    {name: `node_modules/${BOT_MODULE}/language.d.ts`, label: "language.d.ts", text: SCRIPT_LIB_SOURCE, tab: false},
-    {name: `node_modules/${BOT_MODULE}/names.d.ts`, label: "names.d.ts", text: NAMES_SOURCE, tab: false},
-];
+const filesFor = (realm: Realm) =>
+    codeFiles(API_FILES, {name: LIBRARY_FILE, label: LIBRARY_MODULE, text: LIBRARY_SOURCE, tab: true}, realm);
 
-const EXPORTS = exportsOf(LIBRARY_ITEMS.map((f) => f.name));
+const WORKFLOWS = LIBRARY_ITEMS.map((f) => f.name);
+
+/** What a script may import: the library's functions. */
+const EXPORTS = exportsOf(WORKFLOWS);
 
 /** The edit importing `e` into the script `model`, as Monaco takes it. */
 function importInto(model: monaco.editor.ITextModel, e: Export): monaco.languages.TextEdit | null {
@@ -100,7 +101,7 @@ function importHelp() {
                     label: {label: e.name, description: e.from},
                     kind: e.type
                         ? monaco.languages.CompletionItemKind.Interface
-                        : e.name === "bot"
+                        : e.name === "bot" || /^[A-Z]/.test(e.name)
                           ? monaco.languages.CompletionItemKind.Variable
                           : monaco.languages.CompletionItemKind.Function,
                     detail: `Add import from "${e.from}"`,
@@ -136,6 +137,15 @@ function importHelp() {
 const SCRIPT = "script.ts";
 
 const uri = (name: string) => monaco.Uri.parse(`file:///${name}`);
+
+/** The files' models: made once, their text the realm's after. */
+function load(files: readonly CodeFile[]) {
+    for (const f of files) {
+        const model = monaco.editor.getModel(uri(f.name));
+        if (!model) monaco.editor.createModel(f.text, "typescript", uri(f.name));
+        else if (model.getValue() !== f.text) model.setValue(f.text);
+    }
+}
 
 /** Monaco's TypeScript, set up as the scripts folder's tsconfig sets up tsc; the API files as models of their own. */
 function setUp() {
@@ -174,8 +184,6 @@ function setUp() {
             return formatted === text ? [] : [{range: model.getFullModelRange(), text: formatted}];
         },
     });
-    for (const f of FILES)
-        if (!monaco.editor.getModel(uri(f.name))) monaco.editor.createModel(f.text, "typescript", uri(f.name));
     monaco.editor.defineTheme("fastrsc", {
         base: "vs-dark",
         inherit: true,
@@ -212,8 +220,11 @@ export function CodePane(props: {
     program: Compiled | null;
     library: Compiled | null;
     label: string;
+    /** The realm the script runs in: the API is shown as its. */
+    realm: Realm;
 }) {
-    const {text, errors, run, program, library: libraryProgram} = props;
+    const {text, errors, run, program, library: libraryProgram, realm} = props;
+    const files = useMemo(() => filesFor(realm), [realm]);
     const hostRef = useRef<HTMLDivElement>(null);
     const editorRef = useRef<monaco.editor.IStandaloneCodeEditor | null>(null);
     const scriptRef = useRef<monaco.editor.ITextModel | null>(null);
@@ -349,6 +360,9 @@ export function CodePane(props: {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
+    // The API as the realm's editor shows it.
+    useEffect(() => load(files), [files]);
+
     // Text from outside (a template picked): the editor takes it.
     useEffect(() => {
         const model = scriptRef.current;
@@ -431,7 +445,7 @@ export function CodePane(props: {
     return (
         <div className="bl-code">
             <nav className="bl-files" aria-label="Files">
-                {[{name: SCRIPT, label: props.label}, ...FILES.filter((f) => f.tab || f.name === shown)].map((f) => (
+                {[{name: SCRIPT, label: props.label}, ...files.filter((f) => f.tab || f.name === shown)].map((f) => (
                     <button
                         key={f.name}
                         type="button"

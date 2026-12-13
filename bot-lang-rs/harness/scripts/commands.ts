@@ -1,115 +1,83 @@
 // Every command, with targets there, gone and not things at all; commands kept from the top level and returned later.
 
-import {
-    bot,
-    answer,
-    attack,
-    buy,
-    cast,
-    closeBank,
-    closeShop,
-    deposit,
-    done,
-    drop,
-    equip,
-    idle,
-    interact,
-    interact2,
-    itemCommand,
-    list,
-    prayerOff,
-    prayerOn,
-    sell,
-    setCombatStyle,
-    stop,
-    take,
-    talkTo,
-    unequip,
-    use,
-    walk,
-    withdraw,
-    WARNING,
-    type Action,
-} from "@fastrsc/bot";
-
 let turn = 0;
-const early = walk(bot.x, bot.y);
+const early = bot.walk(bot.x, bot.y);
 let saved = [idle(), early];
-let last = bot.nearestScenery(["Willow Tree"]);
+let last = bot.nearestScenery([SceneryId.TREE_WILLOW]);
 
 function act(k: number): Action {
-    const tree = bot.nearestScenery(["Willow Tree", "Tree", "Iron rocks"]);
-    const npc = bot.nearestNpc(["Goblin", "Banker", "Bob"]);
-    const slot = bot.item(["Trout", "Coins", "Bronze Pickaxe"]);
+    const tree = bot.nearestScenery([SceneryId.TREE_WILLOW, SceneryId.LEAFY_TREE, SceneryId.ROCK_IRON]);
+    const npc = bot.nearestNpc([NpcId.GOBLIN_LVL7, NpcId.BANKER, NpcId.BOB]);
+    const slot = bot.item([ItemId.TROUT, ItemId.COINS, ItemId.BRONZE_PICKAXE]);
     switch (k) {
         case 0:
-            return interact(tree);
+            return bot.interact(tree);
         case 1:
-            return interact2(tree);
+            return bot.interact(tree, "Examine");
         case 2:
-            return talkTo(npc);
+            return bot.talkTo(npc);
         case 3:
-            return attack(npc);
+            return bot.attack(npc);
         case 4:
-            return take(bot.nearestGroundItem(["Coins", "Bones"]));
+            return bot.take(bot.nearestGroundItem([ItemId.COINS, ItemId.BONES]));
         case 5:
-            return itemCommand(slot);
+            return [bot.itemCommand(slot), bot.itemCommand(slot, "Eat"), bot.itemCommand(slot, "Bury")];
         case 6:
-            return equip(slot);
+            return bot.equip(slot);
         case 7:
-            return unequip(bot.item(["bronze Axe"]));
+            return bot.unequip(bot.item([ItemId.BRONZE_AXE]));
         case 8:
-            return turn % 50 == 8 ? drop(slot) : idle();
+            return turn % 50 == 8 ? bot.drop(slot) : idle();
         case 9:
-            return answer(turn % 3);
+            return [bot.answer(turn % 3), bot.answer("Yes")];
         case 10:
-            return [withdraw("Lobster", 1), deposit("Trout", 1)];
+            return [bot.withdraw(ItemId.LOBSTER, 1), bot.deposit(ItemDef.byName("Trout"), 1)];
         case 11:
-            return [closeBank(), closeShop()];
+            return [bot.closeBank(), bot.closeShop()];
         case 12:
-            return [buy("bronze Axe"), sell("Bronze Pickaxe")];
+            return [bot.buy(ItemId.BRONZE_AXE), bot.sell(ItemDef.byId(156))];
         case 13:
-            return interact(npc);
+            return [bot.interact(npc), bot.interact(npc, "Bank")];
         case 14:
-            return talkTo(tree);
+            return bot.talkTo(tree);
         case 15:
-            return take(5);
+            return bot.take(5);
         case 16:
-            return equip(bot.item(["Dragon Axe"]));
+            return bot.equip(bot.item([ItemId.DRAGON_AXE]));
         case 17:
-            return interact(last);
+            return bot.interact(last);
         case 18:
             return saved;
         case 19:
-            return [early, walk(turn % 20, 9)];
+            return [early, bot.walk(turn % 20, 9)];
         case 20:
-            return stop(`turn ${turn}`);
+            return bot.stop(`turn ${turn}`);
         case 21:
-            return walk("a", 1);
+            return bot.walk("a", 1);
         case 22:
-            return answer("x");
+            return bot.answer("x");
         case 23:
-            return withdraw(3, "y");
+            return [bot.withdraw(3, "y"), bot.deposit(ItemDef.byName(bot.messages.at(-1) ?? ""), 1)];
         case 24:
-            return attack(bot.nearestPlayer);
+            return bot.attack(bot.nearestPlayer);
         case 25:
-            return itemCommand(bot.inventory.at(-1) ?? slot);
+            return bot.itemCommand(bot.inventory.at(-1) ?? slot);
         case 26:
-            return [use(slot, bot.item("Bronze Pickaxe")), use(slot, tree)];
+            return [bot.use(slot, bot.item(ItemId.BRONZE_PICKAXE)), bot.use(slot, tree)];
         case 27:
-            return [use(slot, npc), use(slot, bot.nearestGroundItem(list(["Coins", "Bones"])))];
+            return [bot.use(slot, npc), bot.use(slot, bot.nearestGroundItem(list([ItemId.COINS, ItemId.BONES])))];
         case 28:
-            return [cast("Wind strike", npc), cast("Low level alchemy", slot), cast("Bones to bananas")];
+            return [bot.cast(SpellId.WIND_STRIKE, npc), bot.cast(SpellId.LOW_LEVEL_ALCHEMY, slot), bot.cast(SpellId.BONES_TO_BANANAS)];
         case 29:
-            return [prayerOn("Thick skin"), prayerOff("Burst of strength"), setCombatStyle("Defensive")];
+            return [bot.prayerOn(PrayerId.THICK_SKIN), bot.prayerOff(PrayerId.BURST_OF_STRENGTH), bot.setCombatStyle("Defensive")];
         case 30:
-            return interact(bot.nearestWall(["Doorframe", "Door"]));
+            return bot.interact(bot.nearestWall([WallId.DOORFRAME, WallId.DOOR]));
         case 31:
-            return interact2(bot.nearestWall("Door"));
+            return [bot.interact(bot.nearestWall(WallId.DOOR), "Open"), bot.interact(bot.wallAt(bot.x, bot.y - 1))];
         case 32:
-            return [setCombatStyle("Sideways"), use(5, tree)];
+            return [bot.setCombatStyle("Sideways"), bot.use(5, tree)];
         case 33:
-            return cast("Wind strike", bot.nearestWall("Wall"));
+            return [bot.cast(SpellId.WIND_STRIKE, bot.nearestWall(WallId.WALL)), bot.interact(bot.sceneryAt(bot.x + 1, bot.y))];
         default:
             return done(WARNING, `${k}`);
     }
@@ -117,7 +85,7 @@ function act(k: number): Action {
 
 export function onTick(): Action {
     turn += 1;
-    if (turn % 13 == 0) saved = [...saved, walk(turn % 9, 9)];
-    if (turn % 17 == 0) last = bot.nearestScenery(["Tree", "Willow Tree"]);
-    return act(turn % 35) ?? act((turn * 7) % 35) ?? walk(3, 9);
+    if (turn % 13 == 0) saved = [...saved, bot.walk(turn % 9, 9)];
+    if (turn % 17 == 0) last = bot.nearestScenery([SceneryId.LEAFY_TREE, SceneryId.TREE_WILLOW], {command: "Chop"});
+    return act(turn % 35) ?? act((turn * 7) % 35) ?? bot.walk(3, 9);
 }

@@ -10,16 +10,18 @@ body {
     padding: 24px;
 }
 
+/* The page fills the window and never scrolls as a whole: what is long scrolls in its own place. */
 .bl {
     position: relative;
-    min-height: 100vh;
+    height: 100vh;
+    height: 100dvh;
     display: flex;
     flex-direction: column;
+    overflow: hidden;
 }
 
-.bl button,
-.bl select,
-.bl input {
+/* The lab's own controls; the character's panels keep the site's (staff.css). */
+:is(.bl-bar, .bl-prog, .bl-map, .bl-inject, .bl-tabs) :is(button, select, input) {
     font: inherit;
     color: var(--ov-text);
     background: var(--ov-raised);
@@ -28,13 +30,13 @@ body {
     height: 26px;
     padding: 0 8px;
 }
-.bl select {
+:is(.bl-bar, .bl-prog, .bl-map, .bl-inject, .bl-tabs) select {
     field-sizing: content;
 }
-.bl button:hover:not(:disabled) {
+:is(.bl-bar, .bl-prog, .bl-map, .bl-inject, .bl-tabs) button:hover:not(:disabled) {
     background: var(--ov-hover);
 }
-.bl button:disabled {
+:is(.bl-bar, .bl-prog, .bl-map, .bl-inject, .bl-tabs) button:disabled {
     opacity: 0.4;
 }
 .bl :focus-visible {
@@ -53,6 +55,7 @@ body {
 }
 
 .bl-bar {
+    flex: none;
     display: flex;
     align-items: center;
     gap: 8px;
@@ -99,20 +102,33 @@ body {
     color: var(--ov-text-2);
 }
 
+/* The script, the world and the bot's character side by side, each the window's height. */
 .bl-main {
+    flex: 1 1 0;
+    min-height: 0;
     display: grid;
-    grid-template-columns: 228px minmax(560px, 1fr) 560px;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) var(--bl-char-w);
     gap: var(--ov-gap);
     padding: var(--ov-edge);
-    align-items: start;
+    --bl-char-w: clamp(440px, 33vw, 540px);
 }
-
-/* The script. */
-.bl-prog {
+.bl-main > section {
     min-width: 0;
+    min-height: 0;
     display: flex;
     flex-direction: column;
     gap: 8px;
+}
+
+/* The script: its editor, or its chart, fills what is left of the column. */
+.bl-prog > .bl-code {
+    flex: 1 1 0;
+}
+.bl-prog > .sc {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
 }
 
 /* Which ticks the script ran; the failures it remembers. */
@@ -156,41 +172,6 @@ body {
     color: var(--ov-warn);
 }
 
-/* The library. */
-.bl-lib {
-    font-size: var(--ov-fs-meta);
-    position: sticky;
-    top: var(--ov-edge);
-    max-height: calc(100vh - var(--ov-top-h) - 2 * var(--ov-edge));
-    overflow: auto;
-    padding-right: 4px;
-}
-.bl-lib h3 {
-    margin: 14px 0 6px;
-    font-size: var(--ov-fs-label);
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--ov-text-3);
-}
-.bl-lib h3:first-child {
-    margin-top: 0;
-}
-.bl-lib ul {
-    list-style: none;
-    margin: 0 0 4px;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-}
-.bl-lib li {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px;
-}
-
 /* The running chain. */
 .bl-crumbs {
     display: flex;
@@ -221,16 +202,11 @@ body {
     color: var(--ov-text-3);
 }
 
-/* The world. */
-.bl-world {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    min-width: 0;
-}
+/* The world: its view takes what the controls, the script's variables and its log leave. */
 .bl-map {
     position: relative;
-    aspect-ratio: 4 / 3;
+    flex: 1 1 0;
+    min-height: 0;
     border: 1px solid var(--ov-line-strong);
     border-radius: var(--ov-r-ctl);
     overflow: hidden;
@@ -270,13 +246,79 @@ body {
     background: rgb(255 123 114 / 0.15);
     color: var(--ov-danger);
 }
-.bl-lower {
+/*
+ * The bot's character as the staff page shows one: its facts, its one strip of tabs filling the column, and what the
+ * world made of the last edit at its foot. A tab whose content is long scrolls in its pane.
+ */
+.bl-facts {
+    flex: none;
+    padding: 0 4px;
+}
+.bl-panels {
+    flex: 1 1 0;
+    min-height: 0;
     display: flex;
-    gap: 8px;
-    align-items: flex-start;
+    flex-direction: column;
+}
+.ov .bl-panels > .st-panels {
+    flex: 1 1 0;
+    min-height: 0;
+    padding: 0;
+}
+.bl-panels .cd-tabs {
+    flex: none;
+    margin: 0 12px;
+}
+/* Each tab as wide as its name, what is left shared between them. */
+.bl-panels .cd-tab {
+    flex: 1 1 auto;
+    gap: 4px;
+    padding: 0;
+    white-space: nowrap;
+}
+.ov .bl-panels .st-panes {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding-top: 10px;
+    overflow: hidden;
+}
+.ov .bl-panels .st-panes > .cd-pane.on {
+    flex: 1 1 0;
+    min-height: 0;
+    padding: 0 12px 12px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+}
+/* The inventory as the game sizes it: all its slots in the pane, as wide as the pane's height lets them be. */
+.bl-panels .cd-pane[aria-label="Inventory"] {
+    container-type: size;
+}
+.bl-panels .cd-pane[aria-label="Inventory"] .slot-grid.insp-slots {
+    width: min(100cqw, calc((100cqh - 10px - 5 * var(--slot-gap)) / 6 * 50 / 35 * 5 + 4 * var(--slot-gap)));
+    margin: 0 auto;
+}
+/* Quests and cache: their rows scroll under their head, from edge to edge of the card. */
+.ov .bl-panels .st-panes > .cd-more.on {
+    padding: 0;
+}
+.bl-panels .cd-more .st-thead {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    border-top: 0;
+    background: var(--ov-raised);
+}
+.bl-editbar {
+    flex: none;
+}
+.ov .bl-editbar .st-editbar {
+    position: static;
+    box-shadow: none;
 }
 .bl-side {
-    flex: 1;
+    flex: none;
     min-width: 0;
     display: flex;
     flex-direction: column;
@@ -304,68 +346,11 @@ body {
     font-variant-numeric: tabular-nums;
 }
 
-/* The stock game's inventory: 5 across, 6 down, on its brown-grey slots. */
-.bl-inv {
-    flex: none;
-    padding: 4px;
-    background: #2d2a26;
-    border: 1px solid #000;
-    border-radius: 4px;
-}
-.bl-hp {
-    position: relative;
-    height: 14px;
-    margin-bottom: 4px;
-    background: #7a1d16;
-    line-height: 14px;
-    font-size: 10px;
-    text-align: center;
-}
-.bl-hp span {
-    position: absolute;
-    inset: 0 auto 0 0;
-    background: #2e8b3d;
-}
-.bl-hp b {
-    position: relative;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    color: #fff;
-}
-.bl-worn {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin-bottom: 4px;
-    font-size: 10px;
-    color: #d8d0c4;
-}
-.bl-slots {
-    display: grid;
-    grid-template-columns: repeat(5, 34px);
-    gap: 1px;
-}
-.bl-slot {
-    position: relative;
-    width: 34px;
-    height: 30px;
-    display: grid;
-    place-items: center;
-    background: #4a4540;
-}
-.bl-stack {
-    position: absolute;
-    top: 0;
-    left: 2px;
-    font-size: 9px;
-    color: #ffff00;
-    text-shadow: 1px 1px 0 #000;
-}
 .bl-log {
     list-style: none;
     margin: 0;
     padding: 4px 8px;
-    height: 196px;
+    height: clamp(96px, 18vh, 196px);
     overflow: auto;
     background: var(--ov-raised);
     border-radius: var(--ov-r-ctl);
@@ -374,17 +359,6 @@ body {
 .bl-t {
     color: var(--ov-text-3);
     font-variant-numeric: tabular-nums;
-}
-
-.bl-libcode li {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0;
-    margin-bottom: 6px;
-}
-.bl-libcode code {
-    font: 12px var(--ov-mono);
-    color: var(--ov-text);
 }
 
 /* A script as a chart: per row, the condition on the left and its steps on the right. */
@@ -563,4 +537,69 @@ body {
     background: var(--ov-surface-solid);
     font: 12px / 18px var(--ov-mono);
     white-space: pre;
+}
+
+/* On a phone the script and the bot take turns, and the page scrolls as one. */
+.bl-tabs {
+    display: none;
+}
+@media (max-width: 760px) {
+    .bl {
+        height: auto;
+        min-height: 100dvh;
+        overflow: visible;
+    }
+    .bl-bar {
+        flex-wrap: wrap;
+        height: auto;
+        padding: 6px 8px;
+        gap: 6px;
+    }
+    .bl-title {
+        display: none;
+    }
+    .bl-main {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 8px 8px 64px;
+    }
+    .bl-main.pane-prog > :is(.bl-world, .bl-char),
+    .bl-main.pane-world > .bl-prog {
+        display: none;
+    }
+    .bl-prog > .bl-code,
+    .bl-map {
+        flex: none;
+    }
+    .bl-prog .bl-monaco {
+        flex: none;
+        height: 70dvh;
+    }
+    .bl-map {
+        aspect-ratio: 4 / 3;
+    }
+    .bl-panels {
+        flex: none;
+        height: 520px;
+    }
+    .bl-tabs {
+        display: flex;
+        position: fixed;
+        z-index: 4;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        border-top: 1px solid var(--ov-line);
+        background: var(--ov-surface-solid);
+    }
+    .bl .bl-tabs button {
+        flex: 1;
+        height: 48px;
+        border: 0;
+        border-radius: 0;
+        background: none;
+    }
+    .bl .bl-tabs button.on {
+        color: var(--ov-accent-text);
+        box-shadow: inset 0 2px 0 var(--ov-accent);
+    }
 }

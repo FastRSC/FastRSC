@@ -1,7 +1,8 @@
 #!/bin/bash
 # nightly: the nightly check, the lab's main built and tested in full on GitHub's runners (docs/checks.md §2): the full
-# check with the parts of tools/checks/nightly.tsv that every other full check leaves out. A systemd timer starts it
-# each night (ops/).
+# check with the parts of tools/checks/nightly.tsv that every other full check leaves out, every test run fresh (none from
+# the lab's build cache, which it then saves: a cached result that was wrong shows here within a day). A systemd timer
+# starts it each night (ops/).
 #
 #   nightly
 #

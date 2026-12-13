@@ -24,7 +24,7 @@ class CommunityInstructorLiveTest {
 
     @Test
     void walkingAwayFromTheSecondMenuEndsTheDialogue(@TempDir Path dir) throws Exception {
-        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", Map.of(),
+        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", ContentLiveWorld.FAST,
                 new ContentLiveWorld.Character("newcomer", 10, 120, 648));
                 ContentLiveWorld.Client client = live.logIn("newcomer")) {
             int[] npc = live.besideNpc("newcomer", COMMUNITY_INSTRUCTOR);
@@ -58,7 +58,7 @@ class CommunityInstructorLiveTest {
      */
     private static void walksAwayFromTheMenuAfter(Path dir, Map<String, String> overrides, int answer, String lastLine)
             throws Exception {
-        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", overrides,
+        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", ContentLiveWorld.with(ContentLiveWorld.FAST, overrides),
                 new ContentLiveWorld.Character("newcomer", 10, 120, 648));
                 ContentLiveWorld.Client client = live.logIn("newcomer")) {
             int[] npc = live.besideNpc("newcomer", COMMUNITY_INSTRUCTOR);

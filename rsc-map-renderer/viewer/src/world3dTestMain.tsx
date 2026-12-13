@@ -1,24 +1,21 @@
-import {useEffect, useMemo, useRef, useState} from "react";
+import {useCallback, useEffect, useMemo, useRef, useState} from "react";
 import {createRoot} from "react-dom/client";
 import {need} from "./need";
 import {lockPageZoom} from "./ui/pageLock";
-import {Tooltip} from "./ui/Tooltip";
+import {Switches, type SwitchRow} from "./ui/Panel";
+import {useLayoutClass} from "./ui/useLayoutClass";
 import type {MapEntity, NpcDefInfo, NpcSpawnInfo, Observer, WorldEntities} from "./api";
-import {spawnAt} from "./npcFocus";
+import {selectionOf, spawnAt, spawnsByIndex} from "./npcFocus";
 import {World3DView, floorIndexForKey} from "./World3DView";
 import type {CardRow, PickedEntity} from "./picked";
 import {npcDetailRows} from "./npcDetails";
 import {copyWithFlash} from "./ui/copyFlash";
 import {overlay} from "./World3DOverlays";
 import {predictedOverlay} from "./World3DPaths";
-import {
-    type FloorTransports,
-    fetchFloorTransports,
-    fetchNpcDefs,
-    fetchNpcSpawns,
-    formatAppearance,
-    parseAppearance,
-} from "./api";
+import {fetchNpcDefs, fetchNpcSpawns, formatAppearance, parseAppearance} from "./api";
+import {ownerKeyOf} from "./transportOwners";
+import type {LitRoute} from "./transportPlaces";
+import {type PickedRoute, useTransportDoors, useTransports} from "./useTransports";
 import {DemoServer, type ServerTransport} from "./sim/demoServer";
 import {PackWindow, type PackItem} from "./sim/PackWindow";
 import type {World3DHandle} from "./World3DView";
@@ -65,6 +62,19 @@ const SEARCH_RING_LIT: Partial<MapEntity> = {
 
 const NOT_NPC = (kind: string) => kind !== "npc";
 
+// The one asset tree the page ever shows.
+const TRANSPORT_ROOT = "site";
+
+const LAYER_ROWS: readonly SwitchRow<"danger" | "transports">[] = [
+    {key: "danger", label: "Danger zones"},
+    {key: "transports", label: "Transports"},
+];
+const TOOL_ROWS: readonly SwitchRow<"simulation" | "planner" | "generate">[] = [
+    {key: "simulation", label: "Simulation"},
+    {key: "planner", label: "Route planner"},
+    {key: "generate", label: "Generate script"},
+];
+
 const ROUTE_BOT = "route bot";
 
 // The server's tick, in milliseconds.
@@ -106,7 +116,13 @@ function Demo({spawns}: {spawns: NpcSpawnInfo[]}) {
         setDanger(on);
         writeUrlParam("danger", on ? "1" : null);
     };
+    const [transportsShown, setTransportsShown] = useState(() => urlParam("transports") === "1");
+    const chooseTransports = (on: boolean) => {
+        setTransportsShown(on);
+        writeUrlParam("transports", on ? "1" : null);
+    };
     const [picked, setPicked] = useState<PickedEntity | null>(null);
+    const [pickedRoute, setPickedRoute] = useState<LitRoute | null>(null);
     const [npcDefs, setNpcDefs] = useState<ReadonlyMap<number, NpcDefInfo> | null>(null);
     useEffect(() => {
         let alive = true;
@@ -120,15 +136,14 @@ function Demo({spawns}: {spawns: NpcSpawnInfo[]}) {
     }, []);
     const viewRef = useRef<World3DHandle>(null);
     const routeEnds = useMemo(() => routeEndsOverlay(944), []);
-    // Its pointers stay clear of the search list (8px in, 300px wide) and the toolbar above it.
+    // Its pointers stay clear of the search field and its list (8px in, 300px wide).
     const searchMarks = useMemo(() => searchOverlay({left: 308, top: 44}), []);
     const [marks, setMarks] = useState(NO_MARKS);
     const [speed, setSpeed] = useState(() => {
         const v = Number(urlParam("speed"));
         return SPEEDS.includes(v) ? v : 1;
     });
-    const nextSpeed = () => {
-        const v = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length];
+    const chooseSpeed = (v: number) => {
         setSpeed(v);
         writeUrlParam("speed", v === 1 ? null : String(v));
     };
@@ -166,6 +181,11 @@ function Demo({spawns}: {spawns: NpcSpawnInfo[]}) {
         [genOpen, genResult],
     );
     const attackable = (s: NpcSpawnInfo) => npcDefs?.get(s.id)?.attackable === true;
+    // A new pick puts out the route lit for the last.
+    const select = (pick: PickedEntity | null) => {
+        setPicked(pick);
+        setPickedRoute(null);
+    };
     const pickEntity = (pick: PickedEntity | null) => {
         const i = pick?.kind === "npc" ? pick.serverIndex : null;
         const s = spawnAt(spawns, i);
@@ -173,8 +193,14 @@ function Demo({spawns}: {spawns: NpcSpawnInfo[]}) {
             if (attackable(s)) setGenTargets((t) => (t.includes(i) ? t.filter((x) => x !== i) : [...t, i]));
             return;
         }
-        setPicked(pick);
+        select(pick);
     };
+    // The transports' hook redraws its marks for a new pick: it gets one that stays, calling this render's.
+    const pickRef = useRef(pickEntity);
+    useEffect(() => {
+        pickRef.current = pickEntity;
+    });
+    const pickStable = useCallback((p: PickedEntity | null) => pickRef.current(p), []);
     const [genSweeping, setGenSweeping] = useState(false);
     // The box is floor-local: its spawns are the shown floor's.
     const sweptSpawns = (box: {x0: number; z0: number; x1: number; z1: number}) => {
@@ -193,7 +219,21 @@ function Demo({spawns}: {spawns: NpcSpawnInfo[]}) {
     }, [plannerOpen]);
     const sim = useDemoWorld(host, simulation, tickMs, planner.walk);
     const [floor, setFloor] = useState(() => floorIndexForKey(new URLSearchParams(location.search).get("floor")));
-    const transports = useFloorTransports(floor, planner.open || genOpen);
+    const spawnIndex = useMemo(() => spawnsByIndex(spawns), [spawns]);
+    const selectedOwner = useMemo(
+        () => ownerKeyOf(picked ? selectionOf(picked, spawnIndex) : null),
+        [picked, spawnIndex],
+    );
+    // A way on picked: the thing it is a property of selected with that route chosen, and the view at its landing.
+    const onPickRoute = useCallback(({lit, landing, select}: PickedRoute) => {
+        if (select) pickRef.current(select);
+        setPickedRoute(lit);
+        viewRef.current?.panTo({x: landing.x, z: landing.z, floor: Math.floor(landing.z / 944)});
+    }, []);
+    const pageRef = useRef<HTMLDivElement>(null);
+    const viewElement = useCallback(() => pageRef.current, []);
+    const doors = useTransportDoors(TRANSPORT_ROOT);
+    const canHover = useLayoutClass().hover;
     const [reachable, setReachable] = useState<ReadonlySet<number> | null>(null);
 
     const spawnEntries = useMemo(
@@ -227,6 +267,20 @@ function Demo({spawns}: {spawns: NpcSpawnInfo[]}) {
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps -- sim.tick versions the mutable server
     }, [sim.server, sim.tick, simulation, names, searchRings]);
+    const transports = useTransports({
+        root: TRANSPORT_ROOT,
+        view: "3d",
+        viewElement,
+        overview: transportsShown || planner.open || genOpen,
+        spawns: spawnIndex,
+        npcs: world.npcs,
+        doors,
+        canHover,
+        selectedOwner,
+        selectedRoute: pickedRoute,
+        pick: pickStable,
+        onPickRoute,
+    });
     const botLook = sim.carried?.look ?? ROUTE_BOT_LOOK;
     const bot = sim.server?.bot ?? null;
     const botX = bot?.x;
@@ -277,76 +331,86 @@ function Demo({spawns}: {spawns: NpcSpawnInfo[]}) {
 
     return (
         <div className="w3d-page">
-            <World3DView
-                ref={viewRef}
-                observers={observers}
-                world={world}
-                focus={{x: 122, z: 650}}
-                hideSight
-                onPickEntity={pickEntity}
-                selectOnClick={NOT_NPC}
-                layers={{dangerZones: danger, transports: planner.open || genOpen}}
-                transports={transports}
-                floorIndex={floor}
-                onFloorIndexChange={setFloor}
-                overlays={[
-                    overlay("predicted", predictedOverlay, predicted),
-                    overlay("route-ends", routeEnds, planner.ends),
-                    overlay("search", searchMarks, target),
-                    overlay("camp", campLayer, campMarks),
-                ]}
-                route={route}
-                plan={planner.plan}
-                follow={follow && simulation && plannerOpen ? ROUTE_BOT : null}
-                onFollowBreak={() => chooseFollow(false)}
-                reachableComponents={planner.open ? reachable : null}
-                pickTool={planner.picking}
-                areaTool={genOpen && genSweeping}
-                areaRect={null}
-                onAreaRectChange={sweptSpawns}
-                onTilePick={planner.session.tilePicked}
-                onTileHover={planner.hover}
-                togglesAfterRoofs={
-                    <>
-                        <label className="w3d-toggle">
-                            <input
-                                type="checkbox"
-                                checked={simulation}
-                                onChange={(e) => chooseSimulation(e.target.checked)}
+            <div ref={pageRef} style={{height: "100%"}}>
+                <World3DView
+                    ref={viewRef}
+                    observers={observers}
+                    world={world}
+                    focus={{x: 122, z: 650}}
+                    hideSight
+                    onPickEntity={transports.onPickInView}
+                    onHoverPick={transports.onHoverPick}
+                    selectOnClick={NOT_NPC}
+                    layers={{dangerZones: danger, transports: false}}
+                    floorIndex={floor}
+                    onFloorIndexChange={setFloor}
+                    overlays={[
+                        overlay("predicted", predictedOverlay, predicted),
+                        overlay("route-ends", routeEnds, planner.ends),
+                        overlay("search", searchMarks, target),
+                        overlay("camp", campLayer, campMarks),
+                        transports.overlay3d,
+                    ]}
+                    route={route}
+                    plan={planner.plan}
+                    follow={follow && simulation && plannerOpen ? ROUTE_BOT : null}
+                    onFollowBreak={() => chooseFollow(false)}
+                    reachableComponents={planner.open ? reachable : null}
+                    pickTool={planner.picking}
+                    areaTool={genOpen && genSweeping}
+                    areaRect={null}
+                    onAreaRectChange={sweptSpawns}
+                    onTilePick={planner.session.tilePicked}
+                    onTileHover={planner.hover}
+                    tickMs={tickMs}
+                    layerSwitches={
+                        <>
+                            <Switches
+                                label="Layers"
+                                rows={LAYER_ROWS}
+                                on={(k) => (k === "danger" ? danger : transportsShown)}
+                                onChange={(k, on) => (k === "danger" ? chooseDanger(on) : chooseTransports(on))}
                             />
-                            simulation
-                        </label>
-                        {simulation && (
-                            <Tooltip content="Speed">
-                                <button type="button" style={{marginLeft: 4, minWidth: 34}} onClick={nextSpeed}>
-                                    {speed}x
-                                </button>
-                            </Tooltip>
-                        )}
-                    </>
-                }
-                tickMs={tickMs}
-                togglesAfterTags={
-                    <>
-                        <label className="w3d-toggle">
-                            <input
-                                type="checkbox"
-                                checked={planner.open}
-                                onChange={(e) => setPlannerOpen(e.target.checked)}
+                            <Switches
+                                label="Tools"
+                                rows={TOOL_ROWS}
+                                on={(k) => (k === "simulation" ? simulation : k === "planner" ? planner.open : genOpen)}
+                                onChange={(k, on) =>
+                                    k === "simulation"
+                                        ? chooseSimulation(on)
+                                        : k === "planner"
+                                          ? setPlannerOpen(on)
+                                          : gen.setOpen(on)
+                                }
                             />
-                            route planner
-                        </label>
-                        <label className="w3d-toggle">
-                            <input type="checkbox" checked={genOpen} onChange={(e) => gen.setOpen(e.target.checked)} />
-                            generate script
-                        </label>
-                        <label className="w3d-toggle">
-                            <input type="checkbox" checked={danger} onChange={(e) => chooseDanger(e.target.checked)} />
-                            danger zones
-                        </label>
-                    </>
-                }
-            />
+                            {simulation && (
+                                <>
+                                    <div className="section-label">Speed</div>
+                                    <div
+                                        className="seg"
+                                        role="radiogroup"
+                                        aria-label="Simulation speed"
+                                        style={SPEED_PLACE}
+                                    >
+                                        {SPEEDS.map((v) => (
+                                            <button
+                                                type="button"
+                                                key={v}
+                                                role="radio"
+                                                aria-checked={speed === v}
+                                                onClick={() => chooseSpeed(v)}
+                                            >
+                                                {v}×
+                                            </button>
+                                        ))}
+                                    </div>
+                                </>
+                            )}
+                        </>
+                    }
+                />
+            </div>
+            <div className="ov map-card-layer">{transports.card}</div>
             <SearchBox
                 spawns={spawns}
                 initialText={INITIAL_SEARCH}
@@ -356,9 +420,9 @@ function Demo({spawns}: {spawns: NpcSpawnInfo[]}) {
                 onGo={(e) => {
                     viewRef.current?.panTo({x: e.x, z: e.z, floor: e.floor});
                     if (e.kind === "object" || e.kind === "boundary") {
-                        setPicked({kind: e.kind, name: e.title, npcId: e.defId, inCombat: false});
+                        select({kind: e.kind, name: e.title, npcId: e.defId, inCombat: false});
                     } else if (e.npc) {
-                        setPicked({
+                        select({
                             kind: "npc",
                             name: e.title,
                             npcId: e.npc.id,
@@ -421,10 +485,10 @@ function Demo({spawns}: {spawns: NpcSpawnInfo[]}) {
             )}
             {sim.carried && <PackWindow items={sim.carried.items} names={planner.items} />}
             {picked && (
-                <div style={{position: "absolute", bottom: 34, right: 8}}>
+                <div style={PICK_CARD_PLACE}>
                     <PickCard
                         pick={picked}
-                        onClose={() => setPicked(null)}
+                        onClose={() => select(null)}
                         details={picked.kind === "npc" ? npcDetailRows(picked, spawns, npcDefs) : undefined}
                     />
                 </div>
@@ -432,6 +496,16 @@ function Demo({spawns}: {spawns: NpcSpawnInfo[]}) {
         </div>
     );
 }
+
+// Under its label, in line with it (overlay.css's .section-label).
+const SPEED_PLACE = {margin: "0 14px 10px"} as const;
+
+// Beside the view's rail and above its foot, clear of both.
+const PICK_CARD_PLACE = {
+    position: "absolute",
+    right: "calc(var(--ov-edge) + var(--ov-rail-w) + var(--ov-gap))",
+    bottom: "calc(var(--ov-foot-h) + var(--ov-gap))",
+} as const;
 
 /** The pick's name, then its `details` rows (a click copies one) or else its kind. */
 function PickCard({pick, onClose, details}: {pick: PickedEntity; onClose: () => void; details?: readonly CardRow[]}) {
@@ -482,31 +556,6 @@ const NO_ENDS = {start: null, end: null};
 const NO_HOVER = () => {
     // The demo draws nothing for a hovered step.
 };
-
-const floorTransports = new Map<number, Promise<FloorTransports>>();
-
-// `floor`'s transports, fetched once per floor and only once `enabled`; a failed fetch is retried.
-function useFloorTransports(floor: number, enabled: boolean): FloorTransports | undefined {
-    const [shown, setShown] = useState<{floor: number; list: FloorTransports} | null>(null);
-    useEffect(() => {
-        if (!enabled) return;
-        let alive = true;
-        let p = floorTransports.get(floor);
-        if (!p) {
-            p = fetchFloorTransports(floor).catch((e: unknown) => {
-                floorTransports.delete(floor);
-                console.warn(`[transports] floor ${floor}:`, e);
-                return [];
-            });
-            floorTransports.set(floor, p);
-        }
-        void p.then((list) => alive && setShown({floor, list}));
-        return () => {
-            alive = false;
-        };
-    }, [floor, enabled]);
-    return enabled && shown?.floor === floor ? shown.list : undefined;
-}
 
 const ROUTE_BOT_LOOK = formatAppearance({
     sprites: [7, 2, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0],

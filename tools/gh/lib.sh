@@ -240,13 +240,76 @@ branch_id() {
 src_name() { echo lab; }
 src_commit() { local id=${1#src/}; echo "${id:0:7}"; }
 
-# send_tree <tree> <id> <message>: the tree (git archive, no history) to src/<id>; prints the branch.
+# send_tree <tree> <id> <message>: the tree (no history) to src/<id>, its submodules' files in it (archive-tree) unless
+# SEND_SUBMODULES is 0; prints the branch.
 send_tree() {
   local tmp
-  tmp=$(mktemp -d -p "$SCRATCH")
-  git archive --format=tar --prefix=tree/ "$1" | xz -T0 -6 > "$tmp/tree.tar"
-  push_private "src/$2" "$3" "tree.tar=$tmp/tree.tar" >&2
+  tmp=$(mktemp -d -p "$SCRATCH") || die "no scratch directory"
+  # Called in a command substitution, where errexit is off: each step fails the send itself.
+  if [ "${SEND_SUBMODULES:-1}" = 0 ]; then
+    git archive --format=tar --prefix=tree/ "$1" | xz -T0 -6 > "$tmp/tree.tar" || die "the tree $1 did not pack"
+  else
+    "$(dirname "${BASH_SOURCE[0]}")/archive-tree" "$1" tree/ | xz -T0 -6 > "$tmp/tree.tar" || die "the tree $1 did not pack"
+  fi
+  push_private "src/$2" "$3" "tree.tar=$tmp/tree.tar" >&2 || die "the tree $1 was not sent"
   echo "src/$2"
+}
+
+# submodules_ready <top> <tree>: dies unless each submodule of the tree is either initialised here (its checkout a
+# repository of its own) or not checked out at all (an empty directory, which archive-tree fetches by its commit). A
+# half-made one (a gitfile whose repository is missing) makes `git add -A` fail, and the tree would lose it.
+submodules_ready() {
+  local top=$1 tree=$2 meta path
+  while IFS=$'\t' read -r -d '' meta path; do
+    [ "${meta%% *}" = 160000 ] || continue
+    [ -d "$top/$path" ] || continue
+    [ -z "$(ls -A "$top/$path")" ] && continue
+    [ "$(git -C "$top/$path" rev-parse --show-toplevel 2>/dev/null)" = "$top/$path" ] ||
+      die "submodule $path is not initialised here: git submodule update --init $path (or empty the directory)"
+  done < <(git -C "$top" ls-tree -r -z "$tree")
+}
+
+# same_as_checkout <top> <tree>: dies unless the tree holds exactly the checkout's files as they are: the tracked ones
+# that are there and the untracked ones not ignored, each with its content and mode, and each initialised submodule at
+# its checked-out commit. A tree that silently lost changes would test something else.
+same_as_checkout() {
+  local top=$1 tree=$2
+  python3 -I - "$top" "$tree" <<'EOF' || die "the tree sent is not the checkout as it is: nothing was run"
+import os, subprocess, sys
+top, tree = sys.argv[1], sys.argv[2]
+git = lambda *a, **k: subprocess.run(['git', '-C', top, *a], check=True, capture_output=True, **k).stdout
+want = {}
+for e in git('ls-tree', '-r', '-z', tree).split(b'\0'):
+    if e:
+        meta, path = e.split(b'\t', 1)
+        mode, _, sha = meta.split(b' ')
+        want[path.decode()] = (mode.decode(), sha.decode())
+files = [p.rstrip('/') for p in git('ls-files', '-z', '--cached', '--others', '--exclude-standard').decode().split('\0') if p]
+have = {}
+plain = []
+for p in sorted(set(files)):
+    f = os.path.join(top, p)
+    if os.path.islink(f):
+        have[p] = ('120000', subprocess.run(['git', 'hash-object', '--stdin'], input=os.readlink(f).encode(),
+                                            check=True, capture_output=True).stdout.decode().strip())
+    elif os.path.isdir(f):
+        sub = subprocess.run(['git', '-C', f, 'rev-parse', 'HEAD'], capture_output=True, text=True)
+        if sub.returncode == 0 and os.path.exists(os.path.join(f, '.git')):
+            have[p] = ('160000', sub.stdout.strip())
+        elif p in want and want[p][0] == '160000':
+            have[p] = want[p]
+    elif os.path.isfile(f):
+        have[p] = ('100755' if os.access(f, os.X_OK) else '100644', None)
+        plain.append(p)
+if plain:
+    shas = subprocess.run(['git', '-C', top, 'hash-object', '--stdin-paths'],
+                          input='\n'.join(plain) + '\n', check=True, capture_output=True, text=True).stdout.split()
+    for p, s in zip(plain, shas):
+        have[p] = (have[p][0], s)
+bad = sorted(p for p in set(want) | set(have) if want.get(p) != have.get(p))
+if bad:
+    sys.exit('differs from the checkout: ' + ', '.join(bad[:10]) + (f' and {len(bad) - 10} more' if len(bad) > 10 else ''))
+EOF
 }
 
 # send_branch <ref> [<name>]: the commit's tree to src/<id>, its private commit naming <name> (default the ref's); prints
@@ -276,12 +339,15 @@ send_branch() {
 send_worktree() {
   local name idx tree top
   name=$(git symbolic-ref --short -q HEAD || echo detached)
-  top=$(git rev-parse --show-toplevel)
-  idx=$(mktemp -p "$SCRATCH")
+  top=$(git rev-parse --show-toplevel) || die "not in a checkout"
+  submodules_ready "$top" HEAD
+  idx=$(mktemp -p "$SCRATCH") || die "no scratch directory"
   rm -f "$idx"
-  cp "$(git -C "$top" rev-parse --path-format=absolute --git-path index)" "$idx" 2>/dev/null || true
-  GIT_INDEX_FILE=$idx git -C "$top" add -A -- . >/dev/null
-  tree=$(GIT_INDEX_FILE=$idx git -C "$top" write-tree)
+  cp "$(git -C "$top" rev-parse --path-format=absolute --git-path index)" "$idx" ||
+    die "the checkout's index could not be copied"
+  GIT_INDEX_FILE=$idx git -C "$top" add -A -- . > /dev/null || die "git add -A of the checkout failed: nothing was sent"
+  tree=$(GIT_INDEX_FILE=$idx git -C "$top" write-tree) || die "git write-tree failed: nothing was sent"
+  same_as_checkout "$top" "$tree"
   send_tree "$tree" "$(branch_id "$tree")" "Lab checkout $name, tree $tree"
 }
 

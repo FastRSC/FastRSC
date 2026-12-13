@@ -1,0 +1,4 @@
+import {walkTo} from "@fastrsc/kimchi";
+export function onTick(): Action {
+return done();
+}

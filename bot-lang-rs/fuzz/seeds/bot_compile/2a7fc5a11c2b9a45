@@ -1,8 +1,0 @@
-import {bot, done, idle, list, walk, stop, WARNING, type Action, type DoneType, type Items} from "@fastrsc/bot";
-import {gather, inventoryFull, lowHP, walkTo} from "@fastrsc/library";
-
-export function onTick(): Action {
-let n = 1;
-return 0x1F + 0b11 + 0o17 + 1_000 + 1e3 + .5 + 5. + 0.1e-7 + 1e400 + 0.1 + 1e21 + 1e-7;
-return done();
-}

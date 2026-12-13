@@ -9,66 +9,49 @@ const ex = (name: string): Export => ALL.find((e) => e.name === name) ?? assert.
 const apply = (text: string, e: TextEdit | null) =>
     e == null ? text : text.slice(0, e.at) + e.text + text.slice(e.end);
 
-void test("an import is added to its module's line, a type as a type", () => {
-    const text = '// Cuts.\n\nimport {bot} from "@fastrsc/bot";\n\nlet x = 0;\n';
+void test("a library function is added to the library's import line", () => {
+    const text = '// Cuts.\n\nimport {have} from "@fastrsc/library";\n\nlet x = 0;\n';
     assert.equal(
-        apply(text, importEdit(text, ex("walk"))),
-        '// Cuts.\n\nimport {bot, walk} from "@fastrsc/bot";\n\nlet x = 0;\n',
+        apply(text, importEdit(text, ex("walkTo"))),
+        '// Cuts.\n\nimport {have, walkTo} from "@fastrsc/library";\n\nlet x = 0;\n',
     );
-    assert.equal(
-        apply(text, importEdit(text, ex("Items"))),
-        '// Cuts.\n\nimport {bot, type Items} from "@fastrsc/bot";\n\nlet x = 0;\n',
-    );
-    assert.equal(importEdit(text, ex("bot")), null);
-});
-
-void test("a new import line goes after the others, the bot's before the library's", () => {
-    const lib = 'import {walkTo} from "@fastrsc/library";\n\nlet x = 0;\n';
-    assert.equal(
-        apply(lib, importEdit(lib, ex("bot"))),
-        'import {bot} from "@fastrsc/bot";\nimport {walkTo} from "@fastrsc/library";\n\nlet x = 0;\n',
-    );
-    const bot = 'import {bot} from "@fastrsc/bot";\n\nlet x = 0;\n';
-    assert.equal(
-        apply(bot, importEdit(bot, ex("have"))),
-        'import {bot} from "@fastrsc/bot";\nimport {have} from "@fastrsc/library";\n\nlet x = 0;\n',
-    );
+    assert.equal(importEdit(text, ex("have")), null);
 });
 
 void test("the first import goes after the leading comment", () => {
     const text = "// Cuts.\n// Banks.\n\nlet x = 0;\n";
     assert.equal(
-        apply(text, importEdit(text, ex("bot"))),
-        '// Cuts.\n// Banks.\n\nimport {bot} from "@fastrsc/bot";\n\nlet x = 0;\n',
+        apply(text, importEdit(text, ex("have"))),
+        '// Cuts.\n// Banks.\n\nimport {have} from "@fastrsc/library";\n\nlet x = 0;\n',
     );
     assert.equal(
-        apply("let x = 0;\n", importEdit("let x = 0;\n", ex("bot"))),
-        'import {bot} from "@fastrsc/bot";\n\nlet x = 0;\n',
+        apply("let x = 0;\n", importEdit("let x = 0;\n", ex("have"))),
+        'import {have} from "@fastrsc/library";\n\nlet x = 0;\n',
     );
 });
 
-void test("fixing imports adds what is used, drops what is not, and keeps a name no module exports", () => {
+void test("fixing imports adds what is used, drops what is not, and keeps a name the library does not export", () => {
     const text = `// Cuts.
 
-import {bot, idle, type Items} from "@fastrsc/bot";
 import {have, nope} from "@fastrsc/library";
 
-const logs: Action = walkTo(1, 2) ?? nope();
+const logs: Action = walkTo(1, 2) ?? nope() ?? bot.walk(1, 2);
 `;
     assert.equal(
         fixImports(text, ALL),
         `// Cuts.
 
-import {type Action} from "@fastrsc/bot";
 import {nope, walkTo} from "@fastrsc/library";
 
-const logs: Action = walkTo(1, 2) ?? nope();
+const logs: Action = walkTo(1, 2) ?? nope() ?? bot.walk(1, 2);
 `,
     );
     assert.equal(
-        fixImports("// Cuts.\n\nexport function onTick() {\n    return walk(1, 2);\n}\n", ALL),
-        '// Cuts.\n\nimport {walk} from "@fastrsc/bot";\n\nexport function onTick() {\n    return walk(1, 2);\n}\n',
+        fixImports("// Cuts.\n\nexport function onTick() {\n    return have(1, ItemId.LOGS, true);\n}\n", ALL),
+        '// Cuts.\n\nimport {have} from "@fastrsc/library";\n\nexport function onTick() {\n    return have(1, ItemId.LOGS, true);\n}\n',
     );
+    const plain = "// Cuts.\n\nexport function onTick() {\n    return bot.walk(1, 2);\n}\n";
+    assert.equal(fixImports(plain, ALL), plain, "the built-in names are no imports");
 });
 
 void test("a name used is one outside comments and strings, not a property, a key or a name declared", () => {

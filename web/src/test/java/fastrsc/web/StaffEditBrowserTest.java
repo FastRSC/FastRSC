@@ -27,7 +27,8 @@ import tools.jackson.databind.JsonNode;
  * written once to the stored character. A draft of two edits shows each in place and is saved as one; one refused for a
  * change behind it keeps the draft, naming the change, and saves once that change is taken out. The paper doll stays as
  * it was in the editing mode, a worn item's slot clicked opening its amount over the slot; an inventory and a bank stack
- * open from the keyboard, Escape giving the focus back to the cell. A Moderator's page offers the tile and fatigue alone.
+ * open from the keyboard, Escape giving the focus back to the cell. The quests' stages and the cache's values are edited
+ * where they are shown too, a save leaving an open field as it was. A Moderator's page offers the tile and fatigue alone.
  * The editing mode fits a phone's width. Run by {@code :web:browserTest}; each step's capture is in
  * {@code web/build/browser/}.
  */
@@ -76,15 +77,19 @@ class StaffEditBrowserTest {
         }
     }
 
-    /** The stored coins of Wren's inventory, as a login reads them. */
-    private int storedCoins() throws Exception {
+    /** Wren as stored, as a login reads it. */
+    private CharacterRow stored() throws Exception {
         long id = Long.parseLong(f.query("SELECT ch.id FROM characters ch JOIN accounts a ON a.id = ch.account_id WHERE a.username = 'Wren'")
                 .getFirst());
         var db = f.operator.deployment().db();
         CacheKeys keys = new CacheKeys(db);
-        CharacterRow r = db.snapshot(c -> PgCharacterStore.readStored(c, id, keys)).row();
+        return db.snapshot(c -> PgCharacterStore.readStored(c, id, keys)).row();
+    }
+
+    /** The stored coins of Wren's inventory, as a login reads them. */
+    private int storedCoins() throws Exception {
         int n = 0;
-        for (CharacterRow.Slot s : r.inventory()) {
+        for (CharacterRow.Slot s : stored().inventory()) {
             if (s.id() == COINS) {
                 n += s.amount();
             }
@@ -363,6 +368,130 @@ class StaffEditBrowserTest {
         browser.eval("document.querySelector('.st-editbar').scrollIntoView({block: 'start'})");
         assertTrue(browser.eval("document.documentElement.scrollWidth <= innerWidth").asBoolean(), "no sideways scroll");
         browser.screenshot(SHOTS.resolve("staff-edit-phone-confirm.png"));
+    }
+
+    /** The first quest's stage in the quests' table, as the editing mode shows it. */
+    private static final String STAGE = "document.querySelector('.st-row.st-quests .st-inplace-num.on')";
+    /** The open value's ops under it. */
+    private static final String OPS = "[...document.querySelectorAll('.st-rows-edit .st-inplace-menu button')].map(b => b.textContent).join()";
+    /** The cache entry {@code lab_note}'s value. */
+    private static final String NOTE = "[...document.querySelectorAll('.st-row.st-cache')].find(r => r.firstElementChild?.textContent === 'lab_note')"
+            + "?.querySelector('.st-inplace-num.on')";
+
+    /**
+     * The quests' stages and the cache's values edited where they are shown, as the stats are: a value clicked is a field
+     * over it, its ops in a menu under it, nothing moved; Enter stages it and gives the focus back to the value. A save
+     * made while a value is open leaves the field, its text and its focus as they were, and the values shown never go back
+     * to what they were before it while the page reloads. A new key, its type and value are a row of the table, Enter
+     * staging it and clearing the row for the next.
+     */
+    @Test
+    void anAdminEditsTheQuestsAndTheCacheWhereTheyAreShown() throws Exception {
+        f = WebFixture.gameData(dir);
+        StaffEndpointsTest.character(f, "Wren");
+        f.operator.accounts().create("Heron", WebFixture.PASSWORD, "10.3.3.3");
+        f.operator.accounts().setGroup("Heron", "Admin", false);
+        f.start();
+        site = "http://127.0.0.1:" + Objects.requireNonNull(f.web).port();
+        browser = Chromium.launch(Files.createDirectories(dir.resolve("profile")));
+        f.signIn(browser, site, "Heron", "/staff/c/radium/Wren");
+        browser.waitFor("document.querySelector('.st-who h1')?.textContent === 'Wren' && document.querySelector('.stats-panel') != null");
+        toggleEdit();
+        browser.waitFor(STAGE + " != null");
+        String quest = browser.eval("document.querySelector('.st-row.st-quests > span').textContent").asString();
+        int id = browser.eval("fetch('/api/staff/characters/radium/Wren').then(r => r.json())"
+                + ".then(p => p.questList.find(q => q.name === " + WebFixture.MAPPER.writeValueAsString(quest) + ").quest)").asInt();
+        int was = stored().quests().getOrDefault(id, 0);
+        browser.eval(STAGE + ".scrollIntoView({block: 'center'})");
+        browser.eval(SETTLED);
+        browser.eval(WATCH_SHIFTS);
+
+        // The stage clicked: a field over it holding the stage, Complete and Reset under it.
+        JsonNode shown = rect(STAGE);
+        clickOn(STAGE);
+        browser.waitFor(FIELD + " != null");
+        JsonNode field = browser.eval(FIELD);
+        assertEquals(shown.get(1).asDouble(), field.get(1).asDouble(), 0.5, "the field at the stage's top");
+        assertEquals(shown.get(3).asDouble(), field.get(3).asDouble(), 0.5, "the stage's height");
+        assertEquals(String.valueOf(was), field.get(4).asString(), "the stage in it");
+        assertTrue(field.get(5).asBoolean(), "the stage selected");
+        assertEquals("Complete,Reset", browser.eval(OPS).asString());
+        assertStill("nothing moved");
+        browser.screenshot(SHOTS.resolve("staff-edit-quest.png"));
+        browser.send("Input.insertText", Map.of("text", "2"));
+        key("Enter");
+        browser.waitFor(DRAFTS + ".length === 1");
+        browser.waitFor(STAGE + ".textContent === 'stage 2'");
+        assertTrue(browser.eval("document.activeElement === " + STAGE).asBoolean(), "the focus back on the stage");
+        assertEquals(shown.get(1).asDouble(), rect(STAGE).get(1).asDouble(), 0.01, "the draft's bar, at the foot, moved nothing");
+
+        // Opened again and typed over, then saved: the field keeps its text and focus, the stage never goes back.
+        clickOn(STAGE);
+        browser.waitFor(FIELD + "?.[4] === '2'");
+        browser.send("Input.insertText", Map.of("text", "4"));
+        browser.eval("(() => { const el = " + STAGE + "; window.__stages = [];"
+                + " new MutationObserver(() => window.__stages.push(el.textContent)).observe(el, {subtree: true, childList: true, characterData: true});"
+                + " window.__loads = () => performance.getEntriesByType('resource').filter(e => e.name.endsWith('/api/staff/characters/radium/Wren')).length;"
+                + " window.__loaded = window.__loads(); })()");
+        click(".st-editbar button", "Save");
+        browser.waitFor("document.querySelector('.st-editbar .good')?.textContent === 'applied'");
+        browser.waitFor("window.__loads() > window.__loaded");
+        browser.eval(SETTLED);
+        assertEquals(2, stored().quests().get(id), "made");
+        field = browser.eval(FIELD);
+        assertEquals("4", field.get(4).asString(), "the field and its text kept, focused");
+        assertEquals("[]", browser.eval("JSON.stringify(window.__stages.filter(t => t !== 'stage 2'))").asString(),
+                "the stage shown never went back");
+        key("Escape");
+        browser.waitFor(FIELD + " == null");
+        assertEquals("stage 2", browser.eval(STAGE + ".textContent").asString());
+
+        // Complete, from the menu under it: staged at once.
+        clickOn(STAGE);
+        browser.waitFor(OPS + " === 'Complete,Reset'");
+        click(".st-rows-edit .st-inplace-menu button", "Complete");
+        browser.waitFor(DRAFTS + ".length === 1 && " + STAGE + ".textContent === 'done'");
+        click(".st-editbar button", "Discard");
+        browser.waitFor(STAGE + ".textContent === 'stage 2'");
+
+        // A new key: a row of the cache's table, Enter staging it and clearing the row, the focus back on its key.
+        browser.eval("[...document.querySelectorAll('.st-tabs button')].find(b => b.textContent === 'Cache').click()");
+        browser.waitFor("document.querySelector('.st-cache-new input[aria-label=Key]') != null");
+        browser.eval("document.querySelector('.st-cache-new input[aria-label=Key]').focus()");
+        browser.send("Input.insertText", Map.of("text", "lab_note"));
+        browser.eval("document.querySelector('.st-cache-new input[aria-label=Value]').focus()");
+        browser.send("Input.insertText", Map.of("text", "7"));
+        browser.screenshot(SHOTS.resolve("staff-edit-cache-new.png"));
+        key("Enter");
+        browser.waitFor(DRAFTS + ".length === 1 && " + NOTE + "?.textContent === '7'");
+        assertTrue(browser.eval("document.activeElement?.matches('.st-cache-new input[aria-label=Key]')"
+                + " && [...document.querySelectorAll('.st-cache-new input')].every(i => i.value === '')").asBoolean(),
+                "the row cleared, the focus on its key");
+
+        // Its value clicked: a field over it, Delete under it; Enter stages the new value.
+        browser.eval(NOTE + ".scrollIntoView({block: 'center'})");
+        browser.eval(SETTLED);
+        browser.eval(WATCH_SHIFTS);
+        clickOn(NOTE);
+        browser.waitFor(FIELD + "?.[4] === '7'");
+        assertEquals("Delete", browser.eval(OPS).asString());
+        assertStill("nothing moved");
+        browser.screenshot(SHOTS.resolve("staff-edit-cache.png"));
+        browser.send("Input.insertText", Map.of("text", "8"));
+        key("Enter");
+        browser.waitFor(DRAFTS + ".length === 2 && " + NOTE + "?.textContent === '8'");
+        browser.screenshot(SHOTS.resolve("staff-edit-cache-draft.png"));
+        click(".st-editbar button", "Save");
+        browser.waitFor("document.querySelector('.st-editbar .good')?.textContent === 'applied'");
+        assertEquals(8, stored().cache().get("lab_note"), "set, as an int");
+
+        clickOn(NOTE);
+        browser.waitFor(OPS + " === 'Delete'");
+        click(".st-rows-edit .st-inplace-menu button", "Delete");
+        browser.waitFor(DRAFTS + ".length === 1 && " + NOTE + " == null");
+        click(".st-editbar button", "Save");
+        browser.waitFor("document.querySelector('.st-editbar .good')?.textContent === 'applied'");
+        assertFalse(stored().cache().containsKey("lab_note"), "deleted");
     }
 
     /** The inventory's coins cell, once the coins are 400. */

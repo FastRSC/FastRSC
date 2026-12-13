@@ -3365,7 +3365,7 @@ public final class Admins implements CommandTrigger {
 			Integer.toUnsignedLong(experience) >= Integer.toUnsignedLong(otherPlayer.getWorld().getServer().getConfig().EXPERIENCE_LIMIT))
 			experience = otherPlayer.getWorld().getServer().getConfig().EXPERIENCE_LIMIT;
 		String experienceSt = Integer.toUnsignedString(experience);
-		// With uncapped_experience the count typed is set whole, no limit held to and no int to wrap in:
+		// Without want_experience_cap the count typed is set whole, no limit held to and no int to wrap in:
 		// a deliberate deviation (design §2, D-uncapped-experience).
 		final boolean uncapped = player.getWorld().engine().uncappedExperience;
 		final long uncappedExperience = shouldZero ? 0 : typed;

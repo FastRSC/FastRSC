@@ -9,7 +9,6 @@ import fastrsc.server.model.player.Item;
 import fastrsc.world.spawn.SceneryLoc;
 import java.nio.ByteBuffer;
 import java.nio.file.Path;
-import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -26,7 +25,7 @@ class DigsiteTrowelLiveTest {
 
     @Test
     void theTrainingAreasNothingRollsGiveNothing(@TempDir Path dir) throws Exception {
-        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", Map.of(),
+        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", ContentLiveWorld.FAST,
                 new ContentLiveWorld.Character("digger", 10, 120, 648));
                 ContentLiveWorld.Client client = live.logIn("digger")) {
             // A soil (1065 to 1067) in the training areas (DigsiteDigAreas.java:113), the digger on a free tile beside it.

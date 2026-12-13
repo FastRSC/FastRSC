@@ -248,9 +248,9 @@ public final class Experience {
     }
 
     /**
-     * {@code Skills.addExperience} (model/Skills.java:209-291). With {@code uncapped_experience} the sum is the true one,
-     * held at {@link Long#MAX_VALUE}: no wrap, no limit held to, the first time past the limit still stamped;
-     * a deliberate deviation (design §2, D-uncapped-experience).
+     * {@code Skills.addExperience} (model/Skills.java:209-291). Without {@code want_experience_cap} the sum is the true one,
+     * held at {@link Long#MAX_VALUE}, the first time it reaches that top stamped, {@code experience_limit} unread: no wrap
+     * and no other limit; a deliberate deviation (design §2, D-uncapped-experience).
      */
     public void addExperience(Player p, int skill, int exp) {
         boolean uncapped = world.uncappedExperience;
@@ -259,11 +259,11 @@ public final class Experience {
         p.xp[skill] = Xp.add(uncapped, oldExp, exp);
         int limitXp = world.config.game().experienceLimit();
         boolean completedCycle = !uncapped && oldExp < 0 && p.xp[skill] >= 0;
-        boolean achievedMax = uncapped ? p.xp[skill] >= Integer.toUnsignedLong(limitXp)
+        boolean achievedMax = uncapped ? p.xp[skill] == Long.MAX_VALUE
                 : Integer.compareUnsigned((int) p.xp[skill], limitXp) >= 0;
         if (completedCycle || achievedMax) {
             // Skills.java:217-228: held at the limit on a world that caps; the first time is stamped on any world.
-            if (world.config.game().wantExperienceCap() && !uncapped) {
+            if (!uncapped) {
                 p.xp[skill] = world.config.game().experienceLimit();
             }
             if (p.expCaps[skill] == 0) {

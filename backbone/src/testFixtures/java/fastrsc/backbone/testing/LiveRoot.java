@@ -2,6 +2,7 @@ package fastrsc.backbone.testing;
 
 import fastrsc.server.DataRootManifest;
 import fastrsc.server.login.RsaKeyTool;
+import fastrsc.testing.TestInputs;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -13,18 +14,19 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Stream;
 
 /**
  * A data root a live boot takes: every entry of a test's data root linked, but its login RSA pair, which may be the
  * reference's committed one and which {@code LiveCheck} refuses, replaced by a fresh pair, and its manifest
  * ({@code DataRootTool}'s) written again with that pair's lines. One per data root per JVM, so its worlds share one world
- * image; the links, the pair and the manifest go at the JVM's exit. The IP ban and mute files are left out, so each JVM's
- * worlds start them empty.
+ * image; the links, the pair and the manifest go at the JVM's exit. The world files are left out, and deleted after each
+ * test ({@link TestInputs#clearedAfterEachTest}), so each test's worlds start them empty.
  */
 public final class LiveRoot {
 
-    private static final List<String> NOT_LINKED = List.of("client.pem", "server.pem", DataRootManifest.FILE, "logs", "ipbans.txt",
-            "ipmutes.txt", "ipbans.temp", "ipmutes.temp");
+    private static final List<String> NOT_LINKED = Stream.concat(Stream.of("client.pem", "server.pem", DataRootManifest.FILE, "logs"),
+            TestInputs.WORLD_FILES.stream()).toList();
     private static final Map<Path, Path> ROOTS = new ConcurrentHashMap<>();
 
     private LiveRoot() {}
@@ -65,7 +67,7 @@ public final class LiveRoot {
                     // a world still writing there as the JVM goes; the temporary directory is the system's to clear
                 }
             }));
-            return into;
+            return TestInputs.clearedAfterEachTest(into);
         } catch (IOException | java.security.GeneralSecurityException e) {
             throw new UncheckedIOException(new IOException("could not make a live data root from " + source, e));
         }

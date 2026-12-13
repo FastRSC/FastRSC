@@ -67,6 +67,8 @@ class RespawnPathTest {
         int widest = 0;
         Npc walker = null;
         Point from = null;
+        // Paths overlap, so the same search comes up again and again; the world does not change between them.
+        Map<List<Integer>, java.util.Optional<Path>> searched = new java.util.HashMap<>();
         for (int i = 0; i < engine.npcCount; i++) {
             Npc n = engine.npcs[i];
             if (n == null || !walker(n.id)) {
@@ -81,7 +83,7 @@ class RespawnPathTest {
                         continue;
                     }
                     boolean inBox = x >= loc.minX() && x <= loc.maxX() && y >= loc.minY() && y <= loc.maxY();
-                    Path path = search(world, n, new Point(x, y), spawn);
+                    Path path = searched(searched, world, n, new Point(x, y), spawn);
                     if (path == null) {
                         continue;
                     }
@@ -96,7 +98,7 @@ class RespawnPathTest {
                         from = new Point(x, y);
                     }
                     for (Point w : path.waypoints()) {
-                        Path again = w.isInBank(mapData) ? null : search(world, n, w, spawn);
+                        Path again = w.isInBank(mapData) ? null : searched(searched, world, n, w, spawn);
                         if (again != null && again.waypoints().size() > longest) {
                             longest = again.waypoints().size();
                             where = "NPC " + n.id + " of spawn " + spawn + " from " + w + ", on the way from " + x + "," + y;
@@ -143,6 +145,11 @@ class RespawnPathTest {
         Point last = walked.getLast();
         assertTrue(Math.max(Math.abs(last.getX() - n.loc.startX()), Math.abs(last.getY() - n.loc.startY())) == 1,
                 "beside the spawn, the search's end left out of its path: " + last);
+    }
+
+    private static Path searched(Map<List<Integer>, java.util.Optional<Path>> searched, World world, Npc n, Point from, Point to) {
+        return searched.computeIfAbsent(List.of(n.index, from.getX(), from.getY()),
+                k -> java.util.Optional.ofNullable(search(world, n, from, to))).orElse(null);
     }
 
     /** {@code walkToEntityAStar}'s search (Mob.java:703-713): its path, or null for none. */

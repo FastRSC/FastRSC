@@ -1,25 +1,22 @@
 // Steals cake from the bakers stall from a tile neither the baker nor a guard sees, and banks it, after StallThiefV2.
 
-import {
-    bot,
-    done,
-    idle,
-    interact2,
-    list,
-    walk,
-    type Action,
-    type Items,
-    type NpcNames,
-    type SceneryNames,
-} from "@fastrsc/bot";
 import {bankDeposit, breakOff, eat, inventoryFull, lowHP, moveOn, walkNear, walkTo} from "@fastrsc/library";
 
-const stalls: SceneryNames = ["Bakers Stall", "empty stall"];
-const haul: Items = "Cake";
-const food: Items = ["Cake", "Shark", "Lobster", "Trout"];
+export const scriptConfig: ScriptConfig = {
+    lab: {
+        // East Ardougne's market: the bakers stall, its baker and the guards, and the bank south of it.
+        start: {x: 545, y: 602},
+        stats: {Thieving: 20, Hits: 20},
+        inventory: [{item: ItemId.LOBSTER, amount: 3}],
+    },
+};
+
+const stalls = [SceneryId.STALL_BAKERS, SceneryId.STALL_EMPTY];
+const haul: Items = ItemId.CAKE;
+const food: Items = [ItemId.CAKE, ItemId.SHARK, ItemId.LOBSTER, ItemId.TROUT];
 // Who catches a thief, and how far each looks: the game's owner 7 tiles, a guard 4 (Thieving.java:75-78,
 // Functions.java:614-616), and one more for a watcher stepping in.
-const watchers: NpcNames = ["Baker", "Guard"];
+const watchers: NpcDefs = [NpcId.BAKER, NpcId.GUARD_ARDOUGNE];
 const ranges = [8, 5];
 const stallX = 544;
 const stallY = 599;
@@ -29,14 +26,14 @@ const fleeSearch = 8;
 let banking = false;
 
 export function onTick(): Action {
-    return flee() ?? heal() ?? (bot.stillTicks >= 450 ? moveOn() : done()) ?? bank() ?? steal();
+    return flee() ?? heal() ?? moveOn() ?? bank() ?? steal();
 }
 
 /** Caught, it fights out the rounds the game holds it, then walks to the nearest tile 5 from the foe. */
 function flee(): Action {
     if (!bot.inCombat) return done();
     const foe = bot.opponent;
-    if (bot.combatRounds < 3 || !foe.exists) return idle();
+    if (bot.combatRounds < 3 || !foe) return idle();
     let best = Infinity;
     let bestToStall = Infinity;
     let toX = bot.x;
@@ -78,29 +75,27 @@ function bank(): Action {
         banking = false;
         return done();
     }
-    return walkNear("Banker", 551, 607) ?? bankDeposit(haul);
+    return walkNear(NpcId.BANKER, 551, 607) ?? bankDeposit(haul);
 }
 
 /** From the nearest tile beside the stall no watcher sees, steals; with every tile watched, waits on the nearest. */
 function steal(): Action {
     const stall = bot.nearestScenery(stalls);
-    if (!stall.exists) return walkTo(stallX, stallY + 2);
+    if (!stall) return walkTo(stallX, stallY + 2);
     let safest = Infinity;
     let nearest = Infinity;
     let safeX = 0;
     let safeY = 0;
     let nearX = 0;
     let nearY = 0;
+    const w = stall.def.width;
+    const h = stall.def.height;
     let x = stall.x - 1;
-    while (x <= stall.x + stall.width) {
+    while (x <= stall.x + w) {
         let y = stall.y - 1;
-        while (y <= stall.y + stall.height) {
+        while (y <= stall.y + h) {
             const d = far(bot.x, bot.y, x, y);
-            if (
-                beside(x, y, stall.x, stall.y, stall.width, stall.height) &&
-                !bot.blocked(x, y) &&
-                bot.reachable(x, y)
-            ) {
+            if (beside(x, y, stall.x, stall.y, w, h) && !bot.blocked(x, y) && bot.reachable(x, y)) {
                 if (d < nearest) {
                     nearest = d;
                     nearX = x;
@@ -116,16 +111,16 @@ function steal(): Action {
         }
         x += 1;
     }
-    if (safest == Infinity) return nearest == Infinity || nearest == 0 ? idle() : walk(nearX, nearY);
-    if (safest > 0) return walk(safeX, safeY);
-    if (stall.name != "Bakers Stall" || watched(bot.x, bot.y)) return idle();
-    return interact2(stall);
+    if (safest == Infinity) return nearest == Infinity || nearest == 0 ? idle() : bot.walk(nearX, nearY);
+    if (safest > 0) return bot.walk(safeX, safeY);
+    if (stall.def != SceneryId.STALL_BAKERS || watched(bot.x, bot.y)) return idle();
+    return bot.interact(stall, "steal from");
 }
 
 /** One of the watchers within its range sees the tile. */
 function watched(x: number, y: number): boolean {
     for (const npc of bot.npcs) {
-        const i = list(watchers).indexOf(npc.name);
+        const i = list(watchers).indexOf(npc.def);
         if (i >= 0 && far(npc.x, npc.y, x, y) <= ranges[i] && npc.sees(x, y)) return true;
     }
     return false;

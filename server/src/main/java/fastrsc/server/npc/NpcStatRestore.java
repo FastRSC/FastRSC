@@ -59,18 +59,42 @@ public final class NpcStatRestore {
     }
 
     public void process() {
+        process(n -> false);
+    }
+
+    /** {@link #process}, the NPCs {@code asleep} skipped: each one {@link #idle}, whose pass would change nothing. */
+    public void process(java.util.function.Predicate<Npc> asleep) {
+        long now = world.gameTime();
+        long delay = 100L * world.gameTick;
         for (int i = 0; i < world.npcCount; i++) {
             Npc n = world.npcs[i];
-            if (n != null) {
-                run(n);
+            if (n != null && !asleep.test(n)) {
+                run(n, now, delay);
             }
         }
     }
 
-    private void run(Npc n) {
+    /** Whether the NPC's pass would change nothing: every stat at its maximum, and none restoring or kept as finished. */
+    public boolean idle(Npc n) {
         int i = n.index;
-        long now = world.gameTime();
-        long delay = 100L * world.gameTick;
+        if (restoringHits[i]) {
+            return false;
+        }
+        byte[] r = restoring[i];
+        if (r != null && (r[0] >= 0 || r[1] >= 0 || r[2] >= 0 || r[3] >= 0)) {
+            return false;
+        }
+        for (int skill = 0; skill < Npc.RESTORED_SKILLS; skill++) {
+            if (n.level[skill] != n.maxLevel[skill]) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** The NPC's pass at game time {@code now}, a stat's restoration {@code delay} ms apart. */
+    private void run(Npc n, long now, long delay) {
+        int i = n.index;
         for (int skill = 0; skill < Npc.RESTORED_SKILLS; skill++) {
             boolean away = n.level[skill] != n.maxLevel[skill];
             if (skill == Npc.HITS) {

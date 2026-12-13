@@ -1,1 +1,0 @@
-import {walk as walk} from "@fastrsc/bot";

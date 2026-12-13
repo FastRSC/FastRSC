@@ -10,7 +10,6 @@ import fastrsc.server.model.player.Player;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
-import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -32,7 +31,7 @@ class LegendsRewardMenuCancelLiveTest {
 
     @Test
     void aCancelledMenuOfASecondScriptLeavesTheRewardToComplete(@TempDir Path dir) throws Exception {
-        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", Map.of(),
+        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", ContentLiveWorld.QUICK,
                 new ContentLiveWorld.Character("legend", 10, 120, 648));
                 ContentLiveWorld.Client client = live.logIn("legend")) {
             live.call(world -> {

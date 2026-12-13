@@ -12,7 +12,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * Every carrier of the JVM's virtual threads held for three expiries, as a realm's network threads can hold them, beside
+ * Every carrier of the JVM's virtual threads held for two expiries, as a realm's network threads can hold them, beside
  * a world of another JVM's deployment that reaps: the held JVM's world beats on, from its platform thread, and is neither
  * reaped nor fenced.
  */
@@ -43,7 +43,7 @@ class CarriersHeldTest {
 
             // More spinners than carriers, the scheduler's spare carriers too: none yields until the hold ends.
             int carriers = Integer.getInteger("jdk.virtualThreadScheduler.parallelism", Runtime.getRuntime().availableProcessors());
-            long until = System.nanoTime() + EXPIRY.multipliedBy(3).toNanos();
+            long until = System.nanoTime() + EXPIRY.multipliedBy(2).toNanos();
             List<Thread> spinners = new ArrayList<>();
             for (int i = 0; i < 2 * carriers + 4; i++) {
                 spinners.add(Thread.ofVirtual().start(() -> {

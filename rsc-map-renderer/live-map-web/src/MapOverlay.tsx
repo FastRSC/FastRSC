@@ -1,77 +1,20 @@
 import {type ReactNode, useEffect, useState} from "react";
 import {
+    BottomSheet,
     CameraRail,
     Icon,
     type LayoutClass,
     type NpcSpawnInfo,
+    Panel,
     type PickedEntity,
     SearchBox,
     type SearchEntry,
     type SearchMarks,
+    Switches,
+    type SwitchRow,
     type ViewKind,
 } from "@world3d";
-import {BottomSheet} from "./BottomSheet";
-import {Panel, Switches, type SwitchRow} from "./Panel";
 import type {MapLayers} from "./WorldMap";
-
-/** The 3D view's own toggles, as `World3DView` takes them. */
-export interface World3DToggles {
-    roofs: boolean;
-    sight: boolean;
-    tags: boolean;
-    clusters: boolean;
-    components: boolean;
-    below: boolean;
-}
-
-/** The 3D view's toggles as the page's URL sets them (`roofs=1`, `sight=0`, …), else their defaults. */
-export function world3dTogglesFromUrl(): World3DToggles {
-    const q = new URLSearchParams(location.search);
-    return {
-        roofs: q.get("roofs") === "1",
-        sight: q.get("sight") !== "0",
-        tags: q.get("tags") !== "0",
-        clusters: q.get("clusters") === "1",
-        components: q.get("components") === "1",
-        below: q.get("below") === "1",
-    };
-}
-
-type ViewKey = keyof World3DToggles | "flyby";
-const VIEW_ROWS: readonly SwitchRow<ViewKey>[] = [
-    {key: "roofs", label: "Roofs"},
-    {key: "sight", label: "Sight outline"},
-    {key: "tags", label: "Name tags"},
-    {key: "clusters", label: "Clusters"},
-    {key: "components", label: "Components"},
-    {key: "below", label: "Floors below"},
-    {key: "flyby", label: "Flyby"},
-];
-
-/** The 3D view's switches and its flyby, under "View"; nothing on the 2D map. */
-export function ViewSwitches({
-    view,
-    w3d,
-    onW3d,
-    flying,
-    onFly,
-}: {
-    view: ViewKind;
-    w3d: World3DToggles;
-    onW3d: (next: World3DToggles) => void;
-    flying: boolean;
-    onFly: () => void;
-}) {
-    if (view !== "world") return null;
-    return (
-        <Switches
-            label="View"
-            rows={VIEW_ROWS}
-            on={(k) => (k === "flyby" ? flying : w3d[k])}
-            onChange={(k, on) => (k === "flyby" ? onFly() : onW3d({...w3d, [k]: on}))}
-        />
-    );
-}
 
 /** A layer's switch: `on3d` when the 3D view draws the layer too. */
 export type LayerSwitchRow<K extends string> = SwitchRow<K> & {on3d: boolean};
@@ -268,21 +211,9 @@ export function MapOverlay({
                 <CameraRail
                     view={view}
                     compassHost={compassHost}
-                    buttons={
-                        <>
-                            <button
-                                type="button"
-                                className={"btn" + (layersOpen ? " on" : "")}
-                                aria-pressed={layersOpen}
-                                aria-label="Layers"
-                                data-control="layers"
-                                onClick={() => setLayersOpen((o) => !o)}
-                            >
-                                <Icon name="layers" />
-                            </button>
-                            {railButtons}
-                        </>
-                    }
+                    layersOpen={layersOpen}
+                    onLayers={() => setLayersOpen((o) => !o)}
+                    buttons={railButtons}
                     floor={floor}
                     onFloor={onFloor}
                     onZoom={hover ? onZoom : undefined}

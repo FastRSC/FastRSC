@@ -1,0 +1,10 @@
+export function onTick(): Action {
+relay();
+return done();
+}
+function relay(): Action {
+return step();
+}
+function step(): Action {
+return idle();
+}

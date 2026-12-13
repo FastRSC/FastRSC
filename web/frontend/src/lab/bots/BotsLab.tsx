@@ -1,21 +1,23 @@
 import {useEffect, useMemo, useRef, useState} from "react";
 import {type SharedCamera, World3DView} from "@world3d";
+import {setAssetRoot} from "@world3d/api";
+import {CharacterPanel} from "./CharacterPanel.tsx";
 import "./bots.css";
 import {clock} from "./world.ts";
-import {INV_SIZE} from "./game/facts.ts";
 import {TICK_MS} from "./game/lab.ts";
 import {isSeed, randomSeed} from "./game/seed.ts";
-import type {FromWorker, Poke, Snapshot, ToWorker} from "./game/protocol.ts";
+import type {Answer, FromWorker, Poke, Snapshot, ToWorker} from "./game/protocol.ts";
 import LabWorker from "./game/worker.ts?worker";
-import {ItemSprite} from "./sprites.tsx";
-import {item} from "./gamedata/index.ts";
+import {ALL_TRAITS, type Traits} from "../../character/Panels.tsx";
+import type {QuestRow} from "../../character/Progress.tsx";
 import {CodePane} from "./CodePane.tsx";
 import {ScriptChart} from "./ScriptChart.tsx";
+import {REALMS, type Realm} from "./lang/api.ts";
 import {compile} from "./lang/compiler.ts";
 import {fnKey} from "./lang/names.ts";
 import type {Compiled, CompileError} from "./lang/ir.ts";
 import {doingText, show} from "./lang/run.ts";
-import {LIBRARY_COMPILED, LIBRARY_ITEMS, SCRIPT_TEMPLATES} from "./scriptSources.ts";
+import {LIBRARY_COMPILED, SCRIPT_TEMPLATES} from "./scriptSources.ts";
 import {TEMPLATES, type Folder} from "./folder.ts";
 
 const SPEEDS = [1, 2, 4, 16, 64];
@@ -24,30 +26,38 @@ const ZOOM = 24;
 const FLOOR_ROWS = 944;
 const STRIP = 40;
 
+/** The realms by name, as the lab offers them. */
+const REALM_NAMES: Record<Realm, string> = {radium: "Radium", kimchi: "Kimchi"};
+
 /**
- * The lab: a script of `folder`'s, the templates' by default, running a bot in the real world of the realm whose bake is
- * at `root`, in a worker of its own.
+ * The lab: a script of `folder`'s, the templates' by default, running a bot in the real world of a realm of `roots`,
+ * each the root its bake is at, in a worker of its own. A run is in the realm picked, the first the lab has to start.
  */
-export function BotsLab({folder = TEMPLATES, root}: {folder?: Folder; root: string}) {
+export function BotsLab({folder = TEMPLATES, roots}: {folder?: Folder; roots: Partial<Record<Realm, string>>}) {
+    const realms = REALMS.filter((r) => roots[r] !== undefined);
     // The folder's scripts, and the one open; the templates' are known up front, a served folder's come in.
     const [names, setNames] = useState(folder === TEMPLATES ? Object.keys(SCRIPT_TEMPLATES) : []);
     const [template, setTemplate] = useState(folder === TEMPLATES ? FIRST : "");
     const templateRef = useRef(template);
     const [snap, setSnap] = useState<Snapshot | null>(null);
+    const [quests, setQuests] = useState<readonly QuestRow[]>([]);
+    const [traits, setTraits] = useState<Traits>(ALL_TRAITS);
     const [booted, setBooted] = useState(false);
     const [failed, setFailed] = useState<string | null>(null);
     const [speed, setSpeed] = useState(1);
     const [coins, setCoins] = useState(100);
     // The seed a run starts from, as typed: blank for a random one. The run's own is in its snapshots.
     const [seedText, setSeedText] = useState("");
-    // On a phone the three columns take turns.
-    const [pane, setPane] = useState<"prog" | "lib" | "world">("prog");
+    // On a phone the script and the bot take turns.
+    const [pane, setPane] = useState<"prog" | "world">("prog");
     const [code, setCode] = useState(folder === TEMPLATES ? SCRIPT_TEMPLATES[FIRST] : "");
     // The script the bot runs: the latest text that compiled; and the errors of the text, when it does not.
     const [program, setProgram] = useState<Compiled>(FIRST_COMPILED);
     const [errors, setErrors] = useState<CompileError[]>([]);
     const [scriptView, setScriptView] = useState<"code" | "chart">("code");
     const [openedFn, setOpenedFn] = useState("onTick");
+    // The realm of the runs: its world is the one drawn, and the editor shows the API as its.
+    const [realm, setRealm] = useState<Realm>(realms[0]);
 
     const worker = useMemo(() => new LabWorker({name: "lab world"}), []);
     // The camera the view opens with: on the bot, where its first snapshot puts it.
@@ -62,18 +72,27 @@ export function BotsLab({folder = TEMPLATES, root}: {folder?: Folder; root: stri
                 if (m.at && !cameraRef.current) cameraRef.current = {x: m.at.x, z: m.at.y % FLOOR_ROWS, zoom: ZOOM};
                 setSnap(m);
             } else if (m.k === "listening") {
-                worker.postMessage({k: "boot", root} satisfies ToWorker);
+                worker.postMessage({k: "boot", realm, root: roots[realm] ?? ""} satisfies ToWorker);
             } else if (m.k === "booted") {
                 setBooted(true);
                 firstOpenRef.current();
+            } else if (m.k === "started") {
+                setQuests(m.quests);
+                setTraits(m.traits);
             } else setFailed(m.message);
         };
+        // A worker whose code did not load says nothing of itself.
+        const lost = () => setFailed("The world could not start");
         worker.addEventListener("message", heard);
+        worker.addEventListener("error", lost);
         return () => {
             worker.removeEventListener("message", heard);
+            worker.removeEventListener("error", lost);
             worker.terminate();
         };
-    }, [worker, root]);
+        // The worker is the page's, as are the roots.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [worker]);
     useEffect(() => {
         templateRef.current = template;
     }, [template]);
@@ -91,8 +110,11 @@ export function BotsLab({folder = TEMPLATES, root}: {folder?: Folder; root: stri
         tell({k: "edit", source: text});
     };
 
-    /** A new run, its bot running `text` from the start, paused: from the seed typed, else a random one. */
-    const restart = (text: string, name: string) => {
+    /**
+     * A new run, its bot running `text` from the start, paused: from the seed typed, else a random one; in `runIn`, the
+     * realm picked.
+     */
+    const restart = (text: string, runIn: Realm = realm) => {
         const typed = seedText.trim();
         if (typed !== "" && !isSeed(typed)) {
             setFailed(`The seed is a whole number from ${String(-(2n ** 63n))} to ${String(2n ** 63n - 1n)}`);
@@ -104,17 +126,24 @@ export function BotsLab({folder = TEMPLATES, root}: {folder?: Folder; root: stri
         setErrors(r.ok ? [] : r.errors);
         if (r.ok) setProgram(r.program);
         setOpenedFn("onTick");
-        if (r.ok) tell({k: "open", template: name, source: text, seed: typed === "" ? randomSeed() : typed});
+        if (!r.ok) return;
+        const root = roots[runIn] ?? "";
+        setAssetRoot(root, true);
+        tell({k: "open", realm: runIn, root, source: text, seed: typed === "" ? randomSeed() : typed});
     };
     const open = (name: string) => {
         setTemplate(name);
         folder.opened(name);
-        void folder.read(name).then((t) => restart(t, name));
+        void folder.read(name).then((t) => restart(t));
     };
-    const reset = () => void folder.read(template).then((t) => restart(t, template));
+    const pickRealm = (r: Realm) => {
+        setRealm(r);
+        restart(code, r);
+    };
+    const reset = () => void folder.read(template).then((t) => restart(t));
     useEffect(() => {
         firstOpenRef.current = () => {
-            if (folder === TEMPLATES) restart(code, template);
+            if (folder === TEMPLATES) restart(code);
         };
     });
 
@@ -151,6 +180,22 @@ export function BotsLab({folder = TEMPLATES, root}: {folder?: Folder; root: stri
                         <option key={t}>{t}</option>
                     ))}
                 </select>
+                {realms.length > 1 && (
+                    <select
+                        aria-label="Realm"
+                        value={realm}
+                        onChange={(e) => {
+                            const r = realms.find((x) => x === e.target.value);
+                            if (r) pickRealm(r);
+                        }}
+                    >
+                        {realms.map((r) => (
+                            <option key={r} value={r}>
+                                {REALM_NAMES[r]}
+                            </option>
+                        ))}
+                    </select>
+                )}
                 <button
                     type="button"
                     className="bl-primary"
@@ -195,7 +240,6 @@ export function BotsLab({folder = TEMPLATES, root}: {folder?: Folder; root: stri
                 </span>
             </header>
             <main className={`bl-main pane-${pane}`}>
-                <ScriptLibrary />
                 <section className="bl-prog">
                     <nav className="bl-crumbs" aria-label="Running">
                         {["onTick", ...(run?.chain.map((c) => fnKey(c.fn, c.imported || c.lib)) ?? [])].map((f, i) => (
@@ -244,6 +288,7 @@ export function BotsLab({folder = TEMPLATES, root}: {folder?: Folder; root: stri
                             run={run}
                             program={run ? program : null}
                             library={run ? LIBRARY_COMPILED : null}
+                            realm={realm}
                         />
                     )}
                 </section>
@@ -251,6 +296,7 @@ export function BotsLab({folder = TEMPLATES, root}: {folder?: Folder; root: stri
                     <div className="bl-map">
                         {snap?.at && (
                             <World3DView
+                                key={realm}
                                 world={snap.world}
                                 worldReady
                                 follow={snap.name}
@@ -295,35 +341,43 @@ export function BotsLab({folder = TEMPLATES, root}: {folder?: Folder; root: stri
                     <div className={`bl-status${snap?.stopped ? " stopped" : ""}`}>
                         {snap?.stopped ? `Stopped: ${snap.stopped}` : (failed ?? doing)}
                     </div>
-                    <div className="bl-lower">
-                        <Inventory snap={snap} />
-                        <div className="bl-side">
-                            <dl className="bl-vars">
-                                {Object.entries(snap?.state ?? {}).map(([k, v]) => (
-                                    <div key={k}>
-                                        <dt>{k}</dt>
-                                        <dd>{show(v)}</dd>
-                                    </div>
+                    <div className="bl-side">
+                        <dl className="bl-vars">
+                            {Object.entries(snap?.state ?? {}).map(([k, v]) => (
+                                <div key={k}>
+                                    <dt>{k}</dt>
+                                    <dd>{show(v)}</dd>
+                                </div>
+                            ))}
+                        </dl>
+                        <ol className="bl-log">
+                            {(snap?.log ?? [])
+                                .slice()
+                                .reverse()
+                                .map((l) => (
+                                    <li key={l.n}>
+                                        <span className="bl-t">{clock(l.tick, TICK_MS)}</span> {l.text}
+                                    </li>
                                 ))}
-                            </dl>
-                            <ol className="bl-log">
-                                {(snap?.log ?? [])
-                                    .slice()
-                                    .reverse()
-                                    .map((l) => (
-                                        <li key={l.n}>
-                                            <span className="bl-t">{clock(l.tick, TICK_MS)}</span> {l.text}
-                                        </li>
-                                    ))}
-                            </ol>
-                        </div>
+                        </ol>
                     </div>
+                </section>
+                <section className="bl-char">
+                    <CharacterPanel
+                        key={realm}
+                        root={roots[realm] ?? ""}
+                        character={snap?.character ?? null}
+                        equipmentTab={snap?.held.equipment != null}
+                        quests={quests}
+                        traits={traits}
+                        answers={snap?.answers ?? NO_ANSWERS}
+                        send={(n, edit) => tell({k: "character", n, edit})}
+                    />
                 </section>
             </main>
             <nav className="bl-tabs" aria-label="Panes">
                 {(
                     [
-                        ["lib", "Library"],
                         ["prog", "Program"],
                         ["world", "Bot"],
                     ] as const
@@ -337,6 +391,8 @@ export function BotsLab({folder = TEMPLATES, root}: {folder?: Folder; root: stri
     );
 }
 
+const NO_ANSWERS: readonly Answer[] = [];
+
 const FIRST = Object.keys(SCRIPT_TEMPLATES)[0];
 const FIRST_COMPILED = compiledTemplate(FIRST);
 
@@ -344,25 +400,6 @@ function compiledTemplate(name: string): Compiled {
     const r = compile(SCRIPT_TEMPLATES[name], LIBRARY_COMPILED);
     if (!r.ok) throw new Error(`the ${name} template does not compile: ${r.errors.map((e) => e.message).join("; ")}`);
     return r.program;
-}
-
-/** The library's workflows, for a script: what each is called with, and what it does. */
-function ScriptLibrary() {
-    return (
-        <aside className="bl-lib">
-            <h3>@fastrsc/library</h3>
-            <ul className="bl-libcode">
-                {LIBRARY_ITEMS.map((f) => (
-                    <li key={f.name}>
-                        <code>
-                            {f.name}({f.params})
-                        </code>
-                        {f.doc && <span className="bl-dim">{f.doc}</span>}
-                    </li>
-                ))}
-            </ul>
-        </aside>
-    );
 }
 
 /** The recent ticks: lit when the script ran, dim when nothing it reads changed. */
@@ -389,32 +426,6 @@ function EvalStrip({evals}: {evals: Snapshot["evals"]}) {
                     </span>
                 )}
             </span>
-        </div>
-    );
-}
-
-function Inventory({snap}: {snap: Snapshot | null}) {
-    const slots = snap?.inventory ?? [];
-    const worn = slots.filter((i) => i.wielded);
-    const hits = snap?.hits;
-    return (
-        <div className="bl-inv">
-            <div className="bl-hp">
-                <span style={{width: hits ? `${(100 * hits.current) / Math.max(1, hits.max)}%` : 0}} />
-                <b>{hits ? `${String(hits.current)}/${String(hits.max)}` : ""}</b>
-            </div>
-            <div className="bl-worn">
-                <div className="bl-slot">{worn[0] && <ItemSprite id={worn[0].id} size={26} />}</div>
-                <span>{worn.length ? worn.map((i) => item(i.id).name).join(", ") : "Nothing worn"}</span>
-            </div>
-            <div className="bl-slots">
-                {Array.from({length: INV_SIZE}, (_, i) => (
-                    <div key={i} className={`bl-slot${slots[i]?.wielded ? " worn" : ""}`}>
-                        {slots[i] && <ItemSprite id={slots[i].id} size={26} />}
-                        {slots[i] && slots[i].amount > 1 && <b className="bl-stack">{slots[i].amount}</b>}
-                    </div>
-                ))}
-            </div>
         </div>
     );
 }

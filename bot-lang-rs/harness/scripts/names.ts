@@ -1,8 +1,6 @@
 // Every name a variable of its own: those an object's prototype has, `__proto__` among them, and a variable read
 // before its value is set.
 
-import {bot, done, idle, type Action} from "@fastrsc/bot";
-
 let early = valueOf;
 let __proto__ = 1;
 let constructor = [1];

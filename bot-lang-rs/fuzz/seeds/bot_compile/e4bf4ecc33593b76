@@ -1,8 +1,0 @@
-import {bot, done, idle, list, walk, stop, WARNING, type Action, type DoneType, type Items} from "@fastrsc/bot";
-import {gather, inventoryFull, lowHP, walkTo} from "@fastrsc/library";
-let n = 1;
-function g(): Action { 'use strict'; return done(); }
-export function onTick(): Action {
-let n = 1;
-return g(1) ?? done();
-}

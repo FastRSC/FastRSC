@@ -170,10 +170,13 @@ export class Stage {
         await this.staff(`::teleport ${ADMIN} ${String(ADMIN_AT.x)} ${String(ADMIN_AT.y)}`);
     }
 
-    /** {@link attack}, the actor going on meanwhile: the mugger is spawned where the bot is when the admin gets there. */
-    orderAttack(b: LabBot): void {
+    /**
+     * {@link attack}, the actor going on meanwhile: the mugger is spawned where the bot is when the admin gets there. Or
+     * `npc`, on the tile north of the bot, to wander within `radius` of it.
+     */
+    orderAttack(b: LabBot, npc = MUGGER, radius = 1): void {
         this.order(this.beside(b));
-        this.order(`::spawnnpc ${String(MUGGER)} 1 5`);
+        this.order(`::spawnnpc ${String(npc)} ${String(radius)} 5`);
         this.order(`::teleport ${ADMIN} ${String(ADMIN_AT.x)} ${String(ADMIN_AT.y)}`);
     }
 

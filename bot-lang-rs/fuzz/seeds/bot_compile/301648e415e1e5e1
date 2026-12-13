@@ -1,0 +1,1 @@
+export const scriptConfig = {lab: {cache: {s: `${1}`}}};

@@ -1,0 +1,4 @@
+function f(s?: Scenery): Action { return done(); }
+export function onTick(): Action {
+return done();
+}

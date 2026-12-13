@@ -3,13 +3,35 @@
 // its top-level variables alone.
 
 import type {GoalState, Packet} from "../world.ts";
-import {MAX_COMMANDS} from "./api.ts";
+import {MAX_COMMANDS, type DefKind} from "./api.ts";
 import {MAIN} from "./names.ts";
 import {exprText} from "./view.ts";
 import type {Compiled, Expr, Fn, Span, Stmt} from "./ir.ts";
 
-/** A value of a script. Characters, things and places are the host's, opaque to the script; so are commands. */
-export type Value = number | string | boolean | Value[] | Handle | Cmd | null | undefined;
+/**
+ * A value of a script. Characters, things and places are the host's, opaque to the script; so are commands. A def is
+ * the game's data of a thing, the same value wherever it comes from.
+ */
+export type Value = number | string | boolean | Value[] | Handle | Def | Cmd | null | undefined;
+
+/** A def: one value per def, so that `==` is a def's identity; id -1 the def of what is not there. */
+export interface Def {
+    readonly def: DefKind;
+    readonly id: number;
+}
+
+const DEFS = new Map<string, Def>();
+
+/** The def's value. */
+export function defValue(kind: DefKind, id: number): Def {
+    const key = `${kind}${id}`;
+    let d = DEFS.get(key);
+    if (d === undefined) {
+        d = Object.freeze({def: kind, id});
+        DEFS.set(key, d);
+    }
+    return d;
+}
 
 export interface Handle {
     /** What kind of thing it is, as the host names it. */
@@ -35,8 +57,9 @@ export interface Cmd {
     stack: Running[];
 }
 
-const isObject = (v: Value): v is Handle | Cmd => typeof v === "object" && v !== null && !Array.isArray(v);
+const isObject = (v: Value): v is Handle | Def | Cmd => typeof v === "object" && v !== null && !Array.isArray(v);
 export const isHandle = (v: Value): v is Handle => isObject(v) && "handle" in v;
+export const isDef = (v: Value): v is Def => isObject(v) && "def" in v;
 export const isCmd = (v: Value): v is Cmd => isObject(v) && "cmd" in v;
 
 export type CompareOp = "<" | "<=" | ">" | ">=" | "==" | "!=";
@@ -45,8 +68,20 @@ export type CompareOp = "<" | "<=" | ">" | ">=" | "==" | "!=";
 export interface Host {
     bot(name: string, args: Value[] | null): Value;
     member(on: Handle, name: string, args: Value[] | null): Value;
-    /** A command's packet and what it does; or why it cannot be made, a warning: its target is not there. */
-    command(fn: string, args: Value[]): {packet: Packet; why: string} | {warn: string};
+    /**
+     * A command's packet and what it does; or why it cannot be made, a warning: its target is not there; or why it
+     * must not be, a fault that stops the bot: a command the target's def has on another realm only.
+     */
+    command(fn: string, args: Value[]): {packet: Packet; why: string} | {warn: string} | {fault: string};
+    /** A def's fact: the game's data, the same all session. */
+    def(d: Def, name: string): Value;
+    /** The def of the kind with the id or the name; undefined when none is; why when more than one is. */
+    lookup(kind: DefKind, by: "id" | "name", key: Value): Def | undefined | string;
+    /**
+     * Why the value, an argument, cannot be used on the realm running: a def, or a skill's name given `bot`, of another
+     * realm's alone; null when it can.
+     */
+    lacks(v: Value): string | null;
     /**
      * A number fact of me (`on` null) or of a character or thing compared with a number, as one test: null when it is
      * not a fact the host tests so.
@@ -124,6 +159,9 @@ class Fault extends Error {
 }
 
 type Signal = {k: "break"} | {k: "continue"} | {k: "return"; v: Value} | null;
+
+/** A `?.` on undefined, unwinding to its chain, which is undefined: one, made once, so that throwing it costs nothing. */
+const SHORT = new Error("?.");
 
 /**
  * A `done` with a note or a warning, as the tick says why: its text, and for a warning the condition that led to it,
@@ -442,11 +480,25 @@ class Run {
                 this.nullFrom = note;
                 return null;
             }
-            case "bot":
-                return this.host.bot(e.name, e.args?.map((a) => this.expr(a, locals)) ?? null);
+            case "bot": {
+                const args = e.args?.map((a) => this.expr(a, locals)) ?? null;
+                if (args) this.usable(e, args, true);
+                return this.host.bot(e.name, args);
+            }
+            case "def":
+                return defValue(e.kind, e.id);
+            case "defOf": {
+                const d = this.host.lookup(e.kind, e.by, this.expr(e.e, locals));
+                if (typeof d === "string") throw new Fault(e, d);
+                return d;
+            }
+            case "chain":
+                return this.short(e.e, locals);
             case "member": {
                 const on = this.expr(e.e, locals);
+                if (on === undefined && e.opt) throw SHORT;
                 const args = e.args?.map((a) => this.expr(a, locals)) ?? null;
+                if (args) this.usable(e, args, false);
                 if (Array.isArray(on)) {
                     if (e.name === "length") return on.length;
                     if (e.name === "includes" && args) return on.includes(args[0]);
@@ -462,6 +514,10 @@ class Run {
                     throw new Fault(e, `A string has no ${e.name}.`);
                 }
                 if (on === undefined) throw new Fault(e, `undefined has no ${e.name}: test for undefined first.`);
+                if (isDef(on)) {
+                    if (args) throw new Fault(e, `A def has no ${e.name}.`);
+                    return this.host.def(on, e.name);
+                }
                 if (!isHandle(on)) throw new Fault(e, `Not something with a ${e.name}.`);
                 return this.host.member(on, e.name, args);
             }
@@ -490,6 +546,17 @@ class Run {
         const v = this.expr(c, locals);
         if (!isJoin(c)) this.marks.push({at: c.at, end: c.end, lib: this.lib, k: "test", holds: truthy(v)});
         return v;
+    }
+
+    /** Faults on an argument the realm running cannot use: a def, or a skill of `bot`'s, of another realm's alone. */
+    private usable(at: Span, args: Value[], bot: boolean) {
+        for (const a of args) {
+            for (const x of Array.isArray(a) ? a : [a]) {
+                if (!isDef(x) && !(bot && typeof x === "string")) continue;
+                const why = this.host.lacks(x);
+                if (why !== null) throw new Fault(at, why);
+            }
+        }
     }
 
     /** Marks a statement as run, or an operand as evaluated. */
@@ -531,8 +598,10 @@ class Run {
     /** A command: its packet, made now and sent if the tick returns it; null, a warning, when its target is not there. */
     private command(e: Expr & {k: "cmd"}, locals: Value[]): Value {
         const args = e.args.map((a) => this.expr(a, locals));
+        this.usable(e, args, false);
         const site = {at: e.at, end: e.end, lib: this.lib};
         const made = this.host.command(e.fn, args);
+        if ("fault" in made) throw new Fault(e, made.fault);
         if ("warn" in made) {
             const mark: DoneNote["mark"] = {...site, k: "step", fn: e.fn, state: "warn", why: made.warn, source: true};
             this.marks.push(mark);
@@ -549,29 +618,44 @@ class Run {
         const on = fact.k === "member" ? this.expr(fact.e, locals) : null;
         if (on !== null && (on === undefined || !isHandle(on))) return null;
         const args = (fact.args ?? []).map((a) => this.expr(a, locals));
+        this.usable(fact, args, fact.k === "bot");
         const rhs = this.expr(other, locals);
         if (typeof rhs !== "number") return null;
         this.count(fact);
         return this.host.compare(on, fact.name, args, op, rhs);
     }
 
+    /** `e`'s value, undefined where a `?.` in it met undefined. */
+    private short(e: Expr, locals: Value[]): Value {
+        try {
+            return this.expr(e, locals);
+        } catch (x) {
+            if (x !== SHORT) throw x;
+            return undefined;
+        }
+    }
+
     /** A condition in words, its variables as their values: "No shop sells Rune axe". */
     private say(c: Expr, locals: Value[]): string {
-        // A thing the script holds reads as its name, or as the variable's when it is not there or undefined; a fact
-        // of one, as the fact's value.
+        // A thing or a def the script holds reads as its name, or as the variable's when it is not there or undefined;
+        // a fact of one, as the fact's value.
         const named = (v: Value) => {
             if (v === undefined) return null;
+            if (isDef(v)) return defName(v);
+            if (Array.isArray(v) && v.length > 0 && v.every(isDef)) return valueText(v.map(defName));
             if (!isHandle(v)) return valueText(v);
-            const name = this.host.member(v, "name", null);
+            const name =
+                v.handle === "player" ? this.host.member(v, "name", null) : defName(this.host.member(v, "def", null));
             return typeof name === "string" && name !== "" ? name : null;
         };
+        const defName = (d: Value) => (isDef(d) ? show(this.host.def(d, "name")) : "");
         const text = exprText(c, (e) =>
             e.k === "local"
                 ? named(locals[e.slot])
                 : e.k === "global"
                   ? named(this.global(e.name))
                   : e.k === "member" && (e.e.k === "local" || e.e.k === "global")
-                    ? named(this.expr(e, locals))
+                    ? named(this.short(e, locals))
                     : null,
         );
         return text.charAt(0).toUpperCase() + text.slice(1);
@@ -640,6 +724,7 @@ function valueText(v: Value): string {
 /** A value as a template string shows it. */
 export function show(v: Value): string {
     if (Array.isArray(v)) return v.map(show).join(",");
-    if (v !== null && typeof v === "object") return "cmd" in v ? `[${v.fn}]` : `[${v.handle}]`;
+    if (v !== null && typeof v === "object")
+        return "cmd" in v ? `[${v.fn}]` : "def" in v ? `[${v.def}]` : `[${v.handle}]`;
     return String(v);
 }

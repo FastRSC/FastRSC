@@ -1,4 +1,0 @@
-import {done, type Action} from "@fastrsc/bot";
-export function onTick(): Action {
-    return done(WARNING);
-}

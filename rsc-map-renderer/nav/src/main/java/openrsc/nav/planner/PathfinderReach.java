@@ -45,7 +45,14 @@ public final class PathfinderReach {
         AccountFacts facts = as != null ? as : PathfinderPlans.probeFacts(env, req.account());
         NavPolicy policy = NavProbe.policyFor(facts, PathfinderPlans.policyOf(req.policy()));
         AccountFacts here = NavProbe.factsFor(facts, pf, from.x(), from.z());
-        TravelTimes costs = pf.nav().estimateBatch(here, Point.of(from.x(), from.z()), tiles, policy);
+        int[] reachable = components(pf, here, Point.of(from.x(), from.z()), policy);
+        return new Response(from, reachable, tiles.size(), ms(System.nanoTime() - t0));
+    }
+
+    /** The component ids, ascending, {@code account} can get to from {@code from} under {@code policy}. */
+    public static int[] components(Pathfinder pf, AccountFacts account, Point from, NavPolicy policy) {
+        List<Point> tiles = representatives(pf.serverData().collisionMap());
+        TravelTimes costs = pf.nav().estimateBatch(account, from, tiles, policy);
         int[] reachable = new int[tiles.size()];
         int n = 0;
         for (int i = 0; i < costs.size(); i++) {
@@ -53,7 +60,7 @@ public final class PathfinderReach {
                 reachable[n++] = i + 1;
             }
         }
-        return new Response(from, Arrays.copyOf(reachable, n), tiles.size(), ms(System.nanoTime() - t0));
+        return Arrays.copyOf(reachable, n);
     }
 
     private static CollisionMap lastMap;

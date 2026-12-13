@@ -47,6 +47,7 @@ export type SlotDrag = Pick<
 export const ItemSlot = memo(function ItemSlot(props: {
     atlas: ItemAtlasIndex | null;
     id: number;
+    name: string;
     count?: number;
     banked?: boolean;
     worn?: boolean;
@@ -68,9 +69,15 @@ export const ItemSlot = memo(function ItemSlot(props: {
     const body = (
         <>
             {props.native ? (
-                <ItemIcon atlas={props.atlas} id={props.id} box={GAME_ICON} maxScale={ITEM_GAME_SCALE} />
+                <ItemIcon
+                    atlas={props.atlas}
+                    id={props.id}
+                    name={props.name}
+                    box={GAME_ICON}
+                    maxScale={ITEM_GAME_SCALE}
+                />
             ) : (
-                <ItemIcon atlas={props.atlas} id={props.id} box={ICON} />
+                <ItemIcon atlas={props.atlas} id={props.id} name={props.name} box={ICON} />
             )}
             {props.count !== undefined && <StackCount n={props.count} banked={props.banked} />}
         </>
@@ -153,6 +160,7 @@ export function InventoryGrid<C extends PackCell>({
                     key={i}
                     atlas={atlas}
                     id={c.id}
+                    name={named(c.id)}
                     count={showsStackCount(c.amount, defs?.[String(c.id)]?.stackable, c.noted) ? c.amount : undefined}
                     worn={c.worn}
                     noted={c.noted}

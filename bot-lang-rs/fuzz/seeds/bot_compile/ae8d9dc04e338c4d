@@ -1,0 +1,4 @@
+import {walkTo} from "./library";
+export function onTick(): Action {
+return done();
+}

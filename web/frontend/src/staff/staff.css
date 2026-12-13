@@ -676,7 +676,7 @@
     }
 }
 
-/* Edits: the draft's bar, the rows picked to edit, and the fields under them. */
+/* Edits: the draft's bar, kept to the foot of the screen over what is under it, at the end of the page. */
 .ov .st-editbar {
     display: flex;
     flex-direction: column;
@@ -684,8 +684,9 @@
     gap: 6px;
     padding: 10px 16px;
     position: sticky;
-    top: 8px;
+    bottom: 8px;
     z-index: 5;
+    box-shadow: var(--ov-shadow-2);
 }
 .st-drafts {
     margin: 0;
@@ -728,18 +729,15 @@
 .st-editbar .spacer {
     flex: 1;
 }
-.ov .st-pick {
+/* A new cache key, a row of the cache's table: the key, its type, then its value and the button, to the right. */
+.st-cache-new > .field {
     width: 100%;
-    border: 0;
-    border-bottom: 1px solid var(--ov-line);
-    background: none;
-    color: inherit;
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
+    min-width: 0;
 }
-.ov .st-pick.on {
-    background: var(--ov-hover);
+.st-cache-add {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
 }
 .st-edit-row {
     display: flex;
@@ -834,6 +832,7 @@
     display: flex;
     flex-wrap: wrap;
     gap: 4px;
+    width: max-content;
     max-width: 100%;
     box-sizing: border-box;
     padding: 6px;

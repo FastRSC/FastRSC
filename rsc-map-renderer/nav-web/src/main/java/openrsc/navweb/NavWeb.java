@@ -43,6 +43,7 @@ import openrsc.gamedata.defs.NpcDef;
 import openrsc.gamedata.defs.NpcLocs;
 import openrsc.gamedata.geometry.Point;
 import openrsc.gamedata.world.CollisionMap;
+import openrsc.nav.Navigation;
 import openrsc.nav.Pathfinder;
 import openrsc.nav.Transport;
 import openrsc.nav.cache.NavCaches;
@@ -114,7 +115,7 @@ public final class NavWeb {
             }
             long t0 = System.currentTimeMillis();
             if (pathfinder == null) {
-                pathfinder = Pathfinder.load(world, NavCaches.none());
+                pathfinder = Pathfinder.load(world, NavCaches.none(), Navigation::loadJava);
             }
             return "{\"buildMs\":" + (System.currentTimeMillis() - t0) + ",\"transports\":"
                     + pathfinder.transports().size() + "}";

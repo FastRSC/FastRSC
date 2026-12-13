@@ -1,23 +1,27 @@
 //! A script's TypeScript, lowered to the interpreter's form (lang/ir.ts), read from oxc's tree. Only the subset the
 //! interpreter runs is accepted: anything else is an error at its node, never code that runs differently from
 //! TypeScript. Types are TypeScript's to check (the editor, scripts/tsconfig.json); here they are only skipped.
+//!
+//! The game's names are built in, as the declarations make them ambient: `bot` and its commands (`bot.walk`), `done`,
+//! `idle`, `list`, `WARNING`, each kind's constants and lookups, and the types. Both realms' defs are named; a def the
+//! realm running lacks stops the bot where it is used.
 
 use std::collections::{HashMap, HashSet};
 
 use oxc_ast::ast::{
     Argument, ArrayExpressionElement, AssignmentOperator, AssignmentTarget, BinaryOperator, BindingPattern,
     CallExpression, ChainElement, Declaration, Directive, ExportDefaultDeclarationKind, Expression, ForStatementLeft,
-    Function, ImportDeclaration, ImportDeclarationSpecifier, ImportOrExportKind, LogicalOperator, ModuleExportName,
-    Program, SimpleAssignmentTarget, Statement, TemplateElement, UnaryOperator, UpdateOperator, VariableDeclaration,
-    VariableDeclarationKind, VariableDeclarator,
+    Function, ImportDeclaration, ImportDeclarationSpecifier, LogicalOperator, ModuleExportName, ObjectPropertyKind,
+    Program, PropertyKey, PropertyKind, SimpleAssignmentTarget, Statement, TemplateElement, UnaryOperator,
+    UpdateOperator, VariableDeclaration, VariableDeclarationKind, VariableDeclarator,
 };
 use oxc_span::{GetSpan, Span as OxcSpan};
 
 use crate::api::{
-    BOT_METHODS, BOT_MODULE, BOT_PROPS, BUILTINS, COMMANDS, DONE_TYPES, ENDS, LIBRARY_MODULE, MATH, MEMBER_METHODS,
-    MEMBER_PROPS, ONE_OR_MANY, TYPES, arity,
+    BOT_METHODS, BOT_PROPS, BUILTINS, COMMANDS, CONSTANTS, DEF_LOOKUPS, DEF_TABLES, DEFS, DONE_TYPES, ENDS,
+    LIBRARY_MODULE, MATH, MEMBER_METHODS, MEMBER_PROPS, ONE_OR_MANY, TYPES, arity,
 };
-use crate::ir::{Expr, Fn, Global, Lit, Node, Span, Stmt, Target, Text};
+use crate::ir::{Expr, Fn, Global, Json, Lit, Node, Span, Stmt, Target, Text};
 use crate::source::{Positions, parens, skip_trivia, word_at};
 use crate::{CompileError, Library};
 use bot_lang::api::MAIN;
@@ -40,23 +44,63 @@ fn refused<T>(span: OxcSpan, message: impl Into<String>) -> R<T> {
 enum Decl {
     Global { mutable: bool, many: bool },
     Fn { imported: bool },
-    Bot,
-    Cmd,
-    End,
-    DoneType,
-    Builtin,
-    Type,
 }
 
 enum Resolved {
-    Local { slot: u32, mutable: bool, many: bool },
-    Global { mutable: bool, many: bool },
-    Fn { imported: bool },
+    Local {
+        slot: u32,
+        mutable: bool,
+        many: bool,
+    },
+    Global {
+        mutable: bool,
+        many: bool,
+    },
+    Fn {
+        imported: bool,
+    },
     Cmd,
     End,
     DoneType,
     Builtin,
     Bot,
+    /// A kind's constants, `ItemId`: its index in `DEF_TABLES`.
+    Consts(u8),
+    /// A kind's lookups, `ItemDef`.
+    Defs(u8),
+}
+
+/// The command `idle()`, built in beside `done()`: every other command is bot's.
+const IDLE: &str = "idle";
+
+/// A built-in name, as a script uses it; None for a name no script has without declaring it.
+fn builtin(name: &str) -> Option<Resolved> {
+    Some(match name {
+        "bot" => Resolved::Bot,
+        IDLE => Resolved::Cmd,
+        _ if arity(ENDS, name).is_some() => Resolved::End,
+        _ if DONE_TYPES.contains(&name) => Resolved::DoneType,
+        _ if arity(BUILTINS, name).is_some() => Resolved::Builtin,
+        _ => match CONSTANTS.iter().position(|c| *c == name) {
+            Some(k) => Resolved::Consts(k as u8),
+            None => Resolved::Defs(DEFS.iter().position(|c| *c == name)? as u8),
+        },
+    })
+}
+
+/// A name a script may not declare: a built-in value or type.
+fn reserved(name: &str) -> bool {
+    builtin(name).is_some() || TYPES.contains(&name)
+}
+
+/// Why a script may not declare `name`.
+fn built_in(name: &str) -> String {
+    format!("`{name}` is built in: name it otherwise.")
+}
+
+/// One of bot's commands, `bot.walk(x, y)`.
+fn bot_command(name: &str) -> bool {
+    name != IDLE && arity(COMMANDS, name).is_some()
 }
 
 /// A variable declared as one name or many (`items: Items`).
@@ -73,13 +117,35 @@ fn optional(t: Option<&oxc_ast::ast::TSTypeAnnotation>) -> bool {
         if u.types.iter().any(|m| matches!(m, TSType::TSUndefinedKeyword(_))))
 }
 
-const ONE_OR_MANY_USE: &str = "Use list(names) to go through one name or many.";
+const ONE_OR_MANY_USE: &str = "Use list(defs) to go through one def or many.";
 
 const UNDEFINED_NAME: &str = "`undefined` is the value undefined: name it otherwise.";
 
 const NEEDS_VALUE: &str = "A variable needs a value; one typed `T | undefined` starts as undefined.";
 
 const DONE_TYPE_USE: &str = "WARNING is done's first argument: done(WARNING) or done(WARNING, why).";
+
+/// How many of a name's defs an error lists.
+const LISTED: usize = 8;
+
+/// The bot's methods whose last argument is options, `{command: "Chop"}`, by name, in the order the host takes them:
+/// after the first argument, each option given or undefined, to the last given. A `command` is one of the first
+/// argument's defs' commands.
+const OPTIONS: &[(&str, &[&str])] = &[
+    ("nearestScenery", &["command"]),
+    ("nearestWall", &["command"]),
+    ("nearestNpc", &["command", "inCombat"]),
+    ("item", &["worn"]),
+];
+
+/// The methods whose options name a command of their first argument's defs.
+fn takes_command(name: &str) -> bool {
+    OPTIONS.iter().any(|(m, os)| *m == name && os.contains(&"command"))
+}
+
+fn quoted(xs: &[&str]) -> String {
+    xs.iter().map(|x| format!("{x:?}")).collect::<Vec<_>>().join(", ")
+}
 
 /// A statement of the top level, as TypeScript's tree has it.
 enum Top<'b, 'a> {
@@ -91,6 +157,11 @@ enum Top<'b, 'a> {
         f: &'b Function<'a>,
         span: OxcSpan,
         exported: bool,
+    },
+    /// `export const scriptConfig = {…}`: the script's settings, a literal, which its ticks never read.
+    Config {
+        d: &'b VariableDeclaration<'a>,
+        span: OxcSpan,
     },
     /// A variable statement: its span with its modifiers, and whether it has any.
     Var {
@@ -129,7 +200,19 @@ pub struct Compiler<'s> {
     unreturned: Vec<(OxcSpan, String, bool)>,
     current: String,
     in_return: bool,
+    /// A `?.` was compiled since the chain being compiled started.
+    optional: bool,
+    /// scriptConfig's value, as JSON.stringify writes it.
+    pub config: Option<String>,
 }
+
+/// The script's settings: `export const scriptConfig: ScriptConfig`.
+const CONFIG: &str = "scriptConfig";
+/// scriptConfig's fields, and its `lab`'s: where the lab starts the bot, and what it has there.
+const CONFIG_FIELDS: &[&str] = &["lab"];
+const LAB_FIELDS: &[&str] = &["start", "stats", "inventory", "bank", "quests", "cache"];
+const CONFIG_LITERAL: &str = "scriptConfig is written out: numbers, texts, true or false, defs (ItemId.COINS), lists \
+     and objects; nothing worked out.";
 
 const BIN: &[(BinaryOperator, &str)] = &[
     (BinaryOperator::Addition, "+"),
@@ -203,6 +286,8 @@ impl<'s> Compiler<'s> {
             unreturned: Vec::new(),
             current: String::new(),
             in_return: false,
+            optional: false,
+            config: None,
         }
     }
 
@@ -281,6 +366,11 @@ impl<'s> Compiler<'s> {
             Statement::ExportDeclaration(e) => match &e.declaration {
                 Declaration::TSInterfaceDeclaration(_) | Declaration::TSTypeAliasDeclaration(_) => Top::Skip,
                 Declaration::FunctionDeclaration(f) => Top::Function { f, span: from(e.span), exported: true },
+                Declaration::VariableDeclaration(d)
+                    if d.declarations.iter().any(|v| binding_name(&v.id) == Some(CONFIG)) =>
+                {
+                    Top::Config { d, span: from(e.span) }
+                }
                 Declaration::VariableDeclaration(d) => Top::Var { d, span: from(e.span), modifiers: true },
                 _ => Top::Other(from(e.span)),
             },
@@ -378,10 +468,139 @@ impl<'s> Compiler<'s> {
                 }
                 Ok(())
             }
+            Top::Config { d, span } => self.script_config(d, *span, is_library),
             Top::Other(span) => {
                 refused(*span, "The top level holds variables and functions only; code runs in onTick.")
             }
         }
+    }
+
+    /// `export const scriptConfig = {…}`, settled as it compiles: its value is a literal.
+    fn script_config(&mut self, d: &VariableDeclaration, span: OxcSpan, is_library: bool) -> R<()> {
+        if is_library {
+            return refused(span, "The library has no scriptConfig: a script's is its own.");
+        }
+        if d.kind != VariableDeclarationKind::Const {
+            return refused(span, "scriptConfig is a const.");
+        }
+        let [v] = d.declarations.as_slice() else {
+            return refused(span, "scriptConfig is declared on its own.");
+        };
+        if self.config.is_some() {
+            return refused(v.id.span(), "scriptConfig is given twice.");
+        }
+        let Some(init) = &v.init else {
+            return refused(v.span, "scriptConfig needs its value: {lab: {…}}.");
+        };
+        let mut j = Json(String::new());
+        self.config_value(init, &mut j, Some((CONFIG, CONFIG_FIELDS)))?;
+        self.config = Some(j.0);
+        Ok(())
+    }
+
+    /// A value of scriptConfig, written to `j`; an object whose fields are `fields` where given, named `of`.
+    fn config_value(&self, e: &Expression, j: &mut Json, fields: Option<(&str, &[&str])>) -> R<()> {
+        let span = e.span();
+        match e {
+            Expression::ParenthesizedExpression(p) => return self.config_value(&p.expression, j, fields),
+            Expression::ObjectExpression(o) => {
+                j.0.push('{');
+                let mut seen: Vec<String> = Vec::new();
+                for p in &o.properties {
+                    let ObjectPropertyKind::ObjectProperty(p) = p else {
+                        return refused(p.span(), "Name each field: name: value.");
+                    };
+                    let key = match &p.key {
+                        PropertyKey::StaticIdentifier(id) if !p.computed && !p.shorthand => id.name.to_string(),
+                        PropertyKey::StringLiteral(k) if !p.computed => String::from_utf16_lossy(&text_of(k)),
+                        _ => return refused(p.key.span(), "Name each field: name: value."),
+                    };
+                    if p.kind != PropertyKind::Init || p.method {
+                        return refused(p.span, "Name each field: name: value.");
+                    }
+                    if key.parse::<u32>().is_ok() {
+                        return refused(p.key.span(), "A field's name is not a number.");
+                    }
+                    if let Some((of, allowed)) = fields
+                        && !allowed.contains(&key.as_str())
+                    {
+                        return refused(
+                            p.key.span(),
+                            format!("{of} has no `{key}`: its fields are {}.", allowed.join(", ")),
+                        );
+                    }
+                    if seen.contains(&key) {
+                        return refused(p.key.span(), format!("{key} is given twice."));
+                    }
+                    if !seen.is_empty() {
+                        j.0.push(',');
+                    }
+                    j.str(&key);
+                    j.0.push(':');
+                    let inner = (fields.is_some() && key == "lab").then_some(("scriptConfig.lab", LAB_FIELDS));
+                    self.config_value(&p.value, j, inner)?;
+                    seen.push(key);
+                }
+                j.0.push('}');
+                return Ok(());
+            }
+            _ if fields.is_some() => {
+                let (of, allowed) = fields.expect("fields");
+                return refused(span, format!("{of} is an object: {{{}}}.", allowed.join(", ")));
+            }
+            Expression::ArrayExpression(a) => {
+                j.0.push('[');
+                for (i, x) in a.elements.iter().enumerate() {
+                    if i > 0 {
+                        j.0.push(',');
+                    }
+                    match x {
+                        ArrayExpressionElement::SpreadElement(_) | ArrayExpressionElement::Elision(_) => {
+                            return refused(x.span(), CONFIG_LITERAL);
+                        }
+                        _ => self.config_value(x.to_expression(), j, None)?,
+                    }
+                }
+                j.0.push(']');
+            }
+            Expression::NumericLiteral(n) => Self::config_number(j, n.value, span)?,
+            Expression::UnaryExpression(u)
+                if u.operator == UnaryOperator::UnaryNegation
+                    && matches!(&u.argument, Expression::NumericLiteral(_)) =>
+            {
+                let Expression::NumericLiteral(n) = &u.argument else { unreachable!() };
+                Self::config_number(j, -n.value, span)?;
+            }
+            Expression::StringLiteral(t) => j.text(&text_of(t)),
+            Expression::TemplateLiteral(t) if t.expressions.is_empty() => j.text(&cooked(&t.quasis[0])),
+            Expression::BooleanLiteral(b) => j.0.push_str(if b.value { "true" } else { "false" }),
+            Expression::StaticMemberExpression(m) => {
+                let Expression::Identifier(id) = &m.object else {
+                    return refused(span, CONFIG_LITERAL);
+                };
+                let Some(k) = Self::consts(&self.resolve(&id.name, id.span)?) else {
+                    return refused(span, CONFIG_LITERAL);
+                };
+                let t = &DEF_TABLES[k as usize];
+                let name = m.property.name.as_str();
+                let Some(id) = t.constant(name) else {
+                    return refused(m.property.span, format!("{} has no {name}.", id.name));
+                };
+                j.0.push_str("{\"def\":");
+                j.str(t.kind);
+                j.0.push_str(&format!(",\"id\":{id}}}"));
+            }
+            _ => return refused(span, CONFIG_LITERAL),
+        }
+        Ok(())
+    }
+
+    fn config_number(j: &mut Json, x: f64, span: OxcSpan) -> R<()> {
+        if x.fract() != 0.0 || x.abs() > 2f64.powi(53) {
+            return refused(span, "scriptConfig's numbers are whole.");
+        }
+        j.0.push_str(&(x as i64).to_string());
+        Ok(())
     }
 
     /// The `async` modifier of a function declaration starting at `span`.
@@ -401,6 +620,9 @@ impl<'s> Compiler<'s> {
         if name == "undefined" {
             return refused(span, UNDEFINED_NAME);
         }
+        if reserved(name) {
+            return refused(span, built_in(name));
+        }
         if self.decls.contains_key(name) {
             return refused(span, format!("`{name}` is declared twice."));
         }
@@ -408,16 +630,24 @@ impl<'s> Compiler<'s> {
         Ok(())
     }
 
-    /// `import {bot, walk, done, type Action} from "@fastrsc/bot"`, `import {walkTo} from "@fastrsc/library"`.
+    /// `import {walkTo} from "@fastrsc/library"`: the library's functions are the one thing a script imports.
     fn import_from(&mut self, s: &ImportDeclaration, is_library: bool) -> R<()> {
         let from = s.source.value.as_str().unwrap_or("");
-        if from != BOT_MODULE && (from != LIBRARY_MODULE || is_library) {
-            let message = if is_library {
-                format!("The library imports from \"{BOT_MODULE}\" only.")
-            } else {
-                format!("A bot imports from \"{BOT_MODULE}\" and \"{LIBRARY_MODULE}\" only.")
-            };
-            return refused(s.source.span, message);
+        let mut named = s.specifiers.iter().flatten().filter_map(|x| match x {
+            ImportDeclarationSpecifier::ImportSpecifier(el) => Some((el.local.name.as_str(), el.span)),
+            _ => None,
+        });
+        if let Some((name, span)) = named.find(|(n, _)| reserved(n)) {
+            return refused(span, format!("{name} is built in: no import needed."));
+        }
+        if is_library {
+            return refused(s.span, "The library imports nothing: the game's names are built in.");
+        }
+        if from != LIBRARY_MODULE {
+            return refused(
+                s.source.span,
+                format!("A bot imports from \"{LIBRARY_MODULE}\" only: the game's names are built in."),
+            );
         }
         let by_name = s
             .specifiers
@@ -426,7 +656,6 @@ impl<'s> Compiler<'s> {
         let Some(specifiers) = by_name else {
             return refused(s.span, format!("Import by name: import {{walkTo}} from \"{LIBRARY_MODULE}\"."));
         };
-        let type_only = s.import_kind == ImportOrExportKind::Type;
         for sp in specifiers {
             let ImportDeclarationSpecifier::ImportSpecifier(el) = sp else { unreachable!("by name") };
             let renamed = match &el.imported {
@@ -437,26 +666,6 @@ impl<'s> Compiler<'s> {
                 return refused(el.span, "Import a name as it is.");
             }
             let name = el.local.name.as_str();
-            if from == BOT_MODULE {
-                if TYPES.contains(&name) {
-                    self.name(el.span, name, Decl::Type)?;
-                } else if type_only || el.import_kind == ImportOrExportKind::Type {
-                    return refused(el.span, format!("{BOT_MODULE} has no type `{name}`."));
-                } else if name == "bot" {
-                    self.name(el.span, name, Decl::Bot)?;
-                } else if arity(COMMANDS, name).is_some() {
-                    self.name(el.span, name, Decl::Cmd)?;
-                } else if arity(ENDS, name).is_some() {
-                    self.name(el.span, name, Decl::End)?;
-                } else if DONE_TYPES.contains(&name) {
-                    self.name(el.span, name, Decl::DoneType)?;
-                } else if arity(BUILTINS, name).is_some() {
-                    self.name(el.span, name, Decl::Builtin)?;
-                } else {
-                    return refused(el.span, format!("{BOT_MODULE} has no `{name}`."));
-                }
-                continue;
-            }
             if !self.library.and_then(|l| l.fns.get(name)).is_some_and(|f| f.exported) {
                 return refused(el.span, format!("{LIBRARY_MODULE} has no `{name}`."));
             }
@@ -465,7 +674,7 @@ impl<'s> Compiler<'s> {
         Ok(())
     }
 
-    /// `bot`, imported.
+    /// `bot`.
     fn is_bot(&self, e: &Expression) -> R<bool> {
         match e {
             Expression::Identifier(id) if id.name == "bot" => {
@@ -575,6 +784,9 @@ impl<'s> Compiler<'s> {
     fn local(&mut self, span: OxcSpan, name: &str, mutable: bool, many: bool) -> R<u32> {
         if name == "undefined" {
             return refused(span, UNDEFINED_NAME);
+        }
+        if reserved(name) {
+            return refused(span, built_in(name));
         }
         let Some(scope) = self.scopes.last_mut() else {
             return refused(span, "A local outside a function.");
@@ -791,8 +1003,9 @@ impl<'s> Compiler<'s> {
         }
         let x = self.expr(e)?;
         let name = match &x.k {
-            Expr::Cmd { fun, .. } => Some(fun.as_str()),
-            Expr::Done { .. } => Some("done"),
+            Expr::Cmd { fun, .. } if bot_command(fun) => Some(format!("bot.{fun}")),
+            Expr::Cmd { fun, .. } => Some(fun.clone()),
+            Expr::Done { .. } => Some("done".to_owned()),
             _ => None,
         };
         if let Some(name) = name {
@@ -854,15 +1067,12 @@ impl<'s> Compiler<'s> {
             }
         }
         match self.decls.get(name) {
-            Some(Decl::Type) => return refused(span, format!("`{name}` is a type.")),
             Some(Decl::Global { mutable, many }) => return Ok(Resolved::Global { mutable: *mutable, many: *many }),
             Some(Decl::Fn { imported }) => return Ok(Resolved::Fn { imported: *imported }),
-            Some(Decl::Bot) => return Ok(Resolved::Bot),
-            Some(Decl::Cmd) => return Ok(Resolved::Cmd),
-            Some(Decl::End) => return Ok(Resolved::End),
-            Some(Decl::DoneType) => return Ok(Resolved::DoneType),
-            Some(Decl::Builtin) => return Ok(Resolved::Builtin),
             None => {}
+        }
+        if let Some(r) = builtin(name) {
+            return Ok(r);
         }
         if self.fn_index.contains_key(name) {
             return Ok(Resolved::Fn { imported: false });
@@ -873,13 +1083,11 @@ impl<'s> Compiler<'s> {
                 format!("`{name}` is in {LIBRARY_MODULE}: import {{{name}}} from \"{LIBRARY_MODULE}\"."),
             );
         }
-        if name == "bot"
-            || arity(COMMANDS, name).is_some()
-            || arity(ENDS, name).is_some()
-            || DONE_TYPES.contains(&name)
-            || arity(BUILTINS, name).is_some()
-        {
-            return refused(span, format!("`{name}` is in {BOT_MODULE}: import {{{name}}} from \"{BOT_MODULE}\"."));
+        if bot_command(name) {
+            return refused(span, format!("`{name}` is bot's: bot.{name}(…)."));
+        }
+        if TYPES.contains(&name) {
+            return refused(span, format!("`{name}` is a type."));
         }
         if name == "Math" || name == "Date" {
             return refused(span, format!("{name} here is not supported; ask bot instead."));
@@ -937,11 +1145,15 @@ impl<'s> Compiler<'s> {
             Expression::TSNonNullExpression(x) => return self.expr(&x.expression),
             Expression::TSTypeAssertion(x) => return self.expr(&x.expression),
             Expression::ChainExpression(c) => {
-                return match &c.expression {
+                let outer = std::mem::replace(&mut self.optional, false);
+                let inner = match &c.expression {
                     ChainElement::CallExpression(call) => self.call(call),
                     ChainElement::TSNonNullExpression(x) => self.expr(&x.expression),
                     m => self.expr_member(m.as_member_expression().expect("a member")),
                 };
+                let optional = std::mem::replace(&mut self.optional, outer);
+                let inner = inner?;
+                return Ok(if optional { self.node(span, Expr::Chain(Box::new(inner))) } else { inner });
             }
             Expression::NumericLiteral(n) => Expr::Lit(Lit::Num(n.value)),
             Expression::StringLiteral(s) => Expr::Lit(Lit::Str(text_of(s))),
@@ -995,6 +1207,13 @@ impl<'s> Compiler<'s> {
                         Resolved::Global { .. } => Expr::Global { name: name.to_owned() },
                         Resolved::Bot => return refused(span, "Use one of bot's facts, like bot.hits."),
                         Resolved::DoneType => return refused(span, DONE_TYPE_USE),
+                        Resolved::Consts(k) => {
+                            let first = DEF_TABLES[k as usize].constants.first().map_or("", |c| c.0);
+                            return refused(span, format!("Name one of {name}'s defs: {name}.{first}."));
+                        }
+                        Resolved::Defs(_) => {
+                            return refused(span, format!("Look one up: {name}.byName(name) or {name}.byId(id)."));
+                        }
                         _ => return refused(span, format!("Call `{name}`.")),
                     }
                 }
@@ -1070,6 +1289,9 @@ impl<'s> Compiler<'s> {
         let span = m.span();
         let (object, name, name_span, optional) = match m {
             M::ComputedMemberExpression(c) => {
+                if c.optional {
+                    return refused(span, "Write a?.at(i) for a?.[i].");
+                }
                 self.not_many(&c.object)?;
                 let e = self.expr(&c.object)?;
                 let i = self.expr(&c.expression)?;
@@ -1078,12 +1300,21 @@ impl<'s> Compiler<'s> {
             M::StaticMemberExpression(s) => (&s.object, s.property.name.to_string(), s.property.span, s.optional),
             M::PrivateFieldExpression(p) => (&p.object, format!("#{}", p.field.name), p.field.span, p.optional),
         };
-        if optional {
-            return refused(span, "?. is not supported: test for undefined first, `x == undefined ? … : x.y`.");
+        if let Some(k) = self.kind_of(object, Self::consts)? {
+            if optional {
+                return refused(span, "A constant is always there: write . for ?..");
+            }
+            return self.constant(span, object, k, &name, name_span);
+        }
+        if let Some(_k) = self.kind_of(object, Self::lookups)? {
+            return refused(name_span, format!("Call {}.{name}(…).", self.src_of(object.span())));
+        }
+        if optional && self.is_bot(object)? {
+            return refused(span, "bot is always there: write bot. for bot?..");
         }
         if self.is_bot(object)? {
             if !BOT_PROPS.contains(&name.as_str()) {
-                let message = if arity(BOT_METHODS, &name).is_some() {
+                let message = if arity(BOT_METHODS, &name).is_some() || bot_command(&name) {
                     format!("Call bot.{name}(…).")
                 } else {
                     format!("bot has no {name}.")
@@ -1099,7 +1330,187 @@ impl<'s> Compiler<'s> {
             self.not_many(object)?;
         }
         let e = self.expr(object)?;
-        Ok(self.node(span, Expr::Member { e: Box::new(e), name, args: None }))
+        self.optional |= optional;
+        Ok(self.node(span, Expr::Member { e: Box::new(e), name, args: None, opt: optional }))
+    }
+
+    /// The kind of def whose constants (`consts`) or lookups an expression names; None when it names neither.
+    fn kind_of(&self, e: &Expression, which: fn(&Resolved) -> Option<u8>) -> R<Option<u8>> {
+        match e {
+            Expression::Identifier(id) if CONSTANTS.contains(&id.name.as_str()) || DEFS.contains(&id.name.as_str()) => {
+                Ok(which(&self.resolve(&id.name, id.span)?))
+            }
+            _ => Ok(None),
+        }
+    }
+
+    fn consts(r: &Resolved) -> Option<u8> {
+        if let Resolved::Consts(k) = r { Some(*k) } else { None }
+    }
+
+    fn lookups(r: &Resolved) -> Option<u8> {
+        if let Resolved::Defs(k) = r { Some(*k) } else { None }
+    }
+
+    fn src_of(&self, s: OxcSpan) -> &str {
+        &self.src[s.start as usize..s.end as usize]
+    }
+
+    fn def(&self, span: OxcSpan, k: u8, id: u32) -> Node<Expr> {
+        let t = &DEF_TABLES[k as usize];
+        self.node(span, Expr::Def { kind: t.kind, id, text: t.names[id as usize].to_owned() })
+    }
+
+    /// `ItemId.COINS`: the def, settled here.
+    fn constant(&self, span: OxcSpan, object: &Expression, k: u8, name: &str, name_span: OxcSpan) -> R<Node<Expr>> {
+        let t = &DEF_TABLES[k as usize];
+        let of = self.src_of(object.span());
+        match t.constant(name) {
+            Some(id) => Ok(self.def(span, k, id)),
+            None => refused(name_span, format!("{of} has no {name}.")),
+        }
+    }
+
+    /// `ItemDef.byName("Coins")`, `ItemDef.byId(10)`: settled here when given a literal, else looked up as it runs.
+    fn lookup(&mut self, span: OxcSpan, k: u8, of: &str, by: &str, args: &[Argument]) -> R<Node<Expr>> {
+        let n = arity(DEF_LOOKUPS, by).expect("a lookup");
+        let mut args = self.args(span, args, n, &format!("{of}.{by}"))?;
+        let t = &DEF_TABLES[k as usize];
+        let arg = args.pop().expect("one argument");
+        match (&arg.k, by) {
+            (Expr::Lit(Lit::Num(x)), "byId") => {
+                let id = *x as u32;
+                if *x != id as f64 || id as usize >= t.names.len() {
+                    return refused(span, {
+                        let mut n = String::new();
+                        bot_lang::text::js_num(&mut n, *x);
+                        format!("No {} has the id {n}.", t.kind)
+                    });
+                }
+                Ok(self.def(span, k, id))
+            }
+            (Expr::Lit(Lit::Str(units)), "byName") => {
+                let name = String::from_utf16_lossy(units);
+                let ids = t.named(&name);
+                match ids.as_slice() {
+                    [id] => Ok(self.def(span, k, *id)),
+                    [] => refused(span, format!("No {} is named {name:?}.", t.kind)),
+                    _ => {
+                        let mut called: Vec<String> =
+                            ids.iter().take(LISTED).map(|id| t.called(*id, CONSTANTS[k as usize])).collect();
+                        if ids.len() > LISTED {
+                            called.push(format!("{} more", ids.len() - LISTED));
+                        }
+                        refused(
+                            span,
+                            format!("{} {}s are named {name:?}: name one, {}.", ids.len(), t.kind, called.join(", ")),
+                        )
+                    }
+                }
+            }
+            _ => Ok(self.node(
+                span,
+                Expr::DefOf { kind: t.kind, by: if by == "byId" { "id" } else { "name" }, e: Box::new(arg) },
+            )),
+        }
+    }
+
+    /// `bot.nearestScenery(SceneryId.WILLOW_TREE, {command: "Chop"})`: a literal command none of the defs named has is
+    /// refused. `defs` and `command` are compiled; `written` is where the command is written.
+    fn check_command(&self, defs: &Node<Expr>, command: &Node<Expr>, written: OxcSpan) -> R<()> {
+        let Expr::Lit(Lit::Str(units)) = &command.k else { return Ok(()) };
+        let mut named: Vec<(&str, u32)> = Vec::new();
+        match &defs.k {
+            Expr::Def { kind, id, .. } => named.push((kind, *id)),
+            Expr::List(items) => {
+                for x in items {
+                    let Expr::Def { kind, id, .. } = &x.k else { return Ok(()) };
+                    named.push((kind, *id));
+                }
+            }
+            _ => return Ok(()),
+        }
+        let command = String::from_utf16_lossy(units);
+        let mut all: Vec<&str> = Vec::new();
+        for &(kind, id) in &named {
+            let t = DEF_TABLES.iter().find(|t| t.kind == kind).expect("a kind");
+            let cs = t.commands_of(id, false).iter().chain(t.commands_of(id, true));
+            if cs.clone().any(|c| *c == command) {
+                return Ok(());
+            }
+            for c in cs.copied() {
+                if !c.is_empty() && !all.contains(&c) {
+                    all.push(c);
+                }
+            }
+        }
+        let message = match named.as_slice() {
+            [(kind, id)] => {
+                let k = DEF_TABLES.iter().position(|t| t.kind == *kind).expect("a kind");
+                let name = DEF_TABLES[k].called(*id, CONSTANTS[k]);
+                match all.as_slice() {
+                    [] => format!("{name} has no commands, so no {command:?}."),
+                    cs => format!("{name} has no command {command:?}: its commands are {}.", quoted(cs)),
+                }
+            }
+            _ => match all.as_slice() {
+                [] => format!("None of them has commands, so no {command:?}."),
+                cs => format!("None of them has the command {command:?}: theirs are {}.", quoted(cs)),
+            },
+        };
+        refused(written, message)
+    }
+
+    /// A bot method's arguments: the first as any argument, then its options, written in place as an object literal,
+    /// each as the host takes them (`OPTIONS`). A command among them is checked against the first's defs.
+    fn bot_args(
+        &mut self,
+        at: OxcSpan,
+        args: &[Argument],
+        n: (u32, u32),
+        name: &str,
+        options: &[&str],
+    ) -> R<Vec<Node<Expr>>> {
+        let Some((last, first)) = args.split_last().filter(|(_, first)| first.len() == 1) else {
+            return self.args(at, args, n, &format!("bot.{name}"));
+        };
+        let mut out = self.args(at, first, (1, 1), &format!("bot.{name}"))?;
+        let written = format!("{{{}}}", options.iter().map(|o| format!("{o}: …")).collect::<Vec<_>>().join(", "));
+        let Argument::ObjectExpression(o) = last else {
+            return refused(last.span(), format!("bot.{name}'s options are written in place: {written}."));
+        };
+        let mut given: Vec<Option<(Node<Expr>, OxcSpan)>> = options.iter().map(|_| None).collect();
+        for p in &o.properties {
+            let ObjectPropertyKind::ObjectProperty(p) = p else {
+                return refused(p.span(), format!("bot.{name}'s options are written in place: {written}."));
+            };
+            let key = match &p.key {
+                PropertyKey::StaticIdentifier(id) if !p.computed && !p.method && p.kind == PropertyKind::Init => {
+                    id.name.as_str()
+                }
+                _ => return refused(p.span, format!("bot.{name}'s options are written in place: {written}.")),
+            };
+            let Some(i) = options.iter().position(|o| *o == key) else {
+                return refused(p.key.span(), format!("bot.{name} has no option {key}: its options are {written}."));
+            };
+            if given[i].is_some() {
+                return refused(p.key.span(), format!("{key} is given twice."));
+            }
+            given[i] = Some((self.expr(&p.value)?, p.value.span()));
+        }
+        let end = given.iter().rposition(Option::is_some).map_or(0, |i| i + 1);
+        for (i, g) in given.into_iter().take(end).enumerate() {
+            match g {
+                Some((e, span)) => {
+                    if options[i] == "command" {
+                        self.check_command(&out[0], &e, span)?;
+                    }
+                    out.push(e);
+                }
+                None => out.push(self.node(o.span, Expr::Undef)),
+            }
+        }
+        Ok(out)
     }
 
     fn call(&mut self, c: &CallExpression) -> R<Node<Expr>> {
@@ -1110,9 +1521,15 @@ impl<'s> Compiler<'s> {
             _ => None,
         };
         if let Some((on, name, name_span)) = member {
+            if matches!(&c.callee, Expression::StaticMemberExpression(m) if m.optional) && self.is_bot(on)? {
+                return refused(span, "bot is always there: write bot. for bot?..");
+            }
             if self.is_bot(on)? {
                 if name == "act" {
                     return refused(span, "Return the action: a function's action is what it returns.");
+                }
+                if bot_command(&name) {
+                    return self.command(span, &name, &c.arguments);
                 }
                 let Some(n) = arity(BOT_METHODS, &name) else {
                     let message = if BOT_PROPS.contains(&name.as_str()) {
@@ -1122,7 +1539,10 @@ impl<'s> Compiler<'s> {
                     };
                     return refused(name_span, message);
                 };
-                let args = self.args(span, &c.arguments, n, &format!("bot.{name}"))?;
+                let args = match OPTIONS.iter().find(|(m, _)| *m == name) {
+                    Some((_, options)) => self.bot_args(span, &c.arguments, n, &name, options)?,
+                    None => self.args(span, &c.arguments, n, &format!("bot.{name}"))?,
+                };
                 return Ok(self.node(span, Expr::Bot { name, args: Some(args) }));
             }
             if matches!(on, Expression::Identifier(id) if id.name == "Math") {
@@ -1132,13 +1552,28 @@ impl<'s> Compiler<'s> {
                 let args = self.args(span, &c.arguments, n, &format!("Math.{name}"))?;
                 return Ok(self.node(span, Expr::Math { name, args }));
             }
+            if let Some(k) = self.kind_of(on, Self::lookups)? {
+                if arity(DEF_LOOKUPS, &name).is_none() {
+                    return refused(
+                        name_span,
+                        format!("{}.{name} is no lookup: byName or byId.", self.src_of(on.span())),
+                    );
+                }
+                let of = self.src_of(on.span()).to_owned();
+                return self.lookup(span, k, &of, &name, &c.arguments);
+            }
             let Some(n) = arity(MEMBER_METHODS, &name) else {
                 return refused(name_span, format!("No such method: {name}."));
             };
+            if c.optional {
+                return refused(span, "?.() is not supported: call a method by its name.");
+            }
+            let opt = matches!(&c.callee, Expression::StaticMemberExpression(m) if m.optional);
             self.not_many(on)?;
             let e = self.expr(on)?;
             let args = self.args(span, &c.arguments, n, &name)?;
-            return Ok(self.node(span, Expr::Member { e: Box::new(e), name, args: Some(args) }));
+            self.optional |= opt;
+            return Ok(self.node(span, Expr::Member { e: Box::new(e), name, args: Some(args), opt }));
         }
         let Expression::Identifier(callee) = &c.callee else {
             return refused(c.callee.span(), "Call a function by its name.");
@@ -1148,12 +1583,7 @@ impl<'s> Compiler<'s> {
             return refused(callee.span, "`undefined` is not a function.");
         }
         match self.resolve(fun, callee.span)? {
-            Resolved::Cmd => {
-                self.returned(None);
-                let n = arity(COMMANDS, fun).expect("a command");
-                let args = self.args(span, &c.arguments, n, fun)?;
-                Ok(self.node(span, Expr::Cmd { fun: fun.to_owned(), args }))
-            }
+            Resolved::Cmd => self.command(span, fun, &c.arguments),
             Resolved::End => {
                 self.returned(None);
                 self.done(span, &c.arguments)
@@ -1170,6 +1600,24 @@ impl<'s> Compiler<'s> {
             }
             _ => refused(callee.span, format!("`{fun}` is not a function.")),
         }
+    }
+
+    /// A command: `idle()`, or one of bot's, `bot.walk(x, y)`.
+    fn command(&mut self, span: OxcSpan, fun: &str, arguments: &[Argument]) -> R<Node<Expr>> {
+        self.returned(None);
+        let n = arity(COMMANDS, fun).expect("a command");
+        let what = if fun == IDLE { fun.to_owned() } else { format!("bot.{fun}") };
+        let args = self.args(span, arguments, n, &what)?;
+        // A target looked up in place names its defs: bot.interact(bot.nearestNpc(NpcId.BANKER), "Bank").
+        if fun == "interact"
+            && let [target, command] = args.as_slice()
+            && let Expr::Bot { name, args: Some(found) } = &target.k
+            && takes_command(name)
+            && let Some(defs) = found.first()
+        {
+            self.check_command(defs, command, arguments[1].span())?;
+        }
+        Ok(self.node(span, Expr::Cmd { fun: fun.to_owned(), args }))
     }
 
     /// `done(…)`: no argument, a note, `WARNING`, or `WARNING` and a why.

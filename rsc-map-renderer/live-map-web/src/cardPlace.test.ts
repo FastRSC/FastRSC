@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {test} from "node:test";
-import {type CardBox, placeCard} from "./cardPlace.ts";
+import {type CardBox, placeCard} from "../../viewer/src/cardPlace.ts";
 
 const VIEW = {width: 1440, height: 900};
 const LAYERS = {left: 1100, top: 60, right: 1430, bottom: 500};

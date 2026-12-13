@@ -1,16 +1,10 @@
 /*
  * The inspector's look, in the overlay's (overlay.css): its header and rows, a player's equipment, inventory and bank
- * tabs, a pile of ground items, a thing's ways on, beside it or floating at a click, and the card beside or under the
- * search's results in a grid's start region.
+ * tabs, a pile of ground items, and the card beside or under the search's results in a grid's start region.
  */
 .ov .kv dd {
     padding-right: 8px;
     overflow-wrap: anywhere;
-}
-
-/* A value a click copies; nothing else wears the copy cursor. */
-.ov .copyable {
-    cursor: copy;
 }
 
 /* A label and its value on one line, every row the same height: the labels' column one width on every card. */
@@ -213,45 +207,6 @@
 .ov .panel-head .follow-toggle.on {
     color: var(--ov-accent-text);
     background: var(--ov-selected);
-}
-
-/* A thing's ways on: what to do, where it lands and its fare, and what it needs beneath. */
-.ov .insp-routes {
-    list-style: none;
-    margin: 0 var(--card-pad) 8px;
-    padding: 0;
-    display: grid;
-    gap: 6px;
-}
-
-.ov .insp-routes .route-fare,
-.ov .insp-routes .route-needs {
-    padding-left: 14px;
-    color: var(--ov-text-2);
-}
-
-.ov .insp-routes .route-row {
-    padding: 4px 6px;
-    margin: 0 -6px;
-    border-radius: 6px;
-    cursor: pointer;
-}
-
-.ov .insp-routes .route-row:hover,
-.ov .insp-routes .route-row.on {
-    background: var(--ov-selected);
-}
-
-/* A thing's ways on beside it, over the map. */
-.ov .route-card {
-    position: fixed;
-    max-width: 320px;
-    pointer-events: auto;
-    padding: 6px 0 0;
-}
-
-.ov .route-card .insp-routes {
-    margin: 0 8px 6px;
 }
 
 /* A player's card: its tabs under the header, the header itself never moving between them. */

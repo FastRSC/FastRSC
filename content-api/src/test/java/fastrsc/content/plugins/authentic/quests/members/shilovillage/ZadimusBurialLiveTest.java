@@ -35,7 +35,7 @@ class ZadimusBurialLiveTest {
 
     @Test
     void theCorpseBuriedInTheSacredPlaceGivesTheBoneShard(@TempDir Path dir) throws Exception {
-        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", Map.of(), new ContentLiveWorld.Character("burier", 10, 447, 751));
+        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", ContentLiveWorld.QUICK, new ContentLiveWorld.Character("burier", 10, 447, 751));
                 ContentLiveWorld.Client client = live.logIn("burier")) {
             live.call(world -> {
                 var p = world.onlinePlayer.apply(fastrsc.server.login.Logins.usernameToHash("burier"));

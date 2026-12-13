@@ -35,22 +35,22 @@ export function edgeScripts(): [string, string][] {
 
 /** A woodcutter that clicks its tree every tick, batching or not: the most a script asks of the runtime. */
 export const CLICKER = `${source("woodcutter.ts")
-    .replace('gather("Willow Tree")', 'chopNow("Willow Tree")')
-    .replace("import {bot, done, idle, stop,", "import {bot, done, idle, interact, stop, WARNING, type SceneryNames,")}
-function chopNow(trees: SceneryNames): Action {
+    .replace("gather(SceneryId.TREE_WILLOW)", "chopNow(SceneryId.TREE_WILLOW)")
+    .replace("import {bot, done, idle,", "import {bot, done, idle, interact, WARNING, type SceneryDefs,")}
+function chopNow(trees: SceneryDefs): Action {
     if (inventoryFull()) return done(WARNING);
     const tree = bot.nearestScenery(trees);
-    if (!tree.exists) return done(WARNING);
+    if (!tree) return done(WARNING);
     if (!bot.reachable(tree.x, tree.y)) return done(WARNING);
-    return interact(tree);
+    return bot.interact(tree);
 }
 `;
 
 /** lang.test.ts's scripts, as record.ts runs them, staged at the willows (game/ready.ts). */
-const BOT = 'import {bot, done, idle, walk, WARNING, type Action} from "@fastrsc/bot";\n';
+const BOT = '';
 export const LANG: Record<string, string> = {
     rungs: `${BOT}export function onTick(): Action {
-    return first() ?? second() ?? third() ?? walk(1, 2);
+    return first() ?? second() ?? third() ?? bot.walk(1, 2);
 }
 function first(): Action {
     return done("Nothing first");
@@ -62,25 +62,24 @@ function second(): Action {
 function third(): Action {
     return bot.x > ${WILLOWS.x} ? idle() : done(WARNING);
 }`,
-    lists: `${BOT}export function onTick(): Action {\n    return [walk(1, 1), [done(), walk(2, 2)], done(WARNING), walk(3, 3)];\n}`,
-    five: `${BOT}export function onTick(): Action {\n    return [walk(1, 1), walk(2, 2), walk(3, 3), walk(4, 4), walk(5, 5)];\n}`,
+    lists: `${BOT}export function onTick(): Action {\n    return [bot.walk(1, 1), [done(), bot.walk(2, 2)], done(WARNING), bot.walk(3, 3)];\n}`,
+    five: `${BOT}export function onTick(): Action {\n    return [bot.walk(1, 1), bot.walk(2, 2), bot.walk(3, 3), bot.walk(4, 4), bot.walk(5, 5)];\n}`,
     grid: `${BOT}let grid = [[1, 2], [3, 4]];
 export function onTick(): Action {
     grid = [...grid, [5]];
     if (grid.length > 3) return grid;
     return grid[0][1] == 2 ? idle() : done();
 }`,
-    shadow: `import {bot, stop, type Action} from "@fastrsc/bot";
-import {gather} from "@fastrsc/library";
+    shadow: `import {gather} from "@fastrsc/library";
 export function onTick(): Action {
-    return inventoryFull() ? gather(["Willow Tree"]) : stop("not full");
+    return inventoryFull() ? gather([SceneryId.TREE_WILLOW]) : bot.stop("not full");
 }
 function inventoryFull() {
     return bot.x == ${WILLOWS.x};
 }`,
     explain: `${BOT}import {have} from "@fastrsc/library";
 export function onTick(): Action {
-    return bot.wearing(["rune Axe"]) ? done() : have(1, ["rune Axe"], true);
+    return bot.wearing([ItemId.RUNE_AXE]) ? done() : have(1, [ItemId.RUNE_AXE], true);
 }`,
     forever: `${BOT}export function onTick(): Action {\n    while (true) {}\n}`,
     hints: `${BOT}export function onTick(): Action {
@@ -96,5 +95,5 @@ export function onTick(): Action {
 function unused(): Action {
     return done();
 }`,
-    chop: `import {gather} from "@fastrsc/library";\n${BOT}export function onTick(): Action {\n    return gather(["Willow Tree"]);\n}`,
+    chop: `import {gather} from "@fastrsc/library";\n${BOT}export function onTick(): Action {\n    return gather(SceneryId.TREE_WILLOW);\n}`,
 };

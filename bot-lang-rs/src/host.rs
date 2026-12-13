@@ -1,10 +1,12 @@
 //! What the runtime asks of the world, as the lab's `lang/host.ts` answers it: `bot`'s facts, the facts of what the bot
-//! sees, each command as its packet, and a fact compared with a number as one test.
+//! sees, each command as its packet, a fact compared with a number as one test, and the defs: their facts, lookups,
+//! and whether the realm running has them.
 
 use crate::api::{Command, CompareOp, Name};
 use crate::value::{Cx, Value};
 
-/// A command's packet, or why it cannot be made, a warning: its target is not there.
+/// A command's packet; or why it cannot be made, a warning: its target is not there; or why it must not be, a fault
+/// that stops the bot: a command its target's def has on another realm only.
 pub enum Made<P> {
     Packet {
         packet: P,
@@ -14,6 +16,7 @@ pub enum Made<P> {
         idle: bool,
     },
     Warn(Value<P>),
+    Fault(Value<P>),
 }
 
 pub trait Host {
@@ -54,4 +57,21 @@ pub trait Host {
         op: CompareOp,
         rhs: f64,
     ) -> Option<bool>;
+
+    /// A def's fact: the game's data, the same all session.
+    fn def(&mut self, cx: &mut Cx<Self::Packet>, kind: u8, id: i32, name: Name) -> Value<Self::Packet>;
+
+    /// The def of the kind with the id (`by_name` false) or the name `key`; Err, the fault's text, when there is none
+    /// or more than one.
+    fn lookup(
+        &mut self,
+        cx: &mut Cx<Self::Packet>,
+        kind: u8,
+        by_name: bool,
+        key: &Value<Self::Packet>,
+    ) -> Result<Value<Self::Packet>, Value<Self::Packet>>;
+
+    /// Why an argument cannot be used on the realm running, the fault's text: a def, or a skill's name given `bot`,
+    /// of another realm's alone; None when it can. The same all session.
+    fn lacks(&mut self, cx: &mut Cx<Self::Packet>, v: &Value<Self::Packet>) -> Option<Value<Self::Packet>>;
 }

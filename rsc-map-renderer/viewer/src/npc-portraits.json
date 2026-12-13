@@ -833,5 +833,6 @@
   {"id": 831, "o": 0, "f": 0, "crop": "bust", "name": "Praesens"},
   {"id": 832, "o": 0, "f": 0, "crop": "bust", "name": "Futurum"},
   {"id": 833, "o": 0, "f": 0, "crop": "bust", "name": "Forester"},
-  {"id": 834, "o": 0, "f": 0, "crop": "bust", "name": "McGrubor"}
+  {"id": 834, "o": 0, "f": 0, "crop": "bust", "name": "McGrubor"},
+  {"id": 835, "o": 0, "f": 0, "crop": "bust", "name": "Ash"}
 ]

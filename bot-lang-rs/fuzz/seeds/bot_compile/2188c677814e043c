@@ -1,0 +1,4 @@
+import {bot, ItemId} from "@fastrsc/radium";
+export function onTick(): Action {
+return done();
+}

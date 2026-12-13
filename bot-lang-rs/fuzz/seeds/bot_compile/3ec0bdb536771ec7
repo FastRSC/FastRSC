@@ -1,0 +1,5 @@
+export function onTick(): Action {
+    const far = bot.scenery.at(3);
+    const near = bot.scenery.at(1);
+    return (far?.distance ?? 9) > 5 && near?.distance == 2 ? bot.interact(near!) : done(WARNING);
+}

@@ -23,20 +23,25 @@ onAssetsChange(() => {
 export function getItemAtlas(): Promise<ItemAtlasIndex | null> {
     itemAtlasPromise ??= versioned("/api/world3d/item-atlas.json")
         .then((url) => fetch(url))
-        .then((r) => (r.ok ? (r.json() as Promise<BakedItemAtlas>) : null))
+        .then((r) => {
+            if (!r.ok) throw new Error(`HTTP ${String(r.status)}`);
+            return r.json() as Promise<BakedItemAtlas>;
+        })
         .then((idx) => {
-            if (!idx) return null;
             const frames = new Map<number, {x: number; y: number; w: number; h: number}>();
             for (const f of idx.frames) frames.set(f.id, f);
             return {baked: idx.baked, width: idx.width, height: idx.height, frames};
         })
-        .catch(() => null);
+        .catch((e: unknown) => {
+            console.error("The item atlas did not load:", e);
+            return null;
+        });
     return itemAtlasPromise;
 }
 
 /**
  * Fetches the item atlas and its image ahead of the first slot that draws one, so a card opening shows its sprites
- * with its stacks rather than ids first.
+ * with its stacks.
  */
 export function preloadItemAtlas(): void {
     void getItemAtlas().then((atlas) => {
@@ -57,24 +62,36 @@ function itemAtlasUrl(atlas: ItemAtlasIndex): string {
  */
 export const ITEM_GAME_SCALE = 0.5;
 
+/** The items whose missing sprite was reported, as `<bake>:<id>`: each once a bake. */
+const reported = new Set<string>();
+
 /**
- * An item's sprite scaled to fit a `box`-pixel square, at most `maxScale` times the atlas's size; its id as text while
- * there is no sprite.
+ * An item's sprite scaled to fit a `box`-pixel square, at most `maxScale` times the atlas's size. Nothing while there
+ * is no atlas; nothing, and an error naming the item (`id`, `name`) on the console, where the atlas has no sprite
+ * for it.
  */
 export function ItemIcon({
     atlas,
     id,
+    name,
     box,
     maxScale = 2,
 }: {
     atlas: ItemAtlasIndex | null;
     id: number;
+    name: string;
     box: number;
     maxScale?: number;
 }) {
-    const f = atlas?.frames.get(id);
-    if (!atlas || !f) {
-        return <span style={{fontSize: 10, opacity: 0.5}}>#{id}</span>;
+    if (!atlas) return null;
+    const f = atlas.frames.get(id);
+    if (!f) {
+        const key = `${String(atlas.baked)}:${String(id)}`;
+        if (!reported.has(key)) {
+            reported.add(key);
+            console.error(`The item atlas has no sprite for item ${String(id)}, ${name}`);
+        }
+        return null;
     }
     const s = Math.min((box - 2) / f.w, (box - 2) / f.h, maxScale);
     return (

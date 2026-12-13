@@ -8,6 +8,8 @@ description = "The bot language's runtime: the lab's TypeScript interpreter (web
 
 [workspace]
 members = ["compile"]
+# The walker (walk/), a private submodule, is a workspace of its own.
+exclude = ["walk"]
 
 [lib]
 name = "bot_lang"

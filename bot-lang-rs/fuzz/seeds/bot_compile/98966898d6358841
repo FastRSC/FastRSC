@@ -1,0 +1,3 @@
+import {gather, inventoryFull, lowHP, walkTo} from "@fastrsc/library";
+function g(): Action;
+function g(): Action { return done(); }

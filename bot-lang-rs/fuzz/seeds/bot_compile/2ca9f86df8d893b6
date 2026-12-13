@@ -1,0 +1,5 @@
+import {gather, inventoryFull, lowHP, walkTo} from "@fastrsc/library";
+
+export function onTick(): Action {
+return bot.nearestWall(WallId.DOOR, {['command']: 'Open'}) ? done() : idle();
+}

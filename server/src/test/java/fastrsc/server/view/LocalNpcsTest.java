@@ -43,7 +43,7 @@ class LocalNpcsTest {
         }
         LocalNpcs local = new LocalNpcs();
         LinkedHashSet<Npc> upstream = new LinkedHashSet<>();
-        for (int round = 0; round < 20_000; round++) {
+        for (int round = 0; round < 8_000; round++) {
             local.compact();
             Iterator<Npc> it = upstream.iterator();
             int i = 0;

@@ -13,16 +13,16 @@ appearance token — so all combinations render with nothing pre-baked per token
 Control verbs (`sendWalk`/`sendInteract`) are no-ops in the open-source build —
 there's nothing to command — so the demo is purely a viewer.
 
-**The living-world demo.** With the in-view **simulation** toggle on (default)
+**The living-world demo.** With the **Simulation** switch in the Layers panel on (default)
 the page plays the server (`viewer/src/sim/demoServer.ts`): **every** NPC spawn
 roams its box, aggroes, chases and fights by the stock server's rules, over the
 pathfinder's own walk graph, and a few players wander Lumbridge. With a route
 planned, a **route bot** walks it live — the pathfinder in its worker is the bot,
-told each tick what it sees and answering what it sends. Untick the toggle to drop
+told each tick what it sees and answering what it sends. Switch it off to drop
 the living world and reveal the raw `/api/world/npc-spawns.json` spawn table
 (ghost markers) instead.
 
-**Search.** The box under the toolbar finds every NPC spawn, transport, scenery
+**Search.** The box at the top left finds every NPC spawn, transport, scenery
 object and boundary object (doors, railings, webs) by name
 (`viewer/src/search/`). Partial words match, and what matched most ranks first;
 results group by name and def, so "spider" lists every spider spawn, each by its
@@ -275,8 +275,8 @@ exported for wrapping the component.
 | `shops`                                      | Static shop registry. Shops attach to their keeper NPCs (a ⚖ glyph on the nameplate); clicking reports `onSelectShop(id)`.                                                                                                                                                                                                                                                                                              |
 | `follow`                                     | Username the camera follows — an observer or any other player in view, whichever answers to the name. Re-resolved against the live entities every frame, so a relog (which changes a player's server index) doesn't lose them. The camera snaps when the name changes and defers zoom-to-cursor to stay centred; a name nobody answers to parks it until they're seen again.                                            |
 | `floorIndex` / `onFloorIndexChange`          | Controlled floor in RSC's semantic numbering (0 ground, 1/2 upper storeys, 3 underground). `FLOOR_KEYS_BY_INDEX` / `floorKeyForIndex` / `floorIndexForKey` are exported for hosts seeding from a URL.                                                                                                                                                                                                                   |
-| `toggles` / `onTogglesChange`                | Controlled roofs/sight/tags toggles, for an app that renders them in its own chrome. Whether the in-view toolbar exists is `toolbar`, separately.                                                                                                                                                                                                                                                                       |
-| `toolbar`                                    | The in-view toolbar — floor buttons, toggles, fly. Default on; `extraToggles` appends to it and `hideSight` drops its sight checkbox.                                                                                                                                                                                                                                                                                   |
+| `toggles` / `onTogglesChange`                | Controlled roofs/sight/tags toggles, for an app that renders them in its own chrome. Whether the view's own Layers panel exists is `toolbar`, separately.                                                                                                                                                                                                                                                               |
+| `toolbar`                                    | The Layers button in the view's own rail, whose panel holds the view's switches and flyby. Default on; `layerSwitches` appends the host's switches to it and `hideSight` drops its sight switch.                                                                                                                                                                                                                        |
 | `areaTool` / `areaRect` / `onAreaRectChange` | Area tool: a left drag sweeps a ground rectangle and reports the inclusive tile box; a committed rectangle has resize handles that report on every tile they cross. `areaRect` is controlled — it _is_ the box, so keeping what `onAreaRectChange` hands you is what commits a sweep, dropping it is what discards one, and `null` clears. A gesture in flight is the exception: it draws locally until you release it. |
 | `selectOnClick`                              | Which kinds a click marks selected in the view (white ring, outlined plate); default every kind. A kind it refuses is the app's to show — it hears every pick anyway — so there is one highlight however the pick was made: the demo hands NPCs to its search's target, since their card also opens from the search list.                                                                                               |
 | `walkTool`                                   | Clicks command the selected observer through `sendWalk`/`sendInteract` — left runs the top menu entry by stock client priority, right opens the full "Choose option" menu.                                                                                                                                                                                                                                              |
@@ -285,7 +285,7 @@ exported for wrapping the component.
 | `sharedView`                                 | Mutable camera box shared with a 2D map: the active view writes on pan, the newly revealed view reads once to re-centre.                                                                                                                                                                                                                                                                                                |
 
 Plus small knobs — `selectedBot`/`onSelectBot`, `focus`, `onFlyingChange`,
-`extraToggles`, `hideSight` — documented inline.
+`layerSwitches`, `hideSight` — documented inline.
 
 **One-shot commands go through a ref**, not through props carrying a nonce you
 bump to re-fire:

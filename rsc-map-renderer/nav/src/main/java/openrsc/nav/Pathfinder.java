@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.TreeSet;
+import java.util.function.Function;
 import openrsc.bot.api.eligibility.AccountFacts;
 import openrsc.gamedata.LoadProgress;
 import openrsc.gamedata.ServerData;
@@ -70,18 +71,28 @@ public final class Pathfinder {
      * planner over it. Slow: build once and pass it around.
      */
     public static Pathfinder load(ServerData env, NavCaches caches) {
+        return load(env, caches, Navigation::load);
+    }
+
+    /** {@link #load(ServerData, NavCaches)} with the planner {@code planner} builds. */
+    public static Pathfinder load(ServerData env, NavCaches caches, Function<NavInputs, Planner> planner) {
         Objects.requireNonNull(env, "env");
         Objects.requireNonNull(caches, "caches");
         Instant t0 = Instant.now();
         LoadProgress.stage("deriving transports from the world");
         List<Transport> transports = AllTransports.defaultRegistry(env);
         NavInputs inputs = new NavInputs(env, transports, Banks.on(env), caches);
-        Planner nav = Navigation.load(inputs);
+        Planner nav = planner.apply(inputs);
         LOG.info(
                 "Pathfinder: engine loaded over {} transports in {}ms",
                 transports.size(),
                 Duration.between(t0, Instant.now()).toMillis());
         return new Pathfinder(env, transports, inputs, nav);
+    }
+
+    /** The pathfinder over {@code nav}, a planner already built over {@code inputs}. */
+    public static Pathfinder over(NavInputs inputs, Planner nav) {
+        return new Pathfinder(inputs.serverData(), inputs.transports(), inputs, nav);
     }
 
     public ServerData serverData() {

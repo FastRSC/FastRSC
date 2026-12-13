@@ -1,0 +1,4 @@
+export function onTick(): Action {
+const r = Math.random();
+return done();
+}

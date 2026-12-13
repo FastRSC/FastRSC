@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import openrsc.gamedata.defs.NpcLocs;
+import openrsc.gamedata.geometry.Point;
 import openrsc.gamedata.landscape.LandscapeSource;
 
 /**
@@ -27,7 +28,7 @@ import openrsc.gamedata.landscape.LandscapeSource;
 public final class WorldProfile {
 
     /**
-     * A conf switch that changes which data loads. {@link #key()} is the conf key, read as the
+     * A conf switch that changes which data loads or where a character starts. {@link #key()} is the conf key, read as the
      * server reads it (absent is off); {@code null} for a feature derived from other settings.
      */
     public enum Feature {
@@ -52,6 +53,12 @@ public final class WorldProfile {
         A_BONE_TO_PICK("a_bone_to_pick"),
         COMBAT_ODYSSEY("want_combat_odyssey"),
         /**
+         * A new character starts at the respawn point, not on Tutorial Island.
+         *
+         * @see <a href="https://gitlab.com/openrsc/openrsc/-/blob/df86308af/server/src/com/openrsc/server/net/rsc/LoginPacketHandler.java#L95">LoginPacketHandler</a>
+         */
+        ARRIVE_LUMBRIDGE("arrive_lumbridge"),
+        /**
          * The server loads its custom-quest NPC locs: {@code location_data} 2 and
          * {@code want_custom_quests}. Derived when a profile is built; enabling it by hand has no
          * effect.
@@ -73,7 +80,7 @@ public final class WorldProfile {
 
     /**
      * Builds a profile for a world with no {@code .conf}. Unset values: map revision 64, locs set 1
-     * (authentic), a members world, view distance 2, {@link ServerRules#serverDefaults()}, no features,
+     * (authentic), a members world, view distance 2, respawn point (120, 648), {@link ServerRules#serverDefaults()}, no features,
      * and the name as {@code dbName}.
      */
     public static final class Builder {
@@ -84,6 +91,7 @@ public final class WorldProfile {
         private int locationData = 1;
         private boolean memberWorld = true;
         private int viewDistance = DEFAULT_VIEW_DISTANCE;
+        private Point respawn = DEFAULT_RESPAWN;
         private ServerRules rules = ServerRules.serverDefaults();
         private final Set<Feature> features = EnumSet.noneOf(Feature.class);
 
@@ -117,6 +125,11 @@ public final class WorldProfile {
             return this;
         }
 
+        public Builder respawn(Point respawn) {
+            this.respawn = Objects.requireNonNull(respawn, "respawn");
+            return this;
+        }
+
         public Builder rules(ServerRules worldRules) {
             this.rules = Objects.requireNonNull(worldRules, "rules");
             return this;
@@ -135,6 +148,7 @@ public final class WorldProfile {
                     locationData,
                     memberWorld,
                     viewDistance,
+                    respawn,
                     rules,
                     features);
         }
@@ -155,6 +169,12 @@ public final class WorldProfile {
     // https://gitlab.com/openrsc/openrsc/-/blob/df86308af/server/src/com/openrsc/server/ServerConfiguration.java#L506
     private static final int DEFAULT_VIEW_DISTANCE = 2;
 
+    // https://gitlab.com/openrsc/openrsc/-/blob/df86308af/server/src/com/openrsc/server/ServerConfiguration.java#L640
+    private static final Point DEFAULT_RESPAWN = Point.of(120, 648);
+
+    // https://gitlab.com/openrsc/openrsc/-/blob/df86308af/server/src/com/openrsc/server/net/rsc/LoginPacketHandler.java#L98
+    private static final Point TUTORIAL_START = Point.of(216, 744);
+
     /** The system property {@link #resolve} reads the world's conf name from. */
     public static final String WORLD_PROPERTY = "openrsc.world";
 
@@ -173,6 +193,7 @@ public final class WorldProfile {
     private final int locationData;
     private final boolean memberWorld;
     private final int viewDistance;
+    private final Point respawn;
     private final ServerRules rules;
     private final Set<Feature> features;
 
@@ -183,6 +204,7 @@ public final class WorldProfile {
             int locationData,
             boolean memberWorld,
             int viewDistance,
+            Point respawn,
             ServerRules rules,
             Set<Feature> features) {
         this.name = name;
@@ -191,6 +213,7 @@ public final class WorldProfile {
         this.locationData = locationData;
         this.memberWorld = memberWorld;
         this.viewDistance = viewDistance;
+        this.respawn = respawn;
         this.rules = rules;
         this.features = Set.copyOf(withDerived(features, locationData));
     }
@@ -261,6 +284,9 @@ public final class WorldProfile {
                 props.integer("location_data", 0),
                 props.bool("member_world", true),
                 props.integer("view_distance", DEFAULT_VIEW_DISTANCE),
+                Point.of(
+                        props.integer("respawn_location_x", DEFAULT_RESPAWN.x()),
+                        props.integer("respawn_location_y", DEFAULT_RESPAWN.y())),
                 ServerRules.from(props),
                 features);
     }
@@ -303,6 +329,20 @@ public final class WorldProfile {
 
     public boolean memberWorld() {
         return memberWorld;
+    }
+
+    /**
+     * The conf's {@code respawn_location_x} and {@code _y}: where a character comes back after death.
+     *
+     * @see <a href="https://gitlab.com/openrsc/openrsc/-/blob/df86308af/server/src/com/openrsc/server/model/entity/player/Player.java#L2296">Player</a>
+     */
+    public Point respawn() {
+        return respawn;
+    }
+
+    /** Where a new character starts: the respawn point with {@link Feature#ARRIVE_LUMBRIDGE}, else Tutorial Island. */
+    public Point firstLogin() {
+        return has(Feature.ARRIVE_LUMBRIDGE) ? respawn : TUTORIAL_START;
     }
 
     public ServerRules rules() {

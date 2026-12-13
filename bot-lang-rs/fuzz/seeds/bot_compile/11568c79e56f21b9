@@ -1,0 +1,6 @@
+export function onTick(): Action {
+    if (bot.x >= 0) return idle();
+    const tree = bot.nearestScenery(SceneryId.TREE_WILLOW);
+    let a = 1, b = 2;
+    return tree ? done() : idle();
+}

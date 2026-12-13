@@ -16,8 +16,16 @@ import {
     useMapEvents,
 } from "react-leaflet";
 import {copyWithFlash, FloatingWindow, footprint, type Footprint, type PickedEntity, type WindowAnchor} from "@world3d";
-import {fetchDoorData} from "@world3d";
-import {bakedDoorEdges, doorEdgeOf, doorLine, edgesKey, liveDoorEdges, type LiveRow} from "./liveDoors";
+import {
+    bakedDoorEdges,
+    doorEdgeOf,
+    doorLine,
+    edgesKey,
+    fetchDoorData,
+    liveDoorEdges,
+    type LiveRow,
+    type ObjectDef,
+} from "@world3d";
 import type {
     BotLive,
     FeatureProperties,
@@ -25,7 +33,6 @@ import type {
     FloorsResponse,
     MapEntity,
     NpcSpawnProperties,
-    ObjectDef,
     ObjectRespawn,
     Shop,
 } from "./api";

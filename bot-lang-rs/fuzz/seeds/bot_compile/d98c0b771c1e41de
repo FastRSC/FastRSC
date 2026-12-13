@@ -1,0 +1,6 @@
+let x: number | undefined, y: number | undefined = 2;
+import {gather, inventoryFull, lowHP, walkTo} from "@fastrsc/library";
+
+export function onTick(): Action {
+return done();
+}

@@ -215,6 +215,16 @@ export interface ClientState {
 
 export const MESSAGES = 100;
 
+/**
+ * The equipment tab's slot of a server's wield position, as the client keeps it (PacketHandler.java:1678-1685,
+ * 1716-1723): the two-piece helmet, body and legs positions share the first three slots, and those past them sit three
+ * nearer.
+ */
+export function tabSlot(position: number): number {
+    if (position >= 5 && position <= 7) return position - 5;
+    return position > 7 ? position - 3 : position;
+}
+
 export function emptyClient(): ClientState {
     return {
         inventory: [],
@@ -595,13 +605,13 @@ export function applyClient(c: ClientState, at: Reading, op: number, r: Bytes): 
         case 254:
             c.equipment.clear();
             for (let n = r.u8(); n > 0; n--) {
-                const slot = r.u8();
+                const slot = tabSlot(r.u8());
                 const id = r.u16();
                 c.equipment.set(slot, {id, amount: def(items, id).stackable ? r.i32() : 1});
             }
             return true;
         case 255: {
-            const slot = r.u8();
+            const slot = tabSlot(r.u8());
             const id = r.u16();
             if (id === 0xffff) c.equipment.delete(slot);
             else c.equipment.set(slot, {id, amount: def(items, id).stackable ? r.i32() : 1});

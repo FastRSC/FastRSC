@@ -1,42 +1,36 @@
 // Builds the bot packages (@fastrsc/bot, @fastrsc/library, @fastrsc/create-bot) into target/sdk and serves them from a
 // registry on this machine, to try them as a person would before they are published:
 //
-//     node src/sdk/local.ts --bake <a realm's bake folder> [--port 4873]
+//     node src/sdk/local.ts --bake radium=<Radium's bake folder> --bake kimchi=<Kimchi's> [--port 4873]
 //     npm create @fastrsc/bot@latest my-bots --registry http://127.0.0.1:4873
 //
-// The packages need nothing outside @fastrsc, so the registry serves only theirs. The page runs the realm's world and draws
-// it from a realm's map bake (docs/deploy.md, Baking the map): the bake's folder, whose bake.json names the bake.
+// The packages need nothing outside @fastrsc, so the registry serves only theirs; nothing is published anywhere else.
+// The page runs each realm's world and draws it from the realm's map bake (docs/deploy.md, Baking the map): the bake's
+// folder, whose bake.json names the bake, served under /<realm> and listed in the page's realms.json.
 
 import {spawnSync} from "node:child_process";
 import {createHash} from "node:crypto";
 import {chmodSync, copyFileSync, cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync} from "node:fs";
 import {createServer} from "node:http";
+import type {AddressInfo} from "node:net";
 import {join} from "node:path";
 import {fileURLToPath} from "node:url";
 import ts from "typescript";
+import {REALMS, type Realm} from "../lab/bots/lang/api.ts";
 
 const FRONTEND = fileURLToPath(new URL("../../", import.meta.url));
 const SDK = join(FRONTEND, "src/sdk");
 const SCRIPTS = join(FRONTEND, "src/lab/bots/scripts");
 const LICENSE = join(FRONTEND, "../../LICENSE");
-const OUT = join(FRONTEND, "target/sdk");
 
 type Json = Record<string, unknown>;
-
-function arg(name: string): string | undefined {
-    const at = process.argv.indexOf(name);
-    return at < 0 ? undefined : process.argv[at + 1];
-}
-
-const BAKE =
-    arg("--bake") ??
-    (() => {
-        throw new Error("--bake <folder>: a realm's map bake, for the page's world");
-    })();
 
 /** Each build is a version of its own, so npx and npm's cache never take an earlier one for it. */
 const VERSION = `0.1.0-dev.${new Date().toISOString().replace(/\D/g, "").slice(0, 14)}`;
 const COMMON = {version: VERSION, license: "SEE LICENSE IN LICENSE", type: "module"};
+
+/** The realms' map bakes, by realm: a bake's folder, whose bake.json names the bake. */
+export type Bakes = Partial<Record<Realm, string>>;
 
 function run(cmd: string, args: string[], env: Record<string, string> = {}) {
     const r = spawnSync(cmd, args, {cwd: FRONTEND, stdio: "inherit", env: {...process.env, ...env}});
@@ -62,34 +56,45 @@ function write(dir: string, pkg: Json) {
     writeFileSync(join(dir, "package.json"), `${JSON.stringify(pkg, null, 2)}\n`);
 }
 
-/** @fastrsc/bot: the API's types, the scripts' tsconfig, and `fastrsc run` with the lab's page. */
-function bot(dir: string) {
+/**
+ * @fastrsc/bot: the API, built into every script (both realms' defs), the scripts' tsconfig, and `fastrsc run` with the
+ * lab's page.
+ */
+function bot(dir: string, bakes: Bakes) {
     run(process.execPath, ["node_modules/vite/bin/vite.js", "build", "--logLevel", "warn", "--sourcemap", "false"], {
         PAGE: "run",
         STATIC_OUT: join(dir, "page"),
     });
-    const {hash} = JSON.parse(readFileSync(join(BAKE, "bake.json"), "utf8")) as {hash: string};
-    cpSync(join(BAKE, hash, "api"), join(dir, "page/api"), {
-        recursive: true,
-        filter: (f) => !f.endsWith(".gz"),
-    });
+    const roots: Bakes = {};
+    for (const realm of REALMS) {
+        const bake = bakes[realm];
+        if (bake === undefined) continue;
+        const {hash} = JSON.parse(readFileSync(join(bake, "bake.json"), "utf8")) as {hash: string};
+        cpSync(join(bake, hash, "api"), join(dir, "page", realm, "api"), {
+            recursive: true,
+            filter: (f) => !f.endsWith(".gz"),
+        });
+        roots[realm] = `/${realm}`;
+    }
+    writeFileSync(join(dir, "page/realms.json"), `${JSON.stringify(roots)}\n`);
     mkdirSync(join(dir, "bin"));
     transpile("serve", join(dir, "bin"));
     transpile("fastrsc", join(dir, "bin"));
-    copyFileSync(join(SCRIPTS, "bot.d.ts"), join(dir, "index.d.ts"));
-    copyFileSync(join(SCRIPTS, "language.d.ts"), join(dir, "language.d.ts"));
-    // The lab's own tsconfig for scripts, with the packages found as installed and the language's library named.
+    copyFileSync(join(SCRIPTS, "fastrsc.d.ts"), join(dir, "index.d.ts"));
+    for (const f of ["kind.d.ts", "language.d.ts"]) copyFileSync(join(SCRIPTS, f), join(dir, f));
+    cpSync(join(SCRIPTS, "defs"), join(dir, "defs"), {recursive: true});
+    // The lab's own tsconfig for scripts, with the library found as installed and the API built in.
     const lab = ts.parseConfigFileTextToJson("tsconfig.json", readFileSync(join(SCRIPTS, "tsconfig.json"), "utf8"));
     const config = lab.config as {compilerOptions: Json};
     delete config.compilerOptions.paths;
     writeFileSync(
         join(dir, "tsconfig.json"),
-        `${JSON.stringify({compilerOptions: config.compilerOptions, files: ["./language.d.ts"]}, null, 2)}\n`,
+        `${JSON.stringify({compilerOptions: config.compilerOptions, files: ["./index.d.ts"]}, null, 2)}\n`,
     );
     write(dir, {
         name: "@fastrsc/bot",
         ...COMMON,
-        description: "FastRSC bot scripts: the bot API, and `fastrsc run`, the lab on a folder of them.",
+        description: "FastRSC bot scripts: the bot API, built in, and `fastrsc run`, the lab on a folder of them.",
         types: "./index.d.ts",
         bin: {fastrsc: "./bin/fastrsc.js"},
     });
@@ -126,17 +131,18 @@ interface Packed {
     file: string;
 }
 
-function pack(): Map<string, Packed> {
-    rmSync(OUT, {recursive: true, force: true});
-    const tarballs = join(OUT, "tarballs");
+/** The packages, built into `out` (emptied first) and packed, the page running the realms of `bakes`. */
+export function pack(out: string, bakes: Bakes): Map<string, Packed> {
+    rmSync(out, {recursive: true, force: true});
+    const tarballs = join(out, "tarballs");
     mkdirSync(tarballs, {recursive: true});
     const packed = new Map<string, Packed>();
     for (const [dir, build] of [
-        ["bot", bot],
+        ["bot", (at: string) => bot(at, bakes)],
         ["library", library],
         ["create-bot", createBot],
     ] as const) {
-        const at = join(OUT, dir);
+        const at = join(out, dir);
         mkdirSync(at);
         build(at);
         const before = new Set(readdirSync(tarballs));
@@ -149,11 +155,19 @@ function pack(): Map<string, Packed> {
     return packed;
 }
 
-/** A registry of `packed` alone, as npm reads one: a package's document at /<name>, its tarball at /-/<file>. */
-function registry(packed: Map<string, Packed>, port: number) {
-    const base = `http://127.0.0.1:${String(port)}`;
+/**
+ * A registry of `packed` alone, as npm reads one, on this machine at `port` (0 for any): a package's document at
+ * /<name>, its tarball at /-/<file>. It answers with its address and its stop.
+ */
+export async function registry(
+    packed: Map<string, Packed>,
+    port: number,
+): Promise<{url: string; close: () => Promise<void>}> {
     const docs = new Map<string, Json>();
     const files = new Map<string, Buffer>();
+    const server = createServer();
+    await new Promise<void>((resolve) => server.listen(port, "127.0.0.1", resolve));
+    const base = `http://127.0.0.1:${String((server.address() as AddressInfo).port)}`;
     for (const [name, {pkg, file}] of packed) {
         const bytes = readFileSync(file);
         const tarball = `${name.replace("/", "-").replace("@", "")}-${VERSION}.tgz`;
@@ -169,7 +183,7 @@ function registry(packed: Map<string, Packed>, port: number) {
             versions: {[VERSION]: {...pkg, _id: `${name}@${VERSION}`, dist}},
         });
     }
-    createServer((req, res) => {
+    server.on("request", (req, res) => {
         const path = decodeURIComponent(new URL(req.url ?? "/", base).pathname).slice(1);
         const json = (status: number, body: unknown) =>
             res.writeHead(status, {"content-type": "application/json"}).end(JSON.stringify(body));
@@ -180,16 +194,38 @@ function registry(packed: Map<string, Packed>, port: number) {
         const bytes = path.startsWith("-/") ? files.get(path.slice(2)) : undefined;
         if (bytes) return res.writeHead(200, {"content-type": "application/octet-stream"}).end(bytes);
         json(404, {error: "not found"});
-    }).listen(port, "127.0.0.1", () => {
-        console.log(`
-${[...packed.keys()].join(", ")} ${VERSION} on ${base}. Try them:
+    });
+    return {
+        url: base,
+        close: () => new Promise<void>((resolve, reject) => server.close((e) => (e ? reject(e) : resolve()))),
+    };
+}
 
-    npm create @fastrsc/bot@latest my-bots --registry ${base}
+/** `--bake <realm>=<folder>`, one a realm. */
+function bakesOf(args: string[]): Bakes {
+    const bakes: Bakes = {};
+    args.forEach((a, i) => {
+        if (a !== "--bake") return;
+        const [realm, folder] = (args[i + 1] ?? "").split("=", 2);
+        const r = REALMS.find((x) => x === realm);
+        if (r === undefined || !folder)
+            throw new Error(`--bake <realm>=<folder>, the realm one of ${REALMS.join(", ")}`);
+        bakes[r] = folder;
+    });
+    if (Object.keys(bakes).length === 0) throw new Error("--bake <realm>=<folder>: a realm's map bake, for the page");
+    return bakes;
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+    const at = process.argv.indexOf("--port");
+    const port = at < 0 ? 4873 : Number(process.argv[at + 1]);
+    const packed = pack(join(FRONTEND, "target/sdk"), bakesOf(process.argv));
+    const {url} = await registry(packed, port);
+    console.log(`
+${[...packed.keys()].join(", ")} ${VERSION} on ${url}. Try them:
+
+    npm create @fastrsc/bot@latest my-bots --registry ${url}
     cd my-bots
     npx fastrsc run
 `);
-    });
 }
-
-const port = Number(arg("--port") ?? 4873);
-registry(pack(), port);

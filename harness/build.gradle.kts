@@ -69,4 +69,8 @@ tasks.test {
     // BotZstdBench carries the recordings under -Pfastrsc.botZstdCorpus=<dir> as bot links, BrowserDeflateBench each of
     // their connections as a browser link; each runs only with it.
     providers.gradleProperty("fastrsc.botZstdCorpus").orNull?.let { systemProperty("fastrsc.botZstdCorpus", it) }
+    // The corpora's contents are no input, and the benches measure the machine: never from the build cache with either.
+    outputs.doNotCacheIf("reads a corpus by its path, or measures") {
+        providers.gradleProperty("fastrsc.sizingCorpus").isPresent || providers.gradleProperty("fastrsc.botZstdCorpus").isPresent
+    }
 }

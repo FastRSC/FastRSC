@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import fastrsc.server.ContentLiveWorld;
 import java.nio.ByteBuffer;
 import java.nio.file.Path;
-import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -41,7 +40,7 @@ class KhazardBartenderLiveTest {
 
     @Test
     void noBeerWithoutTheCoin(@TempDir Path dir) throws Exception {
-        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", Map.of(), new ContentLiveWorld.Character("drinker", 10, 120, 648));
+        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", ContentLiveWorld.QUICK, new ContentLiveWorld.Character("drinker", 10, 120, 648));
                 ContentLiveWorld.Client client = live.logIn("drinker")) {
             int[] npc = live.besideNpc("drinker", BARTENDER);
             assertNotNull(npc, "the bartender with a free tile beside him");
@@ -59,7 +58,7 @@ class KhazardBartenderLiveTest {
 
     @Test
     void aCoinBuysABeer(@TempDir Path dir) throws Exception {
-        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", Map.of(), new ContentLiveWorld.Character("drinker", 10, 120, 648));
+        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", ContentLiveWorld.QUICK, new ContentLiveWorld.Character("drinker", 10, 120, 648));
                 ContentLiveWorld.Client client = live.logIn("drinker")) {
             int[] npc = live.besideNpc("drinker", BARTENDER);
             assertNotNull(npc, "the bartender with a free tile beside him");

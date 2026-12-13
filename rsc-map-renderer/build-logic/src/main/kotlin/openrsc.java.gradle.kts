@@ -130,14 +130,17 @@ val openrscCheckout: File? = generateSequence(rootDir) { it.parentFile }
     .firstOrNull { File(it, "server/conf/server/defs").isDirectory }
 val gameData: List<File> = (openrscCheckout?.let { o ->
     listOf("server/conf/server/defs", "server/conf/server/data", "server/src/com/openrsc/server",
-        "server/plugins", "Client_Base/Cache")
+        "server/plugins", "Client_Base/Cache", "Client_Base/src/com/openrsc/client/entityhandling")
         .map { File(o, it) } +
         (File(o, "server").listFiles { f -> f.isFile && f.name.endsWith(".conf") }?.toList() ?: emptyList())
 } ?: emptyList()) +
     listOfNotNull(
         System.getProperty("openrsc.serverConfDir") ?: System.getenv("OPENRSC_SERVER_CONF"),
         System.getProperty("openrsc.clientCacheDir") ?: System.getenv("OPENRSC_CLIENT_CACHE"),
-    ).map(::File)
+    ).map(::File) +
+    // The client's definitions beside a cache named by -D or the environment.
+    listOfNotNull(System.getProperty("openrsc.clientCacheDir") ?: System.getenv("OPENRSC_CLIENT_CACHE"))
+        .map { File(File(it).parentFile, "src/com/openrsc/client/entityhandling") }
 
 val commandLineSystemProperties = CommandLineSystemProperties.of(project)
 

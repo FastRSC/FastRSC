@@ -74,10 +74,18 @@ import {
     FLOOR_NAME,
     floorStep,
     ViewToggle,
+    BottomSheet,
+    Panel,
+    type PickedRoute,
+    Switches,
+    type SwitchRow,
+    type TransportLayer2D,
+    useObjectDefs,
+    useTransportDoors,
+    useTransports,
 } from "@world3d";
 import {
     ActionBubbles2D,
-    BottomSheet,
     errorMessage,
     fetchFloorGeoJson,
     fetchFloors,
@@ -93,26 +101,18 @@ import {
     type MapLayers,
     noop,
     type NpcSpawnProperties,
-    Panel,
-    type PickedRoute,
     playerRadiusPx,
     reloadPage,
     SearchMarks2D,
     SelectionRing2D,
     SightLines,
-    Switches,
-    type SwitchRow,
     TeleportBubbles2D,
     Projectiles2D,
     Toasts,
-    type TransportLayer2D,
     Transports2D,
     useFloorController,
     useLiveStream,
-    useObjectDefs,
     useToasts,
-    useTransportDoors,
-    useTransports,
     ViewBoundary,
     WildernessFog,
     WildernessLabel,
@@ -2364,31 +2364,21 @@ export default function App({
                             view={shownView}
                             compassHost={setCompassHost}
                             top={narrow && viewToggle(true)}
+                            layersOpen={end === "layers"}
+                            onLayers={() => openEnd(end === "layers" ? null : "layers")}
                             buttons={
-                                <>
+                                isStaff && (
                                     <button
                                         type="button"
-                                        className={"btn" + (end === "layers" ? " on" : "")}
-                                        aria-pressed={end === "layers"}
-                                        aria-label="Layers"
-                                        data-control="layers"
-                                        onClick={() => openEnd(end === "layers" ? null : "layers")}
+                                        className={"btn" + (end === "players" ? " on" : "")}
+                                        aria-pressed={end === "players"}
+                                        aria-label="Players"
+                                        data-control="players"
+                                        onClick={() => openEnd(end === "players" ? null : "players")}
                                     >
-                                        <Icon name="layers" />
+                                        <Icon name="users" />
                                     </button>
-                                    {isStaff && (
-                                        <button
-                                            type="button"
-                                            className={"btn" + (end === "players" ? " on" : "")}
-                                            aria-pressed={end === "players"}
-                                            aria-label="Players"
-                                            data-control="players"
-                                            onClick={() => openEnd(end === "players" ? null : "players")}
-                                        >
-                                            <Icon name="users" />
-                                        </button>
-                                    )}
-                                </>
+                                )
                             }
                             floor={floor}
                             onFloor={floorCtl.setterFor("chrome")}

@@ -13,6 +13,7 @@ import {
     overlay,
     ownerKeyOf,
     type PickedEntity,
+    type PickedRoute,
     type PlannerBot,
     PlannerPanel,
     type PlannerCopySource,
@@ -32,8 +33,13 @@ import {
     World3DView,
     type World3DHandle,
     useLayoutClass,
+    useObjectDefs,
     useOpeningCamera,
     usePageLock,
+    useTransportDoors,
+    useTransports,
+    ViewSwitches,
+    world3dTogglesFromUrl,
 } from "@world3d";
 import {
     type BotPanelState,
@@ -55,15 +61,7 @@ import {type FloorSurface, useFloorController} from "../floor";
 import {ItemPanel} from "../ItemPanel";
 import {Inspector} from "../Inspector";
 import {ItemsView} from "../ItemsView";
-import {
-    LayerSwitches,
-    type LayerSwitchRow,
-    MAP_LAYER_SWITCHES,
-    MapOverlay,
-    TERRAIN_SWITCHES,
-    ViewSwitches,
-    world3dTogglesFromUrl,
-} from "../MapOverlay";
+import {LayerSwitches, type LayerSwitchRow, MAP_LAYER_SWITCHES, MapOverlay, TERRAIN_SWITCHES} from "../MapOverlay";
 import {pickFoot, searchGo, selectionKeys, useFocusMarks, useNpcData, usePickedNow, useSearchExtra} from "../mapPick";
 import {RouteLine} from "../RouteLine";
 import {SearchMarks2D} from "../SearchMarks2D";
@@ -76,9 +74,7 @@ import {webSocketTransport} from "../liveTransport";
 import {useLiveStream} from "../useLiveStream";
 import {useChatFeed} from "./useChatFeed";
 import {ViewBoundary} from "../ViewBoundary";
-import {useObjectDefs} from "../useObjectDefs";
 import {Transports2D} from "../Transports2D";
-import {type PickedRoute, useTransportDoors, useTransports} from "../useTransports";
 import {CoordReadout, type MapLayers, showCamera, type TilePoint, WorldMap} from "../WorldMap";
 import {
     actBot,

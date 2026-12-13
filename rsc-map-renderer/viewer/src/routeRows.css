@@ -1,0 +1,45 @@
+/* A thing's ways on in the overlay's look (overlay.css): in an inspector or in a card beside the thing. */
+
+/* A value a click copies; nothing else wears the copy cursor. */
+.ov .copyable {
+    cursor: copy;
+}
+
+/* A thing's ways on: what to do, where it lands and its fare, and what it needs beneath. */
+.ov .insp-routes {
+    list-style: none;
+    margin: 0 var(--card-pad) 8px;
+    padding: 0;
+    display: grid;
+    gap: 6px;
+}
+
+.ov .insp-routes .route-fare,
+.ov .insp-routes .route-needs {
+    padding-left: 14px;
+    color: var(--ov-text-2);
+}
+
+.ov .insp-routes .route-row {
+    padding: 4px 6px;
+    margin: 0 -6px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.ov .insp-routes .route-row:hover,
+.ov .insp-routes .route-row.on {
+    background: var(--ov-selected);
+}
+
+/* A thing's ways on beside it, over the map. */
+.ov .route-card {
+    position: fixed;
+    max-width: 320px;
+    pointer-events: auto;
+    padding: 6px 0 0;
+}
+
+.ov .route-card .insp-routes {
+    margin: 0 8px 6px;
+}

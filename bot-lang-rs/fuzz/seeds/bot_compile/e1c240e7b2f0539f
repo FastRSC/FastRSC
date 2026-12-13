@@ -1,8 +1,0 @@
-import {bot, stop, type Action} from "@fastrsc/bot";
-import {gather} from "@fastrsc/library";
-export function onTick(): Action {
-    return inventoryFull() ? gather(["Willow Tree"]) : stop("not full");
-}
-function inventoryFull() {
-    return bot.x == 512;
-}

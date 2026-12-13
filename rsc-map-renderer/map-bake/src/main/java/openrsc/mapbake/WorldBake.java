@@ -288,6 +288,14 @@ public final class WorldBake {
         return has3d;
     }
 
+    /** The world {@code in} names, as the bake reads it: on its landscape, with its NPC spawns. */
+    public static ServerData serverData(Inputs in) throws IOException {
+        WorldProfile world = in.world();
+        try (LandscapeSource landscape = openLandscape(in, world)) {
+            return spawned(in, ServerData.load(in.conf(), world, landscape));
+        }
+    }
+
     /** {@code data} with {@code in}'s NPC spawns, when it names a file of them; else {@code data} as it is. */
     public static ServerData spawned(Inputs in, ServerData data) throws IOException {
         return in.npcSpawns() == null ? data : data.withNpcLocs(NpcLocs.load(in.npcSpawns()));

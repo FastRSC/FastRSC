@@ -7,9 +7,8 @@ import {
     dotColour,
     dotLinks,
     drawnLink,
-    type LitRoute,
     routeLink,
-    type TransportDot,
+    type TransportLayer2D,
     type TransportLink,
 } from "@world3d";
 
@@ -20,18 +19,6 @@ const LINES_PANE = "worldTransportLinesPane";
 const radiusAt = (zoom: number) => (zoom < 1 ? 2.5 : zoom < 2 ? 3 : zoom < 3 ? 4 : 5);
 /** The one highlight a dot takes, hovered or selected: a ring outside it, never over its colour. */
 export const DOT_RING = "#ffd76a";
-
-/** What {@link Transports2D} draws and whom it tells, apart from the map's floor and size. */
-export interface TransportLayer2D {
-    dots: readonly TransportDot[];
-    /** The dots ringed, by owner key (all its dots) or a dot's id (that one): the hovered and the selected. */
-    emphasised: readonly string[];
-    lit: LitRoute | null;
-    onPick: (dot: TransportDot) => void;
-    onHover: (dot: TransportDot | null) => void;
-    /** Told how to find where a point (tiles, z absolute) is on the map, in its container's pixels. */
-    onProject?: (f: ((x: number, z: number) => {x: number; y: number} | null) | null) => void;
-}
 
 /**
  * The transport dots of the floor shown on the 2D map, one per owner, coloured by its kind, with a line to each landing

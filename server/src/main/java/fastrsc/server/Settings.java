@@ -11,6 +11,12 @@ import java.util.Optional;
  * @param testCapability {@code test_capability}: the lockstep driver, {@code boot_seed} and
  *     {@code clock_origin}, the digest and dump, the embedded API and the test commands. Off unless set
  * @param lockstep {@code lockstep}: ticks only when the host asks, and both clocks count its ticks
+ * @param digest {@code digest}: under the test capability, the world keeps its digest of each tick and what feeds it (the
+ *     drawn streams, the scenery ledger); false for a host that never asks for it, which then ticks without that work.
+ *     True unless set; set, it needs the test capability
+ * @param npcSleep {@code npc_sleep}: an idle NPC far from every player sleeps, skipped by the NPC phases, and catches up
+ *     on its idle walking when a player comes near ({@link fastrsc.server.npc.NpcAi#sleepPass}): for a world that only
+ *     the players' surroundings matter in, the bot lab's. Off unless set; set, it needs the test capability
  * @param bootSeed {@code boot_seed}: the streams' key, before the world loads; empty for a secret key
  * @param clockOrigin {@code clock_origin}: the wall time at tick 0, epoch ms, a tick's length on each tick; empty for
  *     the host's clock, or in lockstep the boot's hour
@@ -50,9 +56,6 @@ import java.util.Optional;
  *     ({@link fastrsc.server.staff.StaffCommands})
  * @param sleepwords the {@code sleepword_} keys: how generated sleep words are made, checked and kept, upstream's unless set
  *     ({@link fastrsc.server.player.SleepwordSettings})
- * @param uncappedExperience {@code uncapped_experience}: a player's experience is a long that only stops at its top, no
- *     limit and no wrap, the clients sent the most each shows ({@link fastrsc.server.player.Xp}); off, upstream's int, its
- *     limit and its wrap. Off unless set
  * @param crash where a live world keeps its crash reports ({@link Crash})
  * @param inbound a live world's inbound log ({@link Inbound})
  * @param securityChangeSeconds {@code security_change_interval_seconds}: the fewest seconds of game time between two of a
@@ -89,12 +92,12 @@ import java.util.Optional;
  *     way, which keeps none of them and recovers no password (D-security-details-unkept, D-no-recovery). True,
  *     upstream's, unless set
  */
-public record Settings(boolean testCapability, boolean lockstep, Optional<Long> bootSeed, Optional<Long> clockOrigin, int durationTick,
+public record Settings(boolean testCapability, boolean lockstep, boolean digest, boolean npcSleep, Optional<Long> bootSeed, Optional<Long> clockOrigin, int durationTick,
         boolean autoCreate, int autoCreateGroup, int autoCreateX, int autoCreateY, Optional<Store> store, NotBuilt.Mode notBuilt,
         int stopCountdownSeconds, java.util.Set<fastrsc.server.persist.GameLogRow.Table> gameLogs, boolean auditLog,
         boolean auditMovements, fastrsc.server.feed.FeedSettings worldFeed, int rockRespawnPercent,
         int respawnPopulation, int itemRespawnPercent, fastrsc.server.staff.StaffCommands staffCommands,
-        fastrsc.server.player.SleepwordSettings sleepwords, boolean uncappedExperience, Crash crash, Inbound inbound,
+        fastrsc.server.player.SleepwordSettings sleepwords, Crash crash, Inbound inbound,
         int securityChangeSeconds, fastrsc.server.net.ClientAddresses clientAddresses, String wsServerPath,
         java.util.List<String> wsOrigins, int auctionMaxListings, int auctionMaxListingsPerItem, int loginReadsPerSecond,
         fastrsc.server.net.BotSettings botTransport, Optional<java.net.InetAddress> bindAddress, boolean passwordLogins,
@@ -170,6 +173,14 @@ public record Settings(boolean testCapability, boolean lockstep, Optional<Long> 
         if (!test && (lockstep || seed.isPresent() || origin.isPresent() || durationTick.isPresent())) {
             throw new ConfigException("lockstep, boot_seed, clock_origin and duration_tick need test_capability");
         }
+        if (!test && raw.get("digest").isPresent()) {
+            throw new ConfigException("digest needs test_capability");
+        }
+        boolean digest = test && strictBool(raw, "digest", true);
+        if (!test && raw.get("npc_sleep").isPresent()) {
+            throw new ConfigException("npc_sleep needs test_capability");
+        }
+        boolean npcSleep = strictBool(raw, "npc_sleep");
         boolean autoCreate = bool(raw, "auto_create_accounts");
         if (autoCreate && !test) {
             throw new ConfigException("auto_create_accounts needs test_capability");
@@ -180,6 +191,13 @@ public record Settings(boolean testCapability, boolean lockstep, Optional<Long> 
         if (scratch && !test) {
             throw new ConfigException("store_scratch needs test_capability: a live world keeps its characters and auctions"
                     + " across restarts in the database its store_host and store_database name");
+        }
+        // The retired key is taken where it agrees with want_experience_cap, so a conf keeping it boots as before on
+        // either jar; one that disagrees would boot other than its operator meant.
+        Optional<String> retired = text(raw, "uncapped_experience");
+        if (retired.isPresent() && !retired.get().equalsIgnoreCase(String.valueOf(!bool(raw, "want_experience_cap")))) {
+            throw new ConfigException("uncapped_experience is gone: a realm without want_experience_cap holds experience uncapped"
+                    + " (D-uncapped-experience); take the line out, and set want_experience_cap: false where it was true");
         }
         if (hostedStore && (host.isPresent() || database.isPresent() || scratch)) {
             throw new ConfigException("a world on its deployment's store names no store_host, store_database or store_scratch");
@@ -227,22 +245,17 @@ public record Settings(boolean testCapability, boolean lockstep, Optional<Long> 
         if (loginReadsPerSecond < 0) {
             throw new ConfigException("login_reads_per_second is 0 or more, not " + loginReadsPerSecond);
         }
-        return new Settings(test, lockstep, seed, origin, durationTick.orElse(gameTick), autoCreate,
+        return new Settings(test, lockstep, digest, npcSleep, seed, origin, durationTick.orElse(gameTick), autoCreate,
                 integer(raw, "auto_create_group_id", 1), integer(raw, "auto_create_x", 122), integer(raw, "auto_create_y", 647), store,
                 notBuilt, stopCountdown, gameLogs(text(raw, "game_logs").orElse("all")),
                 raw.get("audit_log").map(Boolean::parseBoolean).orElse(true), bool(raw, "audit_movements"),
                 fastrsc.server.feed.FeedSettings.read(raw), rockRespawnPercent, respawnPopulation,
                 itemRespawnPercent, fastrsc.server.staff.StaffCommands.read(raw), fastrsc.server.player.SleepwordSettings.read(raw),
-                strictBool(raw, "uncapped_experience"), crash(raw), inbound(raw), securityChangeSeconds,
+                crash(raw), inbound(raw), securityChangeSeconds,
                 fastrsc.server.net.ClientAddresses.read(raw), wsServerPath(raw), wsOrigins(raw), auctionMaxListings,
                 auctionMaxListingsPerItem, loginReadsPerSecond, fastrsc.server.net.BotSettings.read(raw), bindAddress(raw),
                 strictBool(raw, "password_logins", true), strictBool(raw, "password_changes", true),
                 accountRecovery(raw));
-    }
-
-    /** {@code uncapped_experience} as {@link #read} takes it, for the operator's tools that read a world's conf without booting it. */
-    public static boolean uncappedExperience(ConfSettings raw) {
-        return strictBool(raw, "uncapped_experience");
     }
 
     /** {@code account_recovery} as {@link #read} takes it, for the operator's tools that read a world's conf without booting it. */

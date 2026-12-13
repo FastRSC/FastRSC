@@ -238,7 +238,9 @@ export function exprText(e: Expr, values: Values = () => null): string {
             return values(e) ?? words(e.name).toLowerCase();
         case "un":
             if (e.op === "!" && e.e.k === "bot") return botText(e.e.name, e.e.args, t, true);
-            if (e.op === "!" && e.e.k === "member" && e.e.name === "exists") return `no ${t(e.e.e)}`;
+            // A variable of nothing found, or not there yet: `!tree` is "no tree".
+            if (e.op === "!" && (e.e.k === "local" || e.e.k === "global") && values(e.e) === null)
+                return `no ${t(e.e)}`;
             if (e.op === "!" && e.e.k === "bin") {
                 const op = NEGATED[e.e.op];
                 if (op) return exprText({...e.e, op}, values);
@@ -251,7 +253,8 @@ export function exprText(e: Expr, values: Values = () => null): string {
         case "bot":
             return botText(e.name, e.args, t, false);
         case "member": {
-            if (e.name === "exists") return `${t(e.e)} there`;
+            // A thing's def reads as the thing: `tree.def.level` is "tree's level".
+            if (e.name === "def" && e.args === null) return t(e.e);
             const v = values(e);
             if (v != null) return v;
             if (e.name === "distance") return `distance to ${t(e.e)}`;
@@ -271,6 +274,12 @@ export function exprText(e: Expr, values: Values = () => null): string {
             return `${t(e.t)} if ${t(e.c)}, else ${t(e.f)}`;
         case "index":
             return `${t(e.e)}[${t(e.i)}]`;
+        case "chain":
+            return t(e.e);
+        case "def":
+            return e.text;
+        case "defOf":
+            return t(e.e);
     }
 }
 

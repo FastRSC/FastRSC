@@ -60,6 +60,25 @@ public final class ContentLiveWorld implements AutoCloseable {
      */
     public static final Map<String, String> LIVE = Map.of("test_capability", "false", "boot_seed", "");
 
+    /**
+     * Ticks of 40 ms, the world's durations ({@code GameWorld.scaledGameMs}) as many ticks as at Jagex's 640, for a test
+     * that waits on the world and counts no ticks: a content script's own waits, in ms, run more ticks than at 640.
+     */
+    public static final Map<String, String> FAST = Map.of("game_tick", "40", "duration_tick", "640");
+
+    /** Ticks of 160 ms, otherwise as {@link #FAST}, for a test that acts in a window a loaded machine's 40 ms could miss. */
+    public static final Map<String, String> QUICK = Map.of("game_tick", "160", "duration_tick", "640");
+
+    /** {@link #QUICK} for Cabbage's conf, whose durations are on its own 430 ms tick. */
+    public static final Map<String, String> QUICK_CABBAGE = Map.of("game_tick", "160", "duration_tick", "430");
+
+    /** The overrides {@code ticks} and {@code more} together. */
+    public static Map<String, String> with(Map<String, String> ticks, Map<String, String> more) {
+        Map<String, String> all = new TreeMap<>(ticks);
+        all.putAll(more);
+        return all;
+    }
+
     private final GameServer server;
     private final RsaKeys keys;
     private final PrintStream savedErr;

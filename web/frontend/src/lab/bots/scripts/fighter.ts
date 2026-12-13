@@ -1,23 +1,23 @@
 // Fights goblins, takes their coins and buries their bones, after CombatTrainerV2.
 
-import {
-    attack,
-    bot,
-    done,
-    idle,
-    itemCommand,
-    list,
-    type Action,
-    type Items,
-    type Npc,
-    type NpcNames,
-} from "@fastrsc/bot";
 import {breakOff, eat, have, lowHP, pickUp, walkNear, walkTo} from "@fastrsc/library";
 
-const targets: NpcNames = "Goblin";
-const loot: Items = ["Coins", "Bones"];
-const bones: Items = "Bones";
-const food: Items = ["Shark", "Lobster", "Trout"];
+export const scriptConfig: ScriptConfig = {
+    lab: {
+        // The goblins east of Lumbridge's river.
+        start: {x: 114, y: 634},
+        stats: {Attack: 20, Defense: 20, Strength: 20, Hits: 25},
+        inventory: [
+            {item: ItemId.IRON_SCIMITAR, amount: 1, worn: true},
+            {item: ItemId.LOBSTER, amount: 5},
+        ],
+    },
+};
+
+const targets: NpcDefs = [NpcId.GOBLIN_LVL7, NpcId.GOBLIN_LVL13];
+const loot: Items = [ItemId.COINS, ItemId.BONES];
+const bones: Items = ItemId.BONES;
+const food: Items = [ItemId.SHARK, ItemId.LOBSTER, ItemId.TROUT];
 const campX = 114;
 const campY = 632;
 const campRadius = 5;
@@ -46,39 +46,33 @@ function fighting(): Action {
 
 /** Eats when low; with no food carried, fetches some from the bank while it may have some. */
 function heal(): Action {
-    if (bot.count(food) == 0 && bot.banked(food) != 0) return walkNear("Banker", 219, 637) ?? have(5, food, false);
+    if (bot.count(food) == 0 && bot.banked(food) != 0) return walkNear(NpcId.BANKER, 219, 637) ?? have(5, food, false);
     return lowHP() ? eat(food) : done();
 }
 
 /** Buries a bone carried. */
 function bury(): Action {
     const bone = bot.item(bones);
-    return bone.exists ? itemCommand(bone) : done();
+    return bone ? bot.itemCommand(bone) : done();
 }
 
-/** Attacks the nearest goblin no one is fighting. */
+/** Attacks the nearest goblin no one is fighting, at the camp. */
 function hunt(): Action {
-    let nearest = Infinity;
-    for (const npc of bot.npcs) {
-        if (free(npc)) nearest = Math.min(nearest, npc.distance);
-    }
-    for (const npc of bot.npcs) {
-        if (npc.distance == nearest && free(npc)) return attack(npc);
-    }
-    return done();
+    const npc = bot.nearestNpc(targets, {inCombat: false});
+    return npc && atCamp(npc) ? bot.attack(npc) : done();
 }
 
-function free(npc: Npc): boolean {
-    if (!list(targets).includes(npc.name) || npc.inCombat) return false;
+function atCamp(npc: Npc): boolean {
     return Math.max(Math.abs(npc.x - campX), Math.abs(npc.y - campY)) <= campRadius;
 }
 
 /** The bot's fight is with a goblin. */
 function fightingTarget(): boolean {
-    return list(targets).includes(bot.opponent.name);
+    const foe = bot.opponent;
+    return foe != undefined && list(targets).includes(foe.def);
 }
 
 /** Below half its hits, or one of the opponent's best hits from dying. */
 function inDanger(): boolean {
-    return lowHP() || bot.level("Hits") <= bot.opponent.maxHit;
+    return lowHP() || bot.level("Hits") <= (bot.opponent?.def.maxHit ?? 0);
 }

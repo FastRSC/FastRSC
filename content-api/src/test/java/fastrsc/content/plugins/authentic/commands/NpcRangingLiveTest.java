@@ -12,7 +12,6 @@ import fastrsc.server.model.player.Player;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -28,7 +27,7 @@ class NpcRangingLiveTest {
 
     @Test
     void theNpcShoots(@TempDir Path dir) throws Exception {
-        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", Map.of(), new ContentLiveWorld.Character("target", ADMIN, 120, 648));
+        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", ContentLiveWorld.QUICK, new ContentLiveWorld.Character("target", ADMIN, 120, 648));
                 ContentLiveWorld.Client target = live.logIn("target")) {
             live.ticks(2);
             Integer id = live.call(world -> {

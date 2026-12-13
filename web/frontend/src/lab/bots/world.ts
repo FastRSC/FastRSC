@@ -1,17 +1,23 @@
 // The game as a bot's client sees it (`ClientView`) and the packets it sends (`Packet`). A tick reads the view and
 // nothing else, so it need only run again when something it read reads differently (`watch`, `changedFact`).
 
-/**
- * Something the client sees, by the client's own handle on it: a scenery, wall, NPC, player or ground item, or a slot;
- * or an item's data, by its id.
- */
+import type {DefKind} from "./lang/api.ts";
+
+/** Something the client sees, by the client's own handle on it: a scenery, wall, NPC, player or ground item, or a slot. */
 export interface Ref {
-    kind: "scenery" | "wall" | "npc" | "player" | "ground" | "slot" | "item";
+    /** `slot` an inventory slot's, `worn` an equipment tab slot's. */
+    kind: "scenery" | "wall" | "npc" | "player" | "ground" | "slot" | "worn";
     /** The client's own handle on it (game/facts.ts's `Refs`); -1 for one not found. */
     id: number;
 }
 
-export type Fact = number | boolean | string | string[] | Ref | Ref[];
+/** A def, by its kind and id; -1 the def of what is not there. */
+export interface DefRef {
+    def: DefKind;
+    id: number;
+}
+
+export type Fact = number | boolean | string | string[] | Ref | Ref[] | DefRef;
 
 export type NumOp = "<" | "≤" | "=" | "≠" | "≥" | ">";
 
@@ -19,7 +25,7 @@ export type NumOp = "<" | "≤" | "=" | "≠" | "≥" | ">";
 export interface ClientView {
     /** A fact of the bot's own (`bot.name`), or of its client: a property when `args` is null. */
     me: (name: string, args: unknown[] | null) => Fact;
-    /** A fact of something seen, of an inventory slot or of an item: a property when `args` is null. */
+    /** A fact of something seen or of an inventory slot: a property when `args` is null. */
     of: (ref: Ref, name: string, args: unknown[] | null) => Fact;
     /** A number fact compared with a number: a change that leaves the answer alone is no change. */
     test: (ref: Ref | null, name: string, args: unknown[] | null, op: NumOp, rhs: number) => boolean;
@@ -28,24 +34,39 @@ export interface ClientView {
 /** A packet the client sends, its targets resolved; `idle` and `stop` send nothing. */
 export type Packet =
     | {k: "walk"; x: number; y: number}
+    /** The target's first or second command. */
     | {k: "interact"; ref: Ref; op: 1 | 2}
     | {k: "use"; slot: number; on: Ref}
-    | {k: "cast"; spell: string; on: Ref | null}
-    | {k: "prayer"; prayer: string; on: boolean}
+    /** Spells, prayers and items by id. */
+    | {k: "cast"; spell: number; on: Ref | null}
+    | {k: "prayer"; prayer: number; on: boolean}
     | {k: "combatStyle"; style: number}
     | {k: "talkTo"; ref: Ref}
     | {k: "attack"; ref: Ref}
     | {k: "take"; ref: Ref}
-    | {k: "itemCommand"; slot: number}
+    /** The item's command, by its place among them. */
+    | {k: "itemCommand"; slot: number; command: number}
     | {k: "equip"; slot: number}
     | {k: "unequip"; slot: number}
+    /** An item off the equipment tab, by its slot there; so the worn ones below. */
+    | {k: "remove"; slot: number}
     | {k: "drop"; slot: number}
+    | {k: "dropWorn"; slot: number}
+    | {k: "wornCommand"; slot: number; command: number}
+    /** A worn item used on a wall, the one target the game takes one on. */
+    | {k: "useWorn"; slot: number; on: Ref}
+    /** A worn item straight into the open bank; everything worn when `slot` is null. */
+    | {k: "depositWorn"; slot: number | null}
+    /** Wears the item from the open bank. */
+    | {k: "equipFromBank"; item: number}
     | {k: "answer"; option: number}
-    | {k: "withdraw"; item: string; amount: number}
-    | {k: "deposit"; item: string; amount: number}
+    /** The sleep screen's word. */
+    | {k: "sleepWord"; word: string}
+    | {k: "withdraw"; item: number; amount: number}
+    | {k: "deposit"; item: number; amount: number}
     | {k: "closeBank"}
-    | {k: "buy"; item: string}
-    | {k: "sell"; item: string}
+    | {k: "buy"; item: number}
+    | {k: "sell"; item: number}
     | {k: "closeShop"}
     | {k: "logout"}
     | {k: "idle"}

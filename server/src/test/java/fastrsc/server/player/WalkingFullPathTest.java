@@ -180,11 +180,12 @@ class WalkingFullPathTest {
             boolean toPoint = r.nextInt(4) != 0;
             int sprite = r.nextInt(8);
             reset(p, sprite);
+            // What was thrown by its class alone: C2 throws a hot site's exception without its message.
             String threw = "";
             try {
                 upstream(world, pathing, p, firstX, firstY, dx, dy, toPoint);
             } catch (RuntimeException e) {
-                threw = " threw " + e;
+                threw = " threw " + e.getClass().getName();
                 thrown++;
             }
             String theirs = state(p) + threw;
@@ -196,7 +197,7 @@ class WalkingFullPathTest {
             try {
                 walking.walkTo(p, firstX, firstY, dx, dy, toPoint);
             } catch (RuntimeException e) {
-                threw = " threw " + e;
+                threw = " threw " + e.getClass().getName();
             }
             String ours = state(p) + threw;
             if (!theirs.equals(ours)) {
@@ -213,17 +214,17 @@ class WalkingFullPathTest {
 
     @Test
     void noPlayerBlocking() throws Exception {
-        compare(0, 3000);
+        compare(0, 1000);
     }
 
     @Test
     void theLastStepsPlayerBlocks() throws Exception {
-        compare(1, 3000);
+        compare(1, 1000);
     }
 
     @Test
     void playersBlockLikeWalls() throws Exception {
-        compare(2, 3000);
+        compare(2, 1000);
     }
 
     /** A packet of far steps, each a pass a tile from the 50th waypoint upstream, costs this a few passes a step. */

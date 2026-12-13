@@ -87,7 +87,7 @@ public final class Sandbox implements AutoCloseable {
      * as the test capability's store allows, which nothing a client sends can do.
      */
     public void character(Character c) {
-        store.put(c, fastrsc.server.login.SkillTable.of(server.config()));
+        store.put(c, fastrsc.server.login.SkillTable.of(server.config()), server.config().custom().wantEquipmentTab());
     }
 
     /** What a custom client on the world's own definitions logs in with after its credentials ({@link GameServer#loginLimits}). */
@@ -98,6 +98,17 @@ public final class Sandbox implements AutoCloseable {
     /** The flags the world's config packet gives its custom client, as JSON ({@link fastrsc.server.protocol.ClientFlags}). */
     public String clientFlags() {
         return fastrsc.server.protocol.ClientFlags.json(server.config());
+    }
+
+    /**
+     * What a bot reads of the world's rules, as JSON: {@code tickMs}, the game tick; {@code idleTimeOut}, the ticks from
+     * the warning to stand still no longer to the time-out; {@code idleInFights}, whether a fight's ticks count to it.
+     */
+    public String serverTraits() {
+        var game = server.config().game();
+        var idle = fastrsc.server.player.PlayerEvents.idleTimer(game.gameTick(), game.idleTimer());
+        return "{\"tickMs\":" + game.gameTick() + ",\"idleTimeOut\":" + idle.timeOutTicks() + ",\"idleInFights\":"
+                + idle.countsFights() + "}";
     }
 
     /** The connections made so far. */
@@ -127,6 +138,16 @@ public final class Sandbox implements AutoCloseable {
     /** The world's digest of the last finished tick (record/replay §10.3). */
     public byte[] digest() {
         return server.digest();
+    }
+
+    /** The character {@code username} plays as JSON ({@link GameServer#labCharacter}); null for none in the world. */
+    public String labCharacter(String username) throws TimeoutException {
+        return server.labCharacter(username);
+    }
+
+    /** {@code edit}, a staff edit's JSON object, made to the character {@code username} plays ({@link GameServer#labEdit}). */
+    public String labEdit(String username, String edit) throws TimeoutException {
+        return server.labEdit(username, edit);
     }
 
     /** The digest's entities as JSON (record/replay §10.6), the last tick's. */

@@ -1,19 +1,19 @@
 // What a lab bot's script reads (`ClientView`), answered from its client: what the world's packets told it, the region
 // and collision its client keeps, and the game's data (gamedata) for what no packet carries.
 import type {Npc, Thing} from "../../../world/own/view.ts";
-import {reaches, walkCommand} from "../../../world/play/walk.ts";
+import {nearestGoals, reaches, walkCommand, type Goal} from "../../../world/play/walk.ts";
 import {shopPrice} from "../../../world/stock/shop.ts";
 import {
     item as itemData,
-    itemNamed,
+    KIMCHI_SKILLS,
     npc as npcData,
-    prayerNamed,
     scenery as sceneryData,
     SKILLS,
     wall as wallData,
 } from "../gamedata/index.ts";
+import type {DefKind} from "../lang/api.ts";
 import {COMBAT_STYLES} from "../lang/host.ts";
-import {compare, type ClientView, type Fact, type Ref} from "../world.ts";
+import {compare, type ClientView, type DefRef, type Fact, type Ref} from "../world.ts";
 import type {LabClient} from "./client.ts";
 
 /** The inventory's slots. */
@@ -58,8 +58,23 @@ export interface Followed {
     rounds: number;
     /** The walk sent and not yet finished, where to. */
     walkingTo: {x: number; y: number} | null;
-    /** The ticks out of a fight since the bot last moved. */
-    still: number;
+    /** The tick the bot's tile last changed, as its client saw it. */
+    movedAt: number;
+    /** What the bot last acted on: talked to, attacked, took, or clicked, used an item on or cast on. */
+    acted: Ref | null;
+}
+
+/** The skills, Kimchi's among them, in the game's order: a skill's id is its index. */
+const ALL_SKILLS: readonly string[] = [...SKILLS, ...KIMCHI_SKILLS];
+
+/** The sleep screen's word the bot answers: the sandbox's words are not checked (UnpaintedSleepWords). */
+const SLEEP_WORD = "sleep";
+
+/** The ids of a def argument, one or many, of the kind. */
+function idsOf(a: unknown, kind: DefKind): number[] {
+    const one = (x: unknown) =>
+        typeof x === "object" && x !== null && "def" in x && "id" in x && x.def === kind ? Number(x.id) : -1;
+    return (Array.isArray(a) ? a.map(one) : [one(a)]).filter((id) => id >= 0);
 }
 
 /** The client's view of the world, for a script. */
@@ -67,19 +82,27 @@ export function clientView(c: LabClient, refs: Refs, followed: Followed): Client
     const v = c.view;
     const w = c.world;
     if (v === null || w === null) throw new Error(`${c.name} is not logged in`);
+    const realm = c.realm;
     const me = v.self;
     const client = v.client;
-    const names = (a: unknown): string[] => (Array.isArray(a) ? a.map(String) : [String(a)]);
     const ref = (kind: Ref["kind"], id: number): Ref => ({kind, id});
-    // Of things as far, a square's side before its corner: the one a click on reaches without a step, so that
-    // the nearest stays the nearest once the bot stands beside it.
+    const def = (kind: DefKind, id: number): DefRef => ({def: kind, id});
+    /** The command, when one is asked for, is among the def's. */
+    const offers = (commands: readonly string[], command: unknown) =>
+        command === undefined || (typeof command === "string" && commands.includes(command));
+    /** Scenery's tiles, turned as it stands. */
+    const footprint = (t: Thing) => {
+        const d = sceneryData(t.id, realm);
+        const turned = t.dir !== null && t.dir !== 0 && t.dir !== 4;
+        return {w: turned ? d.height : d.width, h: turned ? d.width : d.height};
+    };
+    // Of things as far, a square's side before its corner: the one a click on reaches without a step.
     const away = (t: {x: number; y: number}) => {
         const dx = t.x - me.x;
         const dy = t.y - me.y;
         return dist(t.x, t.y, me.x, me.y) * 1024 + dx * dx + dy * dy;
     };
     const byDistance = <T extends {x: number; y: number}>(xs: Iterable<T>) => [...xs].sort((a, b) => away(a) - away(b));
-    const itemName = (id: number) => (id >= 0 ? itemData(id).name : "");
 
     const sceneryRef = (t: Thing) => ref("scenery", refs.of(`s${sceneryKey(t)}`));
     const wallRef = (t: Thing) => ref("wall", refs.of(`w${wallKey(t)}`));
@@ -126,6 +149,25 @@ export function clientView(c: LabClient, refs: Refs, followed: Followed): Client
         return null;
     };
 
+    /**
+     * Of `xs`, a ref to the one a click on walks to in the fewest steps, which the bot can get to (`nearestGoals`): of
+     * those as near, the one the bot last acted on, else the first by its tile, x then y. A ref to nothing when it can
+     * get to none.
+     */
+    const nearest = <T extends {x: number; y: number}>(
+        xs: T[],
+        goal: (t: T) => Goal,
+        refOf: (t: T) => Ref,
+        kind: Ref["kind"],
+    ): Ref => {
+        const ts = [...xs].sort((p, q) => p.x - q.x || p.y - q.y);
+        const n = nearestGoals(w, ts.map(goal));
+        if (n === null) return ref(kind, -1);
+        const near = n.goals.map((i) => refOf(ts[i]));
+        const acted = followed.acted;
+        return near.find((r) => r.kind === acted?.kind && r.id === acted.id) ?? near[0];
+    };
+
     const blocked = (x: number, y: number): boolean => {
         const lx = x - w.midRegionBaseX;
         const lz = y - w.midRegionBaseZ;
@@ -150,42 +192,30 @@ export function clientView(c: LabClient, refs: Refs, followed: Followed): Client
 
     const fighting = (sprite: number) => sprite >= FIGHTING;
     const inv = client.inventory;
-    const count = (items: string[]) =>
-        inv.filter((i) => items.includes(itemName(i.id))).reduce((n, i) => n + i.amount, 0);
-    const shopItem = (item: string) =>
-        client.shop.open ? client.shop.items.find((i) => itemName(i.id) === item) : undefined;
-    const lastMessage = () => c.heard.at(-1);
+    // A world's equipment tab holds what is worn apart from the inventory; without one the inventory keeps it, marked worn.
+    const worn = [...client.equipment.values()];
+    const tab = c.flags.equipmentTab;
+    const count = (items: number[]) =>
+        [...inv, ...worn].filter((i) => items.includes(i.id)).reduce((n, i) => n + i.amount, 0);
+    const shopItem = (items: number[]) =>
+        client.shop.open ? client.shop.items.find((i) => items.includes(i.id)) : undefined;
     /** The NPC on the bot's tile in its fight. */
     const opponent = () =>
         fighting(me.sprite) ? v.npcs.find((n) => n.x === me.x && n.y === me.y && fighting(n.sprite)) : undefined;
 
-    const itemFact = (id: number, fact: string): Fact | undefined => {
-        const d = id >= 0 ? itemData(id) : null;
-        switch (fact) {
-            case "name":
-                return d?.name ?? "";
-            case "command":
-                return d?.command ?? "";
-            case "stackable":
-            case "members":
-            case "wearable":
-                return d?.[fact] ?? false;
-            case "value":
-            case "heals":
-            case "wieldLevel":
-                return d?.[fact] ?? NaN;
-            case "wieldSkill":
-                return d?.wieldSkill ?? "";
-            default:
-                return undefined;
-        }
-    };
-
     const mine = (name: string, args: unknown[] | null): Fact => {
         const a = args ?? [];
         const stats = client.stats;
-        const skill = SKILLS.indexOf(String(a[0]) as (typeof SKILLS)[number]);
+        const skill = ALL_SKILLS.indexOf(String(a[0]));
         switch (name) {
+            case "realm":
+                return realm;
+            case "tickMs":
+                return c.traits.tickMs;
+            case "idleTimeOut":
+                return c.traits.idleTimeOut;
+            case "idleInFights":
+                return c.traits.idleInFights;
             case "now":
                 return c.tick;
             case "x":
@@ -198,8 +228,14 @@ export function clientView(c: LabClient, refs: Refs, followed: Followed): Client
                 return stats && skill >= 0 ? stats.base[skill] : NaN;
             case "combatLevel":
                 return v.selfLook?.combat ?? NaN;
-            case "fatigue":
-                return client.fatigue === null ? NaN : Math.trunc((client.fatigue * 100) / 750);
+            case "fatigue": {
+                const f = client.sleep.open ? client.sleep.fatigue : client.fatigue;
+                return f === null ? NaN : Math.trunc((f * 100) / 750);
+            }
+            case "sleeping":
+                return client.sleep.open;
+            case "sleepWord":
+                return client.sleep.open ? SLEEP_WORD : "";
             case "inCombat":
                 return fighting(me.sprite);
             case "opponent": {
@@ -217,38 +253,46 @@ export function clientView(c: LabClient, refs: Refs, followed: Followed): Client
             case "combatStyle":
                 return COMBAT_STYLES[client.combatStyle ?? 0];
             case "prayer": {
-                const p = prayerNamed(String(a[0]));
-                return p !== null && client.prayers?.[p.id] === true;
+                const p = idsOf(a[0], "prayer").at(0);
+                return p !== undefined && client.prayers?.[p] === true;
             }
             case "walking":
                 return followed.walkingTo !== null;
-            case "stillTicks":
-                return followed.still;
+            case "movedAt":
+                return followed.movedAt;
             case "batching":
                 return false;
             case "deaths":
                 return client.deaths;
-            case "lastMessage":
-                return lastMessage()?.text ?? "";
-            case "lastMessageAt":
-                return lastMessage()?.tick ?? NaN;
             case "messages":
-                return c.heardNow.map((h) => h.text);
+                return c.heardNow.filter((h) => h.from === null).map((h) => h.text);
+            case "heardAt": {
+                const want = String(a[0]).toLowerCase();
+                for (let i = c.heard.length - 1; i >= 0; i--) {
+                    if (c.heard[i].text.toLowerCase().includes(want)) return c.heard[i].tick;
+                }
+                return NaN;
+            }
             case "inventory":
                 return inv.map((_, i) => ref("slot", i));
             case "freeSlots":
                 return INV_SIZE - inv.length;
             case "item": {
-                for (const want of names(a[0])) {
-                    const i = inv.findIndex((x) => itemName(x.id) === want);
+                // Its option as the compiler passes it: `worn`, undefined for any.
+                const worn = a[1];
+                const want = idsOf(a[0], "item");
+                for (const id of want) {
+                    const i = inv.findIndex((x) => x.id === id && (worn === undefined || x.wielded === worn));
                     if (i >= 0) return ref("slot", i);
                 }
+                if (tab && worn !== false)
+                    for (const id of want)
+                        for (const [s, x] of [...client.equipment].sort(([p], [q]) => p - q))
+                            if (x.id === id) return ref("worn", s);
                 return ref("slot", -1);
             }
-            case "itemInfo":
-                return ref("item", itemNamed(String(a[0]))?.id ?? -1);
             case "count":
-                return count(names(a[0]));
+                return count(idsOf(a[0], "item"));
             case "reachable": {
                 const x = Number(a[0]);
                 const y = Number(a[1]);
@@ -256,8 +300,14 @@ export function clientView(c: LabClient, refs: Refs, followed: Followed): Client
             }
             case "blocked":
                 return blocked(Number(a[0]), Number(a[1]));
-            case "wearing":
-                return inv.some((i) => i.wielded && names(a[0]).includes(itemName(i.id)));
+            case "worn":
+                return tab
+                    ? [...client.equipment.keys()].sort((p, q) => p - q).map((s) => ref("worn", s))
+                    : inv.flatMap((i, s) => (i.wielded ? [ref("slot", s)] : []));
+            case "wearing": {
+                const want = idsOf(a[0], "item");
+                return inv.some((i) => i.wielded && want.includes(i.id)) || worn.some((i) => want.includes(i.id));
+            }
             case "scenery":
                 return byDistance(v.scenery.values()).map(sceneryRef);
             case "walls":
@@ -269,26 +319,71 @@ export function clientView(c: LabClient, refs: Refs, followed: Followed): Client
             case "groundItems":
                 return byDistance(grounds().map((g) => ({x: g.t.x, y: g.t.y, r: g.r}))).map((g) => g.r);
             case "nearestScenery": {
-                const want = names(a[0]);
-                const t = byDistance(v.scenery.values()).find((x) => want.includes(sceneryData(x.id).name));
-                return t ? sceneryRef(t) : ref("scenery", -1);
+                const want = idsOf(a[0], "scenery");
+                const xs = [...v.scenery.values()].filter(
+                    (x) => want.includes(x.id) && offers(sceneryData(x.id, realm).commands, a[1]),
+                );
+                return nearest(
+                    xs,
+                    (x) => ({kind: "object", x: x.x, z: x.y, ...footprint(x), dir: x.dir ?? 0, id: x.id}),
+                    sceneryRef,
+                    "scenery",
+                );
             }
             case "nearestWall": {
-                const want = names(a[0]);
-                const t = byDistance(v.boundaries.values()).find((x) => want.includes(wallData(x.id).name));
-                return t ? wallRef(t) : ref("wall", -1);
+                const want = idsOf(a[0], "wall");
+                const xs = [...v.boundaries.values()].filter(
+                    (x) => want.includes(x.id) && offers(wallData(x.id, realm).commands, a[1]),
+                );
+                return nearest(
+                    xs,
+                    (x) => ({kind: "boundary", x: x.x, z: x.y, dir: x.dir ?? 0, id: x.id}),
+                    wallRef,
+                    "wall",
+                );
             }
             case "nearestNpc": {
-                const want = names(a[0]);
-                const n = byDistance(v.npcs).find((x) => want.includes(npcData(x.id).name));
-                return n ? npcRef(n) : ref("npc", -1);
+                const want = idsOf(a[0], "npc");
+                // Its options as the compiler passes them: the command, then whether in a fight, as `inCombat` reads it.
+                const xs = v.npcs.filter(
+                    (x) =>
+                        want.includes(x.id) &&
+                        offers(npcData(x.id, realm).commands, a[1]) &&
+                        (a[2] === undefined || fighting(x.sprite) === a[2]),
+                );
+                return nearest(xs, (x) => ({kind: "tile", x: x.x, z: x.y, beside: true}), npcRef, "npc");
             }
             case "nearestGroundItem": {
-                const want = names(a[0]);
-                const g = byDistance(grounds().map((x) => ({x: x.t.x, y: x.t.y, id: x.t.id, r: x.r}))).find((x) =>
-                    want.includes(itemName(x.id)),
+                const want = idsOf(a[0], "item");
+                const xs = grounds().filter((g) => want.includes(g.t.id));
+                // A take reaches an item from its tile, or from beside it where scenery stands on the tile
+                // (GroundItemTake.java:51).
+                return nearest(
+                    xs.map((g) => ({x: g.t.x, y: g.t.y, r: g.r})),
+                    (g) => ({kind: "tile", x: g.x, z: g.y, beside: v.sceneryOn(g.x, g.y) !== undefined}),
+                    (g) => g.r,
+                    "ground",
                 );
-                return g ? g.r : ref("ground", -1);
+            }
+            case "sceneryAt": {
+                const x = Number(a[0]);
+                const y = Number(a[1]);
+                const want = a[2] === undefined ? null : idsOf(a[2], "scenery");
+                const t = [...v.scenery.values()].find((s) => {
+                    const f = footprint(s);
+                    const on = x >= s.x && x < s.x + f.w && y >= s.y && y < s.y + f.h;
+                    return on && (want === null || want.includes(s.id));
+                });
+                return t ? sceneryRef(t) : ref("scenery", -1);
+            }
+            case "wallAt": {
+                const x = Number(a[0]);
+                const y = Number(a[1]);
+                const want = a[2] === undefined ? null : idsOf(a[2], "wall");
+                const t = [...v.boundaries.values()].find(
+                    (b) => b.x === x && b.y === y && (want === null || want.includes(b.id)),
+                );
+                return t ? wallRef(t) : ref("wall", -1);
             }
             case "nearestPlayer": {
                 const p = byDistance(v.players.filter((x) => x.index !== me.index)).at(0);
@@ -301,20 +396,28 @@ export function clientView(c: LabClient, refs: Refs, followed: Followed): Client
             case "banked": {
                 const seen = c.bankSeen;
                 if (seen === null) return NaN;
-                const want = names(a[0]);
+                const want = idsOf(a[0], "item");
                 let n = 0;
-                for (const [id, amount] of seen) if (want.includes(itemName(id))) n += amount;
+                for (const [id, amount] of seen) if (want.includes(id)) n += amount;
                 return n;
             }
             case "shopOpen":
                 return client.shop.open;
             case "shopStock":
-                return shopItem(String(a[0]))?.amount ?? 0;
+                return shopItem(idsOf(a[0], "item"))?.amount ?? 0;
             case "shopPrice": {
-                const s = shopItem(String(a[0]));
+                const s = shopItem(idsOf(a[0], "item"));
                 const sh = client.shop;
                 if (!s) return NaN;
-                return shopPrice(itemData(s.id).value, s.base, sh.buyModifier, true, 1, s.amount, sh.sensitivity ?? 1);
+                return shopPrice(
+                    itemData(s.id, realm).value,
+                    s.base,
+                    sh.buyModifier,
+                    true,
+                    1,
+                    s.amount,
+                    sh.sensitivity ?? 1,
+                );
             }
             default:
                 throw new Error(`bot.${name}`);
@@ -322,28 +425,23 @@ export function clientView(c: LabClient, refs: Refs, followed: Followed): Client
     };
 
     const of = (r: Ref, name: string, args: unknown[] | null): Fact => {
-        if (r.kind === "item") {
-            const f = itemFact(r.id, name);
-            if (f === undefined) throw new Error(`an item's ${name}`);
-            return f;
-        }
-        if (r.kind === "slot") {
-            const slot = r.id >= 0 ? inv.at(r.id) : undefined;
+        if (r.kind === "slot" || r.kind === "worn") {
+            const slot = r.kind === "worn" ? client.equipment.get(r.id) : r.id >= 0 ? inv.at(r.id) : undefined;
             switch (name) {
-                case "exists":
+                case "present":
                     return slot != null;
+                case "def":
+                    return def("item", slot?.id ?? -1);
                 case "amount":
                     return slot?.amount ?? 0;
                 case "worn":
-                    return slot?.wielded ?? false;
+                    return r.kind === "worn" ? slot !== undefined : (inv.at(r.id)?.wielded ?? false);
             }
-            const f = itemFact(slot?.id ?? -1, name);
-            if (f === undefined) throw new Error(`an item's ${name}`);
-            return f;
+            throw new Error(`an inventory item's ${name}`);
         }
         const at = r.id >= 0 ? locate(r) : null;
         switch (name) {
-            case "exists":
+            case "present":
                 return at !== null;
             case "x":
                 return at ? at.x : NaN;
@@ -351,49 +449,30 @@ export function clientView(c: LabClient, refs: Refs, followed: Followed): Client
                 return at ? at.y : NaN;
             case "distance":
                 return at ? dist(at.x, at.y, me.x, me.y) : Infinity;
+            case "def":
+                switch (r.kind) {
+                    case "scenery":
+                    case "wall":
+                        return def(r.kind, at?.thing?.id ?? -1);
+                    case "npc":
+                        return def("npc", at?.npc?.id ?? -1);
+                    case "ground":
+                        return def("item", at?.thing?.id ?? -1);
+                }
+                break;
         }
         if (at === null) {
-            if (name === "gives" || name === "gives2") return [];
-            if (["name", "command1", "command2", "command", "wieldSkill"].includes(name)) return "";
-            if (["inCombat", "stackable", "members", "wearable", "sees"].includes(name)) return false;
+            if (name === "name") return "";
+            if (name === "inCombat" || name === "sees") return false;
+            // The custom client is sent no ground item's amount.
+            if (name === "amount") return r.kind === "ground" ? 1 : NaN;
             return NaN;
         }
         switch (r.kind) {
-            case "scenery": {
-                const d = sceneryData(at.thing?.id ?? 0);
-                if (name === "name") return d.name;
-                if (name === "command1") return d.command1;
-                if (name === "command2") return d.command2;
-                if (name === "width") return d.width;
-                if (name === "height") return d.height;
-                if (name === "level") return d.gathers[0]?.level ?? NaN;
-                if (name === "gives") return d.gathers[0]?.gives ?? [];
-                if (name === "level2") return d.gathers[1]?.level ?? NaN;
-                if (name === "gives2") return d.gathers[1]?.gives ?? [];
-                break;
-            }
-            case "wall": {
-                const d = wallData(at.thing?.id ?? 0);
-                if (name === "name") return d.name;
-                if (name === "command1") return d.command1;
-                if (name === "command2") return d.command2;
-                break;
-            }
             case "npc": {
                 const n = at.npc;
                 if (n === undefined) break;
-                const d = npcData(n.id);
                 switch (name) {
-                    case "name":
-                    case "command1":
-                    case "command2":
-                    case "combatLevel":
-                    case "maxHit":
-                    case "attack":
-                    case "strength":
-                    case "defense":
-                    case "hits":
-                        return d[name];
                     case "inCombat":
                         return fighting(n.sprite);
                     case "hitsPercent": {
@@ -403,7 +482,7 @@ export function clientView(c: LabClient, refs: Refs, followed: Followed): Client
                     case "sees":
                         return sees(n.x, n.y, Number(args?.[0]), Number(args?.[1]));
                     case "shopPrice": {
-                        const id = itemNamed(String(args?.[0]))?.id;
+                        const id = idsOf(args?.[0], "item").at(0);
                         return id === undefined ? NaN : (c.shopsSeen.get(n.id)?.get(id) ?? NaN);
                     }
                 }
@@ -415,13 +494,10 @@ export function clientView(c: LabClient, refs: Refs, followed: Followed): Client
                 if (name === "combatLevel") return look?.combat ?? NaN;
                 break;
             }
-            case "ground": {
+            case "ground":
                 // The custom client is sent no ground item's amount.
                 if (name === "amount") return 1;
-                const f = itemFact(at.thing?.id ?? -1, name);
-                if (f !== undefined) return f;
                 break;
-            }
         }
         throw new Error(`a ${r.kind}'s ${name}`);
     };

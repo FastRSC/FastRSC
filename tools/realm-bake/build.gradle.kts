@@ -32,4 +32,9 @@ tasks.withType<JavaCompile>().configureEach {
 tasks.test {
     useJUnitPlatform()
     maxHeapSize = "1g"
+    // ItemSpritesTest: the client's cache, and the items each realm's server defines.
+    inputs.dir(rootDir.resolve("clients/openrsc/Client_Base/Cache")).withPropertyName("clientCache")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.file(rootDir.resolve("web/frontend/src/lab/bots/gamedata/realms.json")).withPropertyName("realms")
+        .withPathSensitivity(PathSensitivity.NONE)
 }

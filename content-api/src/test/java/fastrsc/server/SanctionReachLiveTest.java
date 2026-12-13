@@ -26,6 +26,9 @@ import org.junit.jupiter.api.io.TempDir;
 @SuppressWarnings("try")
 class SanctionReachLiveTest {
 
+    /** {@link ContentLiveWorld#LIVE} on ticks of 160 ms; without the test capability each duration keeps its ms. */
+    private static final Map<String, String> LIVE = ContentLiveWorld.with(Map.of("game_tick", "160"), ContentLiveWorld.LIVE);
+
     private static final ContentLiveWorld.Character[] CAST = {
         new ContentLiveWorld.Character("boss", 1, 120, 648), new ContentLiveWorld.Character("smod", 2, 120, 649),
         new ContentLiveWorld.Character("pmod", 8, 120, 650), new ContentLiveWorld.Character("pleb", 10, 120, 644, "10.5.5.5"),
@@ -37,7 +40,7 @@ class SanctionReachLiveTest {
 
     @Test
     void aMuteForGoodIsNeitherLiftedNorShortenedBelowModerator(@TempDir Path dir) throws Exception {
-        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", Map.of(), CAST);
+        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", ContentLiveWorld.QUICK, CAST);
                 ContentLiveWorld.Client boss = live.logIn("boss");
                 ContentLiveWorld.Client pmod = live.logIn("pmod");
                 ContentLiveWorld.Client pleb = live.logIn("pleb")) {
@@ -71,7 +74,7 @@ class SanctionReachLiveTest {
     /** {@code ::unmuteall} and {@code ::muteall} of a webclient-only player, muted alone, test the player named too. */
     @Test
     void aWebclientOnlyPlayerNamedByMuteAllIsHeldToTheRule(@TempDir Path dir) throws Exception {
-        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", Map.of(), CAST);
+        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", ContentLiveWorld.QUICK, CAST);
                 ContentLiveWorld.Client boss = live.logIn("boss");
                 ContentLiveWorld.Client pmod = live.logIn("pmod")) {
             live.ticks(3);
@@ -93,7 +96,7 @@ class SanctionReachLiveTest {
      */
     @Test
     void aMuteTheStaffIndexHasNotTakenYetHolds(@TempDir Path dir) throws Exception {
-        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", Map.of(), CAST);
+        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", ContentLiveWorld.QUICK, CAST);
                 ContentLiveWorld.Client boss = live.logIn("boss");
                 ContentLiveWorld.Client pmod = live.logIn("pmod")) {
             live.ticks(3);
@@ -116,7 +119,7 @@ class SanctionReachLiveTest {
      */
     @Test
     void aSlowStoreHoldsNoTickAndOneThatFailsRefuses(@TempDir Path dir) throws Exception {
-        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", ContentLiveWorld.LIVE, CAST);
+        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", LIVE, CAST);
                 ContentLiveWorld.Client pmod = live.logIn("pmod");
                 Database db = Database.open(live.database())) {
             live.ticks(3);
@@ -157,7 +160,7 @@ class SanctionReachLiveTest {
     /** A read the store holds past the limit refuses the command as one that fails, and the queue goes on. */
     @Test
     void aReadPastTheLimitIsRefused(@TempDir Path dir) throws Exception {
-        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", ContentLiveWorld.LIVE, CAST);
+        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", LIVE, CAST);
                 ContentLiveWorld.Client pmod = live.logIn("pmod");
                 Database db = Database.open(live.database())) {
             live.ticks(3);
@@ -190,7 +193,7 @@ class SanctionReachLiveTest {
      */
     @Test
     void aSanctionTheWorldTakesWhileTheReadWaitsIsTestedAtTheFinish(@TempDir Path dir) throws Exception {
-        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", ContentLiveWorld.LIVE, CAST);
+        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", LIVE, CAST);
                 ContentLiveWorld.Client pmod = live.logIn("pmod");
                 Database db = Database.open(live.database())) {
             live.ticks(3);
@@ -213,7 +216,7 @@ class SanctionReachLiveTest {
      */
     @Test
     void aCommandThatNeedsNoReadWaitsForTheOneBeforeIt(@TempDir Path dir) throws Exception {
-        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", ContentLiveWorld.LIVE, CAST);
+        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", LIVE, CAST);
                 ContentLiveWorld.Client pmod = live.logIn("pmod");
                 ContentLiveWorld.Client pleb = live.logIn("pleb");
                 Database db = Database.open(live.database())) {
@@ -244,7 +247,7 @@ class SanctionReachLiveTest {
      */
     @Test
     void aMuteAfterAMuteAllOfItsPlayerOrARelatedOneFinishesAfterIt(@TempDir Path dir) throws Exception {
-        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", ContentLiveWorld.LIVE, CAST);
+        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", LIVE, CAST);
                 ContentLiveWorld.Client pmod = live.logIn("pmod");
                 Database db = Database.open(live.database())) {
             live.ticks(3);
@@ -304,7 +307,7 @@ class SanctionReachLiveTest {
 
     @Test
     void aHostHeldForGoodIsNotShortenedBelowAdmin(@TempDir Path dir) throws Exception {
-        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", Map.of(), CAST);
+        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", ContentLiveWorld.QUICK, CAST);
                 ContentLiveWorld.Client boss = live.logIn("boss");
                 ContentLiveWorld.Client smod = live.logIn("smod")) {
             live.ticks(3);
@@ -327,7 +330,7 @@ class SanctionReachLiveTest {
 
     @Test
     void anAddressThatNamesNoHostRelatesNoOne(@TempDir Path dir) throws Exception {
-        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", Map.of(), CAST);
+        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", ContentLiveWorld.QUICK, CAST);
                 ContentLiveWorld.Client smod = live.logIn("smod");
                 Database db = Database.open(live.database())) {
             live.ticks(3);

@@ -1,0 +1,5 @@
+import {gather, inventoryFull, lowHP, walkTo} from "@fastrsc/library";
+
+export function onTick(): Action {
+return ItemDef.byId(10) == ItemId.COINS ? done() : idle();
+}

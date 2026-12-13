@@ -1,15 +1,32 @@
 // Chops willows and drops the logs where it stands, after WoodcutterV2 with its logs dropped.
 
-import {bot, done, drop, idle, interact, list, type Action, type Items, type SceneryNames} from "@fastrsc/bot";
-import {buyOne, eat, gather, have, lowHP, walkNear, walkTo} from "@fastrsc/library";
+import {buyOne, eat, gather, have, lowHP, sleep, walkNear, walkTo} from "@fastrsc/library";
 
-const food: Items = ["Shark", "Lobster", "Trout"];
-const axes: Items = ["rune Axe", "Adamantite Axe", "Mithril Axe", "Steel Axe", "Iron Axe", "bronze Axe"];
-const logs: Items = ["Willow Logs", "Oak Logs", "Logs"];
-const trees: SceneryNames = "Willow Tree";
+export const scriptConfig: ScriptConfig = {
+    lab: {
+        // Seers' Village: the willows north of its bank.
+        start: {x: 505, y: 441},
+        stats: {Woodcut: 30},
+        inventory: [{item: ItemId.IRON_AXE, amount: 1, worn: true}],
+    },
+};
+
+const food: Items = [ItemId.SHARK, ItemId.LOBSTER, ItemId.TROUT];
+const axes: Items = [
+    ItemId.RUNE_AXE,
+    ItemId.ADAMANTITE_AXE,
+    ItemId.MITHRIL_AXE,
+    ItemId.STEEL_AXE,
+    ItemId.IRON_AXE,
+    ItemId.BRONZE_AXE,
+];
+const logs: Items = [ItemId.WILLOW_LOGS, ItemId.OAK_LOGS, ItemId.LOGS];
+const trees: SceneryDefs = SceneryId.TREE_WILLOW;
 
 export function onTick(): Action {
-    return heal() ?? fight() ?? getAxe() ?? have(1, axes, true) ?? shed() ?? gather(trees) ?? walkTo(506, 440);
+    return (
+        heal() ?? fight() ?? getAxe() ?? have(1, axes, true) ?? sleep() ?? shed() ?? gather(trees) ?? walkTo(506, 440)
+    );
 }
 
 /** Eats when low, while it has food. */
@@ -25,8 +42,8 @@ function fight(): Action {
 /** An axe: from the bank when it may have one, else bought from Bob. */
 function getAxe(): Action {
     if (bot.count(axes) > 0) return done();
-    if (bot.banked(axes) != 0) return walkNear("Banker", 501, 450) ?? have(1, axes, false);
-    return buyOne(axes, "Bob", 124, 669);
+    if (bot.banked(axes) != 0) return walkNear(NpcId.BANKER, 501, 450) ?? have(1, axes, false);
+    return buyOne(axes, NpcId.BOB, 124, 669);
 }
 
 /**
@@ -39,10 +56,10 @@ function shed(): Action {
     let seen = 0;
     let drops: Action[] = [];
     for (const slot of bot.inventory) {
-        if (!list(logs).includes(slot.name)) continue;
+        if (!list(logs).includes(slot.def)) continue;
         seen += 1;
-        if (seen > held - 3) drops = [drop(slot), ...drops];
+        if (seen > held - 3) drops = [bot.drop(slot), ...drops];
     }
     const tree = bot.nearestScenery(trees);
-    return [...drops, tree.exists ? interact(tree) : done()];
+    return [...drops, tree ? bot.interact(tree) : done()];
 }

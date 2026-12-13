@@ -1,0 +1,6 @@
+import {gather, inventoryFull, lowHP, walkTo} from "@fastrsc/library";
+export const scriptConfig = {lab: {quests: {"Cook's Assistant": -1}, cache: {"a b": "x\n😀", t: true, n: 0}}};
+
+export function onTick(): Action {
+return done();
+}

@@ -130,12 +130,11 @@ public final class Operator implements AutoCloseable {
         for (DeploymentConfig.World w : config.worlds()) {
             if (w.realm().equals(realm)) {
                 try {
-                    fastrsc.world.config.ConfSettings raw = ImportCli.raw(w);
                     ServerConfig sc = ImportCli.conf(w);
                     fastrsc.world.defs.Definitions defs = fastrsc.world.defs.DefinitionLoader.load(w.dataRoot().resolve("conf/server"), sc)
                             .definitions();
                     SkillTable skills = SkillTable.of(sc);
-                    boolean uncapped = fastrsc.server.Settings.uncappedExperience(raw);
+                    boolean uncapped = fastrsc.server.player.Xp.uncapped(sc);
                     return new fastrsc.server.staff.StoredEdits(defs, ImportCli.maxBankSize(sc), sc.game().restrictItemId(),
                             sc.game().playerLevelLimit(), uncapped, fastrsc.server.staff.StoredEdits.experienceCap(sc, uncapped),
                             sc.game().wantFatigue(),

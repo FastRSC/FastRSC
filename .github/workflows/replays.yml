@@ -190,12 +190,8 @@ jobs:
         with:
           distribution: temurin
           java-version-file: ${{ env.TREE }}/.tool-versions
-      # Not for a lab branch: its build would write the Gradle cache, which a fork's pull request can restore.
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-        if: ${{ !inputs.source }}
-      # For a lab branch, ci.yml's dependencies of the public tree, restored and never saved, as checks.yml's.
+      # ci.yml's dependencies of the public tree, restored and never saved, as checks.yml's.
       - name: Dependencies (ci.yml's)
-        if: ${{ inputs.source }}
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |

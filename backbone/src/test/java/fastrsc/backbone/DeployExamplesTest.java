@@ -110,26 +110,26 @@ class DeployExamplesTest {
     }
 
     /**
-     * {@code uncapped_experience} is the realm's: a world's own override of it is refused at boot, since a world holding
+     * {@code want_experience_cap} is the realm's: a world's own override of it is refused at boot, since a world holding
      * experience otherwise would save a count past an unsigned int's as that int's top. It keeps the realm's one value:
      * a deliberate deviation (design §2, D-uncapped-experience).
      */
     @Test
-    void a_worlds_own_uncapped_experience_is_refused() throws Exception {
+    void a_worlds_own_experience_cap_is_refused() throws Exception {
         Properties p = new Properties();
         p.setProperty("database.url", "jdbc:postgresql://localhost/fastrsc");
         p.setProperty("database.user", "fastrsc");
         p.setProperty("realms", "radium");
         p.setProperty("realm.radium.data_root", "/srv/fastrsc/server");
         p.setProperty("realm.radium.conf", "/etc/fastrsc/radium.conf");
-        p.setProperty("realm.radium.overrides", "uncapped_experience=true");
+        p.setProperty("realm.radium.overrides", "want_experience_cap=false");
         p.setProperty("world.1.name", "One");
         p.setProperty("world.1.realm", "radium");
-        assertEquals("true", DeploymentConfig.of(p, dir).worlds().getFirst().overrides().get("uncapped_experience"));
-        p.setProperty("world.1.overrides", "uncapped_experience=false");
+        assertEquals("false", DeploymentConfig.of(p, dir).worlds().getFirst().overrides().get("want_experience_cap"));
+        p.setProperty("world.1.overrides", "want_experience_cap=true");
         IllegalArgumentException e = org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
                 () -> DeploymentConfig.of(p, dir));
-        assertTrue(e.getMessage().contains("uncapped_experience, which is the realm's"), e.getMessage());
+        assertTrue(e.getMessage().contains("want_experience_cap, which is the realm's"), e.getMessage());
     }
 
     /**
@@ -167,7 +167,7 @@ class DeployExamplesTest {
     private static final Map<String, String> ADDED = Map.ofEntries(Map.entry("stop_countdown_seconds", "60"),
             Map.entry("game_logs", "all"), Map.entry("not_built", "contain"), Map.entry("rock_respawn_percent", "100"),
             Map.entry("respawn_population", "1000"), Map.entry("item_respawn_percent", "100"),
-            Map.entry("uncapped_experience", "true"), Map.entry("auction_max_listings_per_item", "5"),
+            Map.entry("auction_max_listings_per_item", "5"),
             Map.entry("public_clients_only", "true"), Map.entry("fastrsc_websocket", "true"),
             Map.entry("upstream_websocket", "false"), Map.entry("password_changes", "false"), Map.entry("password_logins", "true"),
             Map.entry("account_recovery", "false"));
@@ -197,6 +197,7 @@ class DeployExamplesTest {
             expected.replaceAll((k, v) -> k.startsWith("want_discord_") ? "false" : v);
             if (r[0].equals("kimchi")) {
                 expected.put("welcome_text", "Enjoy botting on this coleslaw-like world!");
+                expected.put("want_experience_cap", "false");
             }
             ADDED.forEach((k, v) -> assertEquals(v, actual.remove(k), r[0] + ": " + k));
             assertEquals("on", actual.remove(fastrsc.server.staff.StaffCommands.AUCTION_DELETE), r[0]);

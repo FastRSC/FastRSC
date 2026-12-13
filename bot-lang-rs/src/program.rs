@@ -3,7 +3,7 @@
 //! resolved (locals and globals to slots, calls to functions, facts and commands to enums), and a list of literals is
 //! made once. One `Program` serves every bot that runs the script.
 
-use crate::api::{Command, CompareOp, MAIN, MathFn, Name};
+use crate::api::{Command, CompareOp, MAIN, MathFn, Name, def_kind};
 use serde_json::Value as Json;
 use std::collections::HashMap;
 
@@ -110,12 +110,28 @@ pub(crate) enum X {
         n: u32,
         has: bool,
     },
+    /// `opt` for `e?.name`: undefined when `e` is, and so is the rest of its chain.
     Member {
         e: u32,
         name: Name,
         args: u32,
         n: u32,
         has: bool,
+        opt: bool,
+    },
+    /// A chain with a `?.` in it.
+    Chain(u32),
+    /// A def the script names: `text` its name, as the trace says it.
+    Def {
+        kind: u8,
+        id: i32,
+        text: u32,
+    },
+    /// A def looked up by the value of `e`: by its name, or its id.
+    DefOf {
+        kind: u8,
+        by_name: bool,
+        e: u32,
     },
     Math {
         f: MathFn,
@@ -690,7 +706,29 @@ impl Lower {
                 let name = str_of(e, "name")?;
                 let name = Name::of(name).ok_or_else(|| format!("no fact `{name}`"))?;
                 let (args, n, has) = self.opt_args(e)?;
-                X::Member { e: on, name, args, n, has }
+                let opt = match e.get("opt") {
+                    None => false,
+                    Some(o) => o.as_bool().ok_or_else(|| format!("`opt` is not a boolean in {}", short(e)))?,
+                };
+                X::Member { e: on, name, args, n, has, opt }
+            }
+            "chain" => X::Chain(self.expr(get(e, "e")?)?),
+            "def" => {
+                let kind = str_of(e, "kind")?;
+                let kind = def_kind(kind).ok_or_else(|| format!("no def kind `{kind}`"))?;
+                let id = u32_of(e, "id")?;
+                let id = i32::try_from(id).map_err(|_| format!("def id {id}"))?;
+                X::Def { kind, id, text: self.intern(str_of(e, "text")?) }
+            }
+            "defOf" => {
+                let kind = str_of(e, "kind")?;
+                let kind = def_kind(kind).ok_or_else(|| format!("no def kind `{kind}`"))?;
+                let by_name = match str_of(e, "by")? {
+                    "name" => true,
+                    "id" => false,
+                    by => return Err(format!("a lookup by {by}")),
+                };
+                X::DefOf { kind, by_name, e: self.expr(get(e, "e")?)? }
             }
             "math" => {
                 let name = str_of(e, "name")?;

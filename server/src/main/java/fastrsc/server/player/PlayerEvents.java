@@ -26,8 +26,30 @@ public final class PlayerEvents {
     private static final int JAGEX_IDLE_LIMIT = 300000;
     private static final int JAGEX_WARNING_TICKS = 500;
     private static final int JAGEX_TIME_OUT_TICKS = 600;
+    /** On every other world, the time-out a minute after the warning (GameStateUpdater.java:121). */
+    private static final int TIME_OUT_AFTER_WARNING_MS = 60000;
 
     private PlayerEvents() {}
+
+    /**
+     * A world's movement timer as its players meet it: whether a fight's ticks count towards the time-out, and the ticks
+     * from the warning to the time-out of a player who does not move.
+     */
+    public record IdleTimer(boolean countsFights, int timeOutTicks) {}
+
+    /** The movement timer of a world at {@code gameTick} ms a tick and an {@code idle_timer} of {@code idleLimit} ms. */
+    public static IdleTimer idleTimer(int gameTick, int idleLimit) {
+        if (jagexCount(gameTick, idleLimit)) {
+            return new IdleTimer(false, JAGEX_TIME_OUT_TICKS - JAGEX_WARNING_TICKS);
+        }
+        // Game time moves a tick at a time, so each limit is met on the first tick at or past it.
+        int warned = (idleLimit + gameTick - 1) / gameTick;
+        return new IdleTimer(true, (idleLimit + TIME_OUT_AFTER_WARNING_MS + gameTick - 1) / gameTick - warned);
+    }
+
+    private static boolean jagexCount(int gameTick, int idleLimit) {
+        return gameTick == JAGEX_TICK && idleLimit == JAGEX_IDLE_LIMIT;
+    }
 
     /** {@code Player.setLoggedIn(true)}. */
     public static void loggedIn(GameWorld world, Player p, SkillTable skills, fastrsc.server.combat.Poison poison) {
@@ -352,11 +374,11 @@ public final class PlayerEvents {
         } else if (!p.inCombat()) {
             p.stillTicks++;
         }
-        boolean counted = world.gameTick == JAGEX_TICK && timeoutLimit == JAGEX_IDLE_LIMIT;
+        boolean counted = jagexCount(world.gameTick, timeoutLimit);
         if (p.warnedToMove) {
             // The movement time-out: forced, so it does not wait out a fight; only a duel's fight keeps it off
             // (GameStateUpdater.java:121-127).
-            boolean timedOut = counted ? p.stillTicks >= JAGEX_TIME_OUT_TICKS : now - p.lastMoved >= timeoutLimit + 60000;
+            boolean timedOut = counted ? p.stillTicks >= JAGEX_TIME_OUT_TICKS : now - p.lastMoved >= timeoutLimit + TIME_OUT_AFTER_WARNING_MS;
             if (timedOut && p.loggedIn && !p.hasElevatedPrivileges() && !(p.inCombat() && p.duel.active)) {
                 p.unregister(Player.Force.FORCED, fastrsc.server.persist.LoginHistory.End.IDLE, null);
             } else if (p.hasMoved) {

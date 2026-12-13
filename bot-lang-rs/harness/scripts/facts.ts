@@ -1,10 +1,9 @@
 // Facts compared with numbers, as the host tests them, either way round; and what falls back to reading both sides.
 
-import {bot, done, idle, list, walk, WARNING, type Action, type Items} from "@fastrsc/bot";
-import {gather, inventoryFull, lowHP} from "@fastrsc/library";
+import {gather, inventoryFull, lowHP, poisoned, toldToMove} from "@fastrsc/library";
 
 let turn = 0;
-const coins: Items = "Coins";
+const coins: Items = ItemId.COINS;
 let tally = 0;
 const home = spot();
 const limit = 10;
@@ -14,57 +13,73 @@ function spot(): number {
 }
 
 function score(): number {
-    const tree = bot.nearestScenery(["Willow Tree"]);
-    const npc = bot.nearestNpc(["Goblin"]);
+    const tree = bot.nearestScenery([SceneryId.TREE_WILLOW]);
+    const npc = bot.nearestNpc([NpcId.GOBLIN_LVL7]);
     const c = [
         bot.x > 5,
         5 < bot.x,
         bot.x == bot.y,
         bot.level("Hits") * 2 < bot.maxLevel("Hits"),
         bot.maxLevel("Hits") >= limit,
-        tree.x <= 20,
-        20 >= tree.y,
-        tree.distance != Infinity,
-        npc.hitsPercent > 0,
-        bot.lastMessage == "x",
-        "Hi" != bot.lastMessage,
+        (tree?.x ?? 99) <= 20,
+        20 >= (tree?.y ?? 0),
+        tree != undefined,
+        (npc?.hitsPercent ?? 0) > 0,
+        (bot.messages.at(-1) ?? "") == "x",
+        "Hi" != (bot.messages.at(-1) ?? ""),
         bot.inCombat == 0,
-        bot.lastMessage != 1,
+        (bot.messages.at(-1) ?? "") != 1,
         bot.inventory.length > 2,
         bot.menu.length >= 0,
         bot.freeSlots - 1 > tally % 30,
-        bot.count(["Coins"]) >= bot.now % 7,
-        bot.nearestPlayer.combatLevel != 40,
-        tree.x - 1 < 19,
-        (turn % 2 == 0 ? tree : npc).x > 3,
-        bot.count("Coins") == bot.count(["Coins"]),
+        bot.count([ItemId.COINS]) >= bot.now % 7,
+        bot.nearestPlayer?.combatLevel != 40,
+        (tree?.x ?? 0) - 1 < 19,
+        ((turn % 2 == 0 ? tree : npc)?.x ?? 0) > 3,
+        bot.count(ItemId.COINS) == bot.count([ItemId.COINS]),
         list(coins).length == 1,
-        list(["Trout", "Coins"]).includes("Coins"),
-        bot.nearestNpc("Goblin").x == npc.x,
+        list([ItemId.TROUT, ItemId.COINS]).includes(ItemDef.byName("Coins")),
+        bot.nearestNpc(NpcId.GOBLIN_LVL7)?.x == npc?.x,
         bot.combatRounds >= 3,
-        bot.opponent.maxHit > 0,
-        bot.opponent.exists,
-        bot.playerOpponent.exists,
+        (bot.opponent?.def.maxHit ?? 0) > 0,
+        bot.opponent !== undefined,
+        !bot.playerOpponent,
         bot.combatStyle == "Aggressive",
-        bot.prayer("Thick skin"),
+        bot.prayer(PrayerId.THICK_SKIN),
         bot.messages.length > 0,
+        bot.now - bot.heardAt("wood") < 20,
+        bot.heardAt("Please move to a new area") >= bot.movedAt,
+        bot.movedAt > turn,
+        bot.worn.length > 0 && bot.worn[0].worn,
+        bot.now * bot.tickMs > 60000,
+        bot.idleInFights || bot.idleTimeOut > 99,
+        poisoned(),
+        toldToMove(),
         bot.blocked(bot.x + 1, bot.y),
         bot.walls.length > turn % 5,
-        bot.nearestWall("Doorframe").distance < 5,
-        bot.itemInfo("Coins").value == 1,
-        bot.itemInfo("Iron Axe").wieldLevel <= bot.level("Attack"),
-        bot.item(["Trout"]).heals > 5,
-        tree.level <= bot.level("Woodcut"),
-        tree.gives.includes("Willow Logs"),
-        npc.maxHit + npc.hits > npc.defense,
-        npc.sees(bot.x, bot.y),
-        bot.nearestNpc("Bob").shopPrice("Iron Axe") > 50,
+        (bot.nearestWall(WallId.DOORFRAME)?.distance ?? 9) < 5,
+        ItemId.COINS.value == 1,
+        (ItemDef.byId(bot.now % 20)?.wieldLevel ?? 0) <= bot.level("Attack"),
+        ItemDef.byId(5000 + turn) === undefined,
+        (bot.item([ItemId.TROUT])?.def.heals ?? 0) > 5,
+        bot.item(ItemId.BRONZE_AXE, {worn: true})?.worn ?? false,
+        bot.item([ItemId.TROUT, ItemId.BRONZE_AXE], {worn: false}) !== undefined,
+        tree ? tree.def.level <= bot.level("Woodcut") : false,
+        tree?.def.gives.includes(ItemId.WILLOW_LOGS) ?? false,
+        tree?.def == SceneryId.TREE_WILLOW,
+        tree && bot.sceneryAt(tree.x, tree.y)?.def == tree.def,
+        bot.sceneryAt(bot.x, bot.y) ? true : false,
+        (bot.wallAt(bot.x, bot.y, WallId.DOORFRAME)?.def.id ?? -1) >= 0,
+        npc ? npc.def.maxHit + npc.def.hits > npc.def.defense : false,
+        npc?.sees(bot.x, bot.y) ?? false,
+        (bot.nearestNpc(NpcId.BOB)?.shopPrice(ItemId.IRON_AXE) ?? 0) > 50,
+        (bot.nearestNpc(NpcId.GOBLIN_LVL7) ?? bot.nearestNpc(NpcId.BANKER))?.def == NpcId.BANKER,
     ];
     let n = 0;
     let i = 1;
     for (const x of c) {
         if (x) n += i;
-        i *= 2;
+        i = (i * 2) % 1000003;
     }
     for (const m of bot.messages) n += m.length;
     return n;
@@ -73,7 +88,7 @@ function score(): number {
 export function onTick(): Action {
     turn += 1;
     tally = score();
-    if (spot() == home && turn > 3) return walk(home % 100 > 10 ? 3 : 19, 9);
+    if (spot() == home && turn > 3) return bot.walk(home % 100 > 10 ? 3 : 19, 9);
     if (lowHP() || inventoryFull()) return done(WARNING, `${tally}`);
-    return turn % 4 == 0 ? gather(["Willow Tree"]) : turn % 4 == 1 ? idle() : done();
+    return turn % 4 == 0 ? gather([SceneryId.TREE_WILLOW]) : turn % 4 == 1 ? idle() : done();
 }

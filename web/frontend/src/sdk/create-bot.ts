@@ -25,7 +25,10 @@ const pkg = {
     private: true,
     type: "module",
     scripts: {start: "fastrsc run"},
-    devDependencies: {"@fastrsc/bot": own.version, "@fastrsc/library": own.version},
+    devDependencies: {
+        "@fastrsc/bot": own.version,
+        "@fastrsc/library": own.version,
+    },
 };
 writeFileSync(resolve(dir, "package.json"), `${JSON.stringify(pkg, null, 2)}\n`);
 

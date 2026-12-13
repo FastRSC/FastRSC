@@ -26,7 +26,12 @@ export function PackWindow({items, names}: {items: PackItem[]; names: Record<str
     const slot = (item: PackItem) => (
         <Tooltip key={item.id} content={names?.[String(item.id)] ?? `item ${item.id}`}>
             <div className={item.worn ? "pack-slot worn" : "pack-slot"}>
-                <ItemIcon atlas={atlas} id={item.id} box={30} />
+                <ItemIcon
+                    atlas={atlas}
+                    id={item.id}
+                    name={names?.[String(item.id)] ?? `item ${String(item.id)}`}
+                    box={30}
+                />
                 {item.banked > 0 && <span className="pack-in-bank">{amount(item.banked)}</span>}
                 {item.held > 0 && <span className="pack-held">{amount(item.held)}</span>}
             </div>

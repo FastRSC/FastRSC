@@ -15,8 +15,7 @@ function compiled(src: string, lib: Compiled | null): Compiled {
 
 void test("a compiled script's JSON reads back as the program, Infinity and all", () => {
     const lib = compiled(source("library.ts"), null);
-    const src = `import {bot, done, idle, type Action} from "@fastrsc/bot";
-const far = Infinity;
+    const src = `const far = Infinity;
 export function onTick(): Action {
     return bot.x < far ? idle() : done();
 }`;

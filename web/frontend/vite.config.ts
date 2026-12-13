@@ -9,6 +9,8 @@ const PAGE = process.env.PAGE ?? "home";
 const BASE = process.env.BASE ?? "/";
 const STATIC_OUT = process.env.STATIC_OUT ?? `dist/${PAGE}`;
 const WEB = process.env.WEB ?? "http://127.0.0.1:43620";
+// A deployed site (WEB=https://…) answers only to its own host name.
+const REMOTE = WEB.startsWith("https:");
 
 export default defineConfig({
     root: fileURLToPath(new URL(`src/${PAGE}`, import.meta.url)),
@@ -51,8 +53,8 @@ export default defineConfig({
         // The libraries' sources sit in the checkout; their workers are fetched by URL, outside the import graph.
         fs: {allow: [fileURLToPath(new URL("./", import.meta.url)), RENDERER]},
         proxy: {
-            "/api": {target: WEB, changeOrigin: false, ws: true},
-            "/c": {target: WEB, changeOrigin: false},
+            "/api": {target: WEB, changeOrigin: REMOTE, ws: true},
+            "/c": {target: WEB, changeOrigin: REMOTE},
         },
     },
 });

@@ -17,3 +17,9 @@ tasks.test {
     inputs.file("../viewer/src/npc-portraits.json")
         .withPropertyName("npcPortraits").withPathSensitivity(PathSensitivity.RELATIVE)
 }
+
+// ClientDefinitionsTest checks client-render's copy of the client's definitions against the client's own.
+tasks.test {
+    inputs.file("../client-render/src/main/java/com/openrsc/client/entityhandling/EntityHandler.java")
+        .withPropertyName("clientDefinitionsCopy").withPathSensitivity(PathSensitivity.RELATIVE)
+}

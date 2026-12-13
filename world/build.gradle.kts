@@ -36,6 +36,12 @@ tasks.test {
         excludeTags("differential")
     }
     maxHeapSize = "512m"
+    // BotDefsTest: each realm's defs, from upstream's defs and the realms' confs, against the bot language's.
+    TestInputs.declare(this, "world.upstreamServer") { withPathSensitivity(PathSensitivity.RELATIVE) }
+    inputs.files(rootDir.resolve("deploy/radium.conf"), rootDir.resolve("deploy/kimchi.conf"))
+        .withPropertyName("realmConfs").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(rootDir.resolve("web/frontend/src/lab/bots/gamedata/realms.json"))
+        .withPropertyName("botDefs").withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 // A JVM that boots the reference: one at a time, since the box's memory is shared. The reference jar and upstream's server

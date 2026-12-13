@@ -189,6 +189,7 @@ function OfferScreen(props: ScreenProps) {
                                 key={it.key}
                                 atlas={atlas}
                                 id={it.id}
+                                name={name(it.id)}
                                 worn
                                 off
                                 tip={`${name(it.id)} (worn: take it off to offer it)`}
@@ -198,6 +199,7 @@ function OfferScreen(props: ScreenProps) {
                                 key={it.key}
                                 atlas={atlas}
                                 id={it.id}
+                                name={name(it.id)}
                                 count={it.count > 1 ? it.count : undefined}
                                 noted={it.noted}
                                 off
@@ -208,6 +210,7 @@ function OfferScreen(props: ScreenProps) {
                                 key={it.key}
                                 atlas={atlas}
                                 id={it.id}
+                                name={name(it.id)}
                                 count={it.count > 1 ? it.count : undefined}
                                 noted={it.noted}
                                 tip={`${verb} ${amount === "all" ? "all" : amount} ${name(it.id)} (${thousands(it.count)} ${it.noted ? "noted" : "carried"})`}
@@ -251,6 +254,7 @@ function Side(props: {
                     key={i}
                     atlas={atlas}
                     id={s.id}
+                    name={name(s.id)}
                     count={s.amount}
                     noted={s.noted}
                     tip={`${verb ? verb + " " : ""}${name(s.id)} (${thousands(s.amount)}${s.noted ? " noted" : ""})`}
@@ -327,7 +331,7 @@ function List(props: {
             {props.stacks.length === 0 && <div className="exchange-nothing">nothing</div>}
             {summed(props.stacks).map((s) => (
                 <div key={`${s.id}:${s.noted ? 1 : 0}`} className="exchange-line">
-                    <ItemIcon atlas={props.atlas} id={s.id} box={24} />
+                    <ItemIcon atlas={props.atlas} id={s.id} name={props.name(s.id)} box={24} />
                     <span className="exchange-line-name">
                         {props.name(s.id)}
                         {s.noted ? " (noted)" : ""}

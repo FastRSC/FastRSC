@@ -204,11 +204,11 @@ tasks.register<JavaExec>("cardTool") {
 
 // The realms' map bakes for a deployment (docs/deploy.md, Baking the map), each realm's into build/map-bakes/<key>/ by
 // :realm-bake: the bake of rsc-map-renderer's map-bake, the one this build's website reads, with the route planner the
-// pages run beside its files (api/nav/: nav-web's module, the world's snapshot and the crossings' sidecar). The realms
-// -Pfastrsc.mapBake.realms=<key>:<conf>,… names, from the deployment's data root (deploy.dataRoot, buildSrc's TestInputs)
-// and the client's own cache, with each realm's NPC spawns as its worlds place them (:server:npcSpawns), or, with
-// -Pfastrsc.mapBake.npcSpawns=<dir>, the <key>.json files there, written by the NpcSpawnsTool of the server commit the
-// realms run.
+// pages run beside its files (api/nav/: nav-web's module, the world's snapshot, the crossings' sidecar and the realm's
+// walker file). The realms -Pfastrsc.mapBake.realms=<key>:<conf>,… names, from the deployment's data root
+// (deploy.dataRoot, buildSrc's TestInputs) and the client's own cache, with each realm's NPC spawns as its worlds place
+// them (:server:npcSpawns), or, with -Pfastrsc.mapBake.npcSpawns=<dir>, the <key>.json files there, written by the
+// NpcSpawnsTool of the server commit the realms run.
 val realmBake = configurations.dependencyScope("realmBake")
 val realmBakeClasspath = configurations.resolvable("realmBakeClasspath") {
     extendsFrom(realmBake.get())
@@ -238,6 +238,17 @@ val worldModule = tasks.register<Sync>("worldModule") {
     from(worldModuleFiles)
     into(layout.buildDirectory.dir("world-module"))
 }
+// The lab's world bundles on the test data root, a folder a realm, for the lab's browser check's bakes (LabPageBrowserTest).
+val labBundleScope = configurations.dependencyScope("labBundle")
+val labBundleFiles = configurations.resolvable("labBundleFiles") { extendsFrom(labBundleScope.get()) }
+dependencies {
+    "labBundle"(project(":sandbox", "labBundle"))
+}
+val labBundle = tasks.register<Sync>("labBundle") {
+    description = "The lab's world bundles on the test data root, in build/lab-bundle/<realm>/, for the browser checks."
+    from(labBundleFiles)
+    into(layout.buildDirectory.dir("lab-bundle"))
+}
 val navWeb = renderer.resolve("nav-web/target/nav-web")
 val bakeRealms = providers.gradleProperty("fastrsc.mapBake.realms").getOrElse("")
     .split(',').map { it.trim() }.filter { it.isNotEmpty() }
@@ -259,6 +270,9 @@ for ((key, conf) in bakeRealms) {
         jvmArgs("--add-exports", "java.base/jdk.internal.vm=ALL-UNNAMED", "--enable-native-access=ALL-UNNAMED")
         TestInputs.declare(this, "deploy.dataRoot") { withPathSensitivity(PathSensitivity.RELATIVE) }
         val dataRoot = TestInputs.path(project, "deploy.dataRoot")
+        // The arguments' provider is the same for every realm: without the conf among the inputs, one realm's cached
+        // bundle would be another's.
+        inputs.property("conf", conf)
         outputs.dir(bundleDir).withPropertyName("bundle")
         outputs.cacheIf { true }
         argumentProviders.add(CommandLineArgumentProvider {
@@ -292,6 +306,7 @@ for ((key, conf) in bakeRealms) {
         inputs.dir(navWeb).withPropertyName("navWeb").withPathSensitivity(PathSensitivity.RELATIVE)
         inputs.files(bundle).withPropertyName("worldBundle").withPathSensitivity(PathSensitivity.NONE)
         inputs.files(worldModule).withPropertyName("worldModule").withPathSensitivity(PathSensitivity.NONE)
+        inputs.property("realm", "$key:$conf")
         outputs.dir(out).withPropertyName("bake")
         argumentProviders.add(CommandLineArgumentProvider {
             listOf("--out", out.get().asFile.absolutePath, "--data-root", dataRoot?.absolutePath ?: "", "--conf", conf,
@@ -334,6 +349,15 @@ val browserTest = tasks.register<Test>("browserTest") {
     inputs.files(bakeClasspath).withPropertyName("realmBakeClasspath").withNormalizer(ClasspathNormalizer::class.java)
     jvmArgumentProviders.add(CommandLineArgumentProvider {
         listOf("-Dfastrsc.web.realmBakeClasspath=" + bakeClasspath.asPath)
+    })
+    // LabPageBrowserTest: both realms' bakes with the lab's world in them, its module and each realm's bundle.
+    val worldModuleDir = worldModule.map { it.destinationDir }
+    val labBundleDir = labBundle.map { it.destinationDir }
+    inputs.files(worldModule).withPropertyName("worldModule").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(labBundle).withPropertyName("labBundle").withPathSensitivity(PathSensitivity.RELATIVE)
+    jvmArgumentProviders.add(CommandLineArgumentProvider {
+        listOf("-Dfastrsc.web.worldModule=" + worldModuleDir.get().absolutePath,
+            "-Dfastrsc.web.labBundle=" + labBundleDir.get().absolutePath)
     })
     jvmArgs("--add-exports", "java.base/jdk.internal.vm=ALL-UNNAMED")
     maxHeapSize = "2g"

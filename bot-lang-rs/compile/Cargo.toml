@@ -25,3 +25,7 @@ serde_json = { version = "1", default-features = false, features = ["std", "floa
 
 [dev-dependencies]
 serde_json = { version = "1", default-features = false, features = ["std", "float_roundtrip", "raw_value"] }
+
+[build-dependencies]
+# defs.ts's rows are JSON, a line each.
+serde_json = { version = "1", default-features = false, features = ["std"] }

@@ -4,6 +4,8 @@
 //!
 //! A run goes through `Watched`, which notes each call it makes of the host (a command among them: its target may be
 //! gone) and a hash of the answer. `Watch::changed` asks each again, once, and compares. Neither allocates once warm.
+//! What a def is, its lookups and whether the realm has it are the same all session: those calls are counted, not
+//! noted.
 
 use crate::api::{Command, CompareOp, Name};
 use crate::host::{Host, Made};
@@ -51,6 +53,7 @@ enum Arg {
     Text(u32, u32),
     List(u32),
     Handle(u8, u64),
+    Def(u8, i32),
     /// The program's own text and lists, which outlive a tick as they are.
     Lit(u32),
     ConstList(u32, u32, u32),
@@ -109,6 +112,10 @@ fn hash_value<P: Hash>(vals: &Vals<P>, v: &Value<P>, h: &mut Fnv) {
         Value::Handle { kind, id, .. } => {
             h.write_u64(6 + ((*kind as u64) << 8));
             h.write_u64(*id);
+        }
+        Value::Def { kind, id } => {
+            h.write_u64(13 + ((*kind as u64) << 8));
+            h.write_u64(*id as u64);
         }
         _ => {
             if let Some(s) = vals.str(v) {
@@ -186,6 +193,7 @@ impl Watch {
             Value::Bool(b) => Arg::Bool(*b),
             Value::Num(n) => Arg::Num(*n),
             Value::Handle { kind, id, .. } => Arg::Handle(*kind, *id),
+            Value::Def { kind, id } => Arg::Def(*kind, *id),
             Value::Lit(sid) => Arg::Lit(*sid),
             Value::ConstList { start, len, serial } => Arg::ConstList(*start, *len, *serial),
             _ => {
@@ -218,6 +226,7 @@ impl Watch {
             Arg::Bool(b) => (Value::Bool(b), i + 1),
             Arg::Num(n) => (Value::Num(n), i + 1),
             Arg::Handle(kind, id) => (cx.handle(kind, id), i + 1),
+            Arg::Def(kind, id) => (Value::Def { kind, id }, i + 1),
             Arg::Lit(sid) => (Value::Lit(sid), i + 1),
             Arg::ConstList(start, len, serial) => (Value::ConstList { start, len, serial }, i + 1),
             Arg::Text(off, len) => (cx.text(&self.text[off as usize..(off + len) as usize]), i + 1),
@@ -295,6 +304,10 @@ fn hash_made<P: Hash>(vals: &Vals<P>, made: &Made<P>, h: &mut Fnv) {
         }
         Made::Warn(why) => {
             h.write_u64(12);
+            hash_value(vals, why, h);
+        }
+        Made::Fault(why) => {
+            h.write_u64(14);
             hash_value(vals, why, h);
         }
     }
@@ -410,5 +423,26 @@ where
         h.write_u64(t.map_or(2, |b| b as u64));
         self.note(&cx.vals(), What::Compare, name as u8, op as u8, on, Some(args), rhs, h.finish());
         t
+    }
+
+    fn def(&mut self, cx: &mut Cx<Self::Packet>, kind: u8, id: i32, name: Name) -> Value<Self::Packet> {
+        self.watch.calls += 1;
+        self.host.def(cx, kind, id, name)
+    }
+
+    fn lookup(
+        &mut self,
+        cx: &mut Cx<Self::Packet>,
+        kind: u8,
+        by_name: bool,
+        key: &Value<Self::Packet>,
+    ) -> Result<Value<Self::Packet>, Value<Self::Packet>> {
+        self.watch.calls += 1;
+        self.host.lookup(cx, kind, by_name, key)
+    }
+
+    fn lacks(&mut self, cx: &mut Cx<Self::Packet>, v: &Value<Self::Packet>) -> Option<Value<Self::Packet>> {
+        self.watch.calls += 1;
+        self.host.lacks(cx, v)
     }
 }

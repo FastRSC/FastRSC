@@ -10,7 +10,6 @@ import fastrsc.server.login.Logins;
 import fastrsc.world.spawn.SceneryLoc;
 import java.nio.ByteBuffer;
 import java.nio.file.Path;
-import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -85,7 +84,7 @@ class InspectNetLiveTest {
 
     @Test
     void aRopeGoneByTheEndOfTheAttemptMendsNothing(@TempDir Path dir) throws Exception {
-        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", Map.of(), new ContentLiveWorld.Character("fisher", 10, 120, 648));
+        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", ContentLiveWorld.QUICK, new ContentLiveWorld.Character("fisher", 10, 120, 648));
                 ContentLiveWorld.Client client = live.logIn("fisher")) {
             int[] net = aboard(live);
             boolean evenRoll = false;
@@ -108,7 +107,7 @@ class InspectNetLiveTest {
 
     @Test
     void aRopeHeldMendsTheNet(@TempDir Path dir) throws Exception {
-        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", Map.of(), new ContentLiveWorld.Character("fisher", 10, 120, 648));
+        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", ContentLiveWorld.QUICK, new ContentLiveWorld.Character("fisher", 10, 120, 648));
                 ContentLiveWorld.Client client = live.logIn("fisher")) {
             int[] net = aboard(live);
             boolean mended = false;

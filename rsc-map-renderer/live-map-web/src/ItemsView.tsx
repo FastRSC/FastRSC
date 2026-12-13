@@ -141,9 +141,7 @@ export const ItemsView = memo(function ItemsView({
                                 >
                                     <span className="items-col-name">
                                         <span className="items-icon" style={{width: ICON_PX, height: ICON_PX}}>
-                                            {atlas?.frames.has(it.id) && (
-                                                <ItemIcon atlas={atlas} id={it.id} box={ICON_PX} />
-                                            )}
+                                            <ItemIcon atlas={atlas} id={it.id} name={it.name} box={ICON_PX} />
                                         </span>
                                         {it.name}
                                         <span className="items-id">#{it.id}</span>

@@ -1,5 +1,0 @@
-import {bot, answer, done, interact, WARNING, type Action, type Scenery} from "@fastrsc/bot";
-function f(s?: Scenery): Action { return done(); }
-export function onTick(): Action {
-return done();
-}

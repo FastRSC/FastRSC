@@ -144,15 +144,6 @@ class IpSanctionsAcrossWorldsLiveTest {
         RsaKeys keys = RsaKeys.load(dataRoot);
         Database.Config database = TestPostgres.scratch("ipsanctions");
         characters(database, dataRoot, Map.of("admin1", ADMIN, "bob", USER, "carol", USER));
-        // The JVM's live root, which a world on its own in another test of this JVM may have made its files in.
-        Map<Path, byte[]> held = new HashMap<>();
-        for (String name : List.of("ipbans.txt", "ipmutes.txt")) {
-            Path file = dataRoot.resolve(name);
-            if (Files.exists(file)) {
-                held.put(file, Files.readAllBytes(file));
-                Files.delete(file);
-            }
-        }
         Worlds first = Worlds.boot(world(database, 1, "One", dataRoot, dir));
         Worlds second = Worlds.boot(world(database, 2, "Two", dataRoot, dir));
         try (Database db = Database.open(database)) {
@@ -249,10 +240,6 @@ class IpSanctionsAcrossWorldsLiveTest {
         } finally {
             second.close();
             first.close();
-            Files.deleteIfExists(dataRoot.resolve("ipbans.txt"));
-            for (Map.Entry<Path, byte[]> file : held.entrySet()) {
-                Files.write(file.getKey(), file.getValue());
-            }
         }
     }
 

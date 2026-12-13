@@ -1,0 +1,5 @@
+import {gather, inventoryFull, lowHP, walkTo} from "@fastrsc/library";
+
+export function onTick(): Action {
+return bot.wallAt(1, 2) === undefined ? done() : idle();
+}

@@ -20,9 +20,9 @@ import java.util.TreeMap;
  * @param bankSize {@code World.maxBankSize} of the realm's worlds
  * @param restrictItemId {@code restrict_item_id}, -1 for none
  * @param levelLimit {@code player_level_limit}
- * @param uncappedExperience {@code uncapped_experience}
+ * @param uncappedExperience no {@code want_experience_cap} ({@code Xp.uncapped})
  * @param experienceCap what a skill's experience set is held at, in quarter points: {@code experience_limit} read unsigned
- *     under {@code want_experience_cap} without {@code uncapped_experience}, else -1 for none
+ *     under {@code want_experience_cap}, else -1 for none
  * @param fatigue {@code want_fatigue}
  * @param quests whether quest stages are kept: not on a world with {@code want_openpk_points} (Player.java:2852-2854)
  * @param skills the realm's skill names
@@ -572,7 +572,7 @@ public record StoredEdits(Definitions defs, int bankSize, int restrictItemId, in
 
     /**
      * The quarter points an experience edit of {@code whole} sets, as {@code ::setxp} holds what it is given
-     * (Admins.java:3270-3275, Skills.java:132-134): with {@code uncapped_experience} the count itself; without, held at
+     * (Admins.java:3270-3275, Skills.java:132-134): uncapped, the count itself; under {@code want_experience_cap}, held at
      * {@code cap} where one is set, then upstream's int. Null when it does not fit that int, which the command would wrap.
      */
     public static Long experienceSet(boolean uncapped, long cap, long whole) {
@@ -591,7 +591,7 @@ public record StoredEdits(Definitions defs, int bankSize, int restrictItemId, in
 
     /** The {@code cap} of {@link #experienceSet} on a realm of {@code sc}. */
     public static long experienceCap(fastrsc.world.config.ServerConfig sc, boolean uncapped) {
-        return sc.game().wantExperienceCap() && !uncapped ? Integer.toUnsignedLong(sc.game().experienceLimit()) : -1;
+        return uncapped ? -1 : Integer.toUnsignedLong(sc.game().experienceLimit());
     }
 
     /** Why an experience edit is refused where {@link #experienceSet} gives null. */

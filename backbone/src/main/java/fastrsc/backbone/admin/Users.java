@@ -548,8 +548,8 @@ public final class Users {
     private record TableSql(String level, String value, String cap, String where, Order by) {
 
         enum Order {
-            /** By level, then value, the highest first. */
-            LEVEL,
+            /** By value, then level, the highest first. */
+            VALUE_LEVEL,
             /** By the cap, the earliest first and none last, then value, the highest first. */
             CAP,
             /** By value, the highest first. */
@@ -562,7 +562,7 @@ public final class Users {
          */
         List<String> order(String level, String value, String cap) {
             return switch (by) {
-                case LEVEL -> List.of("-" + level, "-" + value);
+                case VALUE_LEVEL -> List.of("-" + value, "-" + level);
                 case CAP -> List.of("coalesce(" + cap + ", 9223372036854775807)", "-" + value);
                 case VALUE -> List.of("-" + value);
             };
@@ -573,7 +573,7 @@ public final class Users {
         return switch (table) {
             case HiscoreTable.Overall _ -> new TableSql("(SELECT coalesce(sum(m), 0) FROM unnest(e.skill_max) m)",
                     "(SELECT least(div(coalesce(sum(v), 0), 4), 9223372036854775807)::bigint FROM unnest(e.skill_xp) v)",
-                    "NULL::bigint", "true", TableSql.Order.LEVEL);
+                    "NULL::bigint", "true", TableSql.Order.VALUE_LEVEL);
             case HiscoreTable.Skill k -> {
                 int i = k.index() + 1;
                 yield new TableSql("coalesce(e.skill_max[" + i + "], 0)", "coalesce(e.skill_xp[" + i + "], 0) / 4",
@@ -607,7 +607,7 @@ public final class Users {
      *   <li>every user's, staff too (rsc.vet's take players only, group id 8 and up, :157), whose ban is not in force,
      *       and who has not hidden their account from the public map ({@code ::mapoptout}, the user's
      *       {@code map_hidden}); no character of upstream's Transfer iron man mode (4, :156);</li>
-     *   <li>Overall by total level, then total experience (:159-160);</li>
+     *   <li>Overall by total experience, then total level (rsc.vet's by total level first, :159-160);</li>
      *   <li>a skill by whoever reached the experience limit first ({@code exp_capped}, upstream's
      *       {@code capped_experience}), then experience, level 30 and over (53452 quarter points, :263-273);</li>
      *   <li>an NPC by its kills (:648-651), every NPC by the character's NPC kills (:604-614), more than none;</li>

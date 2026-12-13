@@ -8,3 +8,5 @@ src/world/own/data/
 src/world/own/parity/
 src/world/play/recorded/
 src/lab/bots/gamedata/defs.ts
+src/lab/bots/gamedata/realms.json
+src/lab/bots/scripts/defs/

@@ -1,7 +1,0 @@
-import {bot, done, list, type Action, type Items} from "@fastrsc/bot";
-const food: Items = "Trout";
-export function onTick(): Action {
-let n = 0;
-for (const f of list(food)) n += bot.count(f);
-return n == bot.count(food) && list(["Trout", "Coins"]).length == 2 ? done() : bot.x == 3 ? done() : done();
-}
