@@ -326,11 +326,8 @@ jobs:
         env:
           CHECK_FETCH: ${{ runner.temp }}/inputs
           COVERAGE: ${{ inputs.coverage }}
-          CACHE: ${{ inputs.cache }}
         run: |
           mapfile -d '' args < "$RUNNER_TEMP/gradle-args"
-          # What each cache key of the lab's cache was made of, in the log: a key a later run misses is explained by it.
-          [ "$CACHE" != save ] || args=(-Dorg.gradle.caching.debug=true "${args[@]}")
           if [ "$COVERAGE" = true ]; then
             [ -f tools/fcov/fcov.init.gradle.kts ] || { echo "the tree has no tools/fcov/fcov.init.gradle.kts" >&2; exit 1; }
             mkdir -p "$RESULTS/fcov"

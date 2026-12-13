@@ -280,6 +280,35 @@ val worldBundles = bakeRealms.associate { (key, conf) ->
         }
     }
 }
+// Every realm's 3D world (World3dBake, map-bake's bake3d), which mapBake takes in place of exporting it again: it reads the
+// client's cache, the data root and the realm's conf, never the NPC spawns or the server, so the build cache keeps it
+// across the deployments that change those.
+val map3dDir = layout.buildDirectory.dir("map-3d")
+val map3d = tasks.register<JavaExec>("map3d") {
+    description = "The realms' 3D worlds (-Pfastrsc.mapBake.realms), in build/map-3d/<key>, for mapBake."
+    group = "build"
+    classpath = realmBakeClasspath.get()
+    mainClass = "fastrsc.tools.realmbake.World3dBake"
+    maxHeapSize = "1g"
+    TestInputs.declare(this, "deploy.dataRoot") { withPathSensitivity(PathSensitivity.RELATIVE) }
+    val dataRoot = TestInputs.path(project, "deploy.dataRoot")
+    val cache = rootDir.resolve("clients/openrsc/Client_Base/Cache")
+    inputs.dir(cache).withPropertyName("clientCache").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.property("realms", bakeRealms.joinToString(",") { (key, conf) -> "$key:$conf" })
+    outputs.dir(map3dDir).withPropertyName("worlds")
+    outputs.cacheIf { true }
+    argumentProviders.add(CommandLineArgumentProvider {
+        bakeRealms.flatMapIndexed { i, (key, conf) ->
+            (if (i > 0) listOf("--and") else listOf()) + listOf(
+                "--out", map3dDir.get().dir(key).asFile.absolutePath, "--data-root", dataRoot?.absolutePath ?: "",
+                "--conf", conf, "--client-cache", cache.absolutePath, "--key", key)
+        }
+    })
+    doFirst {
+        check(bakeRealms.isNotEmpty()) { "no realms: -Pfastrsc.mapBake.realms=<key>:<conf>,…" }
+        check(dataRoot != null && dataRoot.isDirectory) { "no deployment data root: -Pdeploy.dataRoot=<dir>" }
+    }
+}
 // Every realm's bake at once (RealmBake's --and), each in a JVM of its own: Gradle runs one task of a project at a time.
 val mapBake = tasks.register<JavaExec>("mapBake") {
     description = "The realms' map bakes for a deployment (-Pfastrsc.mapBake.realms), in build/map-bakes/<key>."
@@ -295,6 +324,7 @@ val mapBake = tasks.register<JavaExec>("mapBake") {
     inputs.dir(cache).withPropertyName("clientCache").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.dir(navWeb).withPropertyName("navWeb").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files(worldModule).withPropertyName("worldModule").withPathSensitivity(PathSensitivity.NONE)
+    inputs.files(map3d).withPropertyName("world3d").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.property("realms", bakeRealms.joinToString(",") { (key, conf) -> "$key:$conf" })
     val spawns = bakeRealms.associate { (key, _) ->
         key to (givenSpawns?.resolve("$key.json") ?: rootDir.resolve("server/build/npc-spawns/$key.json"))
@@ -314,7 +344,8 @@ val mapBake = tasks.register<JavaExec>("mapBake") {
                 "--conf", conf, "--client-cache", cache.absolutePath, "--key", key,
                 "--npc-spawns", spawns.getValue(key).absolutePath, "--nav-web", navWeb.absolutePath,
                 "--world-bundle", layout.buildDirectory.dir("world-bundles/$key").get().asFile.absolutePath,
-                "--world-module", layout.buildDirectory.dir("world-module").get().asFile.absolutePath)
+                "--world-module", layout.buildDirectory.dir("world-module").get().asFile.absolutePath,
+                "--world3d", map3dDir.get().dir(key).asFile.absolutePath)
         }
     })
     doFirst {

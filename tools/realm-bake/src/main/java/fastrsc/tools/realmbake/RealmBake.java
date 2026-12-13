@@ -24,7 +24,7 @@ import openrsc.mapbake.WorldBake;
  * <pre>
  * java -cp … fastrsc.tools.realmbake.RealmBake --out &lt;bake dir&gt; --data-root &lt;dir&gt; --conf &lt;realm conf&gt;
  *     [--client-cache &lt;dir&gt;] --key &lt;key&gt; --npc-spawns &lt;file.json&gt; --nav-web &lt;dir&gt;
- *     [--world-bundle &lt;dir&gt; --world-module &lt;dir&gt;]
+ *     [--world-bundle &lt;dir&gt; --world-module &lt;dir&gt;] [--world3d &lt;dir&gt;]
  * </pre>
  *
  * {@code --conf} is relative to the data root; {@code --nav-web} is rsc-map-renderer nav-web's build folder, holding
@@ -32,7 +32,9 @@ import openrsc.mapbake.WorldBake;
  * --world-bundle} is the folder of its world bundle ({@code :sandbox}'s {@code WorldBundle}, its one {@code
  * world-*.bundle}), {@code --world-module} the folder of the world's module and its runtime ({@code :sandbox}'s {@code
  * world.wasm} and {@code world-runtime.js}). Exits 0 when baked or already current, 2 on arguments it cannot use, 1 when
- * the bake failed. Without {@code --client-cache}, the bake has no 3D world; without the lab's two, no lab.
+ * the bake failed. Without {@code --client-cache}, the bake has no 3D world; without the lab's two, no lab. With {@code
+ * --world3d}, the 3D world {@link World3dBake} baked of the same inputs into that folder, which the bake takes in place of
+ * exporting it again.
  *
  * <p>Several realms' arguments, each set after the last separated by {@link #AND}, bake all at once, each in a JVM of its
  * own with this one's options ({@link #each}): web's {@code mapBake} bakes a deployment's realms so.
@@ -42,7 +44,7 @@ public final class RealmBake {
     private static final List<String> OPTIONS =
             List.of(
             "--out", "--data-root", "--conf", "--client-cache", "--key", "--npc-spawns", "--nav-web",
-            "--world-bundle", "--world-module");
+            "--world-bundle", "--world-module", "--world3d");
 
     /** Where the bake keeps the realm's world bundle, which the bot lab fetches from the realm's root. */
     public static final String WORLD_BUNDLE = "api/lab/world.bundle";
@@ -56,7 +58,7 @@ public final class RealmBake {
     public static final String WORLD_RUNTIME = "api/lab/world-runtime.js";
 
     /** The options a bake may go without: the client's cache, without which it has no 3D world. */
-    private static final List<String> OPTIONAL = List.of("--client-cache", "--world-bundle", "--world-module");
+    private static final List<String> OPTIONAL = List.of("--client-cache", "--world-bundle", "--world-module", "--world3d");
     /** The lab's options, given both or neither. */
     private static final List<String> LAB = List.of("--world-bundle", "--world-module");
 
@@ -85,7 +87,7 @@ public final class RealmBake {
      * Bakes each realm's arguments in a JVM of its own, all at once, with this JVM's options and class path; each line
      * of a bake's output is printed with its realm's key before it. The worst exit code of the bakes.
      */
-    static int each(List<List<String>> realms) throws Exception {
+    static int each(Class<?> main, List<List<String>> realms) throws Exception {
         String java = Path.of(System.getProperty("java.home"), "bin", "java").toString();
         List<String> options = ManagementFactory.getRuntimeMXBean().getInputArguments();
         List<Process> bakes = new ArrayList<>();
@@ -97,7 +99,7 @@ public final class RealmBake {
             String key = at >= 0 && at + 1 < args.size() ? args.get(at + 1) : "realm " + (keys.size() + 1);
             List<String> command = new ArrayList<>(List.of(java));
             command.addAll(options);
-            command.addAll(List.of("-cp", System.getProperty("java.class.path"), RealmBake.class.getName()));
+            command.addAll(List.of("-cp", System.getProperty("java.class.path"), main.getName()));
             command.addAll(args);
             Process bake = new ProcessBuilder(command).redirectErrorStream(true).start();
             bakes.add(bake);
@@ -143,7 +145,7 @@ public final class RealmBake {
         if (realms.size() > 1) {
             int code;
             try {
-                code = each(realms);
+                code = each(RealmBake.class, realms);
             } catch (Exception e) {
                 System.err.println("realm bake: the bakes failed");
                 e.printStackTrace();
@@ -192,7 +194,7 @@ public final class RealmBake {
                     spawns);
             Path out = o.get("--out");
             BakedTree.Info before = BakedTree.info(out);
-            WorldBake.bake(in, out, false, System.out::println);
+            WorldBake.bake(in, out, false, o.get("--world3d"), System.out::println);
             String keep = before == null ? null : before.hash();
             NavFiles.add(out, in, o.get("--nav-web"), keep, System.out::println);
             if (o.containsKey("--world-bundle")) {
