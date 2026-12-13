@@ -8,6 +8,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.DirectoryStream;
 import java.nio.file.FileVisitOption;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
@@ -27,6 +28,7 @@ import openrsc.gamedata.ServerConf;
 import openrsc.gamedata.ServerData;
 import openrsc.gamedata.WorldProfile;
 import openrsc.gamedata.defs.NpcLocs;
+import openrsc.gamedata.defs.SceneryLocs;
 import openrsc.gamedata.geometry.HiddenArea;
 import openrsc.gamedata.landscape.LandscapeSource;
 import openrsc.gamedata.world.CollisionMap;
@@ -48,7 +50,8 @@ import tools.jackson.databind.JsonNode;
 /**
  * Bakes a world's map into a {@link BakedTree}: the 2D floors of both audiences, the world data and items the pages
  * read, and, given a client cache, the 3D world and the scenery atlas. A bake of the same {@link Inputs} into a
- * directory that holds one already is skipped.
+ * directory that holds one already is skipped. The 3D world can be baked on its own ({@link #bake3d}) and copied into
+ * any bake of the same {@link Inputs#hash3d}.
  */
 public final class WorldBake {
 
@@ -111,6 +114,39 @@ public final class WorldBake {
             return BakedTree.hex(d);
         }
 
+        /**
+         * A hash of every file the 3D world of a bake reads, and of its format: what {@link #bake3d} bakes. The key
+         * and the NPC spawns are not among them.
+         *
+         * @throws IllegalStateException when there is no client cache, so no 3D world
+         */
+        public String hash3d() throws IOException {
+            if (clientCache == null) {
+                throw new IllegalStateException(key + " has no client cache, so no 3D world");
+            }
+            MessageDigest d = BakedTree.sha256();
+            text(d, WORLD3D_FORMAT);
+            text(d, world().name());
+            file(d, realmConf);
+            tree(d, conf.root());
+            file(d, landscapeFile);
+            // The 3D world's manifest names the landscape file by its absolute path.
+            text(
+                    d,
+                    landscapeFile == null
+                            ? ""
+                            : landscapeFile.toAbsolutePath().normalize().toString());
+            text(
+                    d,
+                    landscapeFile != null
+                            ? ""
+                            : setting(LandscapeSource.LANDSCAPE_PROPERTY, LandscapeSource.LANDSCAPE_ENV));
+            text(d, setting(LandscapeSource.MAP_REV_PROPERTY, LandscapeSource.MAP_REV_ENV));
+            tree(d, clientCache);
+            d.update(ObjectPreviewBaker.tableJson());
+            return BakedTree.hex(d);
+        }
+
         private static String setting(String property, String env) {
             String v = System.getProperty(property);
             if (v == null || v.isBlank()) {
@@ -150,6 +186,18 @@ public final class WorldBake {
         }
     }
 
+    /**
+     * The format of a {@link #bake3d} directory: its own layout's number, then the 3D world's and the scenery atlas's
+     * formats.
+     */
+    public static final String WORLD3D_FORMAT = "1." + BakedTree.MESH_FORMAT + "." + BakedTree.SCENERY_ATLAS_FORMAT;
+
+    /** The file in a {@link #bake3d} directory saying what it holds ({@link World3d}). */
+    public static final String WORLD3D_INFO = "world3d.json";
+
+    /** What a {@link #bake3d} directory holds: its format, its inputs' {@link Inputs#hash3d}, its world's name. */
+    record World3d(String format, String hash3d, String world) {}
+
     private static final Pattern HASH_DIR = Pattern.compile("[0-9a-f]{" + BakedTree.HASH_CHARS + "}");
 
     /** The smallest file worth a gzipped copy, in bytes. */
@@ -172,6 +220,18 @@ public final class WorldBake {
      * replaces is deleted.
      */
     public static BakedTree.Info bake(Inputs in, Path bakeDir, boolean force, Consumer<String> log) throws Exception {
+        return bake(in, bakeDir, force, null, log);
+    }
+
+    /**
+     * {@link #bake(Inputs, Path, boolean, Consumer)}, its 3D world copied from {@code world3d}, a {@link #bake3d}
+     * directory, in place of exported: the same files as a bake that exported them itself. Null exports it.
+     *
+     * @throws IOException when {@code world3d} holds no 3D world of {@code in} ({@link #isCurrent3d})
+     * @throws IllegalStateException when {@code world3d} is given and {@code in} has no client cache
+     */
+    public static BakedTree.Info bake(
+            Inputs in, Path bakeDir, boolean force, @Nullable Path world3d, Consumer<String> log) throws Exception {
         checkFormats();
         String inputs = in.hash(false);
         BakedTree.Info was = BakedTree.info(bakeDir);
@@ -182,7 +242,7 @@ public final class WorldBake {
         Files.createDirectories(bakeDir);
         Path staging = bakeDir.resolve(".baking-" + ProcessHandle.current().pid() + "-" + System.nanoTime());
         try {
-            boolean has3d = bakeFiles(in, staging, false, log);
+            boolean has3d = bakeFiles(in, world3d, staging, false, log);
             gzipCopies(staging.resolve("api"));
             String hash = BakedTree.hash(staging);
             Path files = bakeDir.resolve(hash);
@@ -220,11 +280,22 @@ public final class WorldBake {
      * replaced whole.
      */
     public static void bakeSite(Inputs in, Path site, Consumer<String> log) throws Exception {
+        bakeSite(in, site, null, log);
+    }
+
+    /**
+     * {@link #bakeSite(Inputs, Path, Consumer)}, its 3D world copied from {@code world3d}, a {@link #bake3d}
+     * directory, in place of exported. Null exports it.
+     *
+     * @throws IOException when {@code world3d} holds no 3D world of {@code in} ({@link #isCurrent3d})
+     * @throws IllegalStateException when {@code world3d} is given and {@code in} has no client cache
+     */
+    public static void bakeSite(Inputs in, Path site, @Nullable Path world3d, Consumer<String> log) throws Exception {
         checkFormats();
         Files.createDirectories(site);
         Path staging = site.resolve(".baking-" + ProcessHandle.current().pid());
         try {
-            bakeFiles(in, staging, true, log);
+            bakeFiles(in, world3d, staging, true, log);
             Path api = site.resolve("api");
             Files.createDirectories(api);
             try (DirectoryStream<Path> parts = Files.newDirectoryStream(staging.resolve("api"))) {
@@ -244,6 +315,93 @@ public final class WorldBake {
         }
     }
 
+    /**
+     * Bakes the 3D world of {@code in} into {@code out}, replacing whatever it held: under {@code out/api/} the files a
+     * bake's 3D world is ({@code world3d/}, {@code map/scenery-atlas.*}), as a bake writes them before it arranges
+     * them for a host, and {@code out/}{@value #WORLD3D_INFO}.
+     *
+     * @throws IllegalStateException when {@code in} has no client cache
+     */
+    public static void bake3d(Inputs in, Path out, Consumer<String> log) throws Exception {
+        checkFormats();
+        String hash3d = in.hash3d();
+        checkClientCache(in);
+        WorldProfile world = in.world();
+        log.accept("baking the 3D world of " + in.key() + ": world " + world.name() + ", client cache "
+                + in.clientCache() + " (" + hash3d + ")");
+        Path parent = out.toAbsolutePath().getParent();
+        Files.createDirectories(parent);
+        try (DirectoryStream<Path> ds = Files.newDirectoryStream(parent, ".baking3d-*")) {
+            for (Path p : ds) {
+                if (ProcessHandle.of(pid(p.getFileName().toString())).isEmpty()) {
+                    deleteTree(p);
+                    log.accept("deleted " + p);
+                }
+            }
+        }
+        Path staging = parent.resolve(".baking3d-" + ProcessHandle.current().pid() + "-" + System.nanoTime());
+        try {
+            try (LandscapeSource landscape = openLandscape(in, world)) {
+                List<SceneryLocs.Loc> scenery =
+                        ServerData.load(in.conf(), world, landscape).sceneryLocs();
+                export3d(in, world, landscape, scenery, staging.resolve("api"), log);
+            }
+            Files.write(
+                    staging.resolve(WORLD3D_INFO),
+                    BakedTree.JSON
+                            .writerWithDefaultPrettyPrinter()
+                            .writeValueAsBytes(new World3d(WORLD3D_FORMAT, hash3d, world.name())));
+            if (Files.exists(out, LinkOption.NOFOLLOW_LINKS)) {
+                deleteTree(out);
+            }
+            Files.move(staging, out, StandardCopyOption.ATOMIC_MOVE);
+            log.accept("baked the 3D world into " + out);
+        } finally {
+            if (Files.exists(staging)) {
+                deleteTree(staging);
+            }
+        }
+    }
+
+    /**
+     * Whether {@code dir} holds a {@link #bake3d} of {@code in}, of this code's format.
+     *
+     * @throws IllegalStateException when {@code in} has no client cache
+     */
+    public static boolean isCurrent3d(Path dir, Inputs in) throws IOException {
+        World3d info = world3d(dir);
+        return info != null
+                && WORLD3D_FORMAT.equals(info.format())
+                && in.hash3d().equals(info.hash3d())
+                && Files.isDirectory(dir.resolve("api"));
+    }
+
+    private static @Nullable World3d world3d(Path dir) {
+        try {
+            return BakedTree.JSON.readValue(Files.readAllBytes(dir.resolve(WORLD3D_INFO)), World3d.class);
+        } catch (IOException | RuntimeException e) {
+            return null;
+        }
+    }
+
+    private static void checkWorld3d(Inputs in, Path dir) throws IOException {
+        if (!isCurrent3d(dir, in)) {
+            World3d info = world3d(dir);
+            String holds = info == null
+                    ? "no 3D world (no readable " + WORLD3D_INFO + ")"
+                    : "a 3D world of format " + info.format() + " and inputs " + info.hash3d()
+                            + (Files.isDirectory(dir.resolve("api")) ? "" : " without its api/");
+            throw new IOException(dir + " holds " + holds + ", and " + in.key() + "'s is of format " + WORLD3D_FORMAT
+                    + " and inputs " + in.hash3d());
+        }
+    }
+
+    private static void checkClientCache(Inputs in) throws IOException {
+        if (in.clientCache() != null && !Files.isRegularFile(in.clientCache().resolve("video/library.orsc"))) {
+            throw new IOException(in.clientCache() + " is not a client cache (no video/library.orsc)");
+        }
+    }
+
     private static void checkFormats() {
         if (BakedTree.MESH_FORMAT != WorldMeshExporter.FORMAT_VERSION
                 || BakedTree.SCENERY_ATLAS_FORMAT != SceneryAtlasBaker.VERSION) {
@@ -254,29 +412,35 @@ public final class WorldBake {
     }
 
     /** Bakes every file under {@code root}/api; whether the 3D world is among them. */
-    private static boolean bakeFiles(Inputs in, Path root, boolean site, Consumer<String> log) throws Exception {
+    private static boolean bakeFiles(Inputs in, @Nullable Path world3d, Path root, boolean site, Consumer<String> log)
+            throws Exception {
         WorldProfile world = in.world();
         ServerConf conf = in.conf();
         Path api = root.resolve("api");
         log.accept("baking " + in.key() + ": world " + world.name() + ", server data " + conf.root()
                 + (in.landscapeFile() != null ? ", landscape " + in.landscapeFile() : "")
-                + (in.clientCache() != null ? ", client cache " + in.clientCache() : ", no client cache"));
+                + (in.clientCache() != null ? ", client cache " + in.clientCache() : ", no client cache")
+                + (world3d != null ? ", 3D world " + world3d : ""));
         boolean has3d = in.clientCache() != null;
-        if (has3d && !Files.isRegularFile(in.clientCache().resolve("video/library.orsc"))) {
-            throw new IOException(in.clientCache() + " is not a client cache (no video/library.orsc)");
+        checkClientCache(in);
+        if (world3d != null) {
+            checkWorld3d(in, world3d);
         }
         try (LandscapeSource landscape = openLandscape(in, world)) {
             ServerData data = spawned(in, ServerData.load(conf, world, landscape));
             floors(data, api, log);
             worldData(conf, world, data, api, log);
             transports(data, api, log);
+            if (world3d != null) {
+                copyTree(world3d.resolve("api"), api);
+                // Checked again: a bake3d may have replaced it during the 2D bake.
+                checkWorld3d(in, world3d);
+                log.accept("3D world copied from " + world3d);
+            } else if (has3d) {
+                export3d(in, world, landscape, data.sceneryLocs(), api, log);
+            }
             if (has3d) {
-                Path mesh = api.resolve("world3d");
-                WorldMeshExporter.export(
-                        in.clientCache().toString(), mesh.toFile(), log, conf, world, landscape, in.landscapeFile());
-                arrangeMesh(mesh, site);
-                sceneryAtlas(in.clientCache(), data, api.resolve("map"), log);
-                ObjectPreviewBaker.export(in.clientCache().toString(), mesh.toFile(), log);
+                arrangeMesh(api.resolve("world3d"), site);
             }
             if (site) {
                 NavSnapshotBaker.export(conf, data, root);
@@ -425,9 +589,38 @@ public final class WorldBake {
         }
     }
 
-    private static void sceneryAtlas(Path cache, ServerData data, Path map, Consumer<String> log) throws IOException {
+    /** The 3D world's files under {@code api}: the mesh, the scenery atlas, the object previews. */
+    private static void export3d(
+            Inputs in,
+            WorldProfile world,
+            LandscapeSource landscape,
+            List<SceneryLocs.Loc> scenery,
+            Path api,
+            Consumer<String> log)
+            throws Exception {
+        Path mesh = api.resolve("world3d");
+        String cache = in.clientCache().toString();
+        WorldMeshExporter.export(cache, mesh.toFile(), log, in.conf(), world, landscape, in.landscapeFile());
+        sceneryAtlas(in.clientCache(), scenery, api.resolve("map"), log);
+        ObjectPreviewBaker.export(cache, mesh.toFile(), log);
+    }
+
+    private static void copyTree(Path from, Path to) throws IOException {
+        List<Path> files;
+        try (Stream<Path> walk = Files.walk(from)) {
+            files = walk.filter(Files::isRegularFile).toList();
+        }
+        for (Path f : files) {
+            Path into = to.resolve(from.relativize(f).toString());
+            Files.createDirectories(into.getParent());
+            Files.copy(f, into);
+        }
+    }
+
+    private static void sceneryAtlas(Path cache, List<SceneryLocs.Loc> scenery, Path map, Consumer<String> log)
+            throws IOException {
         Path work = map.resolve(".scenery-atlas");
-        SceneryAtlasBaker.bake(cache.toString(), data.sceneryLocs(), work);
+        SceneryAtlasBaker.bake(cache.toString(), scenery, work);
         if (!SceneryAtlasBaker.isBaked(work)) {
             throw new IOException("the scenery atlas was not baked");
         }

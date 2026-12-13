@@ -5127,9 +5127,26 @@ public final class Engine implements Planner {
      * @param canUse per transport, in registry order, whether the account may take it
      * @param danger whether its plans charge danger
      * @param priced whether the policy prices a transport or a bank stop apart from its own cost
-     * @param bankOpens whether a bank stop on the way opens a transport its pack shuts
+     * @param canUseBanked per transport, what it may take after a stop at a bank, where that opens one its pack shuts;
+     *     else null
      */
-    public record RoutingClass(boolean[] canUse, boolean danger, boolean priced, boolean bankOpens) {}
+    public record RoutingClass(boolean[] canUse, boolean danger, boolean priced, boolean @Nullable [] canUseBanked) {}
+
+    /**
+     * Per tile of {@code banks}, the deci-ticks a stop at the bank standing there takes under no cost overrides; -1 for
+     * a tile no bank of this engine stands on.
+     */
+    public int[] stopCostsAt(List<Point> banks) {
+        Map<Point, Integer> at = new HashMap<>();
+        for (int i = 0; i < bankNodes.length; i++) {
+            at.put(nodePoint(bankNodes[i]), bankCosts[i]);
+        }
+        int[] out = new int[banks.size()];
+        for (int i = 0; i < out.length; i++) {
+            out[i] = at.getOrDefault(banks.get(i), -1);
+        }
+        return out;
+    }
 
     /** A planner that answers through an engine of its own over the same inputs, whose caches are that engine's. */
     public interface Backed {
@@ -5145,7 +5162,10 @@ public final class Engine implements Planner {
             opens = r.relaxed;
         }
         return new RoutingClass(
-                r.canUse.clone(), r.danger.anyDanger(), !policy.costOverrides().isEmpty(), opens);
+                r.canUse.clone(),
+                r.danger.anyDanger(),
+                !policy.costOverrides().isEmpty(),
+                opens ? r.canUseBanked.clone() : null);
     }
 
     /** A place on a route another planner found over this engine's transports, for {@link #assemble}. */
