@@ -76,21 +76,6 @@ val resourceList = tasks.register("resourceList") {
         out.get().asFile.writeText(names.joinToString("\n", postfix = "\n"))
     }
 }
-// The content's plugin classes, which its registry makes by name and nothing else names: the world's WebAssembly build
-// links each (fastrsc.sandbox.compiler.Plugins), from its class path. One class a source file, named as the file.
-val pluginList = tasks.register("pluginList") {
-    description = "Lists the content's plugin classes, which the WebAssembly module links."
-    val root = rootProject.file("content/src/main/java")
-    val plugins = rootProject.file("content/src/main/java/fastrsc/content/plugins")
-    val out = layout.buildDirectory.file("generated/plugin-list/fastrsc/sandbox/compiler/plugins.txt")
-    inputs.dir(plugins).withPathSensitivity(PathSensitivity.RELATIVE)
-    outputs.file(out)
-    doLast {
-        val names = plugins.walkTopDown().filter { it.isFile && it.name.endsWith(".java") && it.name != "package-info.java" }
-            .map { it.relativeTo(root).invariantSeparatorsPath.removeSuffix(".java").replace('/', '.') }.sorted().toList()
-        out.get().asFile.writeText(names.joinToString("\n", postfix = "\n"))
-    }
-}
 sourceSets.named("teavm") {
     resources.srcDir(resourceList.map { layout.buildDirectory.dir("generated/resource-list").get() })
 }
@@ -123,8 +108,7 @@ val generateConformance = tasks.register<org.teavm.gradle.tasks.GenerateWasmGCTa
             val value = getter.invoke(world)
             @Suppress("UNCHECKED_CAST")
             when (val own = getter.invoke(this)) {
-                // The world's class path but its plugin list: the program reaches no plugin.
-                is ConfigurableFileCollection -> own.from((value as FileCollection).filter { !it.path.contains("generated/plugin-list") })
+                is ConfigurableFileCollection -> own.from(value as FileCollection)
                 is DirectoryProperty -> own.set(value as DirectoryProperty)
                 is RegularFileProperty -> own.set(value as RegularFileProperty)
                 is Property<*> -> (own as Property<Any>).set(value as Property<Any>)
@@ -259,7 +243,7 @@ tasks.named<org.teavm.gradle.tasks.GenerateWasmGCTask>("generateWasmGC") {
     // The class library's classes ahead of TeaVM's, which they replace by name: TeaVM reads a class from the first entry
     // of the class path that has it.
     val rest = classpath.from.toList()
-    classpath.setFrom(classlib, rest, pluginList.map { layout.buildDirectory.dir("generated/plugin-list").get() })
+    classpath.setFrom(classlib, rest)
     // Its inputs are the class path and the plugin's options, so a module built from the same ones comes from the cache.
     outputs.cacheIf { true }
 }

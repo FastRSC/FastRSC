@@ -105,8 +105,22 @@ public final class Registry implements Triggers {
      */
     public static Registry build(List<Content.Plugin> plugins, Map<String, Content.Native> natives, World world, Triggers core,
             boolean flagFailures, StaffCommands staffCommands) {
-        return ordered(plugins, natives, world, core, flagFailures, staffCommands);
+        return ordered(plugins, natives, world, core, flagFailures, staffCommands, MAKER.get());
     }
+
+    /** The content module's {@link PluginMaker}, found on the class path the first time a registry is made. */
+    static final java.util.function.Supplier<PluginMaker> MAKER = new java.util.function.Supplier<>() {
+        private PluginMaker found;
+
+        @Override
+        public synchronized PluginMaker get() {
+            if (found == null) {
+                found = java.util.ServiceLoader.load(PluginMaker.class, PluginMaker.class.getClassLoader()).findFirst()
+                        .orElseThrow(() -> new IllegalStateException("no plugin maker on the class path: the content module is missing"));
+            }
+            return found;
+        }
+    };
 
     /**
      * The registry's plugins made and put in their order. With a world, each class is loaded into it as it
@@ -114,17 +128,23 @@ public final class Registry implements Triggers {
      */
     static Registry ordered(List<Content.Plugin> plugins, Map<String, Content.Native> natives, World world, Triggers core,
             boolean flagFailures) {
-        return ordered(plugins, natives, world, core, flagFailures, StaffCommands.ALL_ON);
+        return ordered(plugins, natives, world, core, flagFailures, StaffCommands.ALL_ON, MAKER.get());
+    }
+
+    /** {@link #ordered}, its plugins made by {@code maker}. */
+    static Registry ordered(List<Content.Plugin> plugins, Map<String, Content.Native> natives, World world, Triggers core,
+            boolean flagFailures, PluginMaker maker) {
+        return ordered(plugins, natives, world, core, flagFailures, StaffCommands.ALL_ON, maker);
     }
 
     static Registry ordered(List<Content.Plugin> plugins, Map<String, Content.Native> natives, World world, Triggers core,
-            boolean flagFailures, StaffCommands staffCommands) {
-        Entry def = new Entry(DEFAULT, instantiate(DEFAULT), null, 0);
+            boolean flagFailures, StaffCommands staffCommands, PluginMaker maker) {
+        Entry def = new Entry(DEFAULT, instantiate(DEFAULT, maker), null, 0);
         Registry r = new Registry(world, def, core, flagFailures, staffCommands);
         Map<String, Set<Entry>> sets = new HashMap<>();
         for (Content.Plugin p : plugins) {
             Content.Native n = natives.get(p.name());
-            Entry e = new Entry(p.name(), n != null ? null : instantiate(p.name()), n, p.hash());
+            Entry e = new Entry(p.name(), n != null ? null : instantiate(p.name(), maker), n, p.hash());
             if (world != null) {
                 register(world, e.instance);
             }
@@ -178,23 +198,15 @@ public final class Registry implements Triggers {
         }
     }
 
-    /** The ported class of an upstream plugin, made as upstream makes it (PluginHandler.java:100-112); null when not ported. */
-    private static Object instantiate(String upstream) {
+    /**
+     * The ported class of an upstream plugin, made as upstream makes it, through its no-argument constructor
+     * (PluginHandler.java:100-112); null when not ported.
+     */
+    private static Object instantiate(String upstream, PluginMaker maker) {
         if (!upstream.startsWith(UPSTREAM_PLUGINS)) {
             return null;
         }
-        String name = PORTED_PLUGINS + upstream.substring(UPSTREAM_PLUGINS.length());
-        Class<?> c;
-        try {
-            c = Class.forName(name, true, Registry.class.getClassLoader());
-        } catch (ClassNotFoundException e) {
-            return null;
-        }
-        try {
-            return c.getDeclaredConstructor().newInstance();
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("plugin " + name + " cannot be made", e);
-        }
+        return maker.make(PORTED_PLUGINS + upstream.substring(UPSTREAM_PLUGINS.length()));
     }
 
     /** The upstream class names a trigger tries, in order. */

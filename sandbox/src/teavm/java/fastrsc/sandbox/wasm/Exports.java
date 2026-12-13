@@ -182,6 +182,30 @@ public final class Exports {
         });
     }
 
+    /** The character {@code username} plays killed with no opponent: {@code {}} or {@code {"refused"}}. */
+    @JSExport
+    public static JSPromise<JSString> labKill(String username) {
+        return JSPromise.callAsync(() -> {
+            try {
+                return JSString.valueOf(world().labKill(username));
+            } catch (java.util.concurrent.TimeoutException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+    }
+
+    /** NPC {@code id} spawned at a tile, within {@code radius} of it, for {@code minutes}: {@code {}} or {@code {"refused"}}. */
+    @JSExport
+    public static JSPromise<JSString> labSpawnNpc(int id, int x, int y, int radius, int minutes) {
+        return JSPromise.callAsync(() -> {
+            try {
+                return JSString.valueOf(world().labSpawnNpc(id, x, y, radius, minutes));
+            } catch (java.util.concurrent.TimeoutException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+    }
+
     /** The quests a character's stages are of, as JSON ({@link fastrsc.server.player.LabCharacter#quests}). */
     @JSExport
     public static String labQuests() {

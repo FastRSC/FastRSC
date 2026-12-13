@@ -233,7 +233,7 @@ public final class DefinitionLoader {
     /** The array under the object's first key, in {@code JSONObject}'s own (hash) key order. */
     private static JSONArray jsonArray(Path file) throws IOException {
         // Upstream decodes in the platform charset (EntityHandler.java:247).
-        JSONObject object = new JSONObject(new String(Files.readAllBytes(file)));
+        JSONObject object = JsonText.object(new String(Files.readAllBytes(file)));
         return object.getJSONArray(JSONObject.getNames(object)[0]);
     }
 

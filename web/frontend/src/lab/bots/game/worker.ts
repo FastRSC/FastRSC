@@ -13,7 +13,8 @@ import {TICK_MS} from "./lab.ts";
 import {loadWorld} from "./module.ts";
 import type {FromWorker, Snapshot, ToWorker} from "./protocol.ts";
 import {LIBRARY_COMPILED} from "../scriptSources.ts";
-import {LabSession, type WorldSource} from "./session.ts";
+import {randomSeed} from "./seed.ts";
+import {LabSession, type Booted, type WorldSource} from "./session.ts";
 import {StartRefused} from "./start.ts";
 
 const FLOOR_ROWS = 944;
@@ -34,6 +35,11 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 /** The work in hand, in order: a start, a tick. One at a time, so no message lands in the middle of a tick. */
 let queue: Promise<void> = Promise.resolve();
 let lastPost = 0;
+/**
+ * The first run's world, booted from a seed of its own while the page loads: the first open takes it when it names no
+ * seed and is of its realm, and lets it go else. No other world is booted ahead.
+ */
+let early: {realm: Realm; booted: Promise<Booted>} | null = null;
 /** When the next tick is due, `performance.now()`'s ms. */
 let due = 0;
 
@@ -48,16 +54,17 @@ async function boot(realm: Realm, root: string): Promise<{source: WorldSource; b
         return r;
     };
     const bytes = async (path: string) => new Uint8Array(await (await fetched(path)).arrayBuffer());
-    const about = (await (await fetched("/api/lab/world.json")).json()) as {conf: string; landscape: Landscape};
-    const [runtime, wasm, bundle, collision] = await Promise.all([
+    const about = fetched("/api/lab/world.json").then((r) => r.json() as Promise<{conf: string; landscape: Landscape}>);
+    const [runtime, wasm, bundle, collision, {conf}] = await Promise.all([
         fetched("/api/lab/world-runtime.js").then((r) => r.text()),
         bytes("/api/lab/world.wasm"),
         bytes("/api/lab/world.bundle"),
-        everyFloor(about.landscape),
+        about.then((a) => everyFloor(a.landscape)),
+        about,
     ]);
     // The world logs what it does on its standard error (GameWorld.log): the page's console has it as its log.
     const load = () => loadWorld(runtime, wasm, {out: (l) => console.log(l), err: (l) => console.log(l)});
-    const world = {source: {load, realm, bundle, conf: about.conf, collision}, baked: BakedPlaces.NONE};
+    const world = {source: {load, realm, bundle, conf, collision}, baked: BakedPlaces.NONE};
     worlds.set(realm, world);
     void Promise.all([fetchScenery(), fetchDoorData()]).then(([scenery, doors]) => {
         world.baked = new BakedPlaces(
@@ -78,6 +85,14 @@ async function everyFloor(landscape: Landscape): Promise<Collision> {
         });
     }
     return c;
+}
+
+/** A world of `realm` booting for the first run. */
+function bootEarly(realm: Realm, source: WorldSource): void {
+    const booted = LabSession.boot(source, randomSeed());
+    // A failure is the run's that takes it.
+    void booted.catch(() => undefined);
+    early = {realm, booted};
 }
 
 /** `work` after what is in hand; a failure stops the run and the page is told why. */
@@ -147,8 +162,9 @@ onmessage = (e: MessageEvent<ToWorker>) => {
         case "boot":
             then(async () => {
                 const t0 = performance.now();
-                await boot(m.realm, m.root);
+                const {source} = await boot(m.realm, m.root);
                 post({k: "booted", ms: Math.round(performance.now() - t0)});
+                bootEarly(m.realm, source);
             });
             break;
         case "open":
@@ -157,8 +173,12 @@ onmessage = (e: MessageEvent<ToWorker>) => {
             then(async () => {
                 session = null;
                 const {source} = await boot(m.realm, m.root);
+                const taken = early;
+                early = null;
+                const ready = m.seed === null && taken?.realm === m.realm ? await taken.booted : null;
+                const seed = m.seed ?? ready?.seed ?? randomSeed();
                 try {
-                    session = await LabSession.start(source, {seed: m.seed, source: m.source}, LIBRARY_COMPILED);
+                    session = await LabSession.start(source, {seed, source: m.source}, LIBRARY_COMPILED, false, ready);
                 } catch (e) {
                     if (!(e instanceof StartRefused)) throw e;
                     post({k: "error", message: e.message});

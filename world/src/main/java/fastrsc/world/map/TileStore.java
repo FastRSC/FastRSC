@@ -74,7 +74,8 @@ final class TileStore {
         int base = cells;
         int need = base + WorldArea.TILES_PER_REGION;
         if (need > mask.length) {
-            int size = Math.max(need, mask.length * 2);
+            // Every region at once: the loader makes nearly all of them, and copies of a growing store cost more.
+            int size = WorldArea.REGIONS * WorldArea.TILES_PER_REGION;
             mask = Arrays.copyOf(mask, size);
             flags = Arrays.copyOf(flags, size);
             overlay = Arrays.copyOf(overlay, size);

@@ -150,6 +150,16 @@ public final class Sandbox implements AutoCloseable {
         return server.labEdit(username, edit);
     }
 
+    /** The character {@code username} plays killed with no opponent ({@link GameServer#labKill}). */
+    public String labKill(String username) throws TimeoutException {
+        return server.labKill(username);
+    }
+
+    /** NPC {@code id} spawned at a tile for {@code minutes}, never respawning ({@link GameServer#labSpawnNpc}). */
+    public String labSpawnNpc(int id, int x, int y, int radius, int minutes) throws TimeoutException {
+        return server.labSpawnNpc(id, x, y, radius, minutes);
+    }
+
     /** The digest's entities as JSON (record/replay §10.6), the last tick's. */
     public String dump() throws java.util.concurrent.TimeoutException {
         return server.dump();

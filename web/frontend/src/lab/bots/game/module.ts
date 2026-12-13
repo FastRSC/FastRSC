@@ -24,6 +24,10 @@ export interface WorldExports {
     labCharacter(username: string): Promise<string>;
     /** A staff edit's JSON object made to the character a player plays: `{"line"}` or `{"refused"}`. */
     labEdit(username: string, edit: string): Promise<string>;
+    /** The character a player plays killed with no opponent: `{}` or `{"refused"}`. */
+    labKill(username: string): Promise<string>;
+    /** An NPC spawned at a tile, within `radius` of it, never respawning, gone after `minutes`: `{}` or `{"refused"}`. */
+    labSpawnNpc(id: number, x: number, y: number, radius: number, minutes: number): Promise<string>;
     /** The quests a character's stages are of, as JSON. */
     labQuests(): string;
 }

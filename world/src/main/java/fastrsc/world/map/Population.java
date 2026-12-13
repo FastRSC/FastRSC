@@ -343,11 +343,35 @@ final class Population {
         }
     }
 
+    /** {@link #clipAllowed}'s answers by definition, scenery's and boundaries': 0 not yet asked, 1 no, 2 yes. */
+    private byte[] sceneryClip = new byte[0];
+    private byte[] boundaryClip = new byte[0];
+
+    /** {@link #clipAllowed}, which reads only the type and the definition, once a definition. */
+    private boolean projectileClipAllowed(SceneryLoc o) {
+        if (o.id() < 0 || (o.type() != 0 && o.type() != 1)) {
+            return clipAllowed(o);
+        }
+        byte[] known = o.type() == 0 ? sceneryClip : boundaryClip;
+        if (o.id() >= known.length) {
+            known = java.util.Arrays.copyOf(known, Math.max(o.id() + 1, known.length * 2));
+            if (o.type() == 0) {
+                sceneryClip = known;
+            } else {
+                boundaryClip = known;
+            }
+        }
+        if (known[o.id()] == 0) {
+            known[o.id()] = clipAllowed(o) ? (byte) 2 : (byte) 1;
+        }
+        return known[o.id()] == 2;
+    }
+
     /**
      * {@code World.isProjectileClipAllowed} ({@code World.java:573-593}): a scenery that is one tile, not
      * a tree or a chest, or any object named in the list.
      */
-    private boolean projectileClipAllowed(SceneryLoc o) {
+    private boolean clipAllowed(SceneryLoc o) {
         for (String s : PROJECTILE_CLIP_ALLOWED) {
             if (o.type() == 0) {
                 SceneryDef def = sceneryDef(o.id());

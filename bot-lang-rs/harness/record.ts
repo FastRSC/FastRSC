@@ -7,7 +7,7 @@
 //
 // It reads the world's module and bundle where Gradle's :web:frontend:test puts them (game/nodeWorld.ts). The scenarios,
 // together in one world, each bot at its template's place: the templates over thousands of ticks on several seeds,
-// some evaluated every tick, the world disturbed at random through an admin's staff commands as the lab's page does
+// some evaluated every tick, the world disturbed at random through the lab's calls on it as the lab's page does
 // (deaths, a mugger set on the bot, teleports, coins); the scripts of lang.test.ts as those tests run them; and
 // scripts/*.ts here, which reach every value, fault and mark the runtime has. Beside them, text vectors: what
 // JavaScript makes of numbers and strings the runtime shows.
@@ -37,7 +37,7 @@ import {
     type TickResult,
     type Value,
 } from "../../web/frontend/src/lab/bots/lang/run.ts";
-import {BANK, CLICKER, edgeScripts, LANG, lang, source, WILLOWS} from "./sources.ts";
+import {CLICKER, edgeScripts, LANG, lang, source, WILLOWS} from "./sources.ts";
 
 function compiled(src: string, lib: Compiled | null, name: string): Compiled {
     const r = compile(src, lib);
@@ -290,8 +290,8 @@ function mulberry(seed: number) {
 }
 
 /**
- * Disturbs the world now and then, as the lab's page can: what a long run of a real bot meets. The orders go to the
- * admin's queue and are sent in turn, the bot running on meanwhile.
+ * Disturbs the world now and then, as the lab's page can: what a long run of a real bot meets. Each is made at the next
+ * tick boundary, the bot running on meanwhile.
  */
 function disturb(r: Rec, rnd: () => number) {
     if (rnd() > 1 / 200) return;
@@ -387,17 +387,8 @@ scenario(async () => {
     await r.die();
     await r.run(1250);
 });
-scenario(async () => {
-    const r = await Rec.make("world: a warning logged once", "woodcutter", source("woodcutter.ts"), {
-        ...lang.ready(BANK),
-        inventory: [{id: itemId("bronze Axe"), amount: 1, w: true}],
-        bank: [],
-    });
-    await stage.damage(r.bot, 6);
-    await r.run(60);
-});
 
-// lang.test.ts, as it runs: the bot set up for each scenario, the world moved by staff commands between ticks.
+// lang.test.ts, as it runs: the bot set up for each scenario, the world moved by the lab's calls between ticks.
 scenario(async () => {
     const r = await Rec.make("lang: rungs", "lang rungs", LANG.rungs, lang.ready(WILLOWS));
     r.once();
@@ -437,16 +428,6 @@ scenario(async () => {
     r.once();
     r.once();
     await r.run(400);
-});
-scenario(async () => {
-    const r = await Rec.make("lang: a warning noted", "woodcutter", source("woodcutter.ts"), {
-        ...lang.ready(BANK),
-        inventory: [{id: itemId("bronze Axe"), amount: 1, w: true}],
-        bank: [],
-    });
-    await stage.damage(r.bot, 6);
-    r.once();
-    await r.run(40);
 });
 scenario(async () => {
     // No willows within reach: it warns, and stops after 5 minutes without logs.

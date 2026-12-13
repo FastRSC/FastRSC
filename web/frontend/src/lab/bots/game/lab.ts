@@ -11,6 +11,7 @@ import {scenery as sceneryData} from "../gamedata/index.ts";
 import {hostOf} from "../lang/host.ts";
 import type {Realm} from "../lang/api.ts";
 import type {Compiled} from "../lang/ir.ts";
+import type {StaffEdit} from "../../../staff/api.ts";
 import {tick, type Host, type State, type TickResult} from "../lang/run.ts";
 import {changedFact, watch, type Packet, type Reads, type Ref} from "../world.ts";
 import {LabClient, loginFrame} from "./client.ts";
@@ -375,6 +376,17 @@ const framesOf = (flags: ClientFlags) => Math.round((flags.fps * TICK_MS) / 1000
  */
 const HEARTBEAT_TICKS = Math.ceil(HEARTBEAT_MS / TICK_MS);
 
+/** What the world made of a lab call on a character: its line, if it has one, or why it refused it. */
+export interface Made {
+    line: string | null;
+    refused: string | null;
+}
+
+function madeOf(json: string): Made {
+    const m = JSON.parse(json) as {line?: string; refused?: string};
+    return {line: m.line ?? null, refused: m.refused ?? null};
+}
+
 /** The lab's world and its characters. One world a module: the module's exports are its only way in. */
 export class LabWorld {
     readonly world: WorldExports;
@@ -442,6 +454,24 @@ export class LabWorld {
     send(conn: number, bytes: Uint8Array): void {
         this.world.send(conn, new Int8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength));
         this.written.set(conn, this.ticks);
+    }
+
+    /**
+     * The world's calls on a character from outside any client, each made at once, at this tick boundary, under the
+     * test capability: `edit`, a staff edit made to the character `name` plays as the website's are made.
+     */
+    async edit(name: string, edit: StaffEdit): Promise<Made> {
+        return madeOf(await this.world.labEdit(name, JSON.stringify(edit)));
+    }
+
+    /** The character `name` plays killed: `::kill`'s death, with no opponent, so its drops are nobody's. */
+    async kill(name: string): Promise<Made> {
+        return madeOf(await this.world.labKill(name));
+    }
+
+    /** NPC `id` spawned at a tile as `::spawnnpc` spawns one: wandering within `radius` of it, gone after `minutes`. */
+    async spawnNpc(id: number, x: number, y: number, radius: number, minutes: number): Promise<Made> {
+        return madeOf(await this.world.labSpawnNpc(id, x, y, radius, minutes));
     }
 
     /** Each client's heartbeat that is due, one tick of the world, then each client's read of what it wrote. */

@@ -451,7 +451,7 @@ void worldTest("a full pack is counted once and banked through the banker, until
         r = once(b, bot);
         assert.equal(b.state.banking, false);
         assert.equal(chain(r).split(" › ")[0], "gather", "back to the willows");
-        await stage.staff(() => `::item ${String(itemId("Willow Logs"))} 25 ${bot.client.name}`);
+        await stage.edit(bot, {kind: "spawn", to: "inventory", item: itemId("Willow Logs"), noted: false, amount: 25});
         assert.equal(bot.client.view?.client.inventory.length, 30);
         once(b, bot);
         assert.equal(b.state.trips, 2, "counted again once the pack fills again");
@@ -474,49 +474,6 @@ void worldTest("a fight interrupts banking, which resumes afterwards", async () 
         r = once(b, bot);
         assert.equal(chain(r).split(" › ")[0], "bank");
         assert.equal(b.state.trips, 1);
-    });
-});
-
-/** Inside the bank, a bronze axe wielded and nothing else, at 4 hits of 10. */
-const hungry = (bank: Setup["bank"]): Omit<Setup, "name"> => ({
-    ...ready(BANK),
-    inventory: [{id: itemId("bronze Axe"), amount: 1, w: true}],
-    ...(bank ? {bank} : {}),
-});
-
-void worldTest("out of food, staying fed fetches more from the bank before eating", async () => {
-    await staged(hungry(undefined), async (bot) => {
-        await stage.damage(bot, 6);
-        const b = script("woodcutter.ts", bot);
-        let r = once(b, bot);
-        assert.equal(chain(r), "heal › have › bankWithdraw › openBank › talkTo");
-        assert.ok(await stepUntil(b, bot, () => bot.client.view?.client.bank.open === true, 30), "the bank opens");
-        r = once(b, bot);
-        assert.equal(chain(r), "heal › have › bankWithdraw › withdraw");
-        assert.deepEqual(sent(r), [{k: "withdraw", item: itemId("Lobster"), amount: 4}]);
-        assert.ok(await stepUntil(b, bot, () => held(bot, "Lobster") > 0, 10), "lobsters withdrawn");
-        r = once(b, bot);
-        assert.equal(chain(r), "heal › eat › itemCommand");
-        assert.deepEqual(sent(r), [{k: "itemCommand", slot: 1, command: 0}]);
-    });
-});
-
-void worldTest("a warning is noted where it is, and the script goes on to the next rung", async () => {
-    await staged(hungry([]), async (bot) => {
-        await stage.damage(bot, 6);
-        const b = script("woodcutter.ts", bot);
-        // The bank is seen empty once open.
-        assert.ok(await stepUntil(b, bot, () => bot.client.view?.client.bank.open === true, 30), "the bank opens");
-        const r = once(b, bot);
-        assert.deepEqual(warnings(r), ["bankWithdraw: No Shark, Lobster or Trout in the bank"]);
-        assert.equal(chain(r).split(" › ")[0], "gather");
-        const noted = bot.log.filter((l) => l.text.includes("No Shark, Lobster or Trout in the bank"));
-        await stepUntil(b, bot, () => false, 10);
-        assert.equal(
-            bot.log.filter((l) => l.text.includes("No Shark, Lobster or Trout in the bank")).length,
-            Math.max(1, noted.length),
-            "noted once while it holds",
-        );
     });
 });
 

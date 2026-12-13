@@ -130,6 +130,9 @@ val lint = npmRun("lint", "lint", "prettier and eslint")
 val typecheck = npmRun("typecheck", "typecheck", "tsc")
 val test = npmRun("test", "test", "The unit tests (node --test)")
 test.configure {
+    // A test that spins never yields to node's own timeout (package.json's --test-timeout): the suite, 1 to 2 minutes on
+    // a runner, fails here instead of holding it.
+    timeout.set(java.time.Duration.ofMinutes(15))
     inputs.files(worldModule, labBundle).withPropertyName("world").withPathSensitivity(PathSensitivity.RELATIVE)
     // The stock GUI's assets the map's tests load from target/stock (world/stock/testAssets.ts).
     inputs.files(stockAssets).withPropertyName("stock").withPathSensitivity(PathSensitivity.RELATIVE)

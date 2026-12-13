@@ -2503,6 +2503,51 @@ public final class GameServer implements AutoCloseable {
         }, 60_000);
     }
 
+    /**
+     * The lab's kill of the character {@code username} plays here, made at this tick boundary as {@code ::kill} kills
+     * (Admins.java:1440-1442): the damage of the hits left shown, hits to 0, then the engine's death with no opponent, as
+     * poison's. With no killer, the bones and the tradable drops are the world's at once, as after a death to an NPC
+     * (Death.dropOnDeath), and no one is told of a defeat; the command's lines to its issuer and to the player are not
+     * sent. {@code {}}, or {@code {"refused"}} with why.
+     */
+    public String labKill(String username) throws TimeoutException {
+        requireTestCapability();
+        return call(() -> {
+            Player p = byHash.get(Logins.usernameToHash(username));
+            if (p == null) {
+                return refusal("no " + username + " in the world");
+            }
+            p.damageUpdate = p.level[SkillTable.HITS];
+            fastrsc.server.player.Experience.setLevel(world, p, SkillTable.HITS, 0);
+            combat.deaths.killed(p, null);
+            return "{}";
+        }, 60_000);
+    }
+
+    /**
+     * The lab's NPC {@code id} spawned at a tile, made at this tick boundary as {@code ::spawnnpc} spawns one at its
+     * issuer's (Admins.java:2920-2930): wandering within {@code radius} of it, never respawning, removed after
+     * {@code minutes}. {@code {}}, or {@code {"refused"}} with why.
+     */
+    public String labSpawnNpc(int id, int x, int y, int radius, int minutes) throws TimeoutException {
+        requireTestCapability();
+        return call(() -> {
+            if (world.image.definitions().npc(id) == null) {
+                return refusal("no NPC " + id);
+            }
+            if (radius < 0 || minutes < 0) {
+                return refusal("a spawn's radius and minutes are 0 or more");
+            }
+            Npc n = world.newNpc(new fastrsc.world.spawn.NpcLoc(id, x, y, x - radius, x + radius, y - radius, y + radius));
+            n.shouldRespawn = false;
+            world.addNpc(n);
+            // A DelayedEvent's milliseconds, as ticks rounded up (DelayedEvent.java:15-17).
+            long ticks = (long) Math.ceil(minutes * 60_000.0 / world.gameTick);
+            world.events.add(new fastrsc.server.event.WorldEvent("Spawn NPC Command", ticks, () -> world.removeNpc(n)));
+            return "{}";
+        }, 60_000);
+    }
+
     private static String refusal(String why) {
         return "{\"refused\":" + jsonText(why) + "}";
     }

@@ -74,7 +74,9 @@ class ErrorContainmentTest {
             Content.Engine handlers = new Content.Engine(engine, settings, null, null, null, null, i -> null, List::of, List.of(), Map.of(),
                     dataRoot, null, null, null, null, null);
             world = new World(server, handlers);
-            registry = Registry.ordered(List.of(new Content.Plugin(THROWING, Set.of("CommandTrigger"), 1)), Map.of(), world, null, true);
+            registry = Registry.ordered(List.of(new Content.Plugin(THROWING, Set.of("CommandTrigger"), 1)), Map.of(), world, null, true,
+                    name -> name.equals(fastrsc.content.plugins.runtimetest.ThrowingCommands.class.getName())
+                            ? new fastrsc.content.plugins.runtimetest.ThrowingCommands() : Registry.MAKER.get().make(name));
             player = new Player("thrower", Logins.usernameToHash("thrower"), engine.skills.count(), 0);
             player.index = 1;
             player.x = 120;

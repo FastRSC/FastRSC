@@ -1,40 +1,43 @@
 // The lab's world staged for its tests and the runtime's corpus: actors (async functions) that each wait for the next
-// tick, the world ticking once every actor waits; characters logged in a few a tick; and an admin character whose staff
-// commands are the only way anything is done to a bot from outside its own client.
+// tick, the world ticking once every actor waits; characters logged in a few a tick; and what is done to a bot from
+// outside its own client, the world's lab calls (LabWorld.edit, kill, spawnNpc), each made at the next tick boundary.
+import type {StaffEdit} from "../../../staff/api.ts";
 import {walkCommand} from "../../../world/play/walk.ts";
-import type {LabBot, LabWorld, Setup} from "./lab.ts";
+import type {LabBot, LabWorld, Made, Setup} from "./lab.ts";
 
 /** A mugger: an aggressive NPC (NpcDefs.json, id 21) that fights a low-levelled character on sight. */
 export const MUGGER = 21;
-/** Where the admin waits between orders: Tutorial Island, out of any bot's sight. */
-const ADMIN_AT = {x: 216, y: 744};
-const ADMIN = "Stageadmin";
+const COINS = 10;
+/** How long an NPC an attack spawns stays, in minutes, fought or not. */
+const SPAWN_MINUTES = 5;
 /** Logins a tick: the world takes a few each tick and drops the rest (`max_logins_per_server_per_tick`). */
 const LOGINS_A_TICK = 3;
 
 type Waiter = () => void;
 
+/** A call on the world for the next tick boundary: what it does, and who waits on the tick after it. */
+interface Order {
+    make: () => Promise<void>;
+    done: Waiter | null;
+}
+
 export class Stage {
     readonly world: LabWorld;
-    private readonly admin: LabBot;
     /** The actors running, and those waiting on the loop. */
     private live = 0;
     private waiting: Waiter[] = [];
     private pending = 0;
     private joining: {setup: Setup; done: (b: LabBot) => void}[] = [];
     private entering: {bot: LabBot; done: (b: LabBot) => void}[] = [];
-    private orders: {text: () => string | null; done: Waiter | null}[] = [];
+    private orders: Order[] = [];
 
     private constructor(world: LabWorld) {
         this.world = world;
-        this.admin = world.join({name: ADMIN, group: 1, ...ADMIN_AT});
     }
 
-    /** `world` staged, its admin logged in. */
-    static async of(world: LabWorld): Promise<Stage> {
-        const s = new Stage(world);
-        while (!s.admin.client.loggedIn) await world.tick();
-        return s;
+    /** `world` staged. */
+    static of(world: LabWorld): Promise<Stage> {
+        return Promise.resolve(new Stage(world));
     }
 
     /** Runs the actors together until each has returned. */
@@ -60,12 +63,8 @@ export class Stage {
         for (const j of this.joining.splice(0, LOGINS_A_TICK)) {
             this.entering.push({bot: this.world.join(j.setup), done: j.done});
         }
-        const order = this.orders.shift();
-        const text = order?.text() ?? null;
-        if (text !== null) {
-            const bytes = this.admin.client.encode({kind: "chat", text});
-            if (bytes) this.world.send(this.admin.client.conn, bytes);
-        }
+        const orders = this.orders.splice(0);
+        for (const o of orders) await o.make();
         await this.world.tick();
         const waiters = this.waiting.splice(0);
         this.entering = this.entering.filter((e) => {
@@ -73,7 +72,7 @@ export class Stage {
             e.done(e.bot);
             return false;
         });
-        order?.done?.();
+        for (const o of orders) o.done?.();
         for (const w of waiters) w();
     }
 
@@ -109,82 +108,85 @@ export class Stage {
         if (i >= 0) this.world.bots.splice(i, 1);
     }
 
-    /**
-     * Whether `b` is in the world, and not leaving it: a staff command naming a character that is not moves its stored
-     * row instead.
-     */
+    /** Whether `b` is in the world, and not leaving it: a lab call names a character in play. */
     online(b: LabBot): boolean {
         const leaving = b.run?.sent.some((x) => x.packet.k === "logout") === true;
         return !leaving && b.client.loggedIn && !this.world.world.closed(b.client.conn);
     }
 
-    /** A staff command, sent by the admin; done after the tick it was sent in, one a tick. */
-    staff(text: string | (() => string | null)): Promise<void> {
-        const made = typeof text === "string" ? () => text : text;
-        return this.wait<undefined>((done) => this.orders.push({text: made, done: () => done(undefined)}));
+    /**
+     * `call` on `b` at the next tick boundary, none once `b` has left the world; done after the tick that follows, a
+     * refusal failing it.
+     */
+    private call(b: LabBot, call: (name: string) => Promise<Made>): Promise<void> {
+        return this.wait<undefined>((done) => {
+            this.orders.push({
+                make: async () => {
+                    if (!this.online(b)) return;
+                    const made = await call(b.client.name);
+                    if (made.refused !== null) throw new Error(`refused: ${made.refused}`);
+                },
+                done: () => done(undefined),
+            });
+        });
     }
 
-    /** A staff command sent in turn, the actor going on meanwhile; `text` made when it is sent, null for none. */
-    order(text: string | (() => string | null)): void {
-        this.orders.push({text: typeof text === "string" ? () => text : text, done: null});
+    /** `call` on `b` at the next tick boundary, the actor going on meanwhile; a refusal is the world's answer. */
+    private order(b: LabBot, call: (name: string) => Promise<Made>): void {
+        this.orders.push({
+            make: async () => {
+                if (this.online(b)) await call(b.client.name);
+            },
+            done: null,
+        });
     }
 
-    /** A command naming `b`, made when it is sent: none once `b` has left the world. */
-    private about(b: LabBot, text: (name: string) => string): () => string | null {
-        return () => (this.online(b) ? text(b.client.name) : null);
+    /** The staff edit `edit` made to `b`, as the lab's character panel makes one. */
+    edit(b: LabBot, edit: StaffEdit): Promise<void> {
+        return this.call(b, (n) => this.world.edit(n, edit));
     }
 
+    /** `b` killed with no opponent. */
     kill(b: LabBot): Promise<void> {
-        return this.staff(this.about(b, (n) => `::kill ${n}`));
+        return this.call(b, (n) => this.world.kill(n));
     }
 
     coins(b: LabBot, amount: number): Promise<void> {
-        return this.staff(this.about(b, (n) => `::item 10 ${String(amount)} ${n}`));
-    }
-
-    damage(b: LabBot, hits: number): Promise<void> {
-        return this.staff(this.about(b, (n) => `::damage ${n} ${String(hits)}`));
+        return this.edit(b, {kind: "spawn", to: "inventory", item: COINS, noted: false, amount});
     }
 
     teleport(b: LabBot, x: number, y: number): Promise<void> {
-        return this.staff(this.about(b, (n) => `::teleport ${n} ${String(x)} ${String(y)}`));
+        return this.edit(b, {kind: "location", x, y});
     }
 
-    /** {@link kill}, {@link coins} and {@link teleport} in turn, the actor going on meanwhile. */
+    /** {@link kill}, {@link coins} and {@link teleport}, the actor going on meanwhile. */
     orderKill(b: LabBot): void {
-        this.order(this.about(b, (n) => `::kill ${n}`));
+        this.order(b, (n) => this.world.kill(n));
     }
 
     orderCoins(b: LabBot, amount: number): void {
-        this.order(this.about(b, (n) => `::item 10 ${String(amount)} ${n}`));
+        this.order(b, (n) => this.world.edit(n, {kind: "spawn", to: "inventory", item: COINS, noted: false, amount}));
     }
 
     orderTeleport(b: LabBot, x: number, y: number): void {
-        this.order(this.about(b, (n) => `::teleport ${n} ${String(x)} ${String(y)}`));
+        this.order(b, (n) => this.world.edit(n, {kind: "location", x, y}));
     }
 
-    /** A mugger set on `b`: the admin goes to it, spawns one beside it and goes back. */
-    async attack(b: LabBot): Promise<void> {
-        await this.staff(this.beside(b));
-        await this.staff(`::spawnnpc ${String(MUGGER)} 1 5`);
-        await this.staff(`::teleport ${ADMIN} ${String(ADMIN_AT.x)} ${String(ADMIN_AT.y)}`);
+    /** A mugger set on `b`: spawned on the tile north of it, to wander within 1 of it. */
+    attack(b: LabBot): Promise<void> {
+        return this.call(b, () => this.beside(b, MUGGER, 1));
     }
 
-    /**
-     * {@link attack}, the actor going on meanwhile: the mugger is spawned where the bot is when the admin gets there. Or
-     * `npc`, on the tile north of the bot, to wander within `radius` of it.
-     */
+    /** {@link attack}, the actor going on meanwhile. Or `npc`, to wander within `radius` of the tile north of the bot. */
     orderAttack(b: LabBot, npc = MUGGER, radius = 1): void {
-        this.order(this.beside(b));
-        this.order(`::spawnnpc ${String(npc)} ${String(radius)} 5`);
-        this.order(`::teleport ${ADMIN} ${String(ADMIN_AT.x)} ${String(ADMIN_AT.y)}`);
+        this.order(b, () => this.beside(b, npc, radius));
     }
 
-    private beside(b: LabBot): () => string | null {
-        return () => {
-            const me = b.client.view?.self;
-            return me && this.online(b) ? `::teleport ${ADMIN} ${String(me.x)} ${String(me.y + 1)}` : null;
-        };
+    /** `npc` spawned on the tile north of where `b` is at the tick boundary. */
+    private beside(b: LabBot, npc: number, radius: number): Promise<Made> {
+        const me = b.client.view?.self;
+        if (!me) return Promise.resolve({line: null, refused: "the bot sees no world"});
+        return this.world.spawnNpc(npc, me.x, me.y + 1, radius, SPAWN_MINUTES);
     }
 
     /** A tile `b` could walk to, `min` to `max` tiles from it; `rnd` picks it. */

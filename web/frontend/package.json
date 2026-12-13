@@ -11,7 +11,7 @@
     "check": "npm run lint && npm run typecheck && npm run test",
     "lint": "prettier --check . && node --max-old-space-size=4096 node_modules/eslint/bin/eslint.js --max-warnings 0 .",
     "typecheck": "tsc --noEmit",
-    "test": "node --test --test-force-exit \"src/**/*.test.ts\""
+    "test": "node --test --test-force-exit --test-timeout=300000 \"src/**/*.test.ts\""
   },
   "dependencies": {
     "@base-ui/react": "^1.8.0",

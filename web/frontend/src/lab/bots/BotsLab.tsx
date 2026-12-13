@@ -5,9 +5,10 @@ import {CharacterPanel} from "./CharacterPanel.tsx";
 import "./bots.css";
 import {clock} from "./world.ts";
 import {TICK_MS} from "./game/lab.ts";
-import {isSeed, randomSeed} from "./game/seed.ts";
+import {isSeed} from "./game/seed.ts";
 import type {Answer, FromWorker, Poke, Snapshot, ToWorker} from "./game/protocol.ts";
 import LabWorker from "./game/worker.ts?worker";
+import {whole} from "../../character/Edits.tsx";
 import {ALL_TRAITS, type Traits} from "../../character/Panels.tsx";
 import type {QuestRow} from "../../character/Progress.tsx";
 import {CodePane} from "./CodePane.tsx";
@@ -45,7 +46,7 @@ export function BotsLab({folder = TEMPLATES, roots}: {folder?: Folder; roots: Pa
     const [booted, setBooted] = useState(false);
     const [failed, setFailed] = useState<string | null>(null);
     const [speed, setSpeed] = useState(1);
-    const [coins, setCoins] = useState(100);
+    const [coins, setCoins] = useState("100");
     // The seed a run starts from, as typed: blank for a random one. The run's own is in its snapshots.
     const [seedText, setSeedText] = useState("");
     // On a phone the script and the bot take turns.
@@ -129,7 +130,7 @@ export function BotsLab({folder = TEMPLATES, roots}: {folder?: Folder; roots: Pa
         if (!r.ok) return;
         const root = roots[runIn] ?? "";
         setAssetRoot(root, true);
-        tell({k: "open", realm: runIn, root, source: text, seed: typed === "" ? randomSeed() : typed});
+        tell({k: "open", realm: runIn, root, source: text, seed: typed === "" ? null : typed});
     };
     const open = (name: string) => {
         setTemplate(name);
@@ -167,6 +168,7 @@ export function BotsLab({folder = TEMPLATES, roots}: {folder?: Folder; roots: Pa
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [folder, booted]);
     const poke = (p: Poke) => tell({k: "poke", poke: p});
+    const coinsAmount = whole(coins);
     const running = snap?.running ?? false;
     const run = snap?.runSource === code ? snap.run : null;
     const doing = run && doingText(run) !== "" ? doingText(run) : "Idle";
@@ -324,16 +326,17 @@ export function BotsLab({folder = TEMPLATES, roots}: {folder?: Folder; roots: Pa
                             Die
                         </button>
                         <span className="bl-die">
-                            <button type="button" disabled={!snap} onClick={() => poke({k: "coins", amount: coins})}>
+                            <button
+                                type="button"
+                                disabled={!snap || coinsAmount == null || coinsAmount < 1}
+                                onClick={() => {
+                                    if (coinsAmount != null) poke({k: "coins", amount: coinsAmount});
+                                }}
+                            >
                                 Give
                             </button>
                             <label>
-                                <input
-                                    type="number"
-                                    min={1}
-                                    value={coins}
-                                    onChange={(e) => setCoins(Math.max(1, Number(e.target.value)))}
-                                />
+                                <input type="number" min={1} value={coins} onChange={(e) => setCoins(e.target.value)} />
                                 coins
                             </label>
                         </span>

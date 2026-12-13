@@ -23,8 +23,19 @@ const INPUTS: [number, Input][] = [
 
 const hex = (b: ArrayLike<number>) => Array.from(b, (x) => (x & 0xff).toString(16).padStart(2, "0")).join("");
 
-/** Each tick of a run from `seed`: the world's digest, and the bytes the bot sent. */
-async function run(seed: string): Promise<{digests: string[]; sent: string[]; log: string}> {
+const COINS = 10;
+const MUGGER = 21;
+
+/** What the bot sees of the pokes after a tick: its coins, its tile, the muggers in its view. */
+interface Seen {
+    coins: number;
+    x: number;
+    y: number;
+    muggers: number;
+}
+
+/** Each tick of a run from `seed`: the world's digest, the bytes the bot sent, and what it saw, by the world's tick. */
+async function run(seed: string): Promise<{digests: string[]; sent: string[]; seen: Map<number, Seen>; log: string}> {
     const s = await LabSession.start(nodeWorldSource(), {seed, source: SOURCE}, LIBRARY, true);
     const conn = s.bot.client.conn;
     let sent: string[] = [];
@@ -35,14 +46,26 @@ async function run(seed: string): Promise<{digests: string[]; sent: string[]; lo
     };
     const digests: string[] = [];
     const sends: string[] = [];
+    const seen = new Map<number, Seen>();
     for (let t = 0; t < TICKS; t++) {
-        for (const [at, input] of INPUTS) if (s.tick === at) assert.equal(s.input(input), null);
+        const tick = s.tick;
+        for (const [at, input] of INPUTS) if (tick === at) assert.equal(s.input(input), null);
         await s.step();
         digests.push(hex(s.world.world.digest()));
         sends.push(sent.join(" "));
         sent = [];
+        const v = s.bot.client.view;
+        seen.set(tick, {
+            coins: s.bot.client
+                .held()
+                .inventory.filter((i) => i.id === COINS)
+                .reduce((n, i) => n + i.amount, 0),
+            x: v?.self.x ?? -1,
+            y: v?.self.y ?? -1,
+            muggers: v?.npcs.filter((n) => n.id === MUGGER).length ?? 0,
+        });
     }
-    return {digests, sent: sends, log: JSON.stringify(s.log)};
+    return {digests, sent: sends, seen, log: JSON.stringify(s.log)};
 }
 
 void worldTest("a run is its seed and its inputs: the same give the same ticks, another seed another run", async () => {
@@ -56,6 +79,25 @@ void worldTest("a run is its seed and its inputs: the same give the same ticks, 
     assert.ok(
         a.sent.some((s) => s !== ""),
         "the bot acted",
+    );
+    // What the bot saw after the steps from the poke's tick, at whose boundary the world made it.
+    const after = (from: number, n: number) =>
+        Array.from({length: n}, (_, i) => a.seen.get(from + i)).filter((x): x is Seen => x !== undefined);
+    const before = (at: number) => a.seen.get(at - 1);
+    const coins = before(30)?.coins ?? -1;
+    assert.ok(
+        after(30, 3).some((x) => x.coins === coins + 50),
+        "the coins poke granted 50",
+    );
+    const was = before(60);
+    assert.ok(
+        was !== undefined && after(60, 3).some((x) => Math.max(Math.abs(x.x - was.x), Math.abs(x.y - was.y)) >= 6),
+        "the teleport poke moved the bot",
+    );
+    assert.equal(before(140)?.muggers, 0, "no mugger before the attack poke");
+    assert.ok(
+        after(140, 5).some((x) => x.muggers > 0),
+        "the attack poke's mugger in view",
     );
     const c = await run("-42");
     assert.notDeepEqual(c.digests, a.digests, "another seed's run");

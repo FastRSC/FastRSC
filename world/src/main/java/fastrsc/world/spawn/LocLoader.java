@@ -175,7 +175,7 @@ public final class LocLoader {
     /** The array under the object's first key, in {@code JSONObject}'s own (hash) key order. */
     private JSONArray array(String name) throws Exception {
         // Upstream decodes in the platform charset (WorldPopulator.java:332).
-        JSONObject object = new JSONObject(new String(Files.readAllBytes(configDir.resolve("defs/locs").resolve(name))));
+        JSONObject object = fastrsc.world.defs.JsonText.object(new String(Files.readAllBytes(configDir.resolve("defs/locs").resolve(name))));
         return object.getJSONArray(JSONObject.getNames(object)[0]);
     }
 

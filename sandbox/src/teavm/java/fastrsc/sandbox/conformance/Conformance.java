@@ -258,8 +258,26 @@ public final class Conformance {
                         b.append(d.length).append(':').append(Arrays.hashCode(d)).append(' ');
                     }
                 }
+                // A buffer the entry fills exactly, and one it fills with bytes to spare, as the landscape's sectors are read.
+                for (int size : new int[] {1000, 600}) {
+                    try (InputStream in = f.getInputStream(f.getEntry("e0"))) {
+                        byte[] d = new byte[size];
+                        b.append(in.readNBytes(d, 0, size)).append(':').append(Arrays.hashCode(d)).append(' ');
+                    }
+                }
             }
             return b.toString();
+        });
+        check(out, "readnbytes-gzip", () -> {
+            ByteArrayOutputStream b = new ByteArrayOutputStream();
+            try (GZIPOutputStream g = new GZIPOutputStream(b)) {
+                g.write("a gzip stream read into a full buffer ".repeat(40).getBytes(StandardCharsets.UTF_8));
+            }
+            try (InputStream in = new GZIPInputStream(new java.io.ByteArrayInputStream(b.toByteArray()))) {
+                byte[] d = new byte[500];
+                int first = in.readNBytes(d, 0, d.length);
+                return first + ":" + Arrays.hashCode(d) + " " + in.readNBytes(d, 0, d.length) + " " + in.readNBytes(d, 0, 0);
+            }
         });
         return out;
     }

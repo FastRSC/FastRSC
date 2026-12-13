@@ -6,7 +6,6 @@ import fastrsc.world.defs.Definitions;
 import fastrsc.world.defs.TileDef;
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.ByteBuffer;
 import java.nio.file.Path;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
@@ -252,26 +251,29 @@ final class LandscapeLoader {
         return d;
     }
 
-    /** {@code Sector.unpack}: ten bytes a tile ({@code io/Tile.java:42-56}). */
+    /** The bytes of a sector's tiles, and the sector they are read into: one each, every sector read in turn. */
+    private final byte[] sectorBytes = new byte[10 * SIZE];
+    private final Sector archived = new Sector();
+
+    /** {@code Sector.unpack}: ten bytes a tile ({@code io/Tile.java:42-56}), the bytes past them unread. */
     private Sector unpack(ZipEntry e) throws IOException {
-        byte[] raw;
+        byte[] raw = sectorBytes;
+        int read;
         try (InputStream in = tileArchive.getInputStream(e)) {
-            raw = in.readAllBytes();
+            read = in.readNBytes(raw, 0, raw.length);
         }
-        if (raw.length < 10 * SIZE) {
+        if (read < raw.length) {
             // Upstream logs the IOException and then dereferences the missing sector (WorldLoader.java:356-370).
-            throw new IOException("sector " + e.getName() + " too short: " + raw.length);
+            throw new IOException("sector " + e.getName() + " too short: " + read);
         }
-        ByteBuffer in = ByteBuffer.wrap(raw);
-        Sector s = new Sector();
-        for (int i = 0; i < SIZE; i++) {
-            s.elevation[i] = in.get();
-            in.get();
-            s.overlay[i] = in.get();
-            in.get();
-            s.horizontalWall[i] = in.get();
-            s.verticalWall[i] = in.get();
-            s.diagonalWall[i] = (short) in.getInt();
+        Sector s = archived;
+        for (int i = 0, at = 0; i < SIZE; i++, at += 10) {
+            s.elevation[i] = raw[at];
+            s.overlay[i] = raw[at + 2];
+            s.horizontalWall[i] = raw[at + 4];
+            s.verticalWall[i] = raw[at + 5];
+            // The low half of a big-endian int.
+            s.diagonalWall[i] = (short) ((raw[at + 8] & 0xff) << 8 | (raw[at + 9] & 0xff));
         }
         return s;
     }

@@ -8,17 +8,17 @@ import type {Realm} from "../lang/api.ts";
 import type {State, TickResult} from "../lang/run.ts";
 import type {LogLine} from "./lab.ts";
 
-/** What the world's staff do to the lab's bot, each through a staff command an admin character of the world sends. */
+/** What the lab does to its bot from outside its client, each through the world's lab calls (session.ts). */
 export type Poke = {k: "attack"} | {k: "teleport"} | {k: "die"} | {k: "coins"; amount: number};
 
 export type ToWorker =
     /** Fetches the world of `realm`, whose bake is at `root`, its module and its bundle, unless it has. */
     | {k: "boot"; realm: Realm; root: string}
     /**
-     * A new run (session.ts) of `realm`'s world, booted first if it is not: a world of its own from `seed`, its bot
-     * started as `source`'s scriptConfig says, running it.
+     * A new run (session.ts) of `realm`'s world, booted first if it is not: a world of its own from `seed`, else from a
+     * seed the worker picks, its bot started as `source`'s scriptConfig says, running it.
      */
-    | {k: "open"; realm: Realm; root: string; source: string; seed: string}
+    | {k: "open"; realm: Realm; root: string; source: string; seed: string | null}
     /** The bot's script from the next tick, the variables it still declares kept: an input of the run. */
     | {k: "edit"; source: string}
     | {k: "run"; on: boolean}

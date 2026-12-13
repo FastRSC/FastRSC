@@ -1,7 +1,7 @@
-// A run of the lab: a world of its own booted from a seed, its bot running a script, and the admin the lab's pokes go
-// through. What happens in it follows from its start (the seed and the script) and its inputs, each
-// applied at a tick boundary and logged with its tick, and from nothing else: not the wall clock, nor when the page's
-// messages come. The same start and log give the same run, tick for tick.
+// A run of the lab: a world of its own booted from a seed, its bot running a script, the lab's pokes and character edits
+// the world's calls on the bot (LabWorld.edit, kill, spawnNpc). What happens in it follows from its start (the seed and
+// the script) and its inputs, each applied at a tick boundary and logged with its tick, and from nothing else: not the
+// wall clock, nor when the page's messages come. The same start and log give the same run, tick for tick.
 import type {Collision} from "../../../world/play/collision.ts";
 import {walkCommand} from "../../../world/play/walk.ts";
 import type {Realm} from "../lang/api.ts";
@@ -20,9 +20,9 @@ import {isSeed} from "./seed.ts";
 
 /** A mugger: an aggressive NPC (NpcDefs.json, id 21) a low-levelled character is fought by on sight. */
 const MUGGER = 21;
-/** Where the admin waits between pokes: Tutorial Island, out of any bot's sight. */
-const ADMIN_AT = {x: 216, y: 744};
-const ADMIN = "Labadmin";
+/** How long a mugger an attack spawns stays, in minutes, fought or not. */
+const MUGGER_MINUTES = 5;
+const COINS = 10;
 const BOT = "Labbot";
 
 /** What a run starts from. `seed` is a long, as decimal text. */
@@ -42,6 +42,13 @@ export type Input =
 export interface Logged {
     tick: number;
     input: Input;
+}
+
+/** A world booted from `seed` that no run has started on yet (LabSession.boot). */
+export interface Booted {
+    readonly seed: string;
+    readonly digest: boolean;
+    readonly world: LabWorld;
 }
 
 /**
@@ -65,51 +72,60 @@ export class LabSession {
     script: Script;
     /** The library the scripts import (scripts/library.ts), compiled. */
     readonly library: Compiled;
-    private readonly admin: LabBot;
     private readonly pending: Input[] = [];
-    /** The admin's staff commands, one a tick: the server reads one command a tick from each player. */
-    private readonly staff: string[] = [];
     /** What the world made of the character's edits since they were last taken. */
     private answered: Answer[] = [];
 
-    private constructor(
-        origin: Origin,
-        library: Compiled,
-        world: LabWorld,
-        admin: LabBot,
-        bot: LabBot,
-        script: Script,
-    ) {
+    private constructor(origin: Origin, library: Compiled, world: LabWorld, bot: LabBot, script: Script) {
         this.origin = origin;
         this.library = library;
         this.world = world;
-        this.admin = admin;
         this.bot = bot;
         this.script = script;
     }
 
+    /** A world of `source` booted from `seed`, no one in it yet, for a run to start on; keeping a digest when `digest`. */
+    static async boot(source: WorldSource, seed: string, digest = false): Promise<Booted> {
+        if (!isSeed(seed)) throw new Error(`not a seed: ${seed}`);
+        const exports = await source.load();
+        const world = await LabWorld.boot(exports, source.realm, source.bundle, source.conf, source.collision, {
+            boot_seed: seed,
+            digest: String(digest),
+        });
+        await exports.seed(seed);
+        return {seed, digest, world};
+    }
+
     /**
      * A run of `origin`'s script, `library` its library, from `origin`'s seed, its bot started as the script's
-     * `scriptConfig.lab` says (a script's start that does not suit the realm throws, saying why);
-     * its world keeping a digest of each tick when `digest`.
+     * `scriptConfig.lab` says (a script's start that does not suit the realm throws, saying why); its world keeping a
+     * digest of each tick when `digest`. The world is `booted` when given, else booted now.
      */
-    static async start(source: WorldSource, origin: Origin, library: Compiled, digest = false): Promise<LabSession> {
+    static async start(
+        source: WorldSource,
+        origin: Origin,
+        library: Compiled,
+        digest = false,
+        booted: Booted | null = null,
+    ): Promise<LabSession> {
         if (!isSeed(origin.seed)) throw new Error(`not a seed: ${origin.seed}`);
         const program = compiled(origin.source, library);
         if (typeof program === "string") throw new Error(program);
-        const exports = await source.load();
-        const world = await LabWorld.boot(exports, source.realm, source.bundle, source.conf, source.collision, {
-            boot_seed: origin.seed,
-            digest: String(digest),
-        });
-        await exports.seed(origin.seed);
-        const admin = world.join({name: ADMIN, group: 1, ...ADMIN_AT});
+        if (
+            booted &&
+            (booted.seed !== origin.seed || booted.digest !== digest || booted.world.realm !== source.realm)
+        ) {
+            throw new Error(
+                `a world booted from ${booted.seed} in ${booted.world.realm}, not ${origin.seed} in ${source.realm}`,
+            );
+        }
         const begin = startOf(program.config, source.realm);
+        const {world} = booted ?? (await LabSession.boot(source, origin.seed, digest));
         const bot = world.join({name: BOT, ...begin.setup});
-        // The logins land with the next tick; the script starts on what the tick after shows it.
+        // The login lands with the next tick; the script starts on what the tick after shows it.
         await world.tick();
         await world.tick();
-        const session = new LabSession(origin, library, world, admin, bot, scriptOf(program, library, bot, null));
+        const session = new LabSession(origin, library, world, bot, scriptOf(program, library, bot, null));
         await session.made(begin.quests, begin.cache);
         return session;
     }
@@ -137,14 +153,9 @@ export class LabSession {
         }
     }
 
-    /** One tick: the inputs that came since, then the script's run and the world's tick. */
+    /** One tick: the inputs that came since, made at its boundary, then the script's run and the world's tick. */
     async step(): Promise<void> {
         await this.applyInputs();
-        const order = this.staff.shift();
-        if (order !== undefined) {
-            const said = this.admin.client.encode({kind: "chat", text: order});
-            if (said) this.world.send(this.admin.client.conn, said);
-        }
         const bot = this.bot;
         await this.world.step(new Map([[bot, this.script]]));
         if (bot.stopped === null && this.world.world.closed(bot.client.conn)) {
@@ -168,9 +179,7 @@ export class LabSession {
             return {kind: "quest", quest: q.quest, stage};
         });
         for (const e of [...edits, ...cache]) {
-            const made = JSON.parse(await this.world.world.labEdit(this.bot.client.name, JSON.stringify(e))) as {
-                refused?: string;
-            };
+            const made = await this.world.edit(this.bot.client.name, e);
             if (made.refused != null) throw new StartRefused(`scriptConfig.lab: ${made.refused}`);
         }
     }
@@ -191,37 +200,35 @@ export class LabSession {
             if (typeof p !== "string") this.script = scriptOf(p, this.library, this.bot, this.script);
             return;
         }
+        const name = this.bot.client.name;
         if (i.k === "character") {
-            const made = JSON.parse(await this.world.world.labEdit(this.bot.client.name, JSON.stringify(i.edit))) as {
-                line?: string;
-                refused?: string;
-            };
-            this.answered.push({n: i.n, line: made.line ?? null, refused: made.refused ?? null});
+            this.answered.push({n: i.n, ...(await this.world.edit(name, i.edit))});
             return;
         }
         const me = this.bot.client.view?.self;
-        // A staff command names a character in the world: one logged out is past any.
+        // A bot logged out is past any poke.
         if (!me || this.world.world.closed(this.bot.client.conn)) return;
-        const name = this.bot.client.name;
         const p = i.poke;
         switch (p.k) {
             case "die":
-                this.staff.push(`::kill ${name}`);
+                await this.world.kill(name);
                 break;
             case "coins":
-                this.staff.push(`::item 10 ${String(p.amount)} ${name}`);
+                await this.world.edit(name, {
+                    kind: "spawn",
+                    to: "inventory",
+                    item: COINS,
+                    noted: false,
+                    amount: p.amount,
+                });
                 break;
             case "teleport": {
                 const to = this.somewhereNear(8, 20);
-                if (to) this.staff.push(`::teleport ${name} ${String(to.x)} ${String(to.y)}`);
+                if (to) await this.world.edit(name, {kind: "location", ...to});
                 break;
             }
             case "attack":
-                this.staff.push(
-                    `::teleport ${ADMIN} ${String(me.x)} ${String(me.y + 1)}`,
-                    `::spawnnpc ${String(MUGGER)} 1 5`,
-                    `::teleport ${ADMIN} ${String(ADMIN_AT.x)} ${String(ADMIN_AT.y)}`,
-                );
+                await this.world.spawnNpc(MUGGER, me.x, me.y + 1, 1, MUGGER_MINUTES);
                 break;
         }
     }
