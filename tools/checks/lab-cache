@@ -7,10 +7,11 @@
 #
 #   lab-cache open DIR IDENTITY CACHE
 #       DIR/cache.tar.zst.age, its signature DIR/cache.sig checked, unpacked into CACHE (Gradle's build-cache-1), and the
-#       names it held listed in CACHE.before. A missing or unsigned entry leaves CACHE empty and says so.
+#       names it held listed in CACHE.before, their access times set to the epoch. A missing or unsigned entry leaves
+#       CACHE empty and says so.
 #   lab-cache shard CACHE IDENTITY OUT
 #       After a shard's build: the entries it added (not in CACHE.before) as OUT/new.tar.zst.age, and the names of the
-#       entries it took from the cache as OUT/used, for `merge`.
+#       entries it took from the cache (read since `open`) as OUT/used, for `merge`.
 #   lab-cache merge DIR IDENTITY SHARDS OUT
 #       The entry DIR held, each shard's new entries (SHARDS/*/new.tar.zst.age) and the entries the shards used, which
 #       count as new: the entries no older than KEEP_DAYS days, the newest first up to MAX_MB, as OUT/cache.tar.zst.age and
@@ -49,6 +50,9 @@ case $cmd in
     [ $# -eq 3 ] || usage
     unpack "$1" "$2" "$3"
     entries "$3" > "$3.before"
+    # Gradle records the entries it takes in its own journal, not on the files: an access time older than the files' own
+    # makes the first read of each set it anew (relatime), which `shard` finds.
+    (cd "$3" && xargs -r touch -a -d @0 --) < "$3.before"
     echo "lab-cache: $(wc -l < "$3.before") entries, $(du -sm "$3" | cut -f1) MB"
     ;;
   shard)
@@ -59,8 +63,7 @@ case $cmd in
     mkdir -p "$cache"
     entries "$cache" > "$out/all"
     comm -13 "$cache.before" "$out/all" > "$out/new"
-    # Gradle marks an entry it takes by its modification time.
-    find "$cache" -maxdepth 1 -type f -newer "$cache.before" -printf '%f\n' | sort | comm -12 - "$cache.before" > "$out/used"
+    find "$cache" -maxdepth 1 -type f -anewer "$cache.before" -printf '%f\n' | sort | comm -12 - "$cache.before" > "$out/used"
     tar -C "$cache" -cf - -T "$out/new" | zstd -q -T0 -3 | age -r "$(recipient "$identity")" > "$out/new.tar.zst.age"
     rm -f "$out/all" "$out/new"
     echo "lab-cache: $(wc -l < "$out/used") entries used, $(du -m "$out/new.tar.zst.age" | cut -f1) MB new"
