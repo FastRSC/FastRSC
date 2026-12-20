@@ -15,9 +15,17 @@ val cargoTest by tasks.registering(Exec::class) {
     dependsOn(rustToolchain, ":launcher-rs:cargoBuild")
     workingDir = projectDir
     commandLine("cargo", "test", "--locked")
-    environment("FASTRSC_CLI", rootProject.file("target/debug/fastrsc-cli"
-        + if (System.getProperty("os.name").startsWith("Windows")) ".exe" else "").absolutePath)
-    outputs.upToDateWhen { false }
+    val cli = rootProject.file("target/debug/fastrsc-cli"
+        + if (System.getProperty("os.name").startsWith("Windows")) ".exe" else "")
+    environment("FASTRSC_CLI", cli.absolutePath)
+    // The crate as a whole, launcher-rs's, whose library it builds on, and the headless fastrsc-cli its tests run.
+    inputs.files(fileTree(".") { exclude("build/**", "target/**") }).withPropertyName("crate")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(rootProject.fileTree("launcher-rs") { include("src/**", "resources/**", "Cargo.toml") })
+        .withPropertyName("cliCrate").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.file(cli).withPropertyName("cli").withPathSensitivity(PathSensitivity.NONE)
+    fastrsc.gradle.Cargo.workspace(this)
+    fastrsc.gradle.Cargo.cachedTest(this)
 }
 
 tasks.check {

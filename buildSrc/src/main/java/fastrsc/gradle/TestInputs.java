@@ -13,6 +13,7 @@ import org.gradle.api.Action;
 import org.gradle.api.InvalidUserDataException;
 import org.gradle.api.Project;
 import org.gradle.api.Task;
+import org.gradle.api.tasks.PathSensitivity;
 import org.gradle.api.tasks.TaskInputFilePropertyBuilder;
 import org.gradle.process.CommandLineArgumentProvider;
 import org.gradle.process.JavaForkOptions;
@@ -135,6 +136,21 @@ public final class TestInputs implements CommandLineArgumentProvider {
         task.getJvmArgumentProviders().add(new TestInputs(key, path, inCheckout));
         if (named != null) {
             task.doFirst(new MustExist(key, path));
+        }
+    }
+
+    /**
+     * Gives {@code task}'s JVM {@code key}, a directory of the checkout, as {@code declare} does, without declaring the
+     * directory an input: the files its tests read in it are named in gradle/test-reads.tsv, which the root build
+     * declares on each of the project's test tasks. So a change to another file of the directory (a note of docs/)
+     * neither misses the build cache nor reaches the project's tests (gh-check's selection, tools/checks/checks.py).
+     * A directory the property names instead is declared whole, as {@code declare} declares it.
+     */
+    public static <T extends Task & JavaForkOptions> void within(T task, String key, File dir) {
+        if (task.getProject().getProviders().gradleProperty(key).isPresent()) {
+            declare(task, key, dir, n -> n.withPathSensitivity(PathSensitivity.RELATIVE));
+        } else {
+            task.getJvmArgumentProviders().add(new TestInputs(key, dir, true));
         }
     }
 

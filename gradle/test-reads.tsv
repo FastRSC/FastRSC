@@ -12,3 +12,10 @@
 :web	deploy/web.properties
 :web	deploy/import.properties
 :web	web/frontend/e2e/fakes.py
+# The design notes (docs/, -Pfastrsc.docs: buildSrc's TestInputs.within) a project's tests read, file by file.
+:backbone	docs/deviations.tsv
+:content	docs/content-port.md
+:deviations	docs/deviations.tsv
+:deviations	docs/deviations.md
+:deviations	docs/content-port.md
+:deviations	docs/upstream-bugs.md

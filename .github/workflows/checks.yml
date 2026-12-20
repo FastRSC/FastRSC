@@ -21,8 +21,8 @@
 # peak memory and load. Nothing derived from the branch or the private inputs goes into a cache in the clear, which a
 # fork's pull request can restore: the dependencies restored here are saved by ci.yml from the public tree, and the lab's
 # build cache (compiled classes, bakes, test results) is one entry encrypted to the workflow's own key and signed with a
-# key derived from it (tools/checks/lab-cache), which only a run of the lab's main (`cache: save`, gh-check full --main or
-# --nightly) writes: every other run reads it. Never `set -x` in a step here.
+# key derived from it (tools/checks/lab-cache), which only a run of the lab's main (`cache: save`, gh-check full --main)
+# writes: every other run reads it. Never `set -x` in a step here.
 #
 # A run succeeds when its machinery did: Gradle ran on each shard and its results went into the shard's artifact. A
 # failed build or test is in those results, which gh-check fetch reads (and exits 1 on), not in the run's conclusion,
@@ -92,7 +92,7 @@ on:
         required: false
         default: ""
       cache:
-        description: "The lab's build cache: `read` it, or `save` it after the run too (a check of the lab's main: gh-check full --main, --nightly; a deployment's: --save)"
+        description: "The lab's build cache: `read` it, or `save` it after the run too (a check of the lab's main: gh-check full --main; a deployment's: --save)"
         type: choice
         options:
           - read
@@ -107,7 +107,7 @@ on:
         required: false
         default: ""
       timeout:
-        description: "Minutes a shard may take before GitHub stops it: the quick check's budget (gh-check quick); none is 90"
+        description: "Minutes a shard may take before GitHub stops it: the quick check's budget (gh-check quick); none is 75"
         required: false
         default: ""
 
@@ -177,8 +177,8 @@ jobs:
           n=${SHARDS_INPUT:-1}
           [[ $n =~ ^[1-9][0-9]?$ ]] && [ "$n" -le 19 ] || { echo "shards: 1 to 19" >&2; exit 1; }
           [ -z "$TAG" ] || [[ $TAG =~ ^[a-z0-9-]{1,32}$ ]] || { echo "tag: up to 32 of a-z, 0-9 and -" >&2; exit 1; }
-          [ "$CACHE" != save ] || [ "$BRANCH" = main ] || [ "$BRANCH" = nightly ] || [ "$BRANCH" = deploy ] ||
-            { echo "cache: save is for a check of the lab's main (main, nightly) or a deployment's run (deploy)" >&2; exit 1; }
+          [ "$CACHE" != save ] || [ "$BRANCH" = main ] || [ "$BRANCH" = deploy ] ||
+            { echo "cache: save is for a check of the lab's main (main) or a deployment's run (deploy)" >&2; exit 1; }
           echo "count=$n" >> "$GITHUB_OUTPUT"
           echo "shards=[$(seq -s, 0 $((n - 1)))]" >> "$GITHUB_OUTPUT"
           [ "$INSTALLER" = true ] || exit 0
@@ -197,7 +197,7 @@ jobs:
     needs: plan
     if: ${{ !inputs.installer }}
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ fromJSON(inputs.timeout || '90') }}
+    timeout-minutes: ${{ fromJSON(inputs.timeout || '75') }}
     environment: replays
     strategy:
       fail-fast: false
@@ -236,7 +236,11 @@ jobs:
           echo "cbe24006683f8eb669266162894b9a522a1af52f2665fbc63a4bb032ed26ac10  $RUNNER_TEMP/age.tgz" | sha256sum -c --quiet
           tar -xzf "$RUNNER_TEMP/age.tgz" -C "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/age" >> "$GITHUB_PATH"
+      # The tree: src/<id> holds it whole, or the change since a commit of main (delta/BASE names src/base-<its id>-<day>,
+      # which holds that commit's tree whole; tools/gh/lib.sh's send_delta), laid over it here (tools/checks/checks.py apply).
+      # The inputs come beside it.
       - name: Lab branch and inputs
+        id: tree
         env:
           SOURCE: ${{ inputs.source }}
           ARGS: ${{ inputs.args }}
@@ -250,9 +254,27 @@ jobs:
           trap 'rm -f "$key" "$scratch" "$identity"' EXIT
           (umask 077 && printf '%s\n' "$DEPLOY_KEY" > "$key" && printf '%s\n' "$SCRATCH_KEY" > "$scratch" &&
             printf '%s\n' "$AGE_KEY" > "$identity")
+          (tools/replays/clone-recordings.sh "$key" enc/inputs "$RUNNER_TEMP/inputs" &&
+            tools/replays/open-recordings "$RUNNER_TEMP/inputs" --identity "$identity") &
+          inputs=$!
           if [ -n "$SOURCE" ]; then
-            tools/replays/clone-recordings.sh "$scratch" "$SOURCE" "$RUNNER_TEMP/source"
-            tools/replays/open-recordings "$RUNNER_TEMP/source" --identity "$identity"
+            tools/replays/clone-recordings.sh "$scratch" "$SOURCE" "$RUNNER_TEMP/sent"
+            tools/replays/open-recordings "$RUNNER_TEMP/sent" --identity "$identity"
+            if [ -f "$RUNNER_TEMP/sent/delta/BASE" ]; then
+              base=$(cat "$RUNNER_TEMP/sent/delta/BASE")
+              [[ $base =~ ^src/base-[0-9a-f]{12}-[0-9]{8}$ ]] || { echo "$SOURCE names no base" >&2; exit 1; }
+              tools/replays/clone-recordings.sh "$scratch" "$base" "$RUNNER_TEMP/source"
+              mapfile -t skip < <(tr '\0' '\n' < "$RUNNER_TEMP/sent/delta/SKIP" | grep -xE '[a-z0-9-]+(/[a-z0-9-]+)*' || true)
+              for d in ${skip[@]+"${skip[@]}"}; do
+                [[ $d == */* ]] || rm -f "$RUNNER_TEMP/source/$d.tar.age" "$RUNNER_TEMP/source/$d.tar.zst.age"
+              done
+              tools/replays/open-recordings "$RUNNER_TEMP/source" --identity "$identity"
+              for d in ${skip[@]+"${skip[@]}"}; do rm -rf "${TREE:?}/$d"; done
+              python3 -I tools/checks/checks.py apply "$RUNNER_TEMP/sent" "$TREE"
+              rm -rf "$RUNNER_TEMP/sent"
+            else
+              mv "$RUNNER_TEMP/sent" "$RUNNER_TEMP/source"
+            fi
             [ -f "$TREE/settings.gradle.kts" ] || { echo "$SOURCE holds no tree" >&2; exit 1; }
             printf '%s\n' "$ARGS" | age -d -i "$identity" > "$RUNNER_TEMP/args.json"
           else
@@ -266,9 +288,14 @@ jobs:
             rm -rf "$RUNNER_TEMP/snap"
             printf '%s\n' "$ARGS" > "$RUNNER_TEMP/args.json"
           fi
-          tools/replays/clone-recordings.sh "$key" enc/inputs "$RUNNER_TEMP/inputs"
-          tools/replays/open-recordings "$RUNNER_TEMP/inputs" --identity "$identity"
+          wait "$inputs"
           python3 -I tools/checks/checks.py args "$RUNNER_TEMP/args.json" "$RUNNER_TEMP/gradle-args" "$RUNNER_TEMP/fetch-paths"
+          # Rust when a task the arguments name can run cargo: the toolchain of the tree's rust-toolchain.toml.
+          if python3 -I tools/checks/checks.py cargo "$TREE" "$RUNNER_TEMP/gradle-args"; then
+            channel=$(sed -n 's/^ *channel *= *"\([^"]*\)".*/\1/p' "$TREE/rust-toolchain.toml")
+            [[ $channel =~ ^[0-9a-z.-]+$ ]] || { echo "rust-toolchain.toml names no channel" >&2; exit 1; }
+            echo "rust=$channel-x86_64-unknown-linux-gnu" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -311,6 +338,41 @@ jobs:
           path: ~/.gradle/caches/build-cache-1
           key: checks-build-cache-${{ github.sha }}
           restore-keys: checks-build-cache-
+      # The Rust of the tree's rust-toolchain.toml and its WebAssembly target, rustup's own files, which no lab file is in:
+      # from this cache, else installed by rustup, each try stopped after 4 minutes (a download from rustup's servers
+      # can stall for good), and saved. The build's rustToolchain and wasmTarget tasks then find them there.
+      - name: Rust (cached)
+        id: rustcache
+        if: ${{ steps.tree.outputs.rust != '' }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.rustup/toolchains/${{ steps.tree.outputs.rust }}
+          key: rust-${{ steps.tree.outputs.rust }}-wasm32
+      - name: Rust
+        id: rust
+        if: ${{ steps.tree.outputs.rust != '' && steps.rustcache.outputs.cache-hit != 'true' }}
+        timeout-minutes: 15
+        working-directory: ${{ env.TREE }}
+        env:
+          TOOLCHAIN: ${{ steps.tree.outputs.rust }}
+        run: |
+          for try in 1 2 3; do
+            if timeout 240 rustup toolchain install &&
+                timeout 120 rustup target add --toolchain "$TOOLCHAIN" wasm32-unknown-unknown; then
+              echo "save=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "rustup failed (try $try of 3)" >&2
+            sleep $((try * 10))
+          done
+          exit 1
+      - name: Rust, saved
+        if: ${{ steps.rust.outputs.save == 'true' }}
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.rustup/toolchains/${{ steps.tree.outputs.rust }}
+          key: rust-${{ steps.tree.outputs.rust }}-wasm32
       # As ci.yml's: six tries of a resource that answers 408, 429 or 5xx, 5 s apart and doubling; IdleRSC's build too.
       - name: Gradle's retries
         run: |
@@ -355,8 +417,9 @@ jobs:
           start=$(date +%s)
           date +%s%3N > "$RESULTS/gradle.started"
           rc=0
+          # The daemon's JVM arguments are the tree's gradle.properties' (javac's exports, which the source checks need).
           ./gradlew --no-configuration-cache --parallel --max-workers="$WORKERS" \
-            -Dorg.gradle.jvmargs=-Xmx2g --init-script "$init" --profile \
+            --init-script "$init" --profile \
             -Pfastrsc.testForks="$FORKS" -Pfastrsc.testJvmArgs="$TEST_JVM_ARGS" \
             "${args[@]}" > "$RESULTS/gradle.log" 2>&1 || rc=$?
           echo "$rc" > "$RESULTS/gradle.rc"
@@ -394,7 +457,9 @@ jobs:
           if [ -d "$TREE" ]; then
             cd "$TREE"
             cp settings.gradle.kts "$RESULTS/" 2>/dev/null || true
-            find . -path ./.gradle -prune -o -type d \( -path '*/build/test-results' -o -path '*/build/reports' \
+            # target/: the map renderer's and the bot's projects' build directories. build/cargo-test: cargo's test logs.
+            find . \( -path ./.gradle -o -path ./target -o -name node_modules \) -prune -o -type d \( -path '*/build/test-results' \
+              -o -path '*/build/reports' -o -path '*/target/test-results' -o -path '*/target/reports' -o -path '*/build/cargo-test' \
               -o -path '*/build/browser' -o -path '*/build/reference-logs' \) -print0 |
               tar -cf "$RUNNER_TEMP/reports.tar" --exclude='*/test-results/*/binary' --null -T -
             if [ -s "$RUNNER_TEMP/fetch-paths" ]; then

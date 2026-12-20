@@ -23,6 +23,8 @@ public final class Walking {
 
     private final GameWorld world;
     private final Pathing pathing;
+    /** The passes {@link #addStep} has made, which its tests count: a far step costs a few, never a pass a tile. */
+    long passes;
     private Triggers triggers;
 
     public Walking(GameWorld world) {
@@ -111,6 +113,7 @@ public final class Walking {
         int stepX = 0;
         int stepY = 0;
         while (Math.abs(diffX) > 0 || Math.abs(diffY) > 0) {
+            passes++;
             if (stepped >= 0 && !(tested && !testPassed && (Math.abs(diffX) == 1 || Math.abs(diffY) == 1))) {
                 int passes = repeats(lastX, lastY, x, y, diffX, diffY, stepped, stepX, stepY);
                 if (passes > 0) {

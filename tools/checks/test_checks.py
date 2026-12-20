@@ -8,7 +8,10 @@ is the checkout as it is (tools/gh/lib.sh's same_as_checkout).
     python3 -I tools/checks/test_checks.py
 """
 
+import contextlib
+import io
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -191,7 +194,9 @@ class AwaitRunTest(unittest.TestCase):
                           (['full', '--tests'], '--tests takes a value'),
                           (['quick', '--bogus', 'build'], 'unknown option --bogus'),
                           (['quick', '--shards', '2'], "--shards is not the quick check's"),
-                          (['quick', '--all'], "--all is not the quick check's")):
+                          (['full', '--all'], 'unknown option --all'),
+                          (['full', '--nightly'], 'unknown option --nightly'),
+                          (['quick', '--main'], "--main is not the quick check's")):
             out = self.gh_check(*args)
             self.assertEqual(1, out.returncode, args)
             self.assertIn(why, out.stderr)
@@ -241,6 +246,11 @@ class AffectedTest(unittest.TestCase):
         self.assertIn(':deviations', projects)
         self.assertNotIn(':server', projects)
 
+    def test_a_note_no_test_reads_reaches_nothing(self):
+        full, projects, _, _ = self.reach('docs/bot-lang-work.md')
+        self.assertFalse(full)
+        self.assertEqual([], projects)
+
     def test_the_map_renderer_reaches_the_website(self):
         _, projects, _, _ = self.reach('rsc-map-renderer/live-map/src/main/java/X.java')
         self.assertIn(':web', projects)
@@ -266,6 +276,90 @@ class FailedTest(unittest.TestCase):
             with open(os.path.join(shard, 'gradle.log'), 'w') as f:
                 f.write("Execution failed for task ':web:frontend:lint'.\\nExecution failed for task ':server:test'.\\n")
             self.assertEqual([':server:test', '--tests', 'a.BTest', ':web:frontend:lint'], checks.failed(d))
+
+
+class ReportTest(unittest.TestCase):
+    """Every project's results count: build/ and target/ (the map renderer's and the bot's), node's one JUnit file of
+    many suites, and cargo's kept test output."""
+
+    def test_every_kind_of_result_is_counted(self):
+        with tempfile.TemporaryDirectory() as d:
+            shard = os.path.join(d, 'shard-0')
+            files = {
+                'server/build/test-results/test/TEST-a.ATest.xml':
+                    '<testsuite name="a.ATest" tests="3" failures="0" errors="0" skipped="1"></testsuite>',
+                'hbj/core/target/test-results/test/TEST-b.BTest.xml':
+                    '<testsuite name="b.BTest" tests="2" failures="1" errors="0" skipped="0">'
+                    '<testcase classname="b.BTest" name="y"><failure message="no"/></testcase></testsuite>',
+                'web/frontend/target/test-results/test/TEST-node.xml':
+                    '<?xml version="1.0"?><testsuites><testcase name="a"/><testsuite name="s"><testcase name="b">'
+                    '<skipped/></testcase><testcase name="c"><failure message="x"/></testcase></testsuite></testsuites>',
+                'bot-lang-rs/build/cargo-test/cargoTest.log':
+                    'test result: ok. 5 passed; 0 failed; 2 ignored; 0 measured\n'
+                    'test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured\n',
+                'projects.tsv': 'server\t:server\nhbj/core\t:core\nweb/frontend\t:web:frontend\nbot-lang-rs\t:bot-lang-rs\n',
+                'gradle.rc': '0\n',
+            }
+            for rel, text in files.items():
+                os.makedirs(os.path.dirname(os.path.join(shard, rel)), exist_ok=True)
+                with open(os.path.join(shard, rel), 'w') as f:
+                    f.write(text)
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(1, checks.report(d))
+            text = out.getvalue()
+            self.assertRegex(text, r':server:test +3 +0 +0 +1')
+            self.assertRegex(text, r':core:test +2 +1 +0 +0')
+            self.assertRegex(text, r':web:frontend:test +3 +1 +0 +1')
+            self.assertRegex(text, r':bot-lang-rs:cargoTest +9 +1 +0 +2')
+            self.assertIn('total: tests 17, failures 3', text)
+
+
+class DeltaTest(unittest.TestCase):
+    """A change laid over its base's tree (checks.py delta, apply) makes the changed tree, file for file."""
+
+    def test_the_change_over_the_base_is_the_tree(self):
+        with tempfile.TemporaryDirectory() as d:
+            repo = os.path.join(d, 'r')
+            os.makedirs(os.path.join(repo, 'a', 'b'))
+            os.makedirs(os.path.join(repo, 'gone'))
+            os.makedirs(os.path.join(repo, 'skip'))
+            for rel, text in (('a/b/f', '1'), ('x', '2'), ('gone/y', '3'), ('skip/z', '4')):
+                with open(os.path.join(repo, rel), 'w') as f:
+                    f.write(text)
+            os.symlink('x', os.path.join(repo, 'lnk'))
+            git = lambda *a: subprocess.run(['git', '-C', repo, *a], check=True, capture_output=True, text=True).stdout.strip()
+            git('init', '-q')
+            git('add', '-A')
+            git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'base')
+            base = git('rev-parse', 'HEAD')
+            shutil.rmtree(os.path.join(repo, 'a', 'b'))
+            shutil.rmtree(os.path.join(repo, 'gone'))
+            os.unlink(os.path.join(repo, 'lnk'))
+            for rel, text in (('a/b', 'now a file'), ('lnk', 'now a file'), ('x', 'changed'), ('skip/z', 'changed')):
+                with open(os.path.join(repo, rel), 'w') as f:
+                    f.write(text)
+            os.chmod(os.path.join(repo, 'x'), 0o755)
+            git('add', '-A')
+            tree = git('write-tree')
+            out = os.path.join(d, 'delta.tar')
+            with contextlib.redirect_stdout(io.StringIO()):
+                checks.delta(repo, base, tree, out, ['skip'])
+            got, want, unpacked = (os.path.join(d, n) for n in ('got', 'want', 'unpacked'))
+            for n, ref in ((got, base), (want, tree)):
+                os.makedirs(n)
+                subprocess.run(f'git -C {repo} archive {ref} | tar -xf - -C {n}', shell=True, check=True)
+            os.makedirs(unpacked)
+            subprocess.run(['tar', '-xf', out, '-C', unpacked], check=True)
+            with contextlib.redirect_stdout(io.StringIO()):
+                checks.apply(unpacked, got)
+            # The skipped folder keeps the base's file: a run without it drops the folder (checks.yml).
+            with open(os.path.join(got, 'skip', 'z')) as f:
+                self.assertEqual('4', f.read())
+            shutil.rmtree(os.path.join(got, 'skip'))
+            shutil.rmtree(os.path.join(want, 'skip'))
+            self.assertEqual(0, subprocess.run(['diff', '-r', '--no-dereference', got, want]).returncode)
+            self.assertTrue(os.access(os.path.join(got, 'x'), os.X_OK))
 
 
 class DealtApartTest(unittest.TestCase):

@@ -65,7 +65,7 @@ tasks.test {
     // DeviationsTest reads the register, its rendering and the notes that cite it (the design notes, -Pfastrsc.docs), and
     // every module's sources for their markers.
     systemProperty("repo.root", rootProject.projectDir.path)
-    TestInputs.declare(this, "fastrsc.docs", rootProject.file("docs")) { withPathSensitivity(PathSensitivity.RELATIVE) }
+    TestInputs.within(this, "fastrsc.docs", rootProject.file("docs"))
     inputs.file(template)
     inputs.files(rootProject.fileTree(rootProject.projectDir) {
         include("**/src/main/java/**/*.java", "**/src/test/java/**/*.java")

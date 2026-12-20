@@ -5,12 +5,14 @@
 #   gh-check quick [--fetch PATH]... [--commit [REF]] [--failed RUN] [--out DIR] [--no-checkout] [--] [GRADLE ARGS...]
 #       The quick check, the one an agent runs at the end of its task: the tasks the change reaches since its merge
 #       base with origin/main (--auto below; GRADLE ARGS, or --failed, instead), less the ones tools/checks/quick.tsv
-#       leaves to the full check, on its fixed number of shards, from the lab's build cache. Its budget (quick.tsv,
-#       seconds from this command's start to its result) is a deadline: Gradle starts no task after it, less MARGIN
-#       for the results' way back, and stops the processes it started (shard.init.gradle), the run is cancelled when
-#       it outlasts it by GRACE, and a check over it fails. Prints the time it took. Otherwise as `full`.
-#   gh-check full [--shards N] [--fetch PATH]... [--commit [REF]] [--auto | --failed RUN | --all | --nightly | --main
-#                 | --save] [--no-cache] [--coverage] [--conclusion tests] [--installer [SYSTEMS]] [--no-inputs]
+#       leaves to the full check, from the lab's build cache, on as many shards as end its work in quick.tsv's `share`
+#       seconds each, at most its `shards`. Its budget (quick.tsv, seconds from a runner's start to its result)
+#       is a deadline: each shard's Gradle starts no task after its own job's start and the budget, less MARGIN for the
+#       results' way back, and stops the processes it started (shard.init.gradle); GitHub stops a shard a minute after
+#       the budget; and a check over it fails. Its `wait` bounds the whole, the sending and the queue included: the run
+#       is cancelled past it. Prints both times. Otherwise as `full`.
+#   gh-check full [--shards N] [--fetch PATH]... [--commit [REF]] [--auto | --failed RUN | --main | --save]
+#                 [--no-cache] [--coverage] [--conclusion tests] [--installer [SYSTEMS]] [--no-inputs]
 #                 [--no-watch] [--out DIR] [--no-checkout] [--] [GRADLE ARGS...]
 #       A run with no budget: the full check (with no GRADLE ARGS), or what GRADLE ARGS name (a bench, a deployment's
 #       bakes, files to fetch). Sends the checkout as it is (uncommitted changes and untracked files that are not ignored included; with
@@ -26,12 +28,6 @@
 #                    without a failed test.
 #       (none)       the full check:
 #                    --continue build :content-api:cabbageTest :server:differentialTest :world:differentialTest
-#                    less the parts of tools/checks/nightly.tsv that run each night instead: each part comes back when
-#                    the checkout changes one of its paths since its merge base with origin/main, and all of them when
-#                    no nightly check ran in the last 36 hours.
-#       --all        the full check with every part of nightly.tsv.
-#       --nightly    the nightly check (tools/checks/nightly): --all with --no-cache, saving the lab's cache, the run
-#                    named `nightly` in place of `lab`, so that a full check finds it, concluding on the tests.
 #       --main       a check of the lab's main that saves the lab's cache (tools/replays/follow-main): the full check of the
 #                    commit (--commit), which must be on origin/main, named `main`, on at most 6 shards.
 #       --save       a deployment's run (ops/deploy/) that saves the lab's cache too, named `deploy`: of a
@@ -105,11 +101,8 @@ WF=checks.yml
 FULL=(--continue build :content-api:cabbageTest :server:differentialTest :world:differentialTest)
 # A check of main beside the hourly replays' 7 runners leaves the others to the agents' checks.
 MAIN_SHARDS=6
-# The quick check's deadline in Gradle comes MARGIN seconds before its budget ends: the results' upload and fetch. Its run
-# is cancelled GRACE seconds after the budget, when its Gradle did not end by then (a runner that never started).
+# The quick check's deadline in Gradle comes MARGIN seconds before its budget ends: the results' upload and fetch.
 MARGIN=45
-GRACE=120
-NIGHTLY_HOURS=36
 
 help() { sed -n '2,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'; }
 usage() { help >&2; exit 2; }
@@ -257,12 +250,12 @@ fetch() {
     rc=1
   fi
   if [ "$checkout" = 1 ] && top=$(git rev-parse --show-toplevel 2>/dev/null); then
-    find "$top" -path "$top/.worktrees" -prune -o -path '*/node_modules' -prune -o -type d -path '*/build/test-results' \
-      -print0 | xargs -0r rm -rf --
+    find "$top" -path "$top/.worktrees" -prune -o -path '*/node_modules' -prune -o -type d \
+      \( -path '*/build/test-results' -o -path '*/target/test-results' \) -print0 | xargs -0r rm -rf --
     local d
     for d in "$out"/shard-*; do
-      (cd "$d" && find . -path ./fetched -prune -o -type d -path '*/build/test-results' -print0 |
-        tar --null -T - -cf - 2>/dev/null) | tar -xf - -C "$top"
+      (cd "$d" && find . -path ./fetched -prune -o -type d \( -path '*/build/test-results' -o -path '*/target/test-results' \) \
+        -print0 | tar --null -T - -cf - 2>/dev/null) | tar -xf - -C "$top"
     done
     # Every shard sends each path asked for that its tree has, built there or not: the newest copy wins.
     python3 -I "$here/checks.py" place "$out" "$top"
@@ -286,15 +279,6 @@ installer_fetch() {
   [ "$conclusion" = success ] || { echo "$TOOL: the installer or a smoke test failed: gh run view $run -R $REPO --log-failed"; return 1; }
 }
 
-# nightly_ran: whether a nightly check (gh-check full --nightly) started in the last NIGHTLY_HOURS hours.
-nightly_ran() {
-  local since
-  since=$(date -u -d "-$NIGHTLY_HOURS hours" +%FT%TZ)
-  gh run list -R "$REPO" --workflow "$WF" -L 200 --json displayTitle,createdAt \
-    --jq "[.[] | select((.displayTitle | startswith(\"Checks · nightly · \")) and .createdAt >= \"$since\")] | length" |
-    grep -qv '^0$'
-}
-
 # changed [REF]: the paths the commit REF, else the checkout as it is, changes since its merge base with origin/main.
 changed() {
   local base
@@ -307,44 +291,21 @@ changed() {
   fi
 }
 
-# left_out [REF]: the -x arguments of the parts of nightly.tsv that the full check leaves to the nightly check, saying
-# which on stderr.
-left_out() {
-  local table top paths part where tasks p t left=()
-  top=$(git rev-parse --show-toplevel)
-  table=$top/tools/checks/nightly.tsv
-  [ -f "$table" ] || return 0
-  if ! nightly_ran; then
-    echo "$TOOL: no nightly check in the last $NIGHTLY_HOURS hours: the full check runs every part" >&2
-    return 0
-  fi
-  paths=$(changed "${1:-}") || { echo "$TOOL: no merge base with origin/main: the full check runs every part" >&2; return 0; }
-  while IFS=$'\t' read -r part where tasks; do
-    [[ -z $part || $part == \#* ]] && continue
-    for p in $where; do
-      if grep -q "^$p" <<< "$paths"; then continue 2; fi
-    done
-    for t in $tasks; do printf '%s\n' -x "$t"; done
-    left+=("$part")
-  done < "$table"
-  [ ${#left[@]} -eq 0 ] || echo "$TOOL: left to the nightly check: ${left[*]} (tools/checks/nightly.tsv; --all runs them)" >&2
-}
-
 run() {
   local shards='' fetchp=() installer='' systems='' commit='' watch=1 out=() coverage='' conclusion=machinery gradle=()
-  local all='' nightly='' publish=1 full='' auto='' failed='' fresh='' save='' main='' deploy='' deadline='' cancel_at=''
+  local publish=1 full='' auto='' failed='' fresh='' save='' main='' deploy='' budget='' cancel_at='' share='' most=''
   local leave=()
   while [ $# -gt 0 ]; do
     case $1 in
       --shards) shards=$2; shift 2 ;;
-      --deadline) deadline=$2; shift 2 ;;
+      --budget) budget=$2; shift 2 ;;
+      --share) share=$2; shift 2 ;;
+      --most) most=$2; shift 2 ;;
       --cancel-at) cancel_at=$2; shift 2 ;;
       --leave) leave+=(-x "$2"); shift 2 ;;
       --auto) auto=1; shift ;;
       --failed) failed=$2; shift 2 ;;
       --no-cache) fresh=1; shift ;;
-      --all) all=1; full=1; shift ;;
-      --nightly) all=1; full=1; nightly=1; fresh=1; save=1; conclusion=tests; shift ;;
       --main) full=1; main=1; save=1; shift ;;
       --save) save=1; deploy=1; shift ;;
       --no-inputs) publish=''; shift ;;
@@ -378,9 +339,9 @@ run() {
   fi
   local a picks=0
   for a in "$full" "$auto" "$failed"; do [ -z "$a" ] || picks=$((picks + 1)); done
-  [ "$picks" -le 1 ] || die "one of --all (--nightly, --main), --auto and --failed"
+  [ "$picks" -le 1 ] || die "one of --main, --auto and --failed"
   if [ "$picks" -eq 1 ] && { [ ${#gradle[@]} -gt 0 ] || [ -n "$installer" ]; }; then
-    die "--all, --auto and --failed choose the tasks: no Gradle arguments or --installer beside them"
+    die "--main, --auto and --failed choose the tasks: no Gradle arguments or --installer beside them"
   fi
   if [ -n "$save" ]; then
     git fetch -q origin main || die "no fetch of origin: a run that saves the lab's cache checks out origin/main"
@@ -418,13 +379,9 @@ run() {
   fi
   if [ ${#gradle[@]} -eq 0 ] && [ -z "$installer" ]; then
     gradle=("${FULL[@]}")
-    if [ -z "$all" ]; then
-      mapfile -t a < <(left_out "$commit")
-      gradle+=("${a[@]}")
-    fi
   fi
   [ -z "$fresh" ] || gradle+=(-Pchecks.fresh=true)
-  [ -z "$deadline" ] || gradle+=("-Pchecks.deadline=$deadline")
+  [ -z "$budget" ] || gradle+=("-Pchecks.budget=$budget" "-Pchecks.margin=$MARGIN")
   [ -z "$installer" ] || [ ${#leave[@]} -eq 0 ] || die "--installer runs no Gradle"
   # The bot's folder (hbj/: its projects, and the OpenRSC checkout the map renderer's tests read) only to a run of a task
   # of theirs, or of every project's; a task left out of a run without it is not named.
@@ -446,7 +403,10 @@ run() {
     gradle+=(--init-script tools/checks/shard.init.gradle -Pchecks.shards=1 -Pchecks.shard=0)
   fi
   if [ -z "$shards" ]; then
-    shards=$(python3 -I "$here/checks.py" estimate "$(git rev-parse --show-toplevel)" "${gradle[@]}" | cut -d' ' -f1)
+    local sizing=()
+    [ -z "$share" ] || sizing+=(--share "$share")
+    [ -z "$most" ] || sizing+=(--max "$most")
+    shards=$(python3 -I "$here/checks.py" estimate "$(git rev-parse --show-toplevel)" "${sizing[@]}" "${gradle[@]}" | cut -d' ' -f1)
     [ -z "$main" ] || [ "$shards" -le "$MAIN_SHARDS" ] || shards=$MAIN_SHARDS
   fi
   [[ $shards =~ ^[1-9][0-9]?$ ]] && [ "$shards" -le 19 ] || die "--shards: 1 to 19"
@@ -456,6 +416,13 @@ run() {
   done
   git rev-parse --show-toplevel > /dev/null 2>&1 || die "not in a checkout"
   if [ -n "$publish" ]; then inputs; else covered; fi
+  # GitHub's copy of the workflow: whether it lays a change over its base (send_delta), and takes a shard's timeout.
+  local published
+  published=$(gh api "repos/$REPO/contents/.github/workflows/$WF" --jq .content 2> /dev/null | base64 -d 2> /dev/null || true)
+  if grep -q 'delta/BASE' <<< "$published"; then
+    SEND_ZSTD=1
+    SEND_DELTA=1
+  fi
   local source args
   if [ -n "$commit" ]; then source=$(send_branch "$commit"); else source=$(send_worktree); fi
   args=$(python3 -I -c 'import json, sys; n = int(sys.argv[1]); print(json.dumps({"gradle": sys.argv[2:2 + n], "fetch": sys.argv[2 + n:]}))' \
@@ -464,7 +431,6 @@ run() {
   tag=$(new_tag)
   local name sha
   name=$(src_name "$source") sha=$(src_commit "$source")
-  [ -z "$nightly" ] || name=nightly
   [ -z "$main" ] || name=main
   [ -z "$deploy" ] || name=deploy
   local options=${coverage:+ · coverage}${installer:+ · installer}${systems:+ $systems}${save:+ · cache} extra=()
@@ -475,11 +441,10 @@ run() {
   [ -z "$systems" ] || extra+=(-f "systems=$systems")
   # The workflow's default, machinery, is not sent.
   [ "$conclusion" = machinery ] || extra+=(-f "conclusion=$conclusion")
-  # The quick check's shards stop at its budget's end (GitHub's own timeout), where GitHub's copy of the workflow takes
-  # the input.
-  if [ -n "$cancel_at" ] && gh api "repos/$REPO/contents/.github/workflows/$WF" --jq .content 2> /dev/null |
-    base64 -d 2> /dev/null | grep -q '^      timeout:$'; then
-    extra+=(-f "timeout=$(((cancel_at - $(date +%s) + 59) / 60))")
+  # The quick check's shards stop a minute after its budget (GitHub's own timeout, from each job's start), where GitHub's
+  # copy of the workflow takes the input.
+  if [ -n "$budget" ] && grep -q '^      timeout:$' <<< "$published"; then
+    extra+=(-f "timeout=$(((budget + 60 + 59) / 60))")
   fi
   [ "$conclusion" = machinery ] || options+=" · tests"
   title="Checks · $name · $sha$options · $tag"
@@ -493,11 +458,11 @@ run() {
   local guard=''
   if [ -n "$cancel_at" ]; then
     ( sleep $((cancel_at - $(date +%s))) 2> /dev/null || true
-      echo "$TOOL: run $run outlasted its budget by ${GRACE}s: cancelling it" >&2
+      echo "$TOOL: run $run outlasted the quick check's wait (tools/checks/quick.tsv): cancelling it" >&2
       gh run cancel "$run" -R "$REPO" > /dev/null 2>&1 || true ) &
     guard=$!
   fi
-  await_run "$run" 10
+  await_run "$run" "${POLL:-10}"
   [ -z "$guard" ] || kill "$guard" 2> /dev/null || true
   fetch "$run" "${out[@]}"
 }
@@ -511,14 +476,17 @@ quick_setting() {
 }
 
 quick() {
-  local start budget shards out='' a passed=() named=0 failed='' rc=0
+  local start budget most share wait out='' a passed=() named=0 failed='' rc=0
   start=$(date +%s)
   budget=$(quick_setting budget)
-  shards=$(quick_setting shards)
-  [[ $budget =~ ^[0-9]+$ && $shards =~ ^[0-9]+$ ]] || die "tools/checks/quick.tsv names no budget or shards"
+  most=$(quick_setting shards)
+  share=$(quick_setting share)
+  wait=$(quick_setting wait)
+  [[ $budget =~ ^[0-9]+$ && $most =~ ^[0-9]+$ && $share =~ ^[0-9]+$ && $wait =~ ^[0-9]+$ ]] ||
+    die "tools/checks/quick.tsv names no budget, shards, share or wait"
   while [ $# -gt 0 ]; do
     case $1 in
-      --shards | --all | --nightly | --main | --save | --no-cache | --coverage | --conclusion | --installer | --auto | --no-watch)
+      --shards | --main | --save | --no-cache | --coverage | --conclusion | --installer | --auto | --no-watch)
         die "$1 is not the quick check's: gh-check full $1" ;;
       --out) out=$2; passed+=("$1" "$2"); shift 2 ;;
       --failed) failed=1; passed+=("$1" "$2"); shift 2 ;;
@@ -534,29 +502,44 @@ quick() {
   done
   [ "$named" = 1 ] || [ -n "$failed" ] || passed=(--auto "${passed[@]}")
   while read -r a; do passed+=(--leave "$a"); done < <(quick_setting leave)
-  echo "$TOOL: the quick check: $shards shard(s), a budget of ${budget}s" >&2
+  echo "$TOOL: the quick check: up to $most shard(s), a budget of ${budget}s from each runner's start" >&2
   local before after
   before=$(cat "$(last_file)" 2> /dev/null || true)
   # Not `run ... || rc=$?`: that turns errexit off all through run, which then dispatches a run whose tree never went.
   set +e
   (
     set -e
-    run --shards "$shards" --deadline $((start + budget - MARGIN)) --cancel-at $((start + budget + GRACE)) "${passed[@]}"
+    POLL=3 run --budget "$budget" --share "$share" --most "$most" --cancel-at $((start + wait)) "${passed[@]}"
   )
   rc=$?
   set -e
-  local took=$(($(date +%s) - start)) dir
+  local took=$(($(date +%s) - start)) dir since
   after=$(cat "$(last_file)" 2> /dev/null || true)
-  dir=${out:-$(out_dir "${after:-none}")}
-  if [ "$after" != "$before" ] && compgen -G "$dir/shard-*/deadline.txt" > /dev/null; then
+  [ "$after" != "$before" ] || return $rc
+  dir=${out:-$(out_dir "$after")}
+  if compgen -G "$dir/shard-*/deadline.txt" > /dev/null; then
     echo "$TOOL: the quick check reached its deadline: tasks were left out ($(cat "$dir"/shard-*/deadline.txt | head -1))"
     rc=1
   fi
-  if [ "$took" -gt "$budget" ]; then
-    echo "$TOOL: the quick check took ${took}s, over its budget of ${budget}s (tools/checks/quick.tsv)"
-    rc=1
+  # The budget counts from each shard's own start (GitHub's jobs): the sending and the queue are not the check's. The
+  # check's time is its longest shard's, from its start to its end, and the fetch after the last shard ended.
+  local said longest last
+  said=$(gh run view "$after" -R "$REPO" --json jobs --jq '[.jobs[] | select(.name | test("^Shard "))
+    | select(.startedAt != null and .completedAt != null and (.startedAt | startswith("0001")) == false)
+    | [(.startedAt | fromdate), (.completedAt | fromdate)]] | select(length > 0)
+    | "\(map(.[1] - .[0]) | max) \(map(.[1]) | max)"' 2> /dev/null || true)
+  read -r longest last <<< "$said"
+  if [[ $longest =~ ^[0-9]+$ && $last =~ ^[0-9]+$ ]]; then
+    since=$((longest + $(date +%s) - last))
+    if [ "$since" -gt "$budget" ]; then
+      echo "$TOOL: the quick check took ${since}s from its runners' start, over its budget of ${budget}s (tools/checks/quick.tsv); ${took}s in all"
+      rc=1
+    else
+      echo "$TOOL: the quick check took ${since}s from its runners' start, of its budget of ${budget}s; ${took}s in all"
+    fi
   else
-    echo "$TOOL: the quick check took ${took}s of its budget of ${budget}s"
+    echo "$TOOL: the quick check took ${took}s in all; no shard of run $after ran"
+    rc=1
   fi
   return $rc
 }

@@ -46,12 +46,9 @@ tasks.withType<JavaCompile>().configureEach {
  * depends on this one, since two cargo tasks at once on a machine without it each install it, and the second fails on
  * the first's files.
  */
-val rustToolchain by tasks.registering(Exec::class) {
+val rustToolchain by tasks.registering(fastrsc.gradle.RustToolchain::class) {
     description = "the Rust of rust-toolchain.toml, installed by rustup where it is missing"
-    workingDir = rootDir
-    commandLine("rustup", "toolchain", "install")
-    inputs.file(rootProject.file("rust-toolchain.toml")).withPathSensitivity(PathSensitivity.RELATIVE)
-    outputs.upToDateWhen { false }
+    toolchainFile = rootProject.layout.projectDirectory.file("rust-toolchain.toml")
 }
 
 val cargoTest by tasks.registering(Exec::class) {
@@ -60,12 +57,14 @@ val cargoTest by tasks.registering(Exec::class) {
     dependsOn(rustToolchain)
     workingDir = projectDir
     commandLine("cargo", "test", "--locked")
-    inputs.files(fileTree("src"), fileTree("tests"), "Cargo.toml")
-        .withPathSensitivity(PathSensitivity.RELATIVE)
-    inputs.files(fileTree("resources"))
+    // The crate as a whole (its fuzz targets' sources and seeds among it, which tests/fuzz_seeds.rs reads), and the
+    // release catalog the release tool's tests read.
+    inputs.files(fileTree(".") { exclude("build/**", "target/**", "fuzz/target/**", "fuzz/corpus/**", "fuzz/artifacts/**") })
+        .withPropertyName("crate").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.file(rootProject.file("tools/launcher/release-catalog.json")).withPropertyName("releaseCatalog")
         .withPathSensitivity(PathSensitivity.RELATIVE)
     fastrsc.gradle.Cargo.workspace(this)
-    outputs.upToDateWhen { false }
+    fastrsc.gradle.Cargo.cachedTest(this)
 }
 
 tasks.check {
@@ -82,8 +81,11 @@ val cargoBuild by tasks.registering(Exec::class) {
     inputs.files(fileTree("resources"))
         .withPathSensitivity(PathSensitivity.RELATIVE)
     fastrsc.gradle.Cargo.workspace(this)
+    inputs.property("system", System.getProperty("os.name") + " " + System.getProperty("os.arch"))
     outputs.file(rootProject.layout.projectDirectory.file(
         "target/debug/fastrsc-cli" + if (System.getProperty("os.name").startsWith("Windows")) ".exe" else ""))
+    // Its inputs are the crate's sources, resources and manifest and the workspace's.
+    outputs.cacheIf { true }
 }
 
 tasks.test {

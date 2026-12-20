@@ -73,7 +73,7 @@ fun Test.backboneTest() {
     // creates it at boot (server/database/sqlite), -Pbackbone.upstreamDatabase.
     TestInputs.declare(this, "backbone.upstreamDatabase") { withPathSensitivity(PathSensitivity.RELATIVE) }
     // DeployExamplesTest's staff commands: the register's row (the design notes, -Pfastrsc.docs).
-    TestInputs.declare(this, "fastrsc.docs", rootProject.file("docs")) { withPathSensitivity(PathSensitivity.RELATIVE) }
+    TestInputs.within(this, "fastrsc.docs", rootProject.file("docs"))
     // The embedded MariaDB's binaries (unpacked once, 370 MB) and each test JVM's data directory: on the data volume.
     systemProperty("backbone.mariadbDir", mariadbDir.get())
     // backbone.mariadbBase: an installed MariaDB 11.4 to run instead of MariaDB4j's linux-amd64 binaries.

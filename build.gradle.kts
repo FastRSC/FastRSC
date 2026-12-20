@@ -46,7 +46,8 @@ for ((path, reads) in testReads) {
         tasks.withType<Test>().configureEach {
             reads.forEachIndexed { i, read ->
                 val f = rootDir.resolve(read)
-                (if (f.isDirectory) inputs.dir(f) else inputs.file(f)).withPropertyName("testReads.$i")
+                // A file a published snapshot leaves out (the design notes) is no input there, nor a missing one.
+                (if (f.isDirectory) inputs.dir(f) else inputs.files(f)).withPropertyName("testReads.$i")
                     .withPathSensitivity(PathSensitivity.RELATIVE)
             }
         }

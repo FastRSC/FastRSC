@@ -227,20 +227,25 @@ class WalkingFullPathTest {
         compare(2, 1000);
     }
 
-    /** A packet of far steps, each a pass a tile from the 50th waypoint upstream, costs this a few passes a step. */
+    /**
+     * A packet of far steps, each a pass a tile from the 50th waypoint upstream, costs this a few passes a step. The
+     * passes are counted, not timed: a shared runner's slow moment passes, a pass a tile (tens of thousands a step)
+     * fails.
+     */
     @Test
-    void thirtyThousandFarStepsTakeNoTime() throws Exception {
+    void thirtyThousandFarStepsTakeAFewPassesEach() throws Exception {
         for (int mode = 0; mode <= 2; mode++) {
             GameWorld world = TestWorld.of("uranium.conf", Map.of("player_blocking", String.valueOf(mode)));
             Walking walking = new Walking(world);
             Player p = TestWorld.player(world, "walker", 1, 120, 648);
             int[] zeros = new int[30_000];
-            long t0 = System.nanoTime();
             walking.walkTo(p, 120, 3700, zeros, zeros, true);
             walking.walkTo(p, 32767, 32767, zeros, zeros, true);
             walking.walkTo(p, -32768, 32767, zeros, zeros, false);
-            long ms = (System.nanoTime() - t0) / 1_000_000;
-            assertTrue(ms < 500, "mode " + mode + ": " + ms + " ms");
+            long steps = 3L * (zeros.length + 1);
+            String said = "mode " + mode + ": " + walking.passes + " passes for " + steps + " steps";
+            System.out.println(said);
+            assertTrue(walking.passes < 10 * steps, said);
         }
     }
 }

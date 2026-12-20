@@ -8,21 +8,28 @@
 # it makes a detached worktree of that commit (.worktrees/replays-main of this repository), runs that commit's
 # `gh-replays run --branch --strict --shards 7` there (the full set and the authentic tests; gh-replays fetches the run;
 # 7 shards finish in about 45 minutes and leave the other runners to checks; REPLAYS_SHARDS for another count), and
-# removes the worktree. Beside the replay, the same commit's check (`gh-check full --main`, docs/checks.md §5): the full
-# check, the tests whose inputs a saved run had already served from the lab's build cache, which it then saves for every
-# other check; its verdict goes to $FASTRSC_DATA/replays/<date>T<hhmm>/main-check, and a failed one is posted too.
+# removes the worktree. Beside the replay, the same commit's main check (`gh-check full --main`, docs/checks.md §2): the
+# full check, its tasks whose inputs a saved run had already served from the lab's build cache, which it then saves for
+# every other check. Once a day, the first main check from 03:00 (this machine's time) on runs with `--no-cache`, every
+# test fresh, so a result the cache served wrongly shows within a day; its verdict says `main check (fresh)`. It still
+# saves the cache. $FASTRSC_DATA/replays/fresh holds the day of the last fresh check that came to a verdict.
 #
 # Each replay writes $FASTRSC_DATA/replays/<date>T<hhmm>/:
-#   summary   one line: `<date> <time> <commit> <verdict> (run <id>)`, the verdict `clean`, `MOVED` with how many moved
-#             each way and the authentic tests' result, `AUTHENTIC FAILED`, or `FAILED` and why; then each recording
-#             that moved, how, and its expected and actual verdict;
-#   log       what gh-replays printed (the run's own logs are in $FASTRSC_DATA/gh-replays/<run>/).
-# latest points at the newest one, and history holds every one's line. A commit whose run came to no verdict is
-# replayed again the next time, once.
+#   summary         one line: `<date> <time> <commit> <verdict> (run <id>)`, the verdict `clean`, `MOVED` with how many
+#                   moved each way and the authentic tests' result, `AUTHENTIC FAILED`, or `FAILED` and why; then each
+#                   recording that moved, how, and its expected and actual verdict;
+#   log             what gh-replays printed (the run's own logs are in $FASTRSC_DATA/gh-replays/<run>/);
+#   main-check      one line: `<date> <time> <commit> main check <verdict> (run <id>)`, the verdict `clean` with the
+#                   tests' counts, `FAILED` with how many tests and shards failed, or `BROKEN` and why no verdict came;
+#                   then each failed test and shard;
+#   main-check.log  what gh-check printed (the run's own files are in $FASTRSC_DATA/gh-check/<run>/).
+# latest points at the newest one, and history holds every replay's line. A commit whose replay came to no verdict is
+# replayed and checked again the next time, once.
 #
-# Each result is posted to a Discord webhook when FASTRSC_REPLAYS_WEBHOOK names a file holding its URL (default
-# ~/.config/fastrsc-replays/discord-webhook, when it exists): the line and the first moved recordings. A clean one is
-# silent: Discord shows it but sends no notification. A failed post is logged and changes nothing else.
+# Each result, the replay's and the main check's, is posted to a Discord webhook when FASTRSC_REPLAYS_WEBHOOK names a
+# file holding its URL (default ~/.config/fastrsc-replays/discord-webhook, when it exists): the line and the first moved
+# recordings or failed tests. A clean one is silent: Discord shows it but sends no notification. A failed post is logged
+# and changes nothing else.
 #
 # One at a time: a start while another runs exits at once. It exits as gh-replays did: 1 when anything moved or failed.
 set -euo pipefail
@@ -73,39 +80,75 @@ while [ -e "$dir" ]; do n=$((n + 1)); dir=$base/$now.$n; done
 mkdir -p "$dir"
 ln -sfn "$(basename "$dir")" "$base/latest"
 
+# post <json file>: the message to the webhook, then the file goes. The URL goes to curl in a config on stdin, never in
+# its arguments.
+post() {
+  if [ -s "$WEBHOOK" ] && ! printf 'url = "%s"\n' "$(head -n 1 "$WEBHOOK")" |
+      curl -sS -o /dev/null --fail --max-time 30 -K - -H 'Content-Type: application/json' \
+        --data-binary @"$1" >> "$dir/log" 2>&1; then
+    echo "$TOOL: the Discord post failed" | tee -a "$dir/log"
+  fi
+  rm -f "$1"
+}
+
 # --force: a worktree of this path whose directory is gone is still registered.
 rc=0
 check=''
+fresh=()
 if git -C "$repo" worktree add -q --force --detach "$wt" "$sha" > "$dir/log" 2>&1; then
-  if [ -x "$wt/tools/checks/gh-check" ] && grep -q -- '--main' "$wt/tools/checks/gh-check"; then
-    (cd "$wt" && tools/checks/gh-check full --main --commit HEAD --no-inputs --no-checkout --out "$dir/main-check.d") \
-      > "$dir/main-check.log" 2>&1 &
-    check=$!
-  fi
+  if [ "$(date +%H)" -ge 3 ] && [ "$(cat "$base/fresh" 2> /dev/null || true)" != "$(date +%F)" ]; then fresh=(--no-cache); fi
+  (cd "$wt" && tools/checks/gh-check full --main --commit HEAD --no-inputs --no-checkout "${fresh[@]}") > "$dir/main-check.log" 2>&1 &
+  check=$!
   (cd "$wt" && tools/replays/gh-replays run --branch HEAD --strict --shards "${REPLAYS_SHARDS:-7}") > "$dir/log" 2>&1 || rc=$?
 else
   rc=1
 fi
-# The main check's verdict: its report's total and failures, or why there was none.
+# The main check's verdict, from gh-check's output: the line, then each failed test and shard.
 if [ -n "$check" ]; then
   crc=0
   wait "$check" || crc=$?
-  {
-    if [ "$crc" = 0 ]; then
-      echo "${now/T/ } ${sha:0:9} main check clean: $(grep -m1 '^total: ' "$dir/main-check.log" || echo 'no tests')"
-    else
-      echo "${now/T/ } ${sha:0:9} main check FAILED: $(grep -m1 '^total: ' "$dir/main-check.log" || tail -n 1 "$dir/main-check.log")"
-      grep -E '^(FAILED |shard-[0-9]+: Gradle exit)' "$dir/main-check.log" | head -20
-    fi
-  } > "$dir/main-check"
-  rm -rf "$dir/main-check.d"
-  if [ "$crc" != 0 ] && [ -s "$WEBHOOK" ]; then
-    python3 -I -c 'import json, sys; print(json.dumps({"content": open(sys.argv[1]).read()[:1990], "allowed_mentions": {"parse": []}}))' \
-      "$dir/main-check" > "$dir/main-check.json"
-    printf 'url = "%s"\n' "$(head -n 1 "$WEBHOOK")" |
-      curl -sS -o /dev/null --fail --max-time 30 -K - -H 'Content-Type: application/json' \
-        --data-binary @"$dir/main-check.json" >> "$dir/log" 2>&1 || echo "$TOOL: the main check's post failed" >> "$dir/log"
-    rm -f "$dir/main-check.json"
+  python3 -I - "$dir/main-check.log" "${now/T/ } ${sha:0:9}" "$crc" "${fresh[*]}" > "$dir/main-check" <<'EOF'
+import re, sys
+log, head, rc = open(sys.argv[1], encoding='utf-8', errors='replace').read().splitlines(), sys.argv[2], sys.argv[3]
+what = 'main check (fresh)' if sys.argv[4] else 'main check'
+run = next((m.group(1) for l in log if (m := re.match(r'run (\d+)[ :]', l))), None)
+total = next((l.removeprefix('total: ') for l in log if l.startswith('total: ')), None)
+failed = [l.removeprefix('FAILED ') for l in log if l.startswith('FAILED ')]
+shards = [l for l in log if re.match(r'shard-\d+: Gradle exit', l)]
+tail = f' (run {run})' if run else ''
+if total is None:
+    why = ([l for l in log if l.startswith('gh-check: ')] or log[-1:] or ['no output'])[-1]
+    print(f'{head} {what} BROKEN: {why.removeprefix("gh-check: ")}{tail}')
+elif rc == '0':
+    print(f'{head} {what} clean: {total}{tail}')
+else:
+    print(f'{head} {what} FAILED: {len(failed)} test(s), {len(shards)} shard(s) whose Gradle failed; {total}{tail}')
+for l in failed[:200] + shards:
+    print(l)
+EOF
+  cat "$dir/main-check"
+  if [ ${#fresh[@]} -gt 0 ] && ! grep -q ' BROKEN: ' "$dir/main-check"; then date +%F > "$base/fresh"; fi
+  if [ -s "$WEBHOOK" ]; then
+    python3 -I - "$dir/main-check" "$REPO" > "$dir/main-check.json" <<'EOF'
+import json, re, sys
+lines = open(sys.argv[1], encoding='utf-8').read().splitlines()
+first = lines[0].split(' ', 5)
+fresh = len(first) == 6 and first[5].startswith('(fresh) ')
+text = f'main check{" (fresh)" if fresh else ""} `{first[2]}` {first[5].removeprefix("(fresh) ")}' if len(first) == 6 else lines[0]
+m = re.search(r' \(run (\d+)\)$', text)
+if m:
+    text = text[:m.start()] + f'\nhttps://github.com/{sys.argv[2]}/actions/runs/{m.group(1)}'
+for l in lines[1:11]:
+    text += f'\n- {l[:180]}'
+if len(lines) > 11:
+    text += f'\nand {len(lines) - 11} more'
+post = {'content': text[:1990], 'allowed_mentions': {'parse': []}}
+# A clean result is posted silently (SUPPRESS_NOTIFICATIONS): it pings no one's phone. A failure pings.
+if re.search(r' main check (\(fresh\) )?clean: ', lines[0]):
+    post['flags'] = 1 << 12
+print(json.dumps(post))
+EOF
+    post "$dir/main-check.json"
   fi
 fi
 
@@ -169,8 +212,7 @@ case $state in
     if [ "$tries" -ge 2 ]; then echo "$sha" > "$base/last"; rm -f "$base/tries"; else echo "$sha $tries" > "$base/tries"; fi ;;
 esac
 
-# The post: the line, the run's address, and the first moved recordings. The URL goes to curl in a config on stdin,
-# never in its arguments.
+# The post: the line, the run's address, and the first moved recordings.
 if [ -s "$WEBHOOK" ]; then
   python3 -I - "$dir/summary" "$run" "$REPO" > "$dir/post.json" <<'EOF'
 import json, sys
@@ -198,11 +240,6 @@ if ' clean: ' in lines[0]:
     post['flags'] = 1 << 12
 print(json.dumps(post))
 EOF
-  if ! printf 'url = "%s"\n' "$(head -n 1 "$WEBHOOK")" |
-      curl -sS -o /dev/null --fail --max-time 30 -K - -H 'Content-Type: application/json' \
-        --data-binary @"$dir/post.json" >> "$dir/log" 2>&1; then
-    echo "$TOOL: the Discord post failed" | tee -a "$dir/log"
-  fi
-  rm -f "$dir/post.json"
+  post "$dir/post.json"
 fi
 exit "$rc"

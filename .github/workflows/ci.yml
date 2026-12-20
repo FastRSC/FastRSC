@@ -1,10 +1,10 @@
 # The build and its tests on GitHub's runners.
 #
 # A snapshot pushed to main is built without its tests, which fills the caches every check restores, from the public
-# tree alone: each change had its check in the lab before it merged, and the lab's main gets the full check each night.
+# tree alone: each change had its check in the lab before it merged, and the lab's main gets the full check each hour it moved.
 # A dispatch on main gets the lab's own check (checks.yml, called), on demand: the snapshot's
 # checkout with the files it leaves out laid over it, every private input the tests read, strict, so nothing skips: the
-# full check with every part, and the browser tests. Everything Gradle and the tests print, their reports and anything
+# full check and the browser tests. Everything Gradle and the tests print, their reports and anything
 # they write goes age-encrypted into the run's artifacts, which only the maintainers' key reads (tools/checks/gh-check
 # fetch <run>); the public log has each shard's counts and Gradle's exit status, and a failed build or test fails the
 # run.

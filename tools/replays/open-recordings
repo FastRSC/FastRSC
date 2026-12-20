@@ -4,8 +4,8 @@ in place.
 
 Every encrypted file the clone holds (all of them, or the ones a partial clone checked out) is decrypted with the age
 identity (default ~/.config/fastrsc-replays/recordings.key, else age.key), checked against INDEX's SHA-256 and size,
-then a tar is unpacked into DIR and any other file written beside it without `.age`; the encrypted file is removed.
-Prints nothing but errors: the paths it would name are private.
+then a tar (.tar, xz-compressed or not, or .tar.zst) is unpacked into DIR and any other file written beside it without
+`.age`; the encrypted file is removed. Prints nothing but errors: the paths it would name are private.
 """
 import argparse
 import hashlib
@@ -59,7 +59,14 @@ def main():
                     h.update(chunk)
             if (h.hexdigest(), os.path.getsize(plain)) != index[rel]:
                 die(f'{rel} does not decrypt to what INDEX names')
-            if rel.endswith('.tar.age'):
+            if rel.endswith('.tar.zst.age'):
+                z = subprocess.Popen(['zstd', '-q', '-d', '--long=27', '-c', plain], stdout=subprocess.PIPE)
+                with tarfile.open(fileobj=z.stdout, mode='r|') as t:
+                    t.extractall(a.dir, filter='data')
+                if z.wait():
+                    die(f'{rel} does not unpack')
+                os.unlink(plain)
+            elif rel.endswith('.tar.age'):
                 with tarfile.open(plain) as t:
                     t.extractall(a.dir, filter='data')
                 os.unlink(plain)

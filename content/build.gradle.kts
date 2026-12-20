@@ -37,7 +37,7 @@ tasks.test {
     // HandEditsTest reads the plugin sources and the table of their hand edits.
     systemProperty("content.plugins", file("src/main/java/fastrsc/content/plugins").path)
     inputs.dir("src/main/java/fastrsc/content/plugins")
-    TestInputs.declare(this, "fastrsc.docs", rootProject.file("docs")) { withPathSensitivity(PathSensitivity.RELATIVE) }
+    TestInputs.within(this, "fastrsc.docs", rootProject.file("docs"))
 }
 
 // The plugin maker (content-api's PluginMaker): each plugin class the registry may make, made with `new`, so a world makes

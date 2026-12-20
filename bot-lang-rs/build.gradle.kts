@@ -29,7 +29,7 @@ val cargoTest = tasks.register<Exec>("cargoTest") {
     )
         .withPathSensitivity(PathSensitivity.RELATIVE)
     fastrsc.gradle.Cargo.workspace(this)
-    outputs.upToDateWhen { false }
+    fastrsc.gradle.Cargo.cachedTest(this)
 }
 
 tasks.check {
@@ -45,13 +45,10 @@ if (file("walk/Cargo.toml").isFile || !fastrsc.gradle.TestInputs.publicMode(proj
         val walk = file("walk")
         workingDir = walk
         commandLine("cargo", "test", "--locked")
-        inputs.files(
-            fileTree("walk/src"), fileTree("walk/tests"), fileTree("walk/benches"), fileTree("walk/examples"),
-            "walk/Cargo.toml",
-        )
-            .withPathSensitivity(PathSensitivity.RELATIVE)
+        inputs.files(fileTree("walk") { exclude("target/**") })
+            .withPropertyName("walker").withPathSensitivity(PathSensitivity.RELATIVE)
         fastrsc.gradle.Cargo.workspace(this)
-        outputs.upToDateWhen { false }
+        fastrsc.gradle.Cargo.cachedTest(this)
         doFirst {
             if (!walk.resolve("Cargo.toml").isFile) {
                 throw GradleException("no bot-lang-rs/walk/: a snapshot has no walker")
@@ -63,12 +60,11 @@ if (file("walk/Cargo.toml").isFile || !fastrsc.gradle.TestInputs.publicMode(proj
     }
 }
 
-val wasmTarget = tasks.register<Exec>("wasmTarget") {
+val wasmTarget = tasks.register<fastrsc.gradle.RustToolchain>("wasmTarget") {
     description = "the WebAssembly target of rust-toolchain.toml's Rust, added by rustup where it is missing"
     dependsOn(rustToolchain)
-    workingDir = rootDir
-    commandLine("rustup", "target", "add", "wasm32-unknown-unknown")
-    outputs.upToDateWhen { false }
+    toolchainFile = rootProject.layout.projectDirectory.file("rust-toolchain.toml")
+    targets.add("wasm32-unknown-unknown")
 }
 
 // The compiler as the lab's pages load it (web/frontend/src/lab/bots/lang/compiler.ts): the wasm profile's build.
@@ -229,7 +225,7 @@ if (hasWalker) {
             .withPathSensitivity(PathSensitivity.RELATIVE)
         fastrsc.gradle.Cargo.workspace(this)
         inputs.files(fleetNav).withPropertyName("nav").withPathSensitivity(PathSensitivity.RELATIVE)
-        outputs.upToDateWhen { false }
+        fastrsc.gradle.Cargo.cachedTest(this)
         doFirst {
             if (!walk.resolve("Cargo.toml").isFile) {
                 throw GradleException("no bot-lang-rs/walk/: a snapshot has no walker")

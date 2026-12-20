@@ -244,24 +244,61 @@ src_commit() { local id=${1#src/}; echo "${id:0:7}"; }
 # to more. open-recordings unpacks every tar it is sent into the one tree.
 SEND_PARTS=(hbj)
 
+# pack <out> [git archive args...]: the archive, compressed: zstd (out ending .zst; its long window, which
+# open-recordings unpacks with) when SEND_ZSTD is set, else xz.
+pack() {
+  local out=$1
+  shift
+  if [ -n "${SEND_ZSTD:-}" ]; then
+    git archive --format=tar --prefix=tree/ "$@" | zstd -q -T0 -9 --long=27 > "$out"
+  else
+    git archive --format=tar --prefix=tree/ "$@" | xz -T0 -6 > "$out"
+  fi
+}
+
 # send_tree <tree> <id> <message>: the tree (no history) to src/<id>, without the folders SEND_EXCLUDE (an array)
 # names; prints the branch.
 send_tree() {
-  local tmp spec=(.) d files=()
+  local tmp spec=(.) d files=() ext=tar
+  [ -z "${SEND_ZSTD:-}" ] || ext=tar.zst
   tmp=$(mktemp -d -p "$SCRATCH") || die "no scratch directory"
   for d in ${SEND_EXCLUDE[@]+"${SEND_EXCLUDE[@]}"}; do spec+=(":(exclude)$d"); done
   # Called in a command substitution, where errexit is off: each step fails the send itself.
   for d in "${SEND_PARTS[@]}"; do
     spec+=(":(exclude)$d")
     [[ " ${SEND_EXCLUDE[*]-} " != *" $d "* ]] && git cat-file -e "$1:$d" 2> /dev/null || continue
-    git archive --format=tar --prefix=tree/ "$1" -- "$d" | xz -T0 -6 > "$tmp/$d.tar" ||
-      die "the tree $1's $d did not pack"
-    files+=("$d.tar=$tmp/$d.tar")
+    pack "$tmp/$d.$ext" "$1" -- "$d" || die "the tree $1's $d did not pack"
+    files+=("$d.$ext=$tmp/$d.$ext")
   done
-  git archive --format=tar --prefix=tree/ "$1" -- "${spec[@]}" | xz -T0 -6 > "$tmp/tree.tar" ||
-    die "the tree $1 did not pack"
-  push_private "src/$2" "$3" "tree.tar=$tmp/tree.tar" "${files[@]}" >&2 || die "the tree $1 was not sent"
+  pack "$tmp/tree.$ext" "$1" -- "${spec[@]}" || die "the tree $1 did not pack"
+  push_private "src/$2" "$3" "tree.$ext=$tmp/tree.$ext" "${files[@]}" >&2 || die "the tree $1 was not sent"
   echo "src/$2"
+}
+
+# send_delta <commit> <tree> <id> <message>: the tree as its change since the commit's merge base with origin/main, M,
+# to src/<id>; prints the branch. The runners lay the change over src/base-<M's first 12 digits>-<the day>, M's whole
+# tree (send_tree, SEND_EXCLUDE aside), which the day's first run on M sends and every other run on it that day reuses,
+# until the sweep (clean). The change is delta.tar.zst (tools/checks/checks.py delta): delta/BASE names the base's branch, delta/DELETED
+# the paths M has and the tree has not, delta/SKIP the folders SEND_EXCLUDE names, which the runner drops, and tree/
+# each path the tree adds or changes.
+send_delta() {
+  local commit=$1 tree=$2 id=$3 msg=$4 m base tmp skip=()
+  m=$(git merge-base origin/main "$commit") || die "no merge base with origin/main"
+  # Named for the day (UTC) too: the sweep deletes a branch a day old, so today's base outlives every run sent today.
+  base=base-${m:0:12}-$(date -u +%Y%m%d)
+  if ! git ls-remote --exit-code -q "$SCRATCH_URL" "refs/heads/src/$base" > /dev/null 2>&1; then
+    echo "$TOOL: the base, main at ${m:0:12}, sent first (once for every run on it)" >&2
+    ( SEND_EXCLUDE=(); send_tree "$m" "$base" "Main at $m" > /dev/null ) || die "the base ${m:0:12} was not sent"
+  fi
+  tmp=$(mktemp -d -p "$SCRATCH") || die "no scratch directory"
+  for d in ${SEND_EXCLUDE[@]+"${SEND_EXCLUDE[@]}"}; do skip+=("$d"); done
+  python3 -I "$(dirname "${BASH_SOURCE[0]}")/../checks/checks.py" delta "$(git rev-parse --show-toplevel)" "$m" "$tree" \
+    "$tmp/delta.tar" ${skip[@]+"${skip[@]}"} >&2 || die "the change since ${m:0:12} did not pack"
+  mkdir -p "$tmp/delta" && echo "src/$base" > "$tmp/delta/BASE"
+  tar -rf "$tmp/delta.tar" -C "$tmp" delta/BASE || die "the change since ${m:0:12} did not pack"
+  zstd -q -T0 -9 --long=27 "$tmp/delta.tar" -o "$tmp/delta.tar.zst" || die "the change since ${m:0:12} did not pack"
+  push_private "src/$id" "$msg" "delta.tar.zst=$tmp/delta.tar.zst" >&2 || die "the change was not sent"
+  echo "src/$id"
 }
 
 # same_as_checkout <top> <tree>: dies unless the tree holds exactly the checkout's files as they are: the tracked ones
@@ -326,7 +363,11 @@ send_branch() {
       *) name=commit ;;
     esac
   fi
-  send_tree "$commit" "$(branch_id "$commit")" "Lab branch $name at $commit"
+  if [ -n "${SEND_DELTA:-}" ]; then
+    send_delta "$commit" "$commit" "$(branch_id "$commit")" "Lab branch $name at $commit"
+  else
+    send_tree "$commit" "$(branch_id "$commit")" "Lab branch $name at $commit"
+  fi
 }
 
 # send_worktree: the checkout as it is, uncommitted changes and untracked files that are not ignored included, to
@@ -342,7 +383,11 @@ send_worktree() {
   GIT_INDEX_FILE=$idx git -C "$top" add -A -- . > /dev/null || die "git add -A of the checkout failed: nothing was sent"
   tree=$(GIT_INDEX_FILE=$idx git -C "$top" write-tree) || die "git write-tree failed: nothing was sent"
   same_as_checkout "$top" "$tree"
-  send_tree "$tree" "$(branch_id "$tree")" "Lab checkout $name, tree $tree"
+  if [ -n "${SEND_DELTA:-}" ]; then
+    send_delta HEAD "$tree" "$(branch_id "$tree")" "Lab checkout $name, tree $tree"
+  else
+    send_tree "$tree" "$(branch_id "$tree")" "Lab checkout $name, tree $tree"
+  fi
 }
 
 # send_reference <commit | jar | ref/ID>: a reference server's jar to ref/<id>, id the first 12 digits of the commit its

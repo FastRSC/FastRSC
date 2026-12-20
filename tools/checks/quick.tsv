@@ -1,10 +1,17 @@
 # The quick check (gh-check quick, docs/checks.md §1): the one check an agent runs, at the end of its task. Plain data,
 # a setting a row: <name>	<value>.
-#   budget  seconds from gh-check quick's start to its result, the tree's sending, the runners' setup and the fetch
-#           included: a check that takes longer fails, and its Gradle stops starting tasks (and stops its test JVMs)
-#           MARGIN seconds before it (tools/checks/gh-check), so that its results still come back
-#   shards  the runners it deals its work out to, always this many
+#   budget  seconds from a runner's start to its result, the runners' setup and the fetch included: a check that
+#           takes longer fails, and each shard's Gradle stops starting tasks (and stops its test JVMs) MARGIN seconds
+#           before it, counted from that shard's own start (tools/checks/gh-check, shard.init.gradle), so that its
+#           results still come back
+#   shards  the most runners it deals its work out to
+#   share   seconds of work (tools/checks/test-times.tsv's weights, checks.py estimate) a shard takes: the shards are
+#           as many as end the work in that, at least one, at most `shards`; each pays its own setup
+#   wait    seconds from gh-check quick's start, the sending and GitHub's queue included, after which the run is
+#           cancelled: a queue that never moves still ends
 #   leave   a task the quick check leaves to the full check, one a row
 budget	300
-shards	4
+shards	6
+share	120
+wait	1800
 leave	:integration-tests:integrationTest

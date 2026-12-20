@@ -130,7 +130,17 @@ test.configure {
     environment.put("FASTRSC_PUBLIC", fastrsc.gradle.TestInputs.publicMode(project).toString())
     environment.put("FASTRSC_MISSING_INPUTS", missing.get().asFile.relativeTo(projectDir).path)
     outputs.dir(missing).withPropertyName("missingInputs")
-    doFirst { missing.get().asFile.deleteRecursively() }
+    // Each test's result as JUnit XML too, beside the Java tests' (a check's runner sends them back, gh-check counts
+    // them): node's junit reporter beside its own, set for the test runner only.
+    val junit = layout.buildDirectory.dir("test-results/test")
+    environment.put("NODE_OPTIONS", "--test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit " +
+        "--test-reporter-destination=" + junit.get().asFile.relativeTo(projectDir).path + "/TEST-node.xml")
+    outputs.dir(junit).withPropertyName("junit")
+    doFirst {
+        missing.get().asFile.deleteRecursively()
+        junit.get().asFile.deleteRecursively()
+        junit.get().asFile.mkdirs()
+    }
 }
 val checks = listOf(lint, typecheck, test)
 tasks.check { dependsOn(checks) }
