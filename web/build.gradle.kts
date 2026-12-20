@@ -5,7 +5,7 @@ import fastrsc.gradle.TestInputs
 // bake libraries, from the build settings.gradle.kts includes, with fastrsc's accounts in the same process.
 plugins {
     `java-library`
-    alias(map.plugins.shadow)
+    alias(libs.plugins.shadow)
 }
 
 java {
@@ -22,14 +22,14 @@ dependencies {
     implementation(project(":world"))
     // The map's libraries, without the BOM they enforce on themselves: here the BOM only recommends, so that it moves
     // none of backbone's versions (below).
-    for (library in listOf("openrsc.bot:live-map", "openrsc.bot:map-bake")) {
-        implementation(library) {
+    for (library in listOf(":live-map", ":map-bake")) {
+        implementation(project(library)) {
             exclude(group = "org.springframework.boot", module = "spring-boot-dependencies")
         }
     }
-    implementation(platform(map.spring.boot.bom))
-    implementation(map.jackson.databind)
-    runtimeOnly(map.logback.classic)
+    implementation(platform(libs.spring.boot.bom))
+    implementation(libs.jackson.databind)
+    runtimeOnly(libs.logback.classic)
 
     testImplementation(testFixtures(project(":backbone")))
     // MapEndpoint: the worlds' JVM endpoints the website and its pages read the map from.
@@ -41,7 +41,7 @@ dependencies {
     // log4j-api at the BOM's version, as Spring Boot's log4j property source (in spring-boot's jar) needs.
     testRuntimeOnly(project(":content"))
     // The live map's stream client on a fake socket, a viewer of the map's tests.
-    testImplementation((testFixtures("openrsc.bot:live-map") as ModuleDependency).apply {
+    testImplementation((testFixtures(project(":live-map")) as ModuleDependency).apply {
         exclude(group = "org.springframework.boot", module = "spring-boot-dependencies")
     })
     // JUnit and SnakeYAML at the BOM's versions.
@@ -159,7 +159,7 @@ abstract class FeedWireGolden : CommandLineArgumentProvider {
     override fun asArguments() = listOf("-Dfastrsc.web.feedWireGolden=" + file.get().asFile.absolutePath)
 }
 
-val renderer = rootDir.resolve(providers.gradleProperty("fastrsc.mapRenderer").get()).normalize()
+val renderer = rootDir.resolve("rsc-map-renderer")
 
 // The world feed's golden frames, which the server's WorldFeedGoldenTest pins, on the test classpath at the server's
 // path (GoldenFramesTest).
@@ -182,7 +182,7 @@ tasks.test {
     useJUnitPlatform { excludeTags("browser") }
     // LauncherEndpointsTest: the native fastrsc-cli's sign-in against the website.
     dependsOn(":launcher-rs:cargoBuild")
-    val nativeCli = rootProject.file("launcher-rs/target/debug/fastrsc-cli"
+    val nativeCli = rootProject.file("target/debug/fastrsc-cli"
         + if (System.getProperty("os.name").startsWith("Windows")) ".exe" else "")
     inputs.file(nativeCli).withPropertyName("nativeCli").withPathSensitivity(PathSensitivity.NONE)
     systemProperty("fastrsc.nativeCli", nativeCli.absolutePath)
@@ -204,8 +204,8 @@ tasks.register<JavaExec>("cardTool") {
 
 // The realms' map bakes for a deployment (docs/deploy.md, Baking the map), each realm's into build/map-bakes/<key>/ by
 // :realm-bake: the bake of rsc-map-renderer's map-bake, the one this build's website reads, with the route planner the
-// pages run beside its files (api/nav/: nav-web's module, the world's snapshot, the crossings' sidecar and the realm's
-// walker file). The realms -Pfastrsc.mapBake.realms=<key>:<conf>,… names, from the deployment's data root
+// pages run beside its files (api/nav/: nav-web's module, the world's snapshot and the realm's walker file). The realms
+// -Pfastrsc.mapBake.realms=<key>:<conf>,… names, from the deployment's data root
 // (deploy.dataRoot, buildSrc's TestInputs) and the client's own cache, with each realm's NPC spawns as its worlds place
 // them (:server:npcSpawns), or, with -Pfastrsc.mapBake.npcSpawns=<dir>, the <key>.json files there, written by the
 // NpcSpawnsTool of the server commit the realms run.
@@ -254,6 +254,17 @@ val bakeRealms = providers.gradleProperty("fastrsc.mapBake.realms").getOrElse(""
     .split(',').map { it.trim() }.filter { it.isNotEmpty() }
     .map { it.substringBefore(':') to it.substringAfter(':', "") }
 val givenSpawns = providers.gradleProperty("fastrsc.mapBake.npcSpawns").orNull?.let { rootProject.file(it) }
+// The walker's tools (:bot-lang-rs:walkerTools), with which a bake makes the hosted planner's files the bot lab's bots
+// route with (:realm-bake's PlannerFiles): an empty folder in a build without the walker, whose bakes have none.
+val walkerToolsScope = configurations.dependencyScope("walkerTools")
+val walkerToolsFiles = configurations.resolvable("walkerToolsFiles") { extendsFrom(walkerToolsScope.get()) }
+dependencies {
+    "walkerTools"(project(":bot-lang-rs", "walkerTools"))
+}
+fun walkerToolsArg(): List<String> {
+    val tools = walkerToolsFiles.get().singleFile
+    return if (tools.resolve("table").isFile) listOf("--walker-tools", tools.absolutePath) else listOf()
+}
 val worldBundles = bakeRealms.associate { (key, conf) ->
     val bundleDir = layout.buildDirectory.dir("world-bundles/$key")
     key to tasks.register<JavaExec>("worldBundle-$key") {
@@ -309,11 +320,31 @@ val map3d = tasks.register<JavaExec>("map3d") {
         check(dataRoot != null && dataRoot.isDirectory) { "no deployment data root: -Pdeploy.dataRoot=<dir>" }
     }
 }
+// LabPageBrowserTest's 3D world, in build/lab-map-3d/radium: radium's (uranium.conf on the test data root), which its lab
+// bake takes, so that the lab's world view draws.
+val labMap3dDir = layout.buildDirectory.dir("lab-map-3d")
+val labMap3d = tasks.register<JavaExec>("labMap3d") {
+    description = "Radium's 3D world on the test data root, in build/lab-map-3d/radium, for LabPageBrowserTest."
+    classpath = realmBakeClasspath.get()
+    mainClass = "fastrsc.tools.realmbake.World3dBake"
+    maxHeapSize = "1g"
+    TestInputs.declare(this, "fastrsc.dataRoot") { withPathSensitivity(PathSensitivity.RELATIVE) }
+    val dataRoot = TestInputs.path(project, "fastrsc.dataRoot")
+    val cache = rootDir.resolve("clients/openrsc/Client_Base/Cache")
+    inputs.dir(cache).withPropertyName("clientCache").withPathSensitivity(PathSensitivity.RELATIVE)
+    outputs.dir(labMap3dDir).withPropertyName("world")
+    outputs.cacheIf { true }
+    argumentProviders.add(CommandLineArgumentProvider {
+        listOf("--out", labMap3dDir.get().dir("radium").asFile.absolutePath, "--data-root", dataRoot?.absolutePath ?: "",
+            "--conf", "uranium.conf", "--client-cache", cache.absolutePath, "--key", "radium")
+    })
+    doFirst { check(dataRoot != null && dataRoot.isDirectory) { "no test data root: -Pfastrsc.dataRoot=<dir>" } }
+}
 // Every realm's bake at once (RealmBake's --and), each in a JVM of its own: Gradle runs one task of a project at a time.
 val mapBake = tasks.register<JavaExec>("mapBake") {
     description = "The realms' map bakes for a deployment (-Pfastrsc.mapBake.realms), in build/map-bakes/<key>."
     group = "build"
-    dependsOn(gradle.includedBuild("rsc-map-renderer").task(":nav-web:assemble"))
+    dependsOn(":nav-web:assemble")
     classpath = realmBakeClasspath.get()
     mainClass = "fastrsc.tools.realmbake.RealmBake"
     maxHeapSize = "1g"
@@ -336,6 +367,7 @@ val mapBake = tasks.register<JavaExec>("mapBake") {
         inputs.file(spawns.getValue(key)).withPropertyName("npcSpawns.$key").withPathSensitivity(PathSensitivity.NONE)
         inputs.files(worldBundles.getValue(key)).withPropertyName("worldBundle.$key").withPathSensitivity(PathSensitivity.NONE)
     }
+    inputs.files(walkerToolsFiles).withPropertyName("walkerTools").withPathSensitivity(PathSensitivity.RELATIVE)
     outputs.dir(out).withPropertyName("bakes")
     argumentProviders.add(CommandLineArgumentProvider {
         bakeRealms.flatMapIndexed { i, (key, conf) ->
@@ -345,7 +377,8 @@ val mapBake = tasks.register<JavaExec>("mapBake") {
                 "--npc-spawns", spawns.getValue(key).absolutePath, "--nav-web", navWeb.absolutePath,
                 "--world-bundle", layout.buildDirectory.dir("world-bundles/$key").get().asFile.absolutePath,
                 "--world-module", layout.buildDirectory.dir("world-module").get().asFile.absolutePath,
-                "--world3d", map3dDir.get().dir(key).asFile.absolutePath)
+                "--world3d", map3dDir.get().dir(key).asFile.absolutePath) +
+                walkerToolsArg()
         }
     })
     doFirst {
@@ -375,7 +408,7 @@ val browserTest = tasks.register<Test>("browserTest") {
     // WalkToBrowserTest: radium's real bake with the route planner's module (WebFixture.radiumBake), made by :realm-bake
     // in a JVM of its own as mapBake makes it, and a world of the realm in the JVM, whose content's scripts run on
     // jdk.internal.vm.Continuation (design §5).
-    dependsOn(gradle.includedBuild("rsc-map-renderer").task(":nav-web:assemble"))
+    dependsOn(":nav-web:assemble")
     inputs.dir(navWeb).withPropertyName("navWeb").withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("fastrsc.web.navWeb", navWeb.absolutePath)
     // A file collection, not the configuration's provider: the configuration cache stores the one, not the other.
@@ -384,7 +417,13 @@ val browserTest = tasks.register<Test>("browserTest") {
     jvmArgumentProviders.add(CommandLineArgumentProvider {
         listOf("-Dfastrsc.web.realmBakeClasspath=" + bakeClasspath.asPath)
     })
-    // LabPageBrowserTest: both realms' bakes with the lab's world in them, its module and each realm's bundle.
+    // LabPageBrowserTest: both realms' bakes with the lab's world in them, its module and each realm's bundle, and
+    // the hosted planner's files its bots route with, made by the walker's tools where the build has the walker.
+    val walkerToolsDir: FileCollection = files(walkerToolsFiles)
+    inputs.files(walkerToolsDir).withPropertyName("walkerTools").withPathSensitivity(PathSensitivity.RELATIVE)
+    jvmArgumentProviders.add(CommandLineArgumentProvider {
+        listOf("-Dfastrsc.web.walkerTools=" + walkerToolsDir.singleFile.absolutePath)
+    })
     val worldModuleDir = worldModule.map { it.destinationDir }
     val labBundleDir = labBundle.map { it.destinationDir }
     inputs.files(worldModule).withPropertyName("worldModule").withPathSensitivity(PathSensitivity.RELATIVE)
@@ -392,6 +431,14 @@ val browserTest = tasks.register<Test>("browserTest") {
     jvmArgumentProviders.add(CommandLineArgumentProvider {
         listOf("-Dfastrsc.web.worldModule=" + worldModuleDir.get().absolutePath,
             "-Dfastrsc.web.labBundle=" + labBundleDir.get().absolutePath)
+    })
+    // And radium's 3D world (labMap3d) with the client's cache it is of, so that the lab's world view draws on radium.
+    inputs.files(labMap3d).withPropertyName("labWorld3d").withPathSensitivity(PathSensitivity.RELATIVE)
+    val clientCache = rootDir.resolve("clients/openrsc/Client_Base/Cache")
+    inputs.dir(clientCache).withPropertyName("clientCache").withPathSensitivity(PathSensitivity.RELATIVE)
+    jvmArgumentProviders.add(CommandLineArgumentProvider {
+        listOf("-Dfastrsc.web.labWorld3d=" + labMap3dDir.get().asFile.absolutePath,
+            "-Dfastrsc.web.clientCache=" + clientCache.absolutePath)
     })
     jvmArgs("--add-exports", "java.base/jdk.internal.vm=ALL-UNNAMED")
     maxHeapSize = "2g"

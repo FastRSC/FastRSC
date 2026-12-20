@@ -1,9 +1,9 @@
 import {useEffect, useMemo, useRef, useState} from "react";
-import {useItemAtlas} from "@livemap/ItemGrid";
-import {setAssetRoot} from "@world3d/api";
-import {ItemIcon} from "@world3d/ItemIcon";
-import {Icon} from "@world3d/ui/icons";
-import {ClearableInput} from "@world3d/ui/ClearableInput";
+import {useItemAtlas} from "@rsc-map-renderer/livemap/ItemGrid.tsx";
+import {setAssetRoot} from "@rsc-map-renderer/world3d/api.ts";
+import {ItemIcon} from "@rsc-map-renderer/world3d/ItemIcon.tsx";
+import {Icon} from "@rsc-map-renderer/world3d/ui/icons.tsx";
+import {ClearableInput} from "@rsc-map-renderer/world3d/ui/ClearableInput.tsx";
 import {
     ApiError,
     AUCTIONS_EVERY_MS,

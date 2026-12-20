@@ -6,7 +6,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import openrsc.gamedata.ServerData;
-import openrsc.gamedata.data.ItemId;
 import openrsc.gamedata.geometry.Point;
 import openrsc.nav.Transport;
 import openrsc.nav.eligibility.EligibilityInputs.Fact;
@@ -240,7 +239,7 @@ public record Door(
         List<Transport.Consumed> spent = new ArrayList<>();
         for (Pays p : spends) {
             if (requiresCarrying(gate, p.itemId())) {
-                spent.add(new Transport.Consumed(ItemId.getById(p.itemId()), p.count()));
+                spent.add(new Transport.Consumed(p.itemId(), p.count()));
             }
         }
         out.add(new DoorTransport(

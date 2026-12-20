@@ -1,6 +1,8 @@
 import type {BankMove, BankSlot, DuelMove, InventoryItem, ItemDefs, OpenWindows, TradeMove} from "./api";
 import {BankWindow} from "./BankWindow";
 import {ExchangeWindow} from "./ExchangeWindow";
+import {OptionMenu} from "./OptionMenu";
+import {ShopWindow} from "./ShopWindow";
 
 // The most stacks a trade offer, and a duel's stake, may hold:
 // https://gitlab.com/openrsc/openrsc/-/blob/df86308af/server/src/com/openrsc/server/net/rsc/handlers/PlayerTradeHandler.java#L248
@@ -15,10 +17,10 @@ export interface BotWindowsProps {
     bank: readonly BankSlot[] | null;
     bankCapacity: number | null;
     defs: ItemDefs;
-    /** Each makes a move; it rejects when the move was not made. */
-    onBank: (move: BankMove) => Promise<void>;
-    onTrade: (move: TradeMove) => Promise<void>;
-    onDuel: (move: DuelMove) => Promise<void>;
+    /** Each makes a move; it rejects when the move was not made. Without one, its window is only shown. */
+    onBank?: (move: BankMove) => Promise<void>;
+    onTrade?: (move: TradeMove) => Promise<void>;
+    onDuel?: (move: DuelMove) => Promise<void>;
 }
 
 // A move whose failure the page shows by itself.
@@ -26,9 +28,19 @@ function fire(move: Promise<void>): void {
     move.catch(() => undefined);
 }
 
-/** The bot's open bank, trade or duel screen, with the moves its buttons make. */
+/** The bot's open screens: its bank, shop, trade or duel, with the moves its buttons make, and the dialogue's options. */
 export function BotWindows(props: BotWindowsProps) {
-    const {windows, pack, defs} = props;
+    const menu = props.windows.menu;
+    return (
+        <>
+            <Screen {...props} />
+            {menu && menu.length > 0 && <OptionMenu options={menu} />}
+        </>
+    );
+}
+
+function Screen(props: BotWindowsProps) {
+    const {windows, pack, defs, onBank, onTrade, onDuel} = props;
     if (windows.bank) {
         return (
             <BankWindow
@@ -37,10 +49,11 @@ export function BotWindows(props: BotWindowsProps) {
                 pack={pack}
                 defs={defs}
                 screen={windows.bank}
-                onMove={(move) => fire(props.onBank(move))}
+                onMove={onBank && ((move) => fire(onBank(move)))}
             />
         );
     }
+    if (windows.shop) return <ShopWindow screen={windows.shop} pack={pack} defs={defs} />;
     if (windows.trade) {
         const t = windows.trade;
         return (
@@ -55,10 +68,14 @@ export function BotWindows(props: BotWindowsProps) {
                 pack={pack}
                 defs={defs}
                 maxStacks={TRADE_STACKS}
-                onOffer={(items) => props.onTrade({action: "offer", items})}
-                onAccept={() => fire(props.onTrade({action: "accept"}))}
-                onConfirm={() => props.onTrade({action: "confirm"})}
-                onDecline={() => fire(props.onTrade({action: "decline"}))}
+                moves={
+                    onTrade && {
+                        onOffer: (items) => onTrade({action: "offer", items}),
+                        onAccept: () => fire(onTrade({action: "accept"})),
+                        onConfirm: () => onTrade({action: "confirm"}),
+                        onDecline: () => fire(onTrade({action: "decline"})),
+                    }
+                }
             />
         );
     }
@@ -77,11 +94,15 @@ export function BotWindows(props: BotWindowsProps) {
                 pack={pack}
                 defs={defs}
                 maxStacks={DUEL_STACKS}
-                onOffer={(items) => props.onDuel({action: "offer", items})}
-                onRules={(rules) => props.onDuel({action: "rules", rules})}
-                onAccept={() => fire(props.onDuel({action: "accept"}))}
-                onConfirm={() => props.onDuel({action: "confirm"})}
-                onDecline={() => fire(props.onDuel({action: "decline"}))}
+                moves={
+                    onDuel && {
+                        onOffer: (items) => onDuel({action: "offer", items}),
+                        onRules: (rules) => onDuel({action: "rules", rules}),
+                        onAccept: () => fire(onDuel({action: "accept"})),
+                        onConfirm: () => onDuel({action: "confirm"}),
+                        onDecline: () => fire(onDuel({action: "decline"})),
+                    }
+                }
             />
         );
     }

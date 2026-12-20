@@ -1,8 +1,8 @@
 import type {MouseEvent} from "react";
-import {wholeThousands} from "@world3d/numbers";
-import {ITEM_GAME_SCALE, ItemIcon, type ItemAtlasIndex} from "@world3d/ItemIcon";
-import {showsStackCount} from "@world3d/stackCount";
-import type {WornItem, WornSlot} from "@world3d/wornSlots";
+import {wholeThousands} from "@rsc-map-renderer/world3d/numbers.ts";
+import {ITEM_GAME_SCALE, ItemIcon, type ItemAtlasIndex} from "@rsc-map-renderer/world3d/ItemIcon.tsx";
+import {showsStackCount} from "@rsc-map-renderer/world3d/stackCount.ts";
+import type {WornItem, WornSlot} from "@rsc-map-renderer/world3d/wornSlots.ts";
 import {GAME_ICON, type ItemFacts, SlotTips, StackCount, useItemAtlas} from "./ItemGrid";
 
 // The equipment tab's grid, as the custom client lays it out: three columns, the slots in their cells.

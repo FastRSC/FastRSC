@@ -1,0 +1,9 @@
+let runs = 0;
+function counted(): string {
+    runs += 1;
+    return runs + "";
+}
+
+export function onTick(): Action {
+    return counted() > 0 ? idle() : done();
+}

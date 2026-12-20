@@ -9,9 +9,11 @@ import java.net.http.WebSocket;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
+import java.util.Deque;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -20,6 +22,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -36,6 +39,16 @@ final class Chromium implements AutoCloseable {
 
     private static final ObjectMapper MAPPER = JsonMapper.builder().build();
     private static final Duration WAIT = Duration.ofSeconds(30);
+    /** WebGL's renderer, unmasked where the browser tells it; "none" with no WebGL. */
+    private static final String RENDERER = """
+            (() => {
+                const g = document.createElement('canvas').getContext('webgl2')
+                    ?? document.createElement('canvas').getContext('webgl');
+                if (!g) return 'none';
+                const d = g.getExtension('WEBGL_debug_renderer_info');
+                return String(g.getParameter(d ? d.UNMASKED_RENDERER_WEBGL : g.RENDERER));
+            })()""";
+    private static final AtomicBoolean RENDERER_TOLD = new AtomicBoolean();
 
     private final Process process;
     private final HttpClient http;
@@ -45,6 +58,9 @@ final class Chromium implements AutoCloseable {
     private @org.jspecify.annotations.Nullable WebSocket socket;
     private final AtomicInteger ids = new AtomicInteger();
     private final Map<Integer, CompletableFuture<JsonNode>> pending = new ConcurrentHashMap<>();
+    /** What the page and its workers threw, logged as errors or warnings, and failed to load, the latest {@code LOGGED}. */
+    private final Deque<String> logged = new ArrayDeque<>();
+    private static final int LOGGED = 40;
 
     private Chromium(Process process, HttpClient http, int port, String target, boolean owner) {
         this.process = process;
@@ -63,6 +79,12 @@ final class Chromium implements AutoCloseable {
                 "--user-data-dir=" + profile,
                 "--no-first-run",
                 "--window-size=1200,800"));
+        command.addAll(gpu()
+                // The GPU where there is one, as cdp.mjs's launch() asks for it: timings and jank as a person's.
+                ? List.of("--enable-gpu", "--use-angle=vulkan", "--enable-features=Vulkan", "--ignore-gpu-blocklist")
+                // Else (GitHub's runners) Chrome's software GL, which it no longer falls back to unasked: without
+                // WebGL the lab's 3D view cannot make its context and takes the page down with it.
+                : List.of("--enable-unsafe-swiftshader"));
         String flags = System.getenv().getOrDefault("CHROMIUM_FLAGS", "");
         Arrays.stream(flags.split("\\s+")).filter(f -> !f.isBlank()).forEach(command::add);
         command.add("about:blank");
@@ -82,11 +104,26 @@ final class Chromium implements AutoCloseable {
             }
             int port = Integer.parseInt(Files.readAllLines(portFile).getFirst().trim());
             JsonNode tab = newTab(http, port, "about:blank");
-            return connect(new Chromium(p, http, port, tab.path("id").asString(), true), tab.path("webSocketDebuggerUrl").asString());
+            Chromium c = connect(new Chromium(p, http, port, tab.path("id").asString(), true),
+                    tab.path("webSocketDebuggerUrl").asString());
+            if (!RENDERER_TOLD.getAndSet(true)) {
+                // Once a run, so that a fall back to software GL on a machine with a GPU shows.
+                System.out.println("chromium: WebGL renderer " + c.eval(RENDERER).asString("?"));
+            }
+            return c;
         } catch (Exception e) {
             p.destroyForcibly();
             http.close();
             throw e;
+        }
+    }
+
+    /** Whether the machine has a GPU to render with: a DRM render node. */
+    private static boolean gpu() {
+        try (var nodes = Files.newDirectoryStream(Path.of("/dev/dri"), "renderD*")) {
+            return nodes.iterator().hasNext();
+        } catch (IOException e) {
+            return false;
         }
     }
 
@@ -127,7 +164,72 @@ final class Chromium implements AutoCloseable {
                     }
                 })
                 .get(WAIT.toSeconds(), TimeUnit.SECONDS);
+        // What goes wrong in the page and its workers, for a failed wait to say (`logged`).
+        c.send("Runtime.enable", Map.of());
+        c.send("Log.enable", Map.of());
+        c.send("Target.setAutoAttach", Map.of("autoAttach", true, "waitForDebuggerOnStart", false, "flatten", true));
         return c;
+    }
+
+    /** What the page and its workers threw, logged as errors or warnings, failed to load, or that it crashed, in order. */
+    String logged() {
+        synchronized (logged) {
+            return logged.isEmpty() ? "(nothing logged)" : String.join("\n", logged);
+        }
+    }
+
+    private void log(String line) {
+        synchronized (logged) {
+            if (logged.size() == LOGGED) {
+                logged.removeFirst();
+            }
+            logged.addLast(line.length() > 600 ? line.substring(0, 600) + "…" : line);
+        }
+    }
+
+    /** An event of the protocol's: what went wrong noted; a worker attached gets its own events sent. */
+    private void event(JsonNode message) {
+        JsonNode p = message.path("params");
+        String from = message.has("sessionId") ? "worker: " : "";
+        switch (message.path("method").asString()) {
+            case "Runtime.exceptionThrown" -> {
+                JsonNode d = p.path("exceptionDetails");
+                String what = d.path("exception").path("description").asString(d.path("text").asString());
+                log(from + "thrown: " + what);
+            }
+            case "Runtime.consoleAPICalled" -> {
+                String type = p.path("type").asString();
+                if (type.equals("error") || type.equals("warning") || type.equals("assert")) {
+                    StringBuilder b = new StringBuilder(from + "console." + type + ":");
+                    for (JsonNode a : p.path("args")) {
+                        b.append(' ').append(a.has("value") ? a.path("value").toString() : a.path("description").asString());
+                    }
+                    log(b.toString());
+                }
+            }
+            case "Log.entryAdded" -> {
+                JsonNode e = p.path("entry");
+                if (!e.path("level").asString().equals("verbose")) {
+                    log(from + "log " + e.path("level").asString() + ": " + e.path("text").asString() + " " + e.path("url").asString());
+                }
+            }
+            case "Inspector.targetCrashed" -> log("the tab crashed");
+            case "Target.attachedToTarget" -> {
+                String session = p.path("sessionId").asString();
+                for (String method : List.of("Runtime.enable", "Log.enable", "Runtime.runIfWaitingForDebugger")) {
+                    int id = ids.incrementAndGet();
+                    // Answered unread: no one waits for it.
+                    CompletableFuture.runAsync(() -> {
+                        try {
+                            raw(MAPPER.writeValueAsString(Map.of("id", id, "method", method, "params", Map.of(), "sessionId", session)));
+                        } catch (Exception e) {
+                            log("worker events not sent: " + e);
+                        }
+                    });
+                }
+            }
+            default -> {}
+        }
     }
 
     /** A new tab of this browser at {@code url}, driven on its own. */
@@ -167,6 +269,9 @@ final class Chromium implements AutoCloseable {
     }
 
     private void answer(JsonNode message) {
+        if (message.has("method")) {
+            event(message);
+        }
         if (message.has("id")) {
             CompletableFuture<JsonNode> f = pending.remove(message.path("id").asInt());
             if (f != null) {
@@ -184,13 +289,17 @@ final class Chromium implements AutoCloseable {
         }
     }
 
+    /** A message sent, one at a time: the socket takes no second send before the first is done. */
+    private synchronized void raw(String message) throws Exception {
+        java.util.Objects.requireNonNull(socket).sendText(message, true).get(WAIT.toSeconds(), TimeUnit.SECONDS);
+    }
+
     /** The result of the protocol's {@code method}; throws its error. */
     JsonNode send(String method, Map<String, ?> params) throws Exception {
         int id = ids.incrementAndGet();
         CompletableFuture<JsonNode> f = new CompletableFuture<>();
         pending.put(id, f);
-        java.util.Objects.requireNonNull(socket).sendText(MAPPER.writeValueAsString(Map.of("id", id, "method", method, "params", params)), true)
-                .get(WAIT.toSeconds(), TimeUnit.SECONDS);
+        raw(MAPPER.writeValueAsString(Map.of("id", id, "method", method, "params", params)));
         JsonNode m = f.get(WAIT.toSeconds(), TimeUnit.SECONDS);
         if (m.has("error")) {
             throw new IllegalStateException(method + ": " + m.path("error"));
@@ -231,7 +340,7 @@ final class Chromium implements AutoCloseable {
             }
             Thread.sleep(100);
         }
-        throw new AssertionError("never true: " + expression + " " + last + "\n" + eval("document.body?.innerText"));
+        throw new AssertionError("never true: " + expression + " " + last + "\n" + eval("document.body?.innerText") + "\n" + logged());
     }
 
     /** Opens {@code url}, and waits until the page left is gone: a check after it reads the new document. */

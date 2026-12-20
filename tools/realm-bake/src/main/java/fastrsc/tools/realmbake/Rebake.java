@@ -27,8 +27,13 @@ public final class Rebake {
     /** The smallest JSON file given a gzipped copy, as map-bake gives its own ({@code WorldBake.GZIP_MIN}). */
     private static final int GZIP_MIN = 1024;
 
-    /** The files given a gzipped copy at that size or more: JSON, and the lab's (its world's bundle, module and runtime). */
-    private static final List<String> GZIPPED = List.of(".json");
+    /**
+     * The files given a gzipped copy at that size or more: JSON, the walker's files (a realm's is 28 MB, 0.9 MB gzipped,
+     * sent as {@code application/octet-stream}, which Cloudflare does not compress; the hosted planner's labels 11 MB,
+     * 1.9 MB gzipped, and its cut 3.8 MB, 9 KB gzipped), and the lab's (its world's bundle,
+     * module and runtime).
+     */
+    private static final List<String> GZIPPED = List.of(".json", ".walk", ".lbl", ".cut", ".edges", ".paid", ".sites", ".sitelist");
     private static final String LAB = "api/lab/";
 
     private static final ObjectMapper JSON = JsonMapper.builder().build();
@@ -37,7 +42,7 @@ public final class Rebake {
 
     /**
      * Puts each of {@code files}, by its path under the bake's files ({@code api/…}), into the bake {@code bakeDir}'s
-     * {@code bake.json} names, in place of any file there at that path, a JSON file or one of the lab's with a gzipped copy
+     * {@code bake.json} names, in place of any file there at that path, a JSON or walker file or one of the lab's with a gzipped copy
      * beside it. The folder the bake had is deleted unless it is {@code keep}, a bake a host may still be serving.
      *
      * @return what {@code bake.json} says now: its info as it was, but for the hash

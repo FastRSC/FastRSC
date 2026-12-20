@@ -12,7 +12,7 @@ import {
     type FogClearing,
     type FogLook,
     type HiddenTiles,
-} from "@world3d";
+} from "@rsc-map-renderer/world3d";
 
 /** The fog's look now, the component drawn again each time it changes. */
 export function useFogLook(): Readonly<FogLook> {

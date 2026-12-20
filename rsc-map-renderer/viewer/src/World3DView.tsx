@@ -15,8 +15,8 @@ import {Entity3D, EntityLayer, type EntityKind} from "./World3DEntities";
 import {ObjectLibrary, ResolvedPlacement, assembleCell, centreTileOf, sceneryHub} from "./World3DScenery";
 import {BoundaryPlacement, DoorDefLite, assembleDoors, fetchDoorData} from "./World3DDoors";
 import {NpcSpriteLayer, NpcSpriteState, fetchFullNpcAtlas, fetchNpcAtlas} from "./World3DNpcSprites";
-import {spriteViewProj} from "./spriteDepth";
-import {type InView, inViewOf} from "./viewCull";
+import {FIGURE_STENCIL, spriteViewProj} from "./spriteDepth";
+import {type InView, inPerspectiveViewOf, inViewOf} from "./viewCull";
 import {PlayerSpriteLayer, PlayerSpriteState} from "./World3DPlayerSprites";
 import {GroundItemLayer, GroundItem3D, fetchItemAtlas} from "./World3DGroundItems";
 import {loadGameFont} from "./World3DChatFont";
@@ -61,7 +61,7 @@ import {GroundSurface, tileTriangles, type TileCorners} from "./tileSurface";
 import {TwoFingerGesture} from "./twoFingerGesture";
 import {DataTips, Tooltip} from "./ui/Tooltip";
 import {BottomSheet} from "./ui/BottomSheet";
-import {CameraRail} from "./ui/CameraRail";
+import {CameraRail, FreeCameraButton} from "./ui/CameraRail";
 import {Panel} from "./ui/Panel";
 import {ViewSwitches, type World3DToggles} from "./ui/ViewSwitches";
 import {useLayoutClass} from "./ui/useLayoutClass";
@@ -90,6 +90,53 @@ const COMPASS_DOUBLE_MS = 400;
 /** Radians the camera orbits per pixel of an orbit drag: yaw for each across, pitch for each down. */
 const ORBIT_RAD_PER_PX = 0.008;
 const TERRAIN_BOTTOM = -256;
+/** The free camera's vertical field of view, in degrees. */
+const FREE_FOV_DEG = 60;
+/**
+ * The free camera's near and far planes, in engine units: a wall a hand away is drawn, and the mainland from anywhere
+ * on it. 24-bit depth still tells apart surfaces about 16 units apart at the far plane.
+ */
+const FREE_NEAR = 16;
+const FREE_FAR = 512 * 128;
+/** How far the free camera starts from the view's centre at most, in engine units, as it takes over the camera. */
+const FREE_START_MAX = 40 * 128;
+/**
+ * How far ahead of the free camera, in engine units, entities and ground items are drawn: about where a sprite is
+ * a few pixels tall.
+ */
+const FREE_SPRITE_REACH = 64 * 128;
+/** How fast the free camera flies, in engine units a second, and how many times that with Shift held. */
+const FREE_SPEED = 6 * 128;
+const FREE_FAST = 4;
+/**
+ * Engine units the free camera flies toward the cursor for a zoom in by a factor of e, from the wheel, a pinch or the
+ * zoom buttons: a notch of the wheel flies about a tile.
+ */
+const FREE_ZOOM_UNITS = 1000;
+/** How close, in engine units, the free camera comes to the ground under it. */
+const FREE_GROUND_CLEARANCE = 32;
+/** The free camera looks up and down to just short of straight. */
+const FREE_PITCH_LIMIT = 1.55;
+/**
+ * The view height, in engine units, what scales with the view's zoom takes while the free camera flies: about what
+ * the free camera shows of something 10 tiles off, so detail, nameplates and sprites are drawn as close in.
+ */
+const FREE_DETAIL_UNITS = 2 * Math.tan(((FREE_FOV_DEG / 2) * Math.PI) / 180) * 10 * 128;
+/** Keys the free camera flies by, to the direction each moves it: forward, right, up. */
+const FREE_KEYS: Readonly<Record<string, readonly [number, number, number]>> = {
+    KeyW: [1, 0, 0],
+    ArrowUp: [1, 0, 0],
+    KeyS: [-1, 0, 0],
+    ArrowDown: [-1, 0, 0],
+    KeyD: [0, 1, 0],
+    ArrowRight: [0, 1, 0],
+    KeyA: [0, -1, 0],
+    ArrowLeft: [0, -1, 0],
+    KeyE: [0, 0, 1],
+    Space: [0, 0, 1],
+    KeyQ: [0, 0, -1],
+    KeyC: [0, 0, -1],
+};
 
 /** Moves an absolutely placed element back inside its parent where it would spill past the right or bottom. */
 const keepInsideParent = (el: HTMLElement | null) => {
@@ -143,12 +190,20 @@ const ROOF_KINDS = new Set(["roofs", "roofs1", "roofs2", "walls1", "walls2"]);
 // ground gives up its elevation in the shader (FLATTEN) and each floor beneath drops a storey: 192
 // units, the height of nearly every wall.
 const STOREY_UNITS = 192;
+// The kinds whose faces the client draws from above only; the free camera also sees them from below.
+const ROOF_FACE_KINDS = new Set(["roofs", "roofs1", "roofs2"]);
+// How dark a face seen from below is drawn, the undersides the client never shows.
+const UNDERSIDE_SHADE = 0.55;
+// Above the highest ground the engine raises a tile to: a height byte times 3.
+const GROUND_MAX_UNITS = 768;
 // Which storey a ground-session kind draws: the copies a lower plane replaces when stacked.
 const STOREY_OF_KIND: Partial<Record<string, number>> = {walls1: 1, roofs1: 1, walls2: 2, roofs2: 2};
 
 const WINDMILL_ID = 74;
 // The layer of what the view draws but the GPU pick must not see, below the scene's top level where noPick hides it.
 const UNPICKED_LAYER = 1;
+// Ceilings, drawn in a pass of their own after the scene, around the figures standing under them.
+const CEILING_LAYER = 2;
 // Windmill sails turn continuously in the client; one revolution per this long, whatever the frame rate.
 const WINDMILL_PERIOD_MS = 4000;
 // Tiles the pick point must cross past a tile edge before the hovered tile switches.
@@ -247,7 +302,7 @@ uniform mat4 projectionMatrix;
 // and a scenery object all at once, by the ground under its anchor tile — vertex by vertex a
 // tree on a slope leans. The storey drop is the group's transform. The pick pass runs this same
 // shader, so hover and clicks agree with the eye.
-#ifdef FLATTEN
+#if defined(FLATTEN) || defined(RAISE)
 // One texel a tile corner: the ground's height there, plus a half when the tile at that corner
 // is split along the other diagonal (heights are whole numbers, so the two unpack exactly).
 uniform highp sampler2D groundHeights;
@@ -314,6 +369,10 @@ void main() {
         corner = vec2(float((id >> 12) & 4095), float(id & 4095)) + 0.5;
     }
     p.y -= groundAt(corner);
+#endif
+#ifdef RAISE
+    // An upper floor, baked flat, drawn over the ground floor: it rises with the ground beneath.
+    p.y += groundAt(vec2((worldWidth - p.x) / 128.0, p.z / 128.0));
 #endif
     gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
 #ifdef CLIENT_FOG
@@ -537,6 +596,12 @@ void main() {
         if (outColor.a < 0.01) discard;
 #endif
     }
+    // UNDER 1: every face is an underside (a floor above seen from below); 2: the faces turned away.
+#if defined(UNDER) && UNDER == 1
+    outColor.rgb *= ${UNDERSIDE_SHADE};
+#elif defined(UNDER)
+    if (!gl_FrontFacing) outColor.rgb *= ${UNDERSIDE_SHADE};
+#endif
 }`;
 
 // The GPU pick's packed id, under 2^28 so it round-trips an RGBA8 target: z in bits 0-11, x in
@@ -582,6 +647,8 @@ export interface World3DHandle {
     snapNext(): void;
     /** Starts or stops the flyby; `onFlyingChange` reports the result. */
     toggleFly(): void;
+    /** Turns the free camera on or off; `onFreeCameraChange` reports the result. */
+    toggleFreeCamera(): void;
     /** Zooms about the view's centre: a factor over 1 shows more of the world. */
     zoomBy(factor: number): void;
     /** Eases back to north up at the home pitch, as the compass does. */
@@ -623,6 +690,11 @@ export interface World3DViewProps {
     observers?: Observer[];
     /** Dead NPCs, drawn as ghosts at their spawns with a countdown. */
     npcRespawns?: NpcRespawn[];
+    /**
+     * Which spawns are drawn as ghosts: each one whose NPC nobody sees (`unseen`, the default), or only those of
+     * `npcRespawns`, whose NPCs wait to respawn (`respawning`), for a host that knows every NPC's state.
+     */
+    spawnGhosts?: "unseen" | "respawning";
     /** Depleted scenery, each with a countdown tag. */
     objectRespawns?: ObjectRespawn[];
     selectedBot?: string | null;
@@ -630,6 +702,8 @@ export interface World3DViewProps {
     /** The floor shown, when the host controls it; unset, the view keeps its own, seeded from `?floor=`. */
     floorIndex?: number;
     onFloorIndexChange?: (floor: number) => void;
+    /** The bake's manifest, once the view has read it. */
+    onManifest?: (manifest: WorldMeshManifest) => void;
     /**
      * The toolbar toggles, when the host controls them; unset ones stay the view's own. `below` draws
      * the floors beneath floor 1 or 2 as well.
@@ -684,7 +758,7 @@ export interface World3DViewProps {
     } | null;
     /**
      * Labels without keys, ids or indices: a nameplate and the hover readout give an NPC's name and a player's name,
-     * or "Player" for one without.
+     * or "Player" for one without; a dead NPC's ghost's plate its respawn countdown too.
      */
     plainLabels?: boolean;
     /** Hits bars only as the client draws them, for a while after each hit ({@link EntityLayer.barsAfterHits}). */
@@ -757,7 +831,7 @@ export interface World3DViewProps {
     world?: WorldEntities;
     /**
      * Which classes of thing are drawn; all on by default but danger zones. An off class of entity
-     * is not even assembled.
+     * is not even assembled. Wilderness levels show only on a world that has a wilderness.
      */
     layers?: {
         bots?: boolean;
@@ -820,6 +894,11 @@ export interface World3DViewProps {
     /** The use was sent, or a walk cancelled it. */
     onUseItemDone?: () => void;
     onFlyingChange?: (flying: boolean) => void;
+    /**
+     * Whether the free camera is on: a perspective eye that flies anywhere, turned by a drag and moved by the keys
+     * (W, A, S, D or the arrows; E or Space up, Q or C down; Shift faster) and the wheel.
+     */
+    onFreeCameraChange?: (on: boolean) => void;
     /** The cells still to fetch or build, whenever that count changes; 0 once everything queued is in. */
     onStreamPending?: (cells: number) => void;
     /** False while hidden: the view stays mounted, keeping its GPU state, but stops rendering. Default true. */
@@ -973,6 +1052,8 @@ export function World3DView(props: World3DViewProps) {
     }, []);
     const [flying, setFlying] = useState(false);
     const flightRef = useRef<{start: number} | null>(null);
+    // Turns the free camera on or off, once the view is up.
+    const freeCameraRef = useRef<((on: boolean) => void) | null>(null);
     // Set by snapNext, cleared by the first entity update after it.
     const snapNextRef = useRef(false);
     const captureFps = readCaptureFps();
@@ -1003,16 +1084,39 @@ export function World3DView(props: World3DViewProps) {
     } | null>(null);
     const ctxMenuOpenRef = useRef(false);
     ctxMenuOpenRef.current = ctxMenu != null;
+    // An open menu closes on Escape and on a press anywhere off the view, as a press on the view closes it.
+    const menuOpen = ctxMenu != null;
+    useEffect(() => {
+        if (!menuOpen) return;
+        const keys = (e: KeyboardEvent) => {
+            if (e.key === "Escape") setCtxMenu(null);
+        };
+        const press = (e: PointerEvent) => {
+            if (!(e.target instanceof Node && tipRoot?.contains(e.target))) setCtxMenu(null);
+        };
+        document.addEventListener("keydown", keys);
+        document.addEventListener("pointerdown", press, true);
+        return () => {
+            document.removeEventListener("keydown", keys);
+            document.removeEventListener("pointerdown", press, true);
+        };
+    }, [menuOpen, tipRoot]);
     const adoptUrlRef = useRef<(() => void) | null>(null);
     useEffect(() => {
         props.onFlyingChange?.(flying);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [flying]);
+    const [freeCamera, setFreeCamera] = useState(false);
+    useEffect(() => {
+        props.onFreeCameraChange?.(freeCamera);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [freeCamera]);
     const toggleFly = () => {
         if (flightRef.current) {
             flightRef.current = null;
             setFlying(false);
         } else {
+            freeCameraRef.current?.(false);
             flightRef.current = {start: performance.now()};
             setFlying(true);
         }
@@ -1052,6 +1156,9 @@ export function World3DView(props: World3DViewProps) {
             snapNextRef.current = true;
         },
         toggleFly,
+        toggleFreeCamera() {
+            freeCameraRef.current?.(!freeCamera);
+        },
         zoomBy(factor) {
             zoomByRef.current?.(factor);
         },
@@ -1200,6 +1307,7 @@ export function World3DView(props: World3DViewProps) {
         props.npcRespawns,
         props.objectRespawns,
         props.spawnsHiddenIn,
+        props.spawnGhosts,
         npcSpawns,
     ];
     const assembledFrom = assembledFromRef.current;
@@ -1325,8 +1433,10 @@ export function World3DView(props: World3DViewProps) {
         }
         // A spawn whose NPC nobody sees is a ghost, with its respawn window where one is known.
         const hidden = props.spawnsHiddenIn;
+        const respawningOnly = props.spawnGhosts === "respawning";
         for (const s of showSpawns ? npcSpawns : []) {
             if (Math.floor(s.z / 944) !== plane || seenNpc.has(s.serverIndex)) continue;
+            if (respawningOnly && !pendingByIdx.has(s.serverIndex)) continue;
             const lz = s.z % 944;
             if (hidden && s.x >= hidden.x0 && s.x <= hidden.x1 && lz >= hidden.z0 && lz <= hidden.z1) continue;
             const pend = pendingByIdx.get(s.serverIndex);
@@ -1442,6 +1552,8 @@ export function World3DView(props: World3DViewProps) {
             antialias: !matchMedia("(pointer: coarse)").matches,
             // Frame grabs read the drawing buffer after the draw; only paid for while recording.
             preserveDrawingBuffer: captureFps > 0,
+            // Figures mark their pixels, which the ceilings drawn after them leave uncovered.
+            stencil: true,
         });
         renderer.setPixelRatio(sceneDevicePixelRatio());
         renderer.domElement.addEventListener("webglcontextlost", () => setContextLost(true), {
@@ -1476,12 +1588,26 @@ void main() {
         interlaceMask.frustumCulled = false;
         interlaceScene.add(interlaceMask);
         const interlaceRgb = {r: 0, g: 0, b: 0};
+        // Where the frame drew its entities.
+        let spritesDrawnAt: InView = () => true;
+        // Whether a ceiling group is drawn this frame, for the pass after the scene.
+        let ceilingsDrawn = false;
         const drawFrame = () => {
             renderer.render(scene, camera);
             const interlaced = propsRef.current.interlace === true;
-            if (postScene.children.length === 0 && !interlaced) return;
+            if (postScene.children.length === 0 && !interlaced && !ceilingsDrawn) return;
             const auto = renderer.autoClear;
             renderer.autoClear = false;
+            if (ceilingsDrawn) {
+                const mask = camera.layers.mask;
+                const background = scene.background;
+                // A colour background clears the frame on every render, even without autoClear.
+                scene.background = null;
+                camera.layers.set(CEILING_LAYER);
+                renderer.render(scene, camera);
+                camera.layers.mask = mask;
+                scene.background = background;
+            }
             if (postScene.children.length > 0) renderer.render(postScene, camera);
             if (interlaced) {
                 interlaceUniforms.height.value = renderer.getContext().drawingBufferHeight;
@@ -1498,8 +1624,15 @@ void main() {
         scene.matrixWorldAutoUpdate = false;
         scene.matrixAutoUpdate = false;
 
-        const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -400000, 400000);
-        camera.layers.enable(UNPICKED_LAYER);
+        const ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, -400000, 400000);
+        ortho.layers.enable(UNPICKED_LAYER);
+        // The free camera: an eye anywhere, looking along yaw and pitch, which may look up as well as down.
+        const persp = new THREE.PerspectiveCamera(FREE_FOV_DEG, 1, FREE_NEAR, FREE_FAR);
+        persp.layers.enable(UNPICKED_LAYER);
+        let camera: THREE.OrthographicCamera | THREE.PerspectiveCamera = ortho;
+        const eye = new THREE.Vector3();
+        // The orthographic view's height while the free camera flies, which it comes back to.
+        let orthoZoom = 0;
         const compass = new CompassGizmo();
         compassCanvasRef.current = compass.canvas;
         compassRef.current?.appendChild(compass.canvas);
@@ -1562,7 +1695,10 @@ void main() {
                 else p.delete("below");
                 p.set("x", ((worldWidthUnits - target.x) / 128).toFixed(1));
                 p.set("z", (target.z / 128).toFixed(1));
-                p.set("zoom", (viewHeightUnits / 128).toFixed(1));
+                p.set("zoom", ((camera === persp ? orthoZoom : viewHeightUnits) / 128).toFixed(1));
+                // The free camera's height over y 0, in tiles; its x and z are the eye's.
+                if (camera === persp) p.set("eye", (eye.y / 128).toFixed(2));
+                else p.delete("eye");
                 p.set("yaw", ((yaw * 180) / Math.PI).toFixed(1));
                 p.set("pitch", ((pitch * 180) / Math.PI).toFixed(1));
                 const url = `${location.pathname}?${p}`;
@@ -1575,17 +1711,28 @@ void main() {
         const applyCamera = () => {
             cameraMovedAt = performance.now();
             const MARGIN = 40 * 128;
-            target.x = Math.max(-MARGIN, Math.min(worldMaxUnits + MARGIN, target.x));
-            target.y = Math.max(-3000, Math.min(3000, target.y));
-            target.z = Math.max(-MARGIN, Math.min(worldMaxUnits + MARGIN, target.z));
             const cp = Math.cos(pitch);
-            camera.position.set(
-                target.x + DIST * cp * Math.sin(yaw),
-                target.y + DIST * Math.sin(pitch),
-                target.z + DIST * cp * Math.cos(yaw),
-            );
-            camera.up.set(0, 1, 0);
-            camera.lookAt(target);
+            if (camera === persp) {
+                eye.x = Math.max(-MARGIN, Math.min(worldMaxUnits + MARGIN, eye.x));
+                eye.y = Math.max(-3000, Math.min(MARGIN, eye.y));
+                eye.z = Math.max(-MARGIN, Math.min(worldMaxUnits + MARGIN, eye.z));
+                // The point under the eye stands in for the view's centre: what streams first, and what is shared.
+                target.set(eye.x, 0, eye.z);
+                persp.position.copy(eye);
+                persp.up.set(0, 1, 0);
+                persp.lookAt(eye.x - cp * Math.sin(yaw), eye.y - Math.sin(pitch), eye.z - cp * Math.cos(yaw));
+            } else {
+                target.x = Math.max(-MARGIN, Math.min(worldMaxUnits + MARGIN, target.x));
+                target.y = Math.max(-3000, Math.min(3000, target.y));
+                target.z = Math.max(-MARGIN, Math.min(worldMaxUnits + MARGIN, target.z));
+                ortho.position.set(
+                    target.x + DIST * cp * Math.sin(yaw),
+                    target.y + DIST * Math.sin(pitch),
+                    target.z + DIST * cp * Math.cos(yaw),
+                );
+                ortho.up.set(0, 1, 0);
+                ortho.lookAt(target);
+            }
             compass.setView(yaw, pitch);
             const sv = propsRef.current.sharedView;
             const mf = stateRef.current.manifest;
@@ -1593,9 +1740,9 @@ void main() {
                 sv.current = {
                     x: (mf.botXTiles * 128 - target.x) / 128,
                     z: target.z / 128,
-                    zoom: viewHeightUnits / 128,
+                    zoom: (camera === persp ? orthoZoom : viewHeightUnits) / 128,
                     yaw: (yaw * 180) / Math.PI,
-                    pitch: (pitch * 180) / Math.PI,
+                    pitch: (Math.max(PITCH_MIN, Math.min(PITCH_MAX, pitch)) * 180) / Math.PI,
                 };
             }
             syncUrl();
@@ -1641,24 +1788,44 @@ void main() {
         const idBuf = new Uint8Array(4);
         const pickBuf = new Uint8Array(4);
         const pickCam = new THREE.OrthographicCamera();
-        let pickReady: {x: number; y: number; vx: number; vy: number} | null = null;
-        let pickInFlight: {x: number; y: number; vx: number; vy: number} | null = null;
+        const pickPersp = new THREE.PerspectiveCamera();
+        // Where a pick was taken: the cursor, its offset from the view's centre in engine units (orthographic) and in NDC.
+        interface PickAt {
+            x: number;
+            y: number;
+            vx: number;
+            vy: number;
+            ndcX: number;
+            ndcY: number;
+        }
+        let pickReady: PickAt | null = null;
+        let pickInFlight: PickAt | null = null;
 
         const renderPickAt = (clientX: number, clientY: number): boolean => {
             const r = canvasRect;
             if (!r.width || !r.height) return false;
             const ndcX = ((clientX - r.left) / r.width) * 2 - 1;
             const ndcY = -(((clientY - r.top) / r.height) * 2 - 1);
-            const vx = ndcX * camera.right;
-            const vy = ndcY * camera.top;
-            const eps = (2 * camera.right) / r.width;
-            const pc = pickCam.copy(camera);
+            const vx = ndcX * ortho.right;
+            const vy = ndcY * ortho.top;
+            let pc: THREE.Camera;
+            if (camera === persp) {
+                // The two pixels about the cursor, as the orthographic pick's frustum spans.
+                const pp = pickPersp.copy(persp);
+                pp.setViewOffset(r.width, r.height, clientX - r.left - 1, clientY - r.top - 1, 2, 2);
+                pc = pp;
+            } else {
+                const eps = (2 * ortho.right) / r.width;
+                const po = pickCam.copy(ortho);
+                po.left = vx - eps;
+                po.right = vx + eps;
+                po.bottom = vy - eps;
+                po.top = vy + eps;
+                po.updateProjectionMatrix();
+                pc = po;
+            }
             pc.layers.disable(UNPICKED_LAYER);
-            pc.left = vx - eps;
-            pc.right = vx + eps;
-            pc.bottom = vy - eps;
-            pc.top = vy + eps;
-            pc.updateProjectionMatrix();
+            pc.layers.enable(CEILING_LAYER);
             const prevTarget = renderer.getRenderTarget();
             const prevClear = renderer.getClearColor(new THREE.Color());
             const prevAlpha = renderer.getClearAlpha();
@@ -1691,7 +1858,7 @@ void main() {
                 m.blending = m.userData.blending as THREE.Blending;
                 m.depthWrite = m.userData.depthWrite as boolean;
             }
-            pickInFlight = {x: clientX, y: clientY, vx, vy};
+            pickInFlight = {x: clientX, y: clientY, vx, vy, ndcX, ndcY};
             return true;
         };
 
@@ -1704,7 +1871,7 @@ void main() {
         };
 
         // A hover resolves at the point the loop already rendered; a click renders and reads inline.
-        const ensurePickAt = (clientX: number, clientY: number): {vx: number; vy: number} | null => {
+        const ensurePickAt = (clientX: number, clientY: number): PickAt | null => {
             if (pickReady?.x === clientX && pickReady.y === clientY) return pickReady;
             if (!renderPickAt(clientX, clientY)) return null;
             consumePick();
@@ -1716,6 +1883,11 @@ void main() {
             if (!ready) return null;
             const {vx, vy} = ready;
             const d = pickBuf[0] / 255 + pickBuf[1] / (255 * 255) + pickBuf[2] / (255 * 255 * 255);
+            if (camera === persp) {
+                // The clear packs to more than 1; a perspective depth crowds toward 1 with distance.
+                if (d >= 1) return null;
+                return new THREE.Vector3(ready.ndcX, ready.ndcY, d * 2 - 1).unproject(persp);
+            }
             window.__pickDebug = {
                 buf: [pickBuf[0], pickBuf[1], pickBuf[2], pickBuf[3]],
                 d,
@@ -1752,7 +1924,7 @@ void main() {
             const t = -raycaster.ray.origin.y / raycaster.ray.direction.y;
             if (!isFinite(t) || t < 0) return null;
             const p = raycaster.ray.origin.clone().addScaledVector(raycaster.ray.direction, t);
-            const maxR = 2 * Math.hypot(camera.right, camera.top);
+            const maxR = camera === persp ? FREE_FAR : 2 * Math.hypot(ortho.right, ortho.top);
             const off = p.clone().sub(target);
             off.y = 0;
             if (off.length() > maxR) {
@@ -1833,13 +2005,20 @@ void main() {
         // Rotates camera and target together about `pivot`, then re-anchors the target where the view axis
         // meets y 0, so the camera can never sink under the world.
         const rotateAboutPivot = (pivot: THREE.Vector3, dYaw: number, dPitch: number) => {
+            // The free camera turns where it stands.
+            if (camera === persp) {
+                yaw += dYaw;
+                pitch = Math.max(-FREE_PITCH_LIMIT, Math.min(FREE_PITCH_LIMIT, pitch + dPitch));
+                applyCamera();
+                return;
+            }
             const dp = Math.max(PITCH_MIN, Math.min(PITCH_MAX, pitch + dPitch)) - pitch;
             const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
             const q = new THREE.Quaternion()
                 .setFromAxisAngle(new THREE.Vector3(0, 1, 0), dYaw)
                 // Rotating by +a about `right` lowers the pitch, hence the negation.
                 .multiply(new THREE.Quaternion().setFromAxisAngle(right, -dp));
-            const newCam = camera.position.clone().sub(pivot).applyQuaternion(q).add(pivot);
+            const newCam = ortho.position.clone().sub(pivot).applyQuaternion(q).add(pivot);
             const newTgt = target.clone().sub(pivot).applyQuaternion(q).add(pivot);
             const d = newCam.sub(newTgt);
             const len = d.length();
@@ -1874,13 +2053,22 @@ void main() {
         const q = new URLSearchParams(location.search);
         let viewHeightUnits = (shared0?.zoom ?? num(q.get("zoom")) ?? 60) * 128;
         let aspect = 1;
+        // Which tiles' entities and items may show through the camera now, `viewProj` its view-projection.
+        const viewTest = (viewProj: THREE.Matrix4, worldWidthUnits: number, extraShare = 0): InView =>
+            camera === persp
+                ? inPerspectiveViewOf(viewProj, worldWidthUnits, extraShare, FREE_SPRITE_REACH)
+                : inViewOf(viewProj, worldWidthUnits, ortho.right - ortho.left, viewHeightUnits, extraShare);
         // A zoom alone: the drawing buffer keeps its size.
         const fitFrustum = () => {
-            camera.left = (-viewHeightUnits * aspect) / 2;
-            camera.right = (viewHeightUnits * aspect) / 2;
-            camera.top = viewHeightUnits / 2;
-            camera.bottom = -viewHeightUnits / 2;
-            camera.updateProjectionMatrix();
+            ortho.left = (-viewHeightUnits * aspect) / 2;
+            ortho.right = (viewHeightUnits * aspect) / 2;
+            ortho.top = viewHeightUnits / 2;
+            ortho.bottom = -viewHeightUnits / 2;
+            ortho.updateProjectionMatrix();
+            if (persp.aspect !== aspect) {
+                persp.aspect = aspect;
+                persp.updateProjectionMatrix();
+            }
         };
         const resize = () => {
             const w = captureSize ? captureSize.w : host.clientWidth || 800;
@@ -1905,6 +2093,7 @@ void main() {
             if (!manifest) return;
             const sv = propsRef.current.sharedView?.current;
             if (!sv) return;
+            setFree(false);
             const worldWidthUnits = manifest.botXTiles * 128;
             target.set(worldWidthUnits - sv.x * 128, 0, sv.z * 128);
             if (sv.yaw != null) yaw = (sv.yaw * Math.PI) / 180;
@@ -1918,6 +2107,7 @@ void main() {
         panToRef.current = (x: number, zLocal: number) => {
             const mf = stateRef.current.manifest;
             if (!mf) return;
+            setFree(false);
             target.x = mf.botXTiles * 128 - (x * 128 + 64);
             target.z = zLocal * 128 + 64;
             if (viewHeightUnits > 120 * 128) {
@@ -1958,6 +2148,7 @@ void main() {
                     done();
                     return;
                 }
+                setFree(false);
                 const gen = ++easeGen;
                 const W = mf.botXTiles * 128;
                 const from = {x: target.x, z: target.z, h: Math.log(viewHeightUnits), yaw, pitch};
@@ -2002,6 +2193,45 @@ void main() {
                     return s < 1;
                 });
             });
+
+        // The free camera takes over from where the view showed its centre, as far off as a perspective eye sees it
+        // as tall; it hands back the view it took, centred under the eye and looking down at least as steeply as the
+        // home pitch.
+        const FREE_TAN = Math.tan(((FREE_FOV_DEG / 2) * Math.PI) / 180);
+        const setFree = (on: boolean) => {
+            if (on === (camera === persp)) return;
+            if (on && !stateRef.current.manifest) return;
+            // A newer generation ends every ease in flight on its next step, settling an easeTo's promise.
+            easeGen++;
+            easeToUntil = 0;
+            if (on) {
+                if (flightRef.current) {
+                    flightRef.current = null;
+                    setFlying(false);
+                }
+                const d = Math.min(FREE_START_MAX, viewHeightUnits / 2 / FREE_TAN);
+                const cp = Math.cos(pitch);
+                eye.set(
+                    target.x + d * cp * Math.sin(yaw),
+                    target.y + d * Math.sin(pitch),
+                    target.z + d * cp * Math.cos(yaw),
+                );
+                orthoZoom = viewHeightUnits;
+                viewHeightUnits = FREE_DETAIL_UNITS;
+                camera = persp;
+            } else {
+                target.set(eye.x, 0, eye.z);
+                viewHeightUnits = orthoZoom;
+                pitch = Math.max((HOME_PITCH * Math.PI) / 180, Math.min(PITCH_MAX, pitch));
+                camera = ortho;
+                freeKeys.clear();
+            }
+            overlayHost.camera = camera;
+            fitFrustum();
+            applyCamera();
+            setFreeCamera(on);
+        };
+        freeCameraRef.current = setFree;
 
         interface HoverObj {
             id: number;
@@ -2311,8 +2541,14 @@ void main() {
             const r = renderer.domElement.getBoundingClientRect();
             const ndcX = r.width ? ((clientX - r.left) / r.width) * 2 - 1 : 0;
             const ndcY = r.height ? -(((clientY - r.top) / r.height) * 2 - 1) : 0;
-            const halfW = camera.right;
-            const halfH = camera.top;
+            if (camera === persp) {
+                raycaster.setFromCamera(new THREE.Vector2(ndcX, ndcY), persp);
+                eye.addScaledVector(raycaster.ray.direction, -Math.log(factor) * FREE_ZOOM_UNITS);
+                applyCamera();
+                return;
+            }
+            const halfW = ortho.right;
+            const halfH = ortho.top;
             const oldH = viewHeightUnits;
             viewHeightUnits = Math.min(1024 * 128, Math.max(6 * 128, viewHeightUnits * factor));
             const f = viewHeightUnits / oldH;
@@ -2533,11 +2769,19 @@ void main() {
                     dy = 0;
                 }
                 drag.moved = (drag.moved ?? 0) + Math.hypot(dx, dy);
-                if (drag.mode === "rotate" && drag.moved >= LOCK_PX && e.pointerType === "mouse") {
+                // The free camera looks about with every drag: a mouse's as a game's mouse look, a finger's as if
+                // dragging the world past.
+                const looking = camera === persp;
+                if ((drag.mode === "rotate" || looking) && drag.moved >= LOCK_PX && e.pointerType === "mouse") {
                     drag.noClick = true;
                     if (lockCapable) wantLock(drag.pointerId);
                 }
-                if (drag.mode === "rotate") {
+                if (looking) {
+                    // A pixel of the pointer turns the view a pixel's worth at its centre, as fine as the screen.
+                    const radPerPx =
+                        ((FREE_FOV_DEG * Math.PI) / 180 / Math.max(1, hostH)) * (e.pointerType === "touch" ? -1 : 1);
+                    rotateAboutPivot(target, -dx * radPerPx, dy * radPerPx);
+                } else if (drag.mode === "rotate") {
                     orbitBy(followPoint() ?? drag.pivot ?? target, dx, dy);
                 } else if (breakFollow(drag) || !followPoint()) {
                     const wpp = viewHeightUnits / (renderer.domElement.clientHeight || 600);
@@ -2594,10 +2838,16 @@ void main() {
         // Sent where a verb's dir field means nothing, so repeating a command reads as a new one.
         let clickNonce = 1;
 
-        // The host's entries for the ground tile under the pointer, ranked last.
+        // The host's entries for the ground tile under the pointer and the NPC or player on it, ranked last.
         const hostEntries = (L: ReturnType<typeof resolveLayers>): MenuEntry[] =>
             L?.tile
-                ? tileMenuEntries(propsRef.current.tileMenu, L.tile.x, L.tile.z, kindsFor(stateRef.current.floor).plane)
+                ? tileMenuEntries(
+                      propsRef.current.tileMenu,
+                      L.tile.x,
+                      L.tile.z,
+                      kindsFor(stateRef.current.floor).plane,
+                      underOf(L.bot ?? L.ent),
+                  )
                 : [];
 
         const buildEntries = (clientX: number, clientY: number): MenuEntry[] => {
@@ -2991,6 +3241,22 @@ void main() {
                       at: p.at,
                       items: p.items,
                   };
+        // The NPC or player an entity of the view is, for the host's menu: a bot as its observer, a ghost marked.
+        const underOf = (ent: Entity3D | null): PickedEntity | null => {
+            if (!ent) return null;
+            if (ent.kind === "bot") {
+                const own = (propsRef.current.observers ?? []).find((b) => b.username === ent.name);
+                return {
+                    kind: "bot",
+                    name: ent.name ?? null,
+                    npcId: null,
+                    serverIndex: own?.serverIndex ?? null,
+                    inCombat: ent.inCombat === true,
+                };
+            }
+            const p = toPicked(rawPickOf({type: "entity", ...ent}));
+            return p && (ent.ghost === true ? {...p, ghost: true} : p);
+        };
 
         const endDrag = (e: PointerEvent) => {
             const wasClick =
@@ -3169,6 +3435,71 @@ void main() {
             },
             {passive: false, signal: listening.signal},
         );
+        // The keys held that fly the free camera, by code; the loop moves it by them each frame, from `freeStepAt`.
+        const freeKeys = new Set<string>();
+        let freeFast = false;
+        let freeStepAt = 0;
+        const typing = (t: EventTarget | null) =>
+            t instanceof HTMLElement && (t.isContentEditable || t.closest("input, textarea, select") != null);
+        window.addEventListener(
+            "keydown",
+            (e) => {
+                freeFast = e.shiftKey;
+                // While Cmd is held macOS sends no keyup for the other keys: let go of them all.
+                if (e.metaKey) freeKeys.clear();
+                if (camera !== persp || propsRef.current.visible === false) return;
+                if (!(e.code in FREE_KEYS) || e.ctrlKey || e.metaKey || e.altKey || typing(e.target)) return;
+                e.preventDefault();
+                if (freeKeys.size === 0) freeStepAt = performance.now();
+                freeKeys.add(e.code);
+            },
+            {signal: listening.signal},
+        );
+        window.addEventListener(
+            "keyup",
+            (e) => {
+                freeFast = e.shiftKey;
+                if (e.key === "Meta") freeKeys.clear();
+                else freeKeys.delete(e.code);
+            },
+            {signal: listening.signal},
+        );
+        window.addEventListener("blur", () => freeKeys.clear(), {signal: listening.signal});
+        // The free camera stays over the floor shown, its ground streamed in or not, rather than under the world.
+        const keepAboveGround = () => {
+            const mf = stateRef.current.manifest;
+            if (camera !== persp || !mf) return;
+            // With the floors beneath stacked, the lowest is the ground, drawn flat (FLATTEN) a storey below each
+            // floor over it: the camera flies down through them all to it.
+            const floor =
+                (stackedBelow() ? -dropOf(0) : surfaceAt((mf.botXTiles * 128 - eye.x) / 128 - 0.5, eye.z / 128 - 0.5)) +
+                FREE_GROUND_CLEARANCE;
+            if (eye.y >= floor) return;
+            eye.y = floor;
+            applyCamera();
+        };
+        const flyByKeys = (t: number) => {
+            if (camera !== persp || freeKeys.size === 0) return;
+            const dt = Math.max(0, Math.min(0.1, (t - freeStepAt) / 1000));
+            freeStepAt = Math.max(freeStepAt, t);
+            let f = 0;
+            let r = 0;
+            let u = 0;
+            for (const k of freeKeys) {
+                const [kf, kr, ku] = FREE_KEYS[k];
+                f += kf;
+                r += kr;
+                u += ku;
+            }
+            const d = FREE_SPEED * (freeFast ? FREE_FAST : 1) * dt;
+            const cp = Math.cos(pitch);
+            const sy = Math.sin(yaw);
+            const cy = Math.cos(yaw);
+            eye.x += d * (-f * cp * sy + r * cy);
+            eye.y += d * (-f * Math.sin(pitch) + u);
+            eye.z += d * (-f * cp * cy - r * sy);
+            applyCamera();
+        };
 
         // Ground heights per plane on a corner grid, kept for every floor visited, so each keeps its own.
         const HGRID = 1009;
@@ -3197,6 +3528,10 @@ void main() {
         // How far a shown plane sits below its baked height: a storey per floor between it and the active one.
         const dropOf = (plane: number): number =>
             stackedBelow() && plane < activePlane ? (activePlane - plane) * STOREY_UNITS : 0;
+        // The planes whose floors the free camera sees from below as ceilings over `plane`, as the roofs show: those
+        // above it up to the second floor.
+        const ceilingPlanesOf = (plane: number): number[] =>
+            camera === persp && stateRef.current.roofs && plane <= 1 ? (plane === 0 ? [1, 2] : [2]) : [];
         let drapeFloor: FloorKey | null = null;
         let drapePlane = activePlane;
         // The plane draped overlays sit on: the shown floor's, as soon as a render has set it.
@@ -3310,6 +3645,11 @@ void main() {
             }
             camera.updateMatrixWorld();
             const v = toWorld(m.x, m.z % 944).project(camera);
+            // Behind the free camera's eye, or past its far plane.
+            if (v.z > 1) {
+                pinnedMenu.style.display = "none";
+                return;
+            }
             const px = ((v.x + 1) / 2) * (host.clientWidth || 800);
             const py = ((1 - v.y) / 2) * (host.clientHeight || 600);
             pinnedMenu.style.display = "";
@@ -4423,11 +4763,19 @@ void main() {
                 if (r.width && r.height) {
                     const px = clientX - r.left;
                     const py = clientY - r.top;
-                    const pxPerUnit = r.width / (camera.right - camera.left);
+                    // A pixel's worth of engine units, at a point `depth` along the view in perspective.
+                    const pxPerUnitAt =
+                        camera === persp
+                            ? (depth: number) => ((r.height / 2) * persp.projectionMatrix.elements[5]) / depth
+                            : () => r.width / (ortho.right - ortho.left);
                     for (const e of entityLayer.current()) {
                         const wx = W - (e.x * 128 + 64);
                         const wyFeet = heightAt(e.x, e.z);
                         const wz = e.z * 128 + 64;
+                        const feetDepth = depthOf(wx, wyFeet, wz);
+                        // Through the free camera, what is drawn is what can be hovered.
+                        if (camera === persp && (feetDepth < FREE_NEAR || !spritesDrawnAt(e.x, e.z))) continue;
+                        const pxPerUnit = pxPerUnitAt(feetDepth);
                         const feet = new THREE.Vector3(wx, wyFeet, wz).project(camera);
                         const dims = e.kind === "npc" && e.npcId != null ? npcSprites.dims(e.npcId) : null;
                         const wUnits = dims ? Math.max(56, dims.w) : 90;
@@ -4705,16 +5053,19 @@ void main() {
         // With props.interlaceFog, every world material is compiled with CLIENT_FOG, whose depths this offsets.
         let clientFog = false;
         const clientDepthOffsetU: THREE.IUniform<number> = {value: 0};
+        // Frame 2 raises a flat upper floor onto the ground (RAISE). `under` 1 draws only the faces turned away, as
+        // seen from below; 2 draws both sides, the far one darker.
         const materialFor = (
             tex: number,
             baked: number,
             translucent = false,
-            frame: 0 | 1 = 0,
+            frame: 0 | 1 | 2 = 0,
             instanced = false,
             sail = false,
+            under: 0 | 1 | 2 = 0,
         ) => {
             const textured = tex >= 0;
-            const key = `${textured ? "tex" : "flat"}|${translucent ? 1 : 0}${frame ? "|flat" : ""}${instanced ? "|inst" : ""}${sail ? "|sail" : ""}`;
+            const key = `${textured ? "tex" : "flat"}|${translucent ? 1 : 0}${frame ? `|frame${frame}` : ""}${instanced ? "|inst" : ""}${sail ? "|sail" : ""}${under ? `|under${under}` : ""}`;
             let m = materials.get(key);
             if (m) return m;
             const uniforms: Record<string, THREE.IUniform> = {
@@ -4737,9 +5088,10 @@ void main() {
                 vertexShader: VERT,
                 fragmentShader: FRAG,
                 uniforms,
-                side: THREE.FrontSide,
+                side: under === 1 ? THREE.BackSide : under === 2 ? THREE.DoubleSide : THREE.FrontSide,
                 defines: {
-                    ...(frame ? {FLATTEN: 1} : {}),
+                    ...(frame === 1 ? {FLATTEN: 1} : frame === 2 ? {RAISE: 1} : {}),
+                    ...(under ? {UNDER: under} : {}),
                     ...(instanced ? {INSTANCED: 1} : {}),
                     ...(sail ? {SAIL: 1} : {}),
                     ...(clientFog ? {CLIENT_FOG: 1} : {}),
@@ -4761,6 +5113,12 @@ void main() {
             // What the pick pass restores after forcing NoBlending and depth writes.
             m.userData.blending = m.blending;
             m.userData.depthWrite = m.depthWrite;
+            if (under === 1) {
+                m.stencilWrite = true;
+                m.stencilWriteMask = 0;
+                m.stencilFunc = THREE.NotEqualStencilFunc;
+                m.stencilRef = FIGURE_STENCIL;
+            }
             materials.set(key, m);
             return m;
         };
@@ -4858,8 +5216,11 @@ void main() {
             let wrongVisible = 0;
             let retained = 0;
             const byPlane: Record<string, {groups: number; visible: number; ys: number[]; drawnYs: number[]}> = {};
+            const ceilings = ceilingPlanesOf(activePlane);
             const check = (g: THREE.Group) => {
-                if (!planeShown(g.userData.plane as number, g.userData.kind as string)) {
+                const plane = g.userData.plane as number;
+                const ceiling = g.userData.kind === "terrain" && ceilings.includes(plane);
+                if (!ceiling && !planeShown(plane, g.userData.kind as string)) {
                     retained++;
                     if (g.visible) wrongVisible++;
                 }
@@ -4940,6 +5301,8 @@ void main() {
         let cellMeta: Map<string, WorldMeshCell> | null = null;
         let queuedFloor: FloorKey | null = null;
         let queuedBelow: boolean | null = null;
+        // The ceiling planes queued with the floor: fetched after it, never waited for.
+        let queuedCeilings: number[] = [];
         const BUNDLE_CONCURRENCY = 1;
         // How long a bundle that failed waits before it is fetched again.
         const BUNDLE_RETRY_MS = 5000;
@@ -5100,27 +5463,30 @@ void main() {
             const {plane} = kindsFor(st.wantFloor);
             cellMeta ??= new Map(manifest.cells.map((c) => [`${c.plane}_${c.a}_${c.b}`, c]));
 
-            if (queuedFloor !== st.wantFloor || queuedBelow !== st.below) {
+            const ceilings = ceilingPlanesOf(plane);
+            if (queuedFloor !== st.wantFloor || queuedBelow !== st.below || ceilings.join() !== queuedCeilings.join()) {
                 queuedFloor = st.wantFloor;
                 queuedBelow = st.below;
+                queuedCeilings = ceilings;
                 const botX = (worldWidthUnits - target.x) / 128;
                 const botZ = target.z / 128;
                 const stacked = st.below && (plane === 1 || plane === 2);
-                const planes = stacked ? Array.from({length: plane + 1}, (_, p) => p) : [plane];
+                const floorPlanes = stacked ? Array.from({length: plane + 1}, (_, p) => p) : [plane];
+                const planes = [...floorPlanes, ...ceilings.filter((p) => !floorPlanes.includes(p))];
                 // The floor shown stays until the one asked for is ready to take its place.
                 const shownPlane = kindsFor(st.floor).plane;
                 const shownPlanes =
                     st.below && (shownPlane === 1 || shownPlane === 2)
                         ? Array.from({length: shownPlane + 1}, (_, p) => p)
                         : [shownPlane];
-                const keep = new Set([...planes, ...queuedPlanes, ...shownPlanes]);
+                const keep = new Set([...planes, ...queuedPlanes, ...shownPlanes, ...ceilingPlanesOf(shownPlane)]);
                 for (const p of residentPlanes) if (!keep.has(p)) dropPlane(p);
                 residentPlanes = [...keep];
                 queue = [];
                 queuedPlanes = planes;
                 wanted.clear();
                 for (const cell of manifest.cells) {
-                    if (!planes.includes(cell.plane)) continue;
+                    if (!floorPlanes.includes(cell.plane)) continue;
                     const kinds = kindsFor(floorKeyForIndex(cell.plane)).kinds;
                     for (const kind of cell.kinds) {
                         const key = cellKeyFor(cell.plane, cell.a, cell.b, kind);
@@ -5144,7 +5510,9 @@ void main() {
                     // Rows b of a bundle are whole sector rows; a sector row's middle is 48 (b - 37) tiles down.
                     const midZ = ((bundle.bMin + bundle.bMax) / 2 - 37) * manifest.cellTiles;
                     const midX = manifest.botXTiles / 2;
-                    queue.push({bundle, d: Math.abs(midZ - botZ) + Math.abs(midX - botX) / 4});
+                    // The ceilings come after the floor itself.
+                    const after = floorPlanes.includes(bundle.plane) ? 0 : 1e6;
+                    queue.push({bundle, d: after + Math.abs(midZ - botZ) + Math.abs(midX - botX) / 4});
                 }
                 queue.sort((x, y) => x.d - y.d);
             }
@@ -5159,7 +5527,7 @@ void main() {
                 const rank = (c: (typeof arrived)[number]) => {
                     const cell = cellMeta?.get(`${c.plane}_${c.a}_${c.b}`);
                     const d = cell ? Math.hypot(cell.botX0 + 24 - camX, cell.botZ0 + 24 - camZ) : 1e9;
-                    return (queuedPlanes.includes(c.plane) ? 0 : 1e7) + d;
+                    return (queuedCeilings.includes(c.plane) ? 5e6 : queuedPlanes.includes(c.plane) ? 0 : 1e7) + d;
                 };
                 const ranked = arrived.map((c) => ({c, r: rank(c)}));
                 ranked.sort((x, y) => x.r - y.r);
@@ -5305,6 +5673,7 @@ void main() {
             .then((m) => {
                 if (disposed) return;
                 stateRef.current.manifest = m;
+                propsRef.current.onManifest?.(m);
                 const worldWidthUnits = m.botXTiles * 128;
                 worldMaxUnits = Math.max(m.botXTiles, m.botZTiles) * 128;
                 const f = stateRef.current.focusBot;
@@ -5318,6 +5687,17 @@ void main() {
                 // The shared camera whole, as it is now: the host may have placed it again since the view began.
                 if (sv) adoptShared();
                 else applyCamera();
+                // The view's own URL: a shared camera seeded from it carries the same x and z.
+                const eyeTiles = propsRef.current.writeUrl === false ? null : num(q.get("eye"));
+                if (eyeTiles != null) {
+                    setFree(true);
+                    eye.set(tx, eyeTiles * 128, tz);
+                    const p0 = num(q.get("pitch"));
+                    if (p0 != null) {
+                        pitch = Math.max(-FREE_PITCH_LIMIT, Math.min(FREE_PITCH_LIMIT, (p0 * Math.PI) / 180));
+                    }
+                    applyCamera();
+                }
                 setStatus("");
                 startStreaming();
             })
@@ -5330,6 +5710,7 @@ void main() {
                     .then((m) => {
                         if (disposed) return;
                         stateRef.current.manifest = m;
+                        propsRef.current.onManifest?.(m);
                         worldMaxUnits = Math.max(m.botXTiles, m.botZTiles) * 128;
                         cameraPlaced = true;
                         adoptShared();
@@ -5500,10 +5881,12 @@ void main() {
             const frame = g.userData.frame as number | undefined;
             if (g.position.y === 0 && !frame) return frustum.intersectsBox(box);
             cullBoxScratch.copy(box);
-            if (frame) {
+            if (frame === 1) {
                 // Flattened, a vertex keeps only its height over the ground beneath: at most the box's own height.
                 cullBoxScratch.max.y = box.max.y - box.min.y + 128;
                 cullBoxScratch.min.y = -128;
+            } else if (frame === 2) {
+                cullBoxScratch.max.y = box.max.y + GROUND_MAX_UNITS;
             }
             cullBoxScratch.min.y += g.position.y;
             cullBoxScratch.max.y += g.position.y;
@@ -5521,11 +5904,17 @@ void main() {
         const updateSceneryFrustum = () => {
             const e = cullViewProj.elements;
             // The view's basis and size: a pan moves the view's translation alone, give or take a rounding.
-            const key = `${yaw}|${pitch}|${camera.left}|${camera.right}|${camera.top}|${camera.bottom}`;
+            // A move of the free camera shifts near things on screen more than far ones: it is kept while the eye
+            // stays within a sixth of a tile.
+            const key =
+                camera === persp
+                    ? `free|${yaw}|${pitch}|${persp.aspect}|${Math.round(eye.x / 24)},${Math.round(eye.y / 24)},${Math.round(eye.z / 24)}`
+                    : `${yaw}|${pitch}|${ortho.left}|${ortho.right}|${ortho.top}|${ortho.bottom}`;
             const kept =
                 key === sceneryCullKey &&
-                Math.abs(e[12] - sceneryCullX) <= SCENERY_MARGIN / 2 &&
-                Math.abs(e[13] - sceneryCullY) <= SCENERY_MARGIN / 2;
+                (camera === persp ||
+                    (Math.abs(e[12] - sceneryCullX) <= SCENERY_MARGIN / 2 &&
+                        Math.abs(e[13] - sceneryCullY) <= SCENERY_MARGIN / 2));
             if (!kept) {
                 sceneryCullKey = key;
                 sceneryCullX = e[12];
@@ -5545,10 +5934,16 @@ void main() {
         // Moves a group to where its plane is drawn: as baked, or a storey lower per floor between it and the
         // active one. Groups are frozen and the frame's one scene walk has run, so a move re-bakes the
         // matrices here.
-        const place = (g: THREE.Object3D) => {
+        // A ceiling group is an upper floor's terrain drawn from below, a storey up per floor above the active one.
+        const place = (g: THREE.Object3D, ceiling = false) => {
             const plane = g.userData.plane as number;
-            const drop = dropOf(plane);
-            const frame = frameOf(plane);
+            const drop = ceiling ? (activePlane - plane) * STOREY_UNITS : dropOf(plane);
+            const frame: 0 | 1 | 2 = ceiling ? (activePlane === 0 ? 2 : 0) : frameOf(plane);
+            const under: 0 | 1 | 2 = ceiling
+                ? 1
+                : camera === persp && ROOF_FACE_KINDS.has(g.userData.kind as string)
+                  ? 2
+                  : 0;
             // A windmill pivot turns about its hub, so the shader cannot flatten it by position: it moves rigidly
             // by the ground under the hub, and its matrix is live.
             if (g.userData.baseY !== undefined) {
@@ -5566,14 +5961,16 @@ void main() {
                 g.updateMatrix();
                 g.updateMatrixWorld(true);
             }
-            if ((g.userData.frame ?? 0) !== frame) {
+            if ((g.userData.frame ?? 0) !== frame || (g.userData.under ?? 0) !== under) {
                 g.userData.frame = frame;
+                g.userData.under = under;
                 for (const child of g.children) {
                     const mesh = child as THREE.Mesh;
+                    mesh.layers.set(ceiling ? CEILING_LAYER : 0);
                     const d = (mesh.material as THREE.Material).userData.desc as
                         {tex: number; baked: number; translucent: boolean; instanced: boolean} | undefined;
                     if (!d) continue;
-                    mesh.material = materialFor(d.tex, d.baked, d.translucent, frame, d.instanced);
+                    mesh.material = materialFor(d.tex, d.baked, d.translucent, frame, d.instanced, false, under);
                     // three culls by the sphere where the mesh was baked; flattened, it is drawn elsewhere, so the cell
                     // test stands alone.
                     mesh.frustumCulled = frame === 0;
@@ -5595,12 +5992,16 @@ void main() {
             updateCullFrustum();
             updateSceneryFrustum();
             const roofs = stateRef.current.roofs;
-            if (stackedBelow()) refreshGroundHeights(t);
+            const ceilings = ceilingPlanesOf(activePlane);
+            if (stackedBelow() || (activePlane === 0 && ceilings.length > 0)) refreshGroundHeights(t);
             culledCells = 0;
+            ceilingsDrawn = false;
             for (const g of batches.groups()) {
-                const eligible = groupShown(g) && !(ROOF_KINDS.has(g.userData.kind as string) && !roofs);
-                if (eligible) place(g);
+                const ceiling = g.userData.kind === "terrain" && ceilings.includes(g.userData.plane as number);
+                const eligible = ceiling || (groupShown(g) && !(ROOF_KINDS.has(g.userData.kind as string) && !roofs));
+                if (eligible) place(g, ceiling);
                 g.visible = eligible && inView(g);
+                if (ceiling && g.visible) ceilingsDrawn = true;
                 if (eligible && !g.visible) culledCells++;
             }
             sceneryInstances.update(
@@ -5784,6 +6185,8 @@ void main() {
             }
             readLayout();
             const st = stateRef.current;
+            flyByKeys(t);
+            keepAboveGround();
             const fl = flightRef.current;
             if (fl) {
                 const tSec = (t - fl.start) / 1000;
@@ -5795,7 +6198,13 @@ void main() {
             }
             if (st.manifest) {
                 startStreaming();
-                if (st.wantFloor !== queuedFloor || st.below !== queuedBelow) pump();
+                if (
+                    st.wantFloor !== queuedFloor ||
+                    st.below !== queuedBelow ||
+                    ceilingPlanesOf(kindsFor(st.wantFloor).plane).join() !== queuedCeilings.join()
+                ) {
+                    pump();
+                }
                 if (!presented) {
                     if (st.wantFloor !== st.floor) setShownFloorIndex(floorIndexForKey(st.wantFloor));
                 } else if (st.wantFloor === st.floor) {
@@ -5878,7 +6287,7 @@ void main() {
                 const tile = propsRef.current.followTile;
                 const held = tile ? {x: tile.x, z: tile.z % 944} : null;
                 const fol = followName();
-                if (fol && !flightRef.current) {
+                if (fol && !flightRef.current && camera !== persp) {
                     const b = held ?? followedEntity(entityLayer.current(t), fol);
                     if (b) {
                         const wp = toWorld(b.x, b.z);
@@ -5988,8 +6397,11 @@ void main() {
                         },
                     });
                 {
-                    const shown = propsRef.current.layers?.wilderness !== false;
-                    wildernessLayer.visible = shown;
+                    const shown =
+                        stateRef.current.manifest?.wilderness === true && propsRef.current.layers?.wilderness !== false;
+                    // Through the free camera the lines stay behind what hides them, and the labels, which name a
+                    // line where it leaves the screen, read only from above.
+                    wildernessLayer.show(shown, camera !== persp);
                     wildernessLayer.opacity = fogLook().lineOpacity;
                     const stride = wildernessStrideFor(hostH / (viewHeightUnits / 128));
                     if (
@@ -6003,7 +6415,7 @@ void main() {
                         lastWildHeightsRev = heightsRev;
                         wildernessLayer.rebuild(stride, toSurface);
                     }
-                    wildernessLayer.frameLabels(shown, camera, hostW, hostH, toSurface);
+                    wildernessLayer.frameLabels(shown && camera !== persp, camera, hostW, hostH, toSurface);
                 }
                 {
                     const shown = propsRef.current.layers?.transports !== false;
@@ -6043,7 +6455,11 @@ void main() {
                     Math.cos(pitch) * Math.cos(yaw),
                 );
                 let fogCentre: THREE.Vector3 | null = null;
-                if (clientFog) {
+                if (clientFog && camera === persp) {
+                    // The free camera is the client's eye: depths are its own.
+                    fogCentre = eye.clone().addScaledVector(camToward, -CLIENT_EYE_UNITS);
+                    clientDepthOffsetU.value = 0;
+                } else if (clientFog) {
                     const rise = clientLookAlong(target, camToward, (x, z) =>
                         heightAt((worldWidthUnits - x - 64) / 128, (z - 64) / 128),
                     );
@@ -6123,23 +6539,19 @@ void main() {
                 // enough to bring in what the last placing left out, and when their entities have moved half a pixel
                 // or their frames are due.
                 const e = viewProj.elements;
-                let spriteView = inViewOf(
-                    viewProj,
-                    worldWidthUnits,
-                    camera.right - camera.left,
-                    viewHeightUnits,
-                    SPRITE_PAN_SHARE,
-                );
+                let spriteView = viewTest(viewProj, worldWidthUnits, SPRITE_PAN_SHARE);
                 let fogKey = "";
                 if (fogCentre) {
                     spriteView = withinDrawDistance(spriteView, toWorld, fogCentre, camToward);
                     fogKey = `|${Math.round(fogCentre.x / 16)},${Math.round(fogCentre.y / 16)},${Math.round(fogCentre.z / 16)}`;
                 }
+                spritesDrawnAt = spriteView;
                 const spriteKey =
                     `${yaw}|${pitch}|${viewHeightUnits}|${renderer.domElement.width}|${renderer.domElement.height}` +
                     `|${heightsRev}|${st.floor}|${npcSprites.highlightKey}|${playerSprites.highlightKey}` +
                     `|${npcSprites.revision}|${playerSprites.revision}|${groundItems.revision}|${entityLayer.revision}` +
-                    `|${entityLayer.hoverKey}|${entityLayer.selectedEntityKey}${fogKey}`;
+                    `|${entityLayer.hoverKey}|${entityLayer.selectedEntityKey}${fogKey}` +
+                    (camera === persp ? `|${eye.x},${eye.y},${eye.z}` : "");
                 const placeSprites =
                     spriteKey !== placed.key ||
                     st.entitiesRev !== placed.entitiesRev ||
@@ -6165,7 +6577,8 @@ void main() {
                     entityLayer.drawPending();
                 }
                 const {right: screenRight, up: camU} = screenBasis();
-                const lift = 160 * Math.sin(pitch);
+                // In perspective a lift along the view's axis would move a sprite on screen, the nearer the more.
+                const lift = camera === persp ? 0 : 160 * Math.sin(pitch);
                 const pixel = viewHeightUnits / Math.max(1, renderer.domElement.height);
                 if (placeSprites) {
                     placed.key = spriteKey;
@@ -6364,6 +6777,7 @@ void main() {
                 cameraMovedAt >= steppedAt ||
                 viewHeightUnits !== steppedZoom ||
                 cameraEases.size > 0 ||
+                freeKeys.size > 0 ||
                 flightRef.current != null ||
                 projectilesDrawn > 0 ||
                 projFlightsRef.current.some((f) => performance.now() - f.start < PROJECTILE_FLIGHT_MS + 200) ||
@@ -6386,12 +6800,7 @@ void main() {
             if (since >= IDLE_STEP_MS) return true;
             const manifest = stateRef.current.manifest;
             const inView = manifest
-                ? inViewOf(
-                      spriteViewProj(camera, stepViewProj),
-                      manifest.botXTiles * 128,
-                      camera.right - camera.left,
-                      viewHeightUnits,
-                  )
+                ? viewTest(spriteViewProj(camera, stepViewProj), manifest.botXTiles * 128)
                 : () => true;
             // The water's scroll moves a tile per 1280 ms.
             let unitsPerMs = 128 / 1280;
@@ -6432,6 +6841,7 @@ void main() {
                 raf = requestAnimationFrame(loop);
                 return;
             }
+            setFree(false);
             captureSize = size;
             resize();
             const canvas = renderer.domElement;
@@ -6593,6 +7003,7 @@ void main() {
         }) =>
             new Promise((resolve) => {
                 if (!stateRef.current.manifest) throw new Error("no manifest yet");
+                setFree(false);
                 captureSize = {w: o.w, h: o.h};
                 viewHeightUnits = o.viewUnits;
                 yaw = (o.yaw * Math.PI) / 180;
@@ -6703,6 +7114,7 @@ void main() {
             compass.dispose();
             revealRef.current = null;
             zoomByRef.current = null;
+            freeCameraRef.current = null;
             renderer.dispose();
             // The context's GPU memory goes now rather than whenever the canvas is collected.
             renderer.forceContextLoss();
@@ -6814,7 +7226,15 @@ void main() {
                         compassHost={setOwnCompassHost}
                         layersOpen={layersOpen}
                         onLayers={props.toolbar === false ? undefined : () => setLayersOpen((o) => !o)}
-                        buttons={props.railButtons}
+                        buttons={
+                            <>
+                                <FreeCameraButton
+                                    on={freeCamera}
+                                    onToggle={() => freeCameraRef.current?.(!freeCamera)}
+                                />
+                                {props.railButtons}
+                            </>
+                        }
                         floor={floorIndex}
                         onFloor={setFloorIndex}
                         onZoom={canHover ? (f) => zoomByRef.current?.(f) : undefined}

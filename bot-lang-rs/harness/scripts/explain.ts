@@ -93,7 +93,7 @@ function rung(k: number): Action {
             if (list(one).includes(ItemId.TROUT) && bot.count(one) < 1) return done(WARNING);
             return done();
         case 20:
-            if (-bot.x < -3 && bot.now % 2 == 0) return done(WARNING);
+            if (-bot.x < -3 && bot.x % 2 == 0) return done(WARNING);
             if (`${bot.x}` == "3") return done();
             return done(WARNING);
         case 21:

@@ -1,8 +1,8 @@
 import {type ButtonHTMLAttributes, memo, type MouseEvent, useCallback, useEffect, useState} from "react";
-import {wholeThousands} from "@world3d/numbers";
-import {getItemAtlas, ITEM_GAME_SCALE, ItemIcon, type ItemAtlasIndex} from "@world3d/ItemIcon";
-import {showsStackCount, stackCountLabel} from "@world3d/stackCount";
-import {DataTips} from "@world3d/ui/Tooltip";
+import {wholeThousands} from "@rsc-map-renderer/world3d/numbers.ts";
+import {getItemAtlas, ITEM_GAME_SCALE, ItemIcon, type ItemAtlasIndex} from "@rsc-map-renderer/world3d/ItemIcon.tsx";
+import {showsStackCount, stackCountLabel} from "@rsc-map-renderer/world3d/stackCount.ts";
+import {DataTips} from "@rsc-map-renderer/world3d/ui/Tooltip.tsx";
 import type {ItemDefFull} from "./api";
 import "./slots.css";
 

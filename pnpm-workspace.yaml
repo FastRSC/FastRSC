@@ -1,0 +1,8 @@
+# One pnpm workspace: one lock file (pnpm-lock.yaml), one store, each package's own node_modules linked from it. The
+# map renderer's viewer and live map are packages the pages import by name, compiled from their sources.
+packages:
+  - rsc-map-renderer/viewer
+  - rsc-map-renderer/live-map-web
+  - rsc-map-renderer/eslint-config
+  - web/frontend
+  - clients/rsc-c/texture-pack

@@ -1,7 +1,6 @@
 package openrsc.nav.transports;
 
 import java.util.List;
-import openrsc.bot.api.eligibility.AccountFacts;
 import openrsc.bot.api.quest.QuestId;
 import openrsc.gamedata.data.ItemId;
 import openrsc.gamedata.geometry.Point;
@@ -10,8 +9,9 @@ import openrsc.nav.eligibility.EligibilityInputs.Fact;
 import openrsc.nav.eligibility.Prereq;
 
 /**
- * The way into the Ogre Enclave for a player carrying no nightshade: take one off its spawn in a
- * Skavid cave, played by a hand-written script. The transport never moves the player itself: once a
+ * A way into the Ogre Enclave: take a nightshade off its spawn in a Skavid cave, played by a
+ * hand-written script, and hand it to the guard. It needs room for the nightshade and spends none
+ * carried: the one it picks up is the guard's. The transport never moves the player itself: once a
  * nightshade is carried the guard's own crossing is eligible, and the next plan walks out of the cave
  * to him. Its destination is where the guard lands the player, one transport per spawn.
  *
@@ -65,11 +65,8 @@ public final class NightshadePickupTransport implements Transport, DeclarativeTr
 
     @Override
     public Prereq prereq() {
-        // Only while none is carried: for a player who has one, the guard is the way.
         return Prereq.all(
-                Prereq.fact(Fact.questComplete(QuestId.WATCHTOWER.id())),
-                Prereq.fact(Fact.notCarrying(NIGHTSHADE)),
-                Prereq.fact(Fact.roomFor(NIGHTSHADE, 1)));
+                Prereq.fact(Fact.questComplete(QuestId.WATCHTOWER.id())), Prereq.fact(Fact.roomFor(NIGHTSHADE, 1)));
     }
 
     @Override
@@ -85,12 +82,6 @@ public final class NightshadePickupTransport implements Transport, DeclarativeTr
     @Override
     public Point destinationFrom(Point from) {
         return ENCLAVE;
-    }
-
-    @Override
-    public List<Consumed> consumes(AccountFacts account) {
-        // It takes the nightshade the guard then spends, so nothing needs fetching beforehand.
-        return List.of();
     }
 
     @Override

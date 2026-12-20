@@ -41,6 +41,10 @@ public final class DoorDefs {
         return (id >= 0 && id < byId.length) ? byId[id] : null;
     }
 
+    public int size() {
+        return byId.length;
+    }
+
     public String name(int id) {
         return (id >= 0 && id < byId.length) ? byId[id].name() : null;
     }

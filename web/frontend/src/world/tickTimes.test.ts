@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {test} from "node:test";
 import {quantile, TickTimes} from "./tickTimes.ts";
-import type {WireTickTime} from "@livemap/worldWire.ts";
+import type {WireTickTime} from "@rsc-map-renderer/livemap/worldWire.ts";
 
 function tick(t: number, micros: number, allocatedKib: number | null = null): WireTickTime {
     return {tick: t, micros, lateMicros: 0, allocatedKib, players: null};

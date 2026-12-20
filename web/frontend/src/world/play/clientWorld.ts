@@ -174,6 +174,8 @@ export class ClientWorld {
     /** The region's base: the absolute tile of local 0, 0, z with its floor's rows. */
     midRegionBaseX = 0;
     midRegionBaseZ = 0;
+    /** Counts what can change `flags` away from a step: each scenery, boundary or clear packet read, and each seed. */
+    layoutChanges = 0;
     /** The character's tile, local to the region. */
     playerLocalX = 0;
     playerLocalZ = 0;
@@ -214,10 +216,19 @@ export class ClientWorld {
      */
     closed = false;
 
+    /**
+     * Whether the client puts up its own screens, each holding its clicks and the region: the death screen, and the
+     * appearance, recovery and contact screens. A lab bot's client has none, as the world refuses it nothing for them:
+     * WalkRequest (WalkRequest.java:24-80) refuses a walk only to a busy or fighting player, and a death leaves the
+     * player neither (Player.killedBy, Player.java:2195-2330).
+     */
+    private readonly screens: boolean;
+
     /** `movePerFrame`: the world's `C_MOVE_PER_FRAME` (Config.java:59; packet 19's 66th value). */
-    constructor(collision: Collision, movePerFrame = 4) {
+    constructor(collision: Collision, movePerFrame = 4, screens = true) {
         this.collision = collision;
         this.movePerFrame = movePerFrame;
+        this.screens = screens;
     }
 
     /**
@@ -337,6 +348,7 @@ export class ClientWorld {
     // ---- the seed ----
 
     private seed(s: Seed): void {
+        this.layoutChanges++;
         const plane = Math.floor(s.self.y / FLOOR_HEIGHT);
         this.localPlayerServerIndex = s.self.index;
         this.worldOffsetX = OFFSET_X;
@@ -377,9 +389,11 @@ export class ClientWorld {
                     this.showOtherPlayers(p);
                     break;
                 case IN.scenery:
+                    this.layoutChanges++;
                     this.showGameObjects(p);
                     break;
                 case IN.walls:
+                    this.layoutChanges++;
                     this.showWalls(p);
                     break;
                 case IN.npcs:
@@ -389,19 +403,20 @@ export class ClientWorld {
                     this.loadArea(p);
                     break;
                 case IN.clears:
+                    this.layoutChanges++;
                     this.generateCounts(p);
                     break;
                 case IN.death:
-                    this.deathScreenTimeout = DEATH_FRAMES;
+                    if (this.screens) this.deathScreenTimeout = DEATH_FRAMES;
                     break;
                 case IN.appearance:
-                    this.showAppearanceChange = true;
+                    if (this.screens) this.showAppearanceChange = true;
                     break;
                 case IN.contact:
-                    this.showSetContactDetails = true;
+                    if (this.screens) this.showSetContactDetails = true;
                     break;
                 case IN.recovery:
-                    this.showSetRecoveryQuestion = true;
+                    if (this.screens) this.showSetRecoveryQuestion = true;
                     break;
                 case IN.closeA:
                 case IN.closeB:

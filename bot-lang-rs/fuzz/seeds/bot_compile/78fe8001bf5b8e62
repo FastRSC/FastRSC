@@ -1,0 +1,14 @@
+//@file scripts/main.ts
+import {east} from "./moves";
+import {east} from "./other";
+export function onTick(): Action {
+    return idle();
+}
+//@file scripts/moves.ts
+export function east(): Action {
+    return bot.walk(bot.x + 1, 0);
+}
+//@file scripts/other.ts
+export function east(): Action {
+    return bot.walk(bot.x + 1, 0);
+}

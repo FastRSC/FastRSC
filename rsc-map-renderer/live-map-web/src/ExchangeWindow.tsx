@@ -1,5 +1,5 @@
 import {type MouseEvent, useMemo, useState} from "react";
-import {ItemIcon, type ItemAtlasIndex} from "@world3d";
+import {ItemIcon, type ItemAtlasIndex} from "@rsc-map-renderer/world3d";
 import type {DuelRules, ExchangeStack, InventoryItem, ItemDefs} from "./api";
 import {thousands} from "./format";
 import {GameMenu, type GameMenuAt, type GameMenuEntry} from "./GameMenu";
@@ -13,6 +13,7 @@ import {
     useItemDefsFull,
     useSlotAmount,
 } from "./ItemSlots";
+import "./windows.css";
 
 export interface ExchangeWindowProps {
     kind: "trade" | "duel";
@@ -29,6 +30,11 @@ export interface ExchangeWindowProps {
     defs: ItemDefs;
     /** The most stacks a side may hold. */
     maxStacks: number;
+    /** The moves its stacks and buttons make; without them the window is only shown. */
+    moves?: ExchangeMoves;
+}
+
+export interface ExchangeMoves {
     /**
      * Replaces the player's whole side: one stack per item and form, however many of it are offered. Rejects when the
      * move was not made.
@@ -62,7 +68,7 @@ const MENU_AMOUNTS = [1, 5, 10];
 /**
  * The bot's open trade or duel. On the first screen a click on a carried stack offers it, one on an offered stack takes
  * it back, as many as the amount chosen below; a right click offers the game's own counts. On the confirm screen the
- * offers are only shown.
+ * offers are only shown. Without `moves`, neither screen offers a move.
  */
 export function ExchangeWindow({confirm, ...props}: ExchangeWindowProps) {
     const atlas = useItemAtlas();
@@ -72,7 +78,7 @@ export function ExchangeWindow({confirm, ...props}: ExchangeWindowProps) {
 type ScreenProps = Omit<ExchangeWindowProps, "confirm"> & {atlas: ItemAtlasIndex | null};
 
 function OfferScreen(props: ScreenProps) {
-    const {kind, partner, theirs, atlas, defs, maxStacks} = props;
+    const {kind, partner, theirs, atlas, defs, maxStacks, moves} = props;
     const carried = useCarried(props.pack);
     const {amount, setAmount, take} = useSlotAmount();
     const name = (id: number) => defs[String(id)] ?? `item ${id}`;
@@ -95,7 +101,7 @@ function OfferScreen(props: ScreenProps) {
                 ? totals.map((t) => (t.id === id && t.noted === noted ? {...t, amount: t.amount + by} : t))
                 : [...totals, {id, amount: by, noted}]
         ).filter((t) => t.amount > 0);
-        sendMine(next, props.onOffer(next));
+        if (moves) sendMine(next, moves.onOffer(next));
     };
     // The server takes an offer of an item from what is carried of its form less what is offered of it in either form,
     // so a form offered after the other is held to what that one leaves:
@@ -146,9 +152,11 @@ function OfferScreen(props: ScreenProps) {
                     {kind === "trade" ? "Trade with" : "Duel with"} <span className="exchange-partner">{partner}</span>
                 </span>
                 <span className="exchange-status">{status}</span>
-                <button aria-label="decline" type="button" className="item-window-close" onClick={props.onDecline}>
-                    ×
-                </button>
+                {moves && (
+                    <button aria-label="decline" type="button" className="item-window-close" onClick={moves.onDecline}>
+                        ×
+                    </button>
+                )}
             </div>
             <div className="exchange-body">
                 <div className="exchange-sides">
@@ -158,9 +166,9 @@ function OfferScreen(props: ScreenProps) {
                         slots={maxStacks}
                         atlas={atlas}
                         name={name}
-                        onClick={takeBack}
-                        onContextMenu={(e, stack) => openMenu(e, removeMenu(stack))}
-                        verb="Take back"
+                        onClick={moves && takeBack}
+                        onContextMenu={moves && ((e, stack) => openMenu(e, removeMenu(stack)))}
+                        verb={moves && "Take back"}
                     />
                     <div className="exchange-label">{kind === "trade" ? "their offer" : "their stake"}</div>
                     <Side stacks={theirs} slots={maxStacks} atlas={atlas} name={name} />
@@ -171,9 +179,10 @@ function OfferScreen(props: ScreenProps) {
                                     <input
                                         type="checkbox"
                                         checked={rules[r.key]}
+                                        disabled={!moves?.onRules}
                                         onChange={(e) => {
                                             const next = {...rules, [r.key]: e.target.checked};
-                                            if (props.onRules) sendRules(next, props.onRules(next));
+                                            if (moves?.onRules) sendRules(next, moves.onRules(next));
                                         }}
                                     />
                                     {r.label}
@@ -205,6 +214,16 @@ function OfferScreen(props: ScreenProps) {
                                 off
                                 tip={UNTRADEABLE[kind]}
                             />
+                        ) : !moves ? (
+                            <ItemSlot
+                                key={it.key}
+                                atlas={atlas}
+                                id={it.id}
+                                name={name(it.id)}
+                                count={it.count > 1 ? it.count : undefined}
+                                noted={it.noted}
+                                tip={`${name(it.id)} (${thousands(it.count)} ${it.noted ? "noted" : "carried"})`}
+                            />
                         ) : (
                             <ItemSlot
                                 key={it.key}
@@ -223,15 +242,22 @@ function OfferScreen(props: ScreenProps) {
                     <SlotTips />
                 </div>
             </div>
-            <div className="item-window-foot">
-                <AmountPicker amount={amount} onChange={setAmount} />
-                <button type="button" className="exchange-accept" disabled={props.accepted} onClick={props.onAccept}>
-                    accept
-                </button>
-                <button type="button" className="exchange-decline" onClick={props.onDecline}>
-                    decline
-                </button>
-            </div>
+            {moves && (
+                <div className="item-window-foot">
+                    <AmountPicker amount={amount} onChange={setAmount} />
+                    <button
+                        type="button"
+                        className="exchange-accept"
+                        disabled={props.accepted}
+                        onClick={moves.onAccept}
+                    >
+                        accept
+                    </button>
+                    <button type="button" className="exchange-decline" onClick={moves.onDecline}>
+                        decline
+                    </button>
+                </div>
+            )}
             {menu && <GameMenu menu={menu} onClose={() => setMenu(null)} />}
         </div>
     );
@@ -271,7 +297,7 @@ function Side(props: {
 }
 
 function ConfirmScreen(props: ScreenProps) {
-    const {kind, partner, mine, theirs, atlas, defs, rules} = props;
+    const {kind, partner, mine, theirs, atlas, defs, rules, moves} = props;
     const [confirmed, setConfirmed] = useState(false);
     const name = (id: number) => defs[String(id)] ?? `item ${id}`;
     return (
@@ -282,9 +308,11 @@ function ConfirmScreen(props: ScreenProps) {
                     <span className="exchange-partner">{partner}</span>
                 </span>
                 <span className="exchange-status">{confirmed ? "waiting for the other player" : ""}</span>
-                <button aria-label="decline" type="button" className="item-window-close" onClick={props.onDecline}>
-                    ×
-                </button>
+                {moves && (
+                    <button aria-label="decline" type="button" className="item-window-close" onClick={moves.onDecline}>
+                        ×
+                    </button>
+                )}
             </div>
             <div className="exchange-confirm">
                 <List title={kind === "trade" ? "you give" : "your stake"} stacks={mine} atlas={atlas} name={name} />
@@ -299,22 +327,24 @@ function ConfirmScreen(props: ScreenProps) {
                     ))}
                 </div>
             )}
-            <div className="item-window-foot">
-                <button
-                    type="button"
-                    className="exchange-accept"
-                    disabled={confirmed}
-                    onClick={() => {
-                        setConfirmed(true);
-                        void props.onConfirm().catch(() => setConfirmed(false));
-                    }}
-                >
-                    accept
-                </button>
-                <button type="button" className="exchange-decline" onClick={props.onDecline}>
-                    decline
-                </button>
-            </div>
+            {moves && (
+                <div className="item-window-foot">
+                    <button
+                        type="button"
+                        className="exchange-accept"
+                        disabled={confirmed}
+                        onClick={() => {
+                            setConfirmed(true);
+                            void moves.onConfirm().catch(() => setConfirmed(false));
+                        }}
+                    >
+                        accept
+                    </button>
+                    <button type="button" className="exchange-decline" onClick={moves.onDecline}>
+                        decline
+                    </button>
+                </div>
+            )}
         </div>
     );
 }

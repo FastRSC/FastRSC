@@ -1,4 +1,4 @@
-//! What a tick costs: ns per tick per bot with and without the trace, allocations per tick, and bytes per bot, on the
+//! What a tick costs: ns per tick per bot without the trace, with it, and with it and the profile (the lab's), allocations per tick, and bytes per bot, on the
 //! corpus's long runs, the host answering from answers decoded beforehand (replay::Quick).
 //!
 //!   cargo bench --bench tick [-- <scenario substring>...]
@@ -69,18 +69,19 @@ fn main() {
     let untimed = std::env::args().any(|a| a == "--allocs");
     let corpus = replay::corpus();
     println!(
-        "{:<24} {:>6} {:>6} {:>7} | {:>23} | {:>23} | {:>11} | {:>9} {:>8}",
+        "{:<24} {:>6} {:>6} {:>7} | {:>23} | {:>23} | {:>23} | {:>11} | {:>9} {:>8}",
         "scenario",
         "ticks",
         "work",
         "calls",
         "ns/tick off (min med max)",
         "ns/tick on (min med max)",
+        "ns/tick prof (min med max)",
         "allocs/tick",
         "bot B",
         "prog B"
     );
-    for rec in corpus["recordings"].as_array().expect("recordings") {
+    for rec in corpus.recordings() {
         let name = rec["name"].as_str().expect("a name");
         let wanted = if filter.is_empty() {
             SCENARIOS.contains(&name)
@@ -90,41 +91,46 @@ fn main() {
         if !wanted {
             continue;
         }
-        let p = program(&corpus, rec["program"].as_str().expect("a program"));
-        let d = decode(rec);
+        let p = program(corpus, rec["program"].as_str().expect("a program"));
+        let d = decode(&rec);
         let ticks = (d.ticks.len() - 1) as u64;
         let mut m = Machine::new();
         // Warm: the machine's scratch grown to the run's largest tick.
         pass(&mut m, &p, &d, true, false);
         let quiet = pass(&mut m, &p, &d, false, true);
         let traced = pass(&mut m, &p, &d, true, true);
-        let time = |m: &mut Machine<u32>, trace: bool| {
-            if untimed {
-                return String::new();
-            }
+        // The three ways a round, each round's three run one after the other, so that the machine's load at the
+        // time falls on each alike: without the trace, with it, with it and the profile.
+        let [off, on, prof] = if untimed {
+            [String::new(), String::new(), String::new()]
+        } else {
             let reps = (1_000_000 / ticks).max(1);
-            let mut runs: Vec<f64> = (0..9)
-                .map(|_| {
+            let mut runs: [Vec<f64>; 3] = Default::default();
+            for _ in 0..9 {
+                for (k, (trace, profile)) in [(false, false), (true, false), (true, true)].into_iter().enumerate() {
+                    m.set_profile(profile);
                     let t = Instant::now();
                     for _ in 0..reps {
-                        pass(m, &p, &d, trace, false);
+                        pass(&mut m, &p, &d, trace, false);
                     }
-                    t.elapsed().as_nanos() as f64 / (reps * ticks) as f64
-                })
-                .collect();
-            runs.sort_by(|a, b| a.total_cmp(b));
-            format!("{:>7.0} {:>7.0} {:>7.0}", runs[0], runs[4], runs[8])
+                    runs[k].push(t.elapsed().as_nanos() as f64 / (reps * ticks) as f64);
+                }
+            }
+            m.set_profile(false);
+            runs.map(|mut r| {
+                r.sort_by(|a, b| a.total_cmp(b));
+                format!("{:>7.0} {:>7.0} {:>7.0}", r[0], r[4], r[8])
+            })
         };
-        let off = time(&mut m, false);
-        let on = time(&mut m, true);
         println!(
-            "{:<24} {:>6} {:>6.0} {:>7.1} | {:>23} | {:>23} | {:>5.3} {:>5.2} | {:>9} {:>8}",
+            "{:<24} {:>6} {:>6.0} {:>7.1} | {:>23} | {:>23} | {:>23} | {:>5.3} {:>5.2} | {:>9} {:>8}",
             name,
             ticks,
             quiet.work as f64 / ticks as f64,
             (d.answers.len() as f64) / ticks as f64,
             off,
             on,
+            prof,
             quiet.allocs as f64 / ticks as f64,
             traced.allocs as f64 / ticks as f64,
             quiet.bot_bytes,

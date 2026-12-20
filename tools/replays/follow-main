@@ -8,7 +8,7 @@
 # it makes a detached worktree of that commit (.worktrees/replays-main of this repository), runs that commit's
 # `gh-replays run --branch --strict --shards 7` there (the full set and the authentic tests; gh-replays fetches the run;
 # 7 shards finish in about 45 minutes and leave the other runners to checks; REPLAYS_SHARDS for another count), and
-# removes the worktree. Beside the replay, the same commit's check (`gh-check run --main`, docs/checks.md §5): the full
+# removes the worktree. Beside the replay, the same commit's check (`gh-check full --main`, docs/checks.md §5): the full
 # check, the tests whose inputs a saved run had already served from the lab's build cache, which it then saves for every
 # other check; its verdict goes to $FASTRSC_DATA/replays/<date>T<hhmm>/main-check, and a failed one is posted too.
 #
@@ -78,7 +78,7 @@ rc=0
 check=''
 if git -C "$repo" worktree add -q --force --detach "$wt" "$sha" > "$dir/log" 2>&1; then
   if [ -x "$wt/tools/checks/gh-check" ] && grep -q -- '--main' "$wt/tools/checks/gh-check"; then
-    (cd "$wt" && tools/checks/gh-check run --main --commit HEAD --no-inputs --no-checkout --out "$dir/main-check.d") \
+    (cd "$wt" && tools/checks/gh-check full --main --commit HEAD --no-inputs --no-checkout --out "$dir/main-check.d") \
       > "$dir/main-check.log" 2>&1 &
     check=$!
   fi

@@ -1,0 +1,4 @@
+export const scriptConfig = {lab: scriptConfig.lab};
+export function onTick(): Action {
+    return idle();
+}

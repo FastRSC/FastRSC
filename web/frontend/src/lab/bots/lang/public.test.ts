@@ -3,7 +3,7 @@ import {readFileSync} from "node:fs";
 import {test} from "node:test";
 import {fileURLToPath} from "node:url";
 import ts from "typescript";
-import {compile} from "./compiler.ts";
+import {compileModule} from "./compiler.ts";
 
 const SCRIPTS = fileURLToPath(new URL("../scripts/", import.meta.url));
 const LIBRARY = `${SCRIPTS}library.ts`;
@@ -15,7 +15,7 @@ void test("the library uses only what every script has: built in, public, and no
     const source = readFileSync(LIBRARY, "utf8");
     assert.doesNotMatch(source, /^import /m, "the library imports nothing");
     // As a person's folder checks a module of their own: the API built in, the language's library, nothing else.
-    const program = ts.createProgram([LIBRARY, `${SCRIPTS}fastrsc.d.ts`], {
+    const program = ts.createProgram([LIBRARY, `${SCRIPTS}bot.d.ts`], {
         target: ts.ScriptTarget.ES2022,
         noLib: true,
         module: ts.ModuleKind.ESNext,
@@ -40,6 +40,6 @@ void test("the library uses only what every script has: built in, public, and no
     visit(file);
     assert.deepEqual(outside, [], "names from outside the public declarations");
     // And as the bot compiler takes a library: every name it uses one a script has.
-    const r = compile(source, null);
+    const r = compileModule(new Map([["library.ts", source]]), "library.ts");
     assert.ok(r.ok, r.ok ? "" : r.errors.map((e) => e.message).join("; "));
 });

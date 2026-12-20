@@ -65,7 +65,10 @@ const NOT_NPC = (kind: string) => kind !== "npc";
 // The one asset tree the page ever shows.
 const TRANSPORT_ROOT = "site";
 
-const LAYER_ROWS: readonly SwitchRow<"danger" | "transports">[] = [
+type LayerKey = "npcs" | "wilderness" | "danger" | "transports";
+const LAYER_ROWS: readonly SwitchRow<LayerKey>[] = [
+    {key: "npcs", label: "NPCs"},
+    {key: "wilderness", label: "Wilderness levels"},
     {key: "danger", label: "Danger zones"},
     {key: "transports", label: "Transports"},
 ];
@@ -111,6 +114,17 @@ function Demo({spawns}: {spawns: NpcSpawnInfo[]}) {
         setFollow(on);
         writeUrlParam("follow", on ? "1" : null);
     };
+    const [npcsShown, setNpcsShown] = useState(() => urlParam("npcs") !== "0");
+    const chooseNpcs = (on: boolean) => {
+        setNpcsShown(on);
+        writeUrlParam("npcs", on ? null : "0");
+    };
+    const [wilderness, setWilderness] = useState(() => urlParam("wilderness") !== "0");
+    const chooseWilderness = (on: boolean) => {
+        setWilderness(on);
+        writeUrlParam("wilderness", on ? null : "0");
+    };
+    const [hasWilderness, setHasWilderness] = useState(false);
     const [danger, setDanger] = useState(() => urlParam("danger") === "1");
     const chooseDanger = (on: boolean) => {
         setDanger(on);
@@ -257,10 +271,10 @@ function Demo({spawns}: {spawns: NpcSpawnInfo[]}) {
     const world: WorldEntities = useMemo(() => {
         const server = sim.server;
         if (!simulation || !server) return NOTHING_ALIVE;
-        const {npcs, players} = server.entities();
+        const {npcs} = server.entities();
         return {
             npcs: npcs.map((n) => ({...n, name: names[n.id] ?? null, ...searchRings.get(n.serverIndex)})),
-            players: players.map((p) => ({...p, name: null})),
+            players: [],
             objects: [],
             wallObjects: [],
             groundItems: [],
@@ -326,6 +340,18 @@ function Demo({spawns}: {spawns: NpcSpawnInfo[]}) {
                 : NO_OBSERVERS,
         [sim.tick, simulation, botX, botZ, botFighting, botDir, sim.walkSeq, botLook],
     );
+    // The NPCs switch hides the simulated NPCs and the spawn ghosts alike.
+    const layers = useMemo(
+        () => ({dangerZones: danger, transports: false, npcs: npcsShown, npcSpawns: npcsShown, wilderness}),
+        [danger, npcsShown, wilderness],
+    );
+    const layerOn: Record<LayerKey, boolean> = {npcs: npcsShown, wilderness, danger, transports: transportsShown};
+    const chooseLayer: Record<LayerKey, (on: boolean) => void> = {
+        npcs: chooseNpcs,
+        wilderness: chooseWilderness,
+        danger: chooseDanger,
+        transports: chooseTransports,
+    };
     const route = genRoute ?? (simulation ? sim.botPath : planner.route);
     const predicted = simulation ? planner.route : null;
 
@@ -341,9 +367,10 @@ function Demo({spawns}: {spawns: NpcSpawnInfo[]}) {
                     onPickEntity={transports.onPickInView}
                     onHoverPick={transports.onHoverPick}
                     selectOnClick={NOT_NPC}
-                    layers={{dangerZones: danger, transports: false}}
+                    layers={layers}
                     floorIndex={floor}
                     onFloorIndexChange={setFloor}
+                    onManifest={(m) => setHasWilderness(m.wilderness)}
                     overlays={[
                         overlay("predicted", predictedOverlay, predicted),
                         overlay("route-ends", routeEnds, planner.ends),
@@ -367,9 +394,9 @@ function Demo({spawns}: {spawns: NpcSpawnInfo[]}) {
                         <>
                             <Switches
                                 label="Layers"
-                                rows={LAYER_ROWS}
-                                on={(k) => (k === "danger" ? danger : transportsShown)}
-                                onChange={(k, on) => (k === "danger" ? chooseDanger(on) : chooseTransports(on))}
+                                rows={hasWilderness ? LAYER_ROWS : LAYER_ROWS.filter((r) => r.key !== "wilderness")}
+                                on={(k) => layerOn[k]}
+                                onChange={(k, on) => chooseLayer[k](on)}
                             />
                             <Switches
                                 label="Tools"
@@ -710,14 +737,6 @@ function useDemoPlanner(host: WasmPlannerHost | null, open: boolean, setOpen: (o
     };
 }
 
-// Players wandering Lumbridge, with appearance tokens as the wire carries them.
-const DEMO_PLAYERS = [
-    {x: 122, z: 648, appearance: "1,34,42,103,53,75,0,0,47,12,0,63|0,8,14,0"},
-    {x: 135, z: 655, appearance: "1,2,3|3,0,11,2"},
-    {x: 115, z: 660, appearance: "6,2,3|6,9,4,1"},
-    {x: 128, z: 640, appearance: "4,5,3|1,12,2,3"},
-];
-
 // Ticks the loop plays in one frame before it skips ahead, as after a tab spent in the background.
 const MAX_CATCH_UP = 10;
 
@@ -734,7 +753,7 @@ function useDemoWorld(host: WasmPlannerHost | null, simulation: boolean, tickMs:
         let alive = true;
         host.serverWorld().then(
             ({world, steps}) => {
-                if (alive) setServer(new DemoServer(world, steps, DEMO_PLAYERS));
+                if (alive) setServer(new DemoServer(world, steps));
             },
             (e: unknown) => console.error("[simulation] the world did not load:", e),
         );

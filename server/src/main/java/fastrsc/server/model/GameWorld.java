@@ -529,6 +529,26 @@ public final class GameWorld {
         n.index = -1;
     }
 
+    /** Each NPC waiting to respawn, by its "Respawn NPC" event. */
+    private final java.util.IdentityHashMap<Npc, fastrsc.server.event.GameEvent> respawns = new java.util.IdentityHashMap<>();
+
+    /** The ticks before {@code n}'s "Respawn NPC" event runs; -1 for an NPC not waiting to respawn. */
+    public long respawnTicks(Npc n) {
+        fastrsc.server.event.GameEvent e = respawns.get(n);
+        return e == null ? -1 : e.ticksBeforeRun();
+    }
+
+    /** {@code n}'s "Respawn NPC" event run now, out of its turn, and stopped; false for an NPC not waiting to respawn. */
+    public boolean respawnNow(Npc n) {
+        fastrsc.server.event.GameEvent e = respawns.get(n);
+        if (e == null) {
+            return false;
+        }
+        e.stop();
+        respawn(n);
+        return true;
+    }
+
     /**
      * {@code Npc.remove} (Npc.java:817-863): killed, its combat ended on an event, then either out of its
      * region until the "Respawn NPC" event puts it back at its start, or unregistered at its next turn in
@@ -559,7 +579,9 @@ public final class GameWorld {
                 int cut = fastrsc.server.npc.JagexRespawns.byPopulation(jagex, playerCount.getAsInt(), respawnPopulation);
                 ticks = Math.max(1, (long) (cut * config.game().npcRespawnMultiplier()));
             }
-            events.add(new fastrsc.server.event.WorldEvent("Respawn NPC", ticks, () -> respawn(n)));
+            fastrsc.server.event.WorldEvent back = new fastrsc.server.event.WorldEvent("Respawn NPC", ticks, () -> respawn(n));
+            respawns.put(n, back);
+            events.add(back);
         } else if (!n.shouldRespawn) {
             n.unregistering = true;
         }
@@ -572,6 +594,7 @@ public final class GameWorld {
      * it ends last in its start region.
      */
     private void respawn(Npc n) {
+        respawns.remove(n);
         n.killed = false;
         n.removed = false;
         n.x = n.loc.startX();

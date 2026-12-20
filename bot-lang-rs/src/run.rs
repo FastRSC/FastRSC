@@ -1,17 +1,31 @@
-//! Runs a program one tick at a time, as lang/run.ts does (its comments are the spec; this follows it step for step):
-//! `onTick` from the top, and what it returns is sent. The trace (marks) is made only when asked for: the interpreter
+//! Runs a program one tick at a time: `onTick` from the top, and what it returns is sent. The trace (marks) is made only when asked for: the interpreter
 //! is compiled twice, with and without it, so a tick that is not watched pays nothing for it. What the trace's words
 //! need evaluated (a warning's condition, read with its values) is evaluated either way, since it counts as work and asks
-//! the host, as in the lab.
+//! the host. tests/corpus.json.gz holds what every tick must come to: the runs of the TypeScript interpreter this
+//! followed step for step, the lab's until it ran on this.
 
-use crate::api::{BUDGET, Command, CompareOp, DEF_KINDS, MAX_CALLS, MAX_COMMANDS, MathFn, Name};
-use crate::host::{Host, Made};
-use crate::program::{ArithOp, AssignOp, NONE, Program, S, Side, Span, X};
+use crate::api::{
+    ANSWER_ITEM, ARG_ITEM, BUDGET, COMMAND_BYTES, Command, CompareOp, DEF_KINDS, ENTRY, FACT, FIND, FRACTION,
+    ITEM_BYTES, KEPT_CHANGE, LIST, MAX_CALLS, MAX_COMMANDS, MAX_DEPTH, MAX_HOST_TEXT, MAX_KEPT, MAX_LIST, MAX_MADE,
+    MAX_MEMORY, MAX_MESSAGE, MAX_TEXT, MathFn, Name, PAIR, PUT, REHASH, RESAVE, RUNAWAY, SCAN_SHIFT, SEARCH_SHIFT,
+    SLOT_BYTES, STEP, TEST, TEXT_SHIFT, UNIT_BYTES, UNITS_PER_CPU, command_cost, host_cost,
+};
+use crate::coll::{self, CollData};
+use crate::host::{Host, Lin, Made, Operand, Other, Test};
+use crate::mem::{BotImage, BotSave, Shared, UserRequest};
+use crate::obj::{Data, Halt, Keep, MemKeep, NOWHERE, Obj, Undo, extra, home};
+use crate::program::{ArithOp, AssignOp, ConstVal, NONE, Program, S, Side, Span, X};
 use crate::text::{self, js_num, json_str, utf16_cmp, utf16_index_of, utf16_len, words};
 use crate::value::{
-    CmdRec, Cx, Frame, Heap, Site, Stack, Value, cmd_of, frames_of, kept_bytes, list_item, list_len, same, str_of,
-    truthy,
+    Carried, CmdRec, Cx, Frame, Heap, Items, Over, Site, Stack, Value, cmd_of, depth_of, frames_of, items_of,
+    kept_bytes, list_item, list_len, position, same, spend, str_of, text_cost, truthy,
 };
+use std::collections::HashMap;
+use std::rc::Rc;
+
+#[path = "memrun.rs"]
+mod memrun;
+pub(crate) use memrun::{MEM_BOT, MEM_ROOT};
 
 /// Text of a tick's result: in `Outcome::text`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
@@ -40,7 +54,7 @@ impl GoalState {
     }
 }
 
-/// What the trace marks at a place in the code (run.ts's `Mark`).
+/// What the trace marks at a place in the code (the lab's `Mark`, lang/value.ts).
 #[derive(Clone, Copy, Debug)]
 pub struct Mark {
     pub site: Site,
@@ -63,6 +77,10 @@ pub enum MarkKind {
         value: TextSpan,
     },
     Ran,
+    /// What the host said of a call's answer (`Host::said`).
+    Said {
+        text: TextSpan,
+    },
     /// `fun` is a name of the program's: `Outcome::name`.
     Step {
         fun: u32,
@@ -77,6 +95,8 @@ pub enum MarkKind {
 pub struct Sent<P> {
     pub packet: P,
     pub cmd: Command,
+    /// It is idle: it sends nothing.
+    pub idle: bool,
     pub why: TextSpan,
     pub site: Site,
 }
@@ -84,8 +104,10 @@ pub struct Sent<P> {
 /// A function running when the first command sent was made, or the command itself.
 #[derive(Clone, Copy, Debug)]
 pub struct Running {
+    /// Its name: `Outcome::name`.
     pub fun: u32,
-    pub imported: bool,
+    /// The function called, by its index in the program; None for the command.
+    pub f: Option<u32>,
     pub site: Site,
 }
 
@@ -95,15 +117,270 @@ pub struct Error {
     pub message: String,
 }
 
-/// A bot's state between ticks: its top-level variables, by the program's order, and its count of objects made.
+/// A bot's state between ticks: its top-level variables, by the program's order, what each keeps beside the objects
+/// it holds, all it keeps as api.rs's `MAX_KEPT` counts it, its kept objects (obj.rs), and its count of objects made.
 pub struct Bot<P> {
     globals: Box<[Value<P>]>,
+    sizes: Box<[u32]>,
+    kept: u64,
     serial: u32,
+    /// Its kept objects, each at its `Obj::slot`: what it empties as it goes, objects that hold each other in a
+    /// ring and all.
+    objs: Vec<Rc<Obj<P>>>,
+    /// Objects a tick past its limit let go of: whether they are let go of is the next tick's to say, once that one
+    /// is not undone.
+    pending: Vec<Rc<Obj<P>>>,
+    mem: BotMem<P>,
+    known: Known,
 }
 
-impl<P> Clone for Bot<P> {
+/// The defs the host said the realm running has (`Host::lacks`, the same all session), not asked of again: a bit by
+/// kind and id, for ids below `KNOWN_IDS`.
+#[derive(Clone, Default)]
+struct Known([Vec<u64>; DEF_KINDS.len()]);
+
+/// The ids `Known` holds: the game's defs are fewer.
+const KNOWN_IDS: i32 = 1 << 13;
+
+impl Known {
+    #[inline]
+    fn has(&self, kind: u8, id: i32) -> bool {
+        let (k, i) = (kind as usize, id as usize);
+        (0..KNOWN_IDS).contains(&id)
+            && self.0.get(k).and_then(|b| b.get(i >> 6)).is_some_and(|w| w >> (i & 63) & 1 != 0)
+    }
+
+    fn add(&mut self, kind: u8, id: i32) {
+        let (k, i) = (kind as usize, id as usize);
+        if !(0..KNOWN_IDS).contains(&id) || k >= self.0.len() {
+            return;
+        }
+        let bits = &mut self.0[k];
+        if bits.len() <= i >> 6 {
+            bits.resize((i >> 6) + 1, 0);
+        }
+        bits[i >> 6] |= 1 << (i & 63);
+    }
+}
+
+/// `bot.memory`: a Map the bot holds, its objects counted apart from the variables' (`Obj::mrefs`), and what changed
+/// of it since its last save (`Bot::take_save`).
+struct BotMem<P> {
+    root: Rc<Obj<P>>,
+    /// What its objects take, as `MAX_MEMORY` counts it.
+    kept: u64,
+    /// Objects changed or newly held, to save.
+    dirty: Vec<Rc<Obj<P>>>,
+    /// Keys set or deleted.
+    keys: Vec<String>,
+    /// Ids of objects it no longer holds.
+    gone: Vec<u32>,
+    next_pid: u32,
+}
+
+impl<P: Clone> BotMem<P> {
+    /// Empty. Its Map is never a script's value, so has no serial of the bot's.
+    fn new() -> Self {
+        let root = Obj::new(u32::MAX, Data::Coll(CollData::new(true)), 0);
+        root.fresh.set(false);
+        root.mrefs.set(1);
+        BotMem { root, kept: 0, dirty: Vec::new(), keys: Vec::new(), gone: Vec::new(), next_pid: 1 }
+    }
+}
+
+impl<P: Clone> Clone for Bot<P> {
+    /// Another bot of the same state: its objects copies of these, holding each other as these do.
     fn clone(&self) -> Self {
-        Bot { globals: self.globals.clone(), serial: self.serial }
+        let mut copies = Copies::default();
+        let globals: Box<[Value<P>]> = self.globals.iter().map(|v| copies.copy(v, None)).collect();
+        let Value::Obj(root) = copies.copy(&Value::Obj(self.mem.root.clone()), None) else { unreachable!("a Map") };
+        let mut objs = copies.made;
+        let mut mem = BotMem {
+            root,
+            kept: 0,
+            dirty: self.mem.dirty.iter().filter_map(|o| copies.by.get(&Rc::as_ptr(o)).cloned()).collect(),
+            keys: self.mem.keys.clone(),
+            gone: self.mem.gone.clone(),
+            next_pid: self.mem.next_pid,
+        };
+        let (kept, _) = recount(&globals, &self.sizes, &mut mem, &mut objs, None);
+        Bot {
+            globals,
+            sizes: self.sizes.clone(),
+            kept,
+            serial: self.serial,
+            objs,
+            pending: Vec::new(),
+            mem,
+            known: self.known.clone(),
+        }
+    }
+}
+
+impl<P> Drop for Bot<P> {
+    fn drop(&mut self) {
+        for o in self.objs.drain(..).chain(self.pending.drain(..)) {
+            empty(&o);
+        }
+        empty(&self.mem.root);
+    }
+}
+
+/// The objects of `objs` the variables and `bot.memory` reach, counted again from them: each's `refs` the kept places
+/// holding it and `mrefs` memory's, what the variables keep with their own (`sizes`), and what memory does
+/// (`BotMem::kept`). `objs` becomes those reached, each at its slot; those not reached are returned. An object memory
+/// came to hold or let go of unseen (a tick undone, a ring) is noted for its save. With `work`, a unit is charged an
+/// item gone through.
+fn recount<P>(
+    globals: &[Value<P>],
+    sizes: &[u32],
+    mem: &mut BotMem<P>,
+    objs: &mut Vec<Rc<Obj<P>>>,
+    mut work: Option<&mut u32>,
+) -> (u64, Vec<Rc<Obj<P>>>) {
+    let had: Vec<(Rc<Obj<P>>, bool)> = objs.iter().map(|o| (o.clone(), o.in_memory())).collect();
+    for o in objs.iter() {
+        o.refs.set(0);
+        o.mrefs.set(0);
+        o.slot.set(NOWHERE);
+    }
+    let mut kept: u64 = sizes.iter().map(|&s| s as u64).sum();
+    let mut reached = Vec::new();
+    for in_mem in [false, true] {
+        let mut todo: Vec<Rc<Obj<P>>> = Vec::new();
+        let hold = |v: &Value<P>, todo: &mut Vec<Rc<Obj<P>>>| {
+            if let Value::Obj(o) = v {
+                let refs = if in_mem { &o.mrefs } else { &o.refs };
+                refs.set(refs.get() + 1);
+                if refs.get() == 1 {
+                    todo.push(o.clone());
+                }
+            }
+        };
+        if in_mem {
+            mem.root.mrefs.set(0);
+            hold(&Value::Obj(mem.root.clone()), &mut todo);
+        } else {
+            globals.iter().for_each(|g| hold(g, &mut todo));
+        }
+        let mut total = 0;
+        while let Some(o) = todo.pop() {
+            total += o.bytes.get();
+            let n = match &*o.data.borrow() {
+                Data::List(items) => {
+                    items.iter().for_each(|x| hold(x, &mut todo));
+                    items.len()
+                }
+                Data::Coll(c) => {
+                    c.keys.iter().chain(&c.vals).for_each(|x| hold(x, &mut todo));
+                    c.keys.len() + c.vals.len()
+                }
+            };
+            if let Some(w) = work.as_deref_mut() {
+                *w = w.saturating_add(STEP.saturating_mul(1 + n as u32));
+            }
+            if o.slot.get() == NOWHERE && !Rc::ptr_eq(&o, &mem.root) {
+                o.slot.set(reached.len() as u32);
+                reached.push(o);
+            }
+        }
+        if in_mem {
+            mem.kept = total;
+        } else {
+            kept += total;
+        }
+    }
+    for (o, was) in had {
+        if o.in_memory() && (o.pid.get() == 0 || !was) {
+            mem.dirty.push(o.clone());
+        } else if !o.in_memory() && o.pid.get() != 0 {
+            mem.gone.push(o.pid.replace(0));
+        }
+    }
+    let unreached = std::mem::replace(objs, reached).into_iter().filter(|o| !o.kept()).collect();
+    (kept, unreached)
+}
+
+/// `o` out of its bot's registry, where it is in it.
+fn unregister<P>(objs: &mut Vec<Rc<Obj<P>>>, o: &Obj<P>) {
+    let k = o.slot.get();
+    if k == NOWHERE {
+        return;
+    }
+    objs.swap_remove(k as usize);
+    if let Some(moved) = objs.get(k as usize) {
+        moved.slot.set(k);
+    }
+    o.slot.set(NOWHERE);
+}
+
+/// An object emptied: what it held let go of, so that objects holding each other in a ring are freed.
+fn empty<P>(o: &Obj<P>) {
+    let gone = match &mut *o.data.borrow_mut() {
+        Data::List(items) => std::mem::take(items),
+        Data::Coll(c) => {
+            let mut keys = std::mem::take(&mut c.keys);
+            keys.append(&mut c.vals);
+            keys.into()
+        }
+    };
+    drop(gone);
+}
+
+/// Objects copied, each once, for another bot: a copy holds the copies of what its original holds.
+struct Copies<P> {
+    by: HashMap<*const Obj<P>, Rc<Obj<P>>>,
+    made: Vec<Rc<Obj<P>>>,
+    /// Copies whose items are still the originals'.
+    todo: Vec<Rc<Obj<P>>>,
+}
+
+impl<P> Default for Copies<P> {
+    fn default() -> Self {
+        Copies { by: HashMap::new(), made: Vec::new(), todo: Vec::new() }
+    }
+}
+
+impl<P: Clone> Copies<P> {
+    /// The copy of `v`; with `p`, of a bot of `p` for a bot of another program: what it holds of `p`'s its own
+    /// (`carried`). Objects however deep in steps of their own, not calls.
+    fn copy(&mut self, v: &Value<P>, p: Option<&Program>) -> Value<P> {
+        let out = self.shell(v, p);
+        while let Some(c) = self.todo.pop() {
+            let mut data = c.data.borrow_mut();
+            let items: Box<dyn Iterator<Item = &mut Value<P>>> = match &mut *data {
+                Data::List(items) => Box::new(items.iter_mut()),
+                Data::Coll(d) => Box::new(d.keys.iter_mut().chain(d.vals.iter_mut())),
+            };
+            for x in items {
+                *x = self.shell(x, p);
+            }
+        }
+        out
+    }
+
+    /// `v`, an object of it copied with the originals' items.
+    fn shell(&mut self, v: &Value<P>, p: Option<&Program>) -> Value<P> {
+        let Value::Obj(o) = v else {
+            return match p {
+                Some(p) => carried(p, v),
+                None => v.clone(),
+            };
+        };
+        if let Some(c) = self.by.get(&Rc::as_ptr(o)) {
+            return Value::Obj(c.clone());
+        }
+        let data = match &*o.data.borrow() {
+            Data::List(items) => Data::List(items.clone()),
+            Data::Coll(d) => Data::Coll(d.clone()),
+        };
+        let c = Obj::new(o.serial, data, o.bytes.get());
+        c.fresh.set(false);
+        c.pid.set(o.pid.get());
+        self.by.insert(Rc::as_ptr(o), c.clone());
+        self.made.push(c.clone());
+        self.todo.push(c.clone());
+        Value::Obj(c)
     }
 }
 
@@ -112,11 +389,20 @@ impl<P> Bot<P> {
         &self.globals
     }
 
+    /// What its variables keep, as api.rs's `MAX_KEPT` counts it.
+    pub fn kept(&self) -> u32 {
+        self.kept.min(u32::MAX as u64) as u32
+    }
+
     /// The bytes the bot takes: its own, its variables', and what they keep.
     pub fn bytes(&self) -> usize {
         std::mem::size_of::<Self>()
             + self.globals.len() * std::mem::size_of::<Value<P>>()
-            + self.globals.iter().map(kept_bytes).sum::<usize>()
+            + self.globals.iter().filter(|v| !matches!(v, Value::Obj(_))).map(kept_bytes).sum::<usize>()
+            + self.objs.iter().map(|o| kept_bytes(&Value::Obj(o.clone()))).sum::<usize>()
+            + self.objs.capacity() * std::mem::size_of::<Rc<Obj<P>>>()
+            + kept_bytes(&Value::Obj(self.mem.root.clone()))
+            + self.known.0.iter().map(|b| b.capacity() * std::mem::size_of::<u64>()).sum::<usize>()
     }
 }
 
@@ -133,12 +419,103 @@ struct Note {
     depth: u32,
 }
 
+/// A fact a test of facts asked (`Run::testing`): what the host is told of it (`Operand`), its arguments on the value
+/// stack from `base` to `end`.
+#[derive(Clone, Copy)]
+struct Asked {
+    on: Option<(u8, u64)>,
+    name: Name,
+    base: usize,
+    end: usize,
+    has: bool,
+    lin: Option<Lin>,
+}
+
+/// A side of a test of facts: a fact's number, with one operation with a number or alone; a number; or neither.
+enum Part {
+    Fact(Asked),
+    Num(f64),
+    No,
+}
+
+/// A test a run made of facts, as `Run::testing` tells the host it.
+enum Tested {
+    Truthy(Asked),
+    Compare(Part, CompareOp, Part),
+    /// Not one the host is told: a fact of no handle.
+    No,
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum NullFrom {
     None,
     Done,
     /// A done with a note or a warning: its note.
     Note(u32),
+}
+
+/// What a key's text costs a Set or Map, beside `ENTRY` or `FIND`: hashed, then compared whole with the key of the
+/// same hash, at `TEXT_SHIFT` each.
+#[inline]
+fn key_cost<P>(p: &Program, heap: &Heap<P>, key: &Value<P>) -> u32 {
+    str_of(p, heap, key).map_or(0, |t| 2 * text_cost(t))
+}
+
+/// The methods that change a list, a Set or a Map.
+const CHANGES: &[Name] = &[
+    Name::Push,
+    Name::Pop,
+    Name::Shift,
+    Name::Unshift,
+    Name::Add,
+    Name::Put,
+    Name::Delete,
+    Name::Clear,
+    Name::GetAndSet,
+    Name::CompareAndSet,
+    Name::SetIfAbsent,
+];
+
+/// A list's items, or a Set's or Map's entries not deleted.
+fn live<P>(o: &Obj<P>) -> usize {
+    match &*o.data.borrow() {
+        Data::List(items) => items.len(),
+        Data::Coll(c) => c.live,
+    }
+}
+
+/// A Set's or Map's place `i`: None past its places, Some(None) for an entry deleted, else its key and value (a Set's
+/// key twice).
+fn entry_at<P: Clone>(o: &Obj<P>, i: usize) -> Option<Option<(Value<P>, Value<P>)>> {
+    let data = o.data.borrow();
+    let Data::Coll(c) = &*data else { return None };
+    if i >= c.places() {
+        return None;
+    }
+    if c.dead[i] {
+        return Some(None);
+    }
+    let k = c.keys[i].clone();
+    let v = if c.map { c.vals[i].clone() } else { k.clone() };
+    Some(Some((k, v)))
+}
+
+/// What a Set or Map takes beside its entries' text and commands (`CollData::bytes`).
+fn coll_frame<P: Clone>(o: &Obj<P>) -> u64 {
+    match &*o.data.borrow() {
+        Data::Coll(c) => c.bytes(),
+        Data::List(_) => 0,
+    }
+}
+
+/// What of a Set's or Map's entries is gone through: its keys, a Map's values (a Set's keys), each entry as for…of
+/// reads it (a Set's key, a Map's `[key, value]`), or each as `[key, value]` (a Set's `[key, key]`).
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Yield {
+    Keys,
+    Values,
+    Items,
+    Pairs,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -170,7 +547,123 @@ pub struct Machine<P> {
     flat: Vec<Value<P>>,
     frames: Vec<Frame>,
     error: Option<Error>,
+    /// The tick's work by the function it was spent in, by its index in the program, its calls of others apart.
+    by: Vec<u32>,
+    /// The functions `by` has work of, in the order each first had some.
+    by_order: Vec<u32>,
+    /// What each statement and each function took of the tick, all it ran within it (`Costs`).
+    costs: Costs,
+    /// What the tick changed of the bot's variables and objects, in order: what a tick past its limit puts back. A
+    /// variable's first value in the tick only, which is all its undoing needs (`journal_global`).
+    undo: Vec<Undo<P>>,
+    /// The run each top-level variable's first value was journalled in, by index.
+    journalled: Vec<u32>,
+    /// With the trace, what the conditions under way read of a variable's facts (`tree.distance`), by the node read:
+    /// a warning's condition in words reads them here, and asks nothing again (`explain`).
+    seen: Vec<(u32, Value<P>)>,
+    /// The conditions under way whose reads `seen` notes.
+    reading: u32,
+    /// What of `seen` the condition explained read.
+    explained: (usize, usize),
+    /// The user's shared memory as the host gave it for the tick, once it read some (`Host::shared`).
+    shared: Option<Shared>,
+    /// Other bots' memory the tick read (`memory.of`), by the id of the value naming it.
+    peers: Vec<Rc<BotImage>>,
+    /// The requests of `memory.user` the tick made, to send where it is not undone.
+    requests: Vec<UserRequest>,
+    /// The objects the tick let go of (`Keep::release`).
+    released: Vec<Rc<Obj<P>>>,
+    /// The tick went past its limit.
+    over: bool,
+    /// The names of functions of a program edited since (`Machine::restart`) that a command sent was made in: a
+    /// `Running::fun` with `CARRIED` set is one of these.
+    names: Vec<Rc<str>>,
+    /// The runs begun, never 0: a run's mark on the Ticks it read from `bot.now` (`Value::Tick`).
+    runs: u32,
+    /// A traced tick's nodes, kept while `set_profile` asks for them.
+    prof: Profile,
 }
+
+/// What a profiled tick ran (`Machine::profile`), in the order each began: each function's call, each statement's
+/// run, each answer of the host's and each new route's price within one, with the work counted when it began and when
+/// it was over, from the tick's start (what the host took beside the work too). A node's parent is the call or statement
+/// it ran within, NONE for onTick's call; a route's is the host's answer it was bought in.
+#[derive(Clone, Copy, Debug)]
+pub struct Node {
+    pub kind: NodeKind,
+    pub parent: u32,
+    /// A call's place, onTick's its declaration; a statement's; a host answer's expression.
+    pub site: Site,
+    /// A call's function, by its index in the program; NONE for the others.
+    pub fun: u32,
+    pub start: u32,
+    pub end: u32,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub enum NodeKind {
+    Call = 0,
+    Stmt = 1,
+    Host = 2,
+    Route = 3,
+}
+
+/// A profiled tick's nodes as they are made: the calls and statements running, innermost last, and the host's answer
+/// under way.
+struct Profile {
+    on: bool,
+    nodes: Vec<Node>,
+    open: Vec<u32>,
+    host: u32,
+}
+
+/// What a traced tick took, by where in the code: each statement's and each function's, with all that ran within it,
+/// the functions it called and what the host took beside the tick's work (`Host::aside`). One running within itself
+/// (a function that calls itself) counts once, from its outermost; so a function's statements together are its
+/// total, but where it calls itself: there a statement that ends before the next call has each of its runs, which the
+/// statement that calls has too.
+#[derive(Default)]
+struct Costs {
+    /// Per statement, by its index in the program; and how deep within itself it is running.
+    stmt: Vec<u32>,
+    stmt_deep: Vec<u16>,
+    /// The statements that ran, each with its file, in the order each first began.
+    stmt_order: Vec<(u32, u32)>,
+    /// Per function, as per statement.
+    func: Vec<u32>,
+    func_deep: Vec<u16>,
+    func_order: Vec<u32>,
+    /// Per call of a function, by where it is called: what it took, and how deep within itself it is running; and
+    /// the calls that ran, in the order each first began. A statement of several lines has its calls each on its own.
+    call: HashMap<Site, (u32, u16)>,
+    call_order: Vec<Site>,
+    /// What the host took beside the tick's work.
+    aside: u32,
+}
+
+impl Costs {
+    fn begin(&mut self, stmts: usize, fns: usize) {
+        for v in [&mut self.stmt, &mut self.func] {
+            v.clear();
+        }
+        for v in [&mut self.stmt_deep, &mut self.func_deep] {
+            v.clear();
+        }
+        self.stmt_order.clear();
+        self.func_order.clear();
+        self.call.clear();
+        self.call_order.clear();
+        self.aside = 0;
+        self.stmt.resize(stmts, 0);
+        self.stmt_deep.resize(stmts, 0);
+        self.func.resize(fns, 0);
+        self.func_deep.resize(fns, 0);
+    }
+}
+
+/// Set in a `Running::fun` that is no name of the program's: of `Machine::names`.
+const CARRIED: u32 = 1 << 31;
 
 impl<P: Clone> Default for Machine<P> {
     fn default() -> Self {
@@ -178,14 +671,23 @@ impl<P: Clone> Default for Machine<P> {
     }
 }
 
-/// A tick's result (run.ts's `TickResult`), read from the machine until its next tick.
+/// A tick's result (the lab's `TickResult`, lang/value.ts), read from the machine until its next tick.
 pub struct Outcome<'a, P> {
     m: &'a Machine<P>,
     prog: &'a Program,
-    /// A top-level variable changed.
+    /// A top-level variable was given another value than it had.
     pub wrote: bool,
-    /// How much work the tick took, in nodes.
+    /// A top-level variable ends the tick with another value than it began it with: what makes the next tick run
+    /// the script whatever it reads. Not so for one written and written back.
+    pub changed: bool,
+    /// The tick went past its limit (`Machine::tick_within`): it sends nothing, and `error` says where it stopped,
+    /// for a bot that is to stop for it. `work` is what it took until then. What it wrote to the bot's variables
+    /// until then stands, until `Machine::undo` puts it back.
+    pub over: bool,
+    /// How much work the tick took, in units (api.rs): what its bot's owner is charged.
     pub work: u32,
+    /// The part of `work` that is the host's answers: their costs (api.rs `host_cost`) and what they charged beyond.
+    pub host: u32,
 }
 
 impl<'a, P> Outcome<'a, P> {
@@ -213,7 +715,78 @@ impl<'a, P> Outcome<'a, P> {
     }
 
     pub fn name(&self, id: u32) -> &'a str {
-        self.prog.str(id)
+        if id & CARRIED != 0 { &self.m.names[(id & !CARRIED) as usize] } else { self.prog.str(id) }
+    }
+
+    /// `work` by the function it was spent in, its calls of other functions apart, by name: `onTick`'s own under its
+    /// name, functions of one name in several files together; in the order each first spent some. Of a tick run with
+    /// the trace: empty without it.
+    /// What each statement that ran took, with all that ran within it: the functions it called, and what the host took
+    /// beside the tick's work (`aside`). By the statement's place, in the order each first began; then each call of
+    /// a function likewise, by the call's place. A statement or call within another is in the other's too. Of a tick
+    /// run with the trace: empty without it.
+    pub fn costs(&self) -> impl Iterator<Item = (Site, u32)> + 'a {
+        let (m, p) = (self.m, self.prog);
+        let stmts = m.costs.stmt_order.iter().map(move |&(s, file)| {
+            let span = p.sspan[s as usize];
+            (Site { at: span.at, end: span.end, file }, m.costs.stmt[s as usize])
+        });
+        stmts.chain(m.costs.call_order.iter().map(move |site| (*site, m.costs.call[site].0)))
+    }
+
+    /// What each function that ran took, with all that ran within it, by its declaration's place, in the order each
+    /// first began: `onTick` first, with the whole tick's.
+    pub fn totals(&self) -> impl Iterator<Item = (Site, u32)> + 'a {
+        let (m, p) = (self.m, self.prog);
+        m.costs.func_order.iter().map(move |&f| {
+            let func = &p.fns[f as usize];
+            (Site { at: func.span.at, end: func.span.end, file: func.file }, m.costs.func[f as usize])
+        })
+    }
+
+    /// A traced tick's nodes, while the machine keeps them (`Machine::set_profile`): empty otherwise.
+    pub fn profile(&self) -> &'a [Node] {
+        &self.m.prof.nodes
+    }
+
+    /// What the host took beside the tick's work (`Host::aside`): in `costs` and `totals` and within the tick's limit,
+    /// not in `work`.
+    pub fn aside(&self) -> u32 {
+        self.m.costs.aside
+    }
+
+    pub fn by(&self) -> Vec<(&'a str, u32)> {
+        let mut out: Vec<(&'a str, u32)> = Vec::with_capacity(self.m.by_order.len());
+        for &f in &self.m.by_order {
+            let name = self.prog.str(self.prog.fns[f as usize].name);
+            let work = self.m.by[f as usize];
+            match out.iter_mut().find(|(n, _)| *n == name) {
+                Some((_, w)) => *w += work,
+                None => out.push((name, work)),
+            }
+        }
+        out
+    }
+
+    /// What the tick sends, as the trace notes it where it was made: "▶ Chop Willow Tree (16, 10)", "waiting: idle";
+    /// empty when it sends nothing.
+    pub fn doing(&self) -> String {
+        let sent = &self.m.sent;
+        if sent.is_empty() {
+            return String::new();
+        }
+        if sent.iter().all(|x| x.idle) {
+            return "waiting: idle".to_owned();
+        }
+        let mut out = String::from("▶ ");
+        for (i, x) in sent.iter().enumerate() {
+            if i > 0 {
+                out.push_str(" · ");
+            }
+            let why = self.text(x.why);
+            out.push_str(if why.is_empty() { x.cmd.as_str() } else { why });
+        }
+        out
     }
 }
 
@@ -231,10 +804,39 @@ impl<P: Clone> Machine<P> {
             flat: Vec::new(),
             frames: Vec::new(),
             error: None,
+            by: Vec::new(),
+            by_order: Vec::new(),
+            costs: Costs::default(),
+            undo: Vec::new(),
+            journalled: Vec::new(),
+            seen: Vec::new(),
+            reading: 0,
+            explained: (0, 0),
+            shared: None,
+            peers: Vec::new(),
+            requests: Vec::new(),
+            released: Vec::new(),
+            over: false,
+            names: Vec::new(),
+            runs: 0,
+            prof: Profile { on: false, nodes: Vec::new(), open: Vec::new(), host: NONE },
         }
     }
 
+    /// Whether a traced tick keeps its nodes (`Outcome::profile`). What it charges is the same either way.
+    pub fn set_profile(&mut self, on: bool) {
+        self.prof.on = on;
+    }
+
+    /// The last tick's nodes (`Outcome::profile`).
+    pub fn profile(&self) -> &[Node] {
+        &self.prof.nodes
+    }
+
     fn clear(&mut self) {
+        self.prof.nodes.clear();
+        self.prof.open.clear();
+        self.prof.host = NONE;
         self.heap.clear();
         self.vals.clear();
         self.marks.clear();
@@ -244,27 +846,129 @@ impl<P: Clone> Machine<P> {
         self.chain.clear();
         self.flat.clear();
         self.error = None;
-    }
-
-    /// A host's context outside a run, and a list for arguments: for asking the host again what a run asked.
-    pub(crate) fn with_cx<R>(&mut self, prog: &Program, f: impl FnOnce(&mut Cx<P>, &mut Vec<Value<P>>) -> R) -> R {
-        self.clear();
-        f(&mut Cx { heap: &mut self.heap, prog }, &mut self.vals)
+        self.undo.clear();
+        self.seen.clear();
+        self.reading = 0;
+        self.shared = None;
+        self.peers.clear();
+        self.requests.clear();
+        for o in self.heap.born.drain(..) {
+            if !o.kept() {
+                empty(&o);
+            }
+        }
+        self.released.clear();
+        self.over = false;
+        self.by_order.clear();
+        self.names.clear();
     }
 
     /// Runs the top level once: the variables' first values, the bot's state, and the constants.
     pub fn start<H: Host<Packet = P>>(&mut self, p: &Program, host: &mut H) -> Result<Bot<P>, Error> {
+        self.start_at(p, host, 0, |_, _| Ok(()))
+    }
+
+    /// `start`, with `bot.memory` as `image` saved it from the top level on.
+    pub fn start_from<H: Host<Packet = P>>(
+        &mut self,
+        p: &Program,
+        host: &mut H,
+        image: &BotImage,
+    ) -> Result<Bot<P>, Error> {
+        self.start_at(p, host, 0, |m, bot| m.load_in(p, bot, image))
+    }
+
+    /// A script edited: `p` started as `start` starts it, then each variable (a `let`) it still declares, by its
+    /// file's path and its name, as `from` has it, a bot of `from_p`; its constants are its own. What `from` keeps
+    /// stays itself: a list is the list it was.
+    pub fn restart<H: Host<Packet = P>>(
+        &mut self,
+        p: &Program,
+        host: &mut H,
+        from_p: &Program,
+        from: &Bot<P>,
+    ) -> Result<Bot<P>, Error> {
+        // What the new start makes is none of what `from` keeps: its serials go on from `from`'s. Its memory is
+        // `from`'s from the top level on, and what its variables hold of it the same objects.
+        let mut copies = Copies::default();
+        let mut bot = self.start_at(p, host, from.serial, |_, bot| {
+            let Value::Obj(root) = copies.copy(&Value::Obj(from.mem.root.clone()), Some(from_p)) else {
+                unreachable!("a Map")
+            };
+            let mem = BotMem {
+                root,
+                kept: 0,
+                dirty: from.mem.dirty.iter().filter_map(|o| copies.by.get(&Rc::as_ptr(o)).cloned()).collect(),
+                keys: from.mem.keys.clone(),
+                gone: from.mem.gone.clone(),
+                next_pid: from.mem.next_pid,
+            };
+            empty(&std::mem::replace(&mut bot.mem, mem).root);
+            let mut objs = std::mem::take(&mut copies.made);
+            let dirty = bot.mem.dirty.len();
+            recount(&bot.globals, &bot.sizes, &mut bot.mem, &mut objs, None);
+            bot.mem.dirty.truncate(dirty);
+            bot.objs = objs;
+            Ok(())
+        })?;
+        for (i, (name, g)) in p.globals().enumerate() {
+            if !g.mutable {
+                continue;
+            }
+            let file = p.file(g.file);
+            let Some(j) = from_p.globals().position(|(n, o)| o.mutable && n == name && from_p.file(o.file) == file)
+            else {
+                continue;
+            };
+            bot.sizes[i] = from.sizes[j];
+            bot.globals[i] = copies.copy(&from.globals[j], Some(from_p));
+        }
+        let mut objs = std::mem::take(&mut bot.objs);
+        objs.extend(copies.made);
+        let (kept, unreached) = recount(&bot.globals, &bot.sizes, &mut bot.mem, &mut objs, None);
+        for o in unreached {
+            empty(&o);
+        }
+        bot.objs = objs;
+        bot.kept = kept;
+        Ok(bot)
+    }
+
+    /// `prepare` gives the bot its memory before the top level runs.
+    fn start_at<H: Host<Packet = P>>(
+        &mut self,
+        p: &Program,
+        host: &mut H,
+        serial: u32,
+        prepare: impl FnOnce(&mut Self, &mut Bot<P>) -> Result<(), Error>,
+    ) -> Result<Bot<P>, Error> {
         self.clear();
-        self.heap.serial = 0;
-        let mut globals: Box<[Value<P>]> = (0..p.globals.len()).map(|_| Value::Undef).collect();
-        let mut r = Run::<H, false>::new(p, self, &mut globals, host);
+        self.heap.serial = serial;
+        let n = p.globals.len();
+        let mut bot = Bot {
+            globals: (0..n).map(|_| Value::Undef).collect(),
+            sizes: vec![0; n].into(),
+            kept: 0,
+            serial: 0,
+            objs: Vec::new(),
+            pending: Vec::new(),
+            mem: BotMem::new(),
+            known: Known::default(),
+        };
+        prepare(self, &mut bot)?;
+        let mut r = Run::<H, false>::new(p, self, &mut bot, host, 0);
         for (i, g) in p.globals.iter().enumerate() {
-            match r.expr(g.init) {
-                Ok(v) => r.g[i] = r.m.heap.keep(&v),
-                Err(_) => return Err(r.m.error.take().expect("a fault's error")),
+            r.file = g.file;
+            let span = r.xspan(g.init);
+            if r.expr(g.init).and_then(|v| r.keep(i, &v, span)).is_err() {
+                let error = r.m.error.take().expect("a fault's error");
+                self.settle(&mut bot);
+                return Err(error);
             }
         }
-        Ok(Bot { globals, serial: self.heap.serial })
+        self.settle(&mut bot);
+        bot.serial = self.heap.serial;
+        Ok(bot)
     }
 
     /// One tick: `onTick` from the top; what it returns is sent. `bot` is updated in place. With `trace`, the marks.
@@ -275,27 +979,204 @@ impl<P: Clone> Machine<P> {
         host: &mut H,
         trace: bool,
     ) -> Outcome<'a, P> {
+        self.tick_within(p, bot, host, trace, BUDGET)
+    }
+
+    /// `tick`, within `limit` units, `BUDGET` at most: what the bot has to spend. Its work and what the host takes
+    /// beside it (`Host::aside`) count against the limit together; past it the tick is `over`.
+    pub fn tick_within<'a, H: Host<Packet = P>>(
+        &'a mut self,
+        p: &'a Program,
+        bot: &mut Bot<P>,
+        host: &mut H,
+        trace: bool,
+        limit: u32,
+    ) -> Outcome<'a, P> {
         self.clear();
         self.heap.serial = bot.serial;
-        let (wrote, work) = if trace {
-            Run::<H, true>::new(p, self, &mut bot.globals, host).tick()
+        let from = BUDGET - limit.min(BUDGET);
+        let (wrote, changed, work, host) = if trace {
+            Run::<H, true>::new(p, self, bot, host, from).tick()
         } else {
-            Run::<H, false>::new(p, self, &mut bot.globals, host).tick()
+            Run::<H, false>::new(p, self, bot, host, from).tick()
         };
         bot.serial = self.heap.serial;
-        Outcome { m: self, prog: p, wrote, work }
+        self.settle(bot);
+        Outcome { m: self, prog: p, wrote, changed, over: self.over, work, host }
     }
+
+    /// The tick's end for its objects: those it made that are kept join the bot's, the rest are emptied; those let go
+    /// of that nothing kept holds now are emptied and leave the bot's. A tick past its limit leaves the second to the
+    /// next, once it is not undone.
+    fn settle(&mut self, bot: &mut Bot<P>) {
+        for o in self.heap.born.drain(..) {
+            o.fresh.set(false);
+            if o.kept() {
+                if o.slot.get() == NOWHERE {
+                    o.slot.set(bot.objs.len() as u32);
+                    bot.objs.push(o);
+                }
+            } else {
+                empty(&o);
+            }
+        }
+        if self.over {
+            bot.pending.append(&mut self.released);
+            return;
+        }
+        let mut gone = std::mem::take(&mut bot.pending);
+        gone.append(&mut self.released);
+        for o in gone {
+            if !o.kept() {
+                unregister(&mut bot.objs, &o);
+                empty(&o);
+            } else if o.slot.get() == NOWHERE {
+                o.slot.set(bot.objs.len() as u32);
+                bot.objs.push(o);
+            }
+        }
+    }
+
+    /// The last tick, of `bot`, undone: the bot's variables and objects as they were before it, as if it had not run.
+    /// For a tick `over` its limit whose bot is to run on.
+    pub fn undo(&mut self, bot: &mut Bot<P>) {
+        while let Some(u) = self.undo.pop() {
+            match u {
+                Undo::Global { i, before, size } => {
+                    bot.globals[i as usize] = before;
+                    bot.sizes[i as usize] = size;
+                }
+                Undo::Item { o, i, before } => {
+                    if let Data::List(items) = &mut *o.data.borrow_mut() {
+                        items[i as usize] = before;
+                    }
+                }
+                Undo::Truncate { o, len } => {
+                    if let Data::List(items) = &mut *o.data.borrow_mut() {
+                        items.truncate(len as usize);
+                    }
+                }
+                Undo::DropFront { o, n } => {
+                    if let Data::List(items) = &mut *o.data.borrow_mut() {
+                        items.drain(..n as usize);
+                    }
+                }
+                Undo::PushBack { o, v } => {
+                    if let Data::List(items) = &mut *o.data.borrow_mut() {
+                        items.push_back(v);
+                    }
+                }
+                Undo::PushFront { o, v } => {
+                    if let Data::List(items) = &mut *o.data.borrow_mut() {
+                        items.push_front(v);
+                    }
+                }
+                Undo::Unput { o, at, was } => {
+                    if let Data::Coll(c) = &mut *o.data.borrow_mut() {
+                        c.unput(at as usize, was);
+                    }
+                }
+                Undo::Val { o, i, before } => {
+                    if let Data::Coll(c) = &mut *o.data.borrow_mut() {
+                        c.vals[i as usize] = before;
+                    }
+                }
+                Undo::Undelete { o, i, at, gone } => {
+                    if let Data::Coll(c) = &mut *o.data.borrow_mut() {
+                        let (key, val, h) = *gone;
+                        c.undelete(i as usize, at as usize, key, val, h);
+                    }
+                }
+                Undo::Whole { o, data } => *o.data.borrow_mut() = Data::Coll(*data),
+                Undo::Bytes { o, before } => o.bytes.set(before),
+                Undo::World { key, before } => {
+                    if let Some(w) = self.shared.as_ref().and_then(|s| s.world.as_ref()) {
+                        w.borrow_mut().put(&key, before);
+                    }
+                }
+                Undo::WorldAll(was) => {
+                    if let Some(w) = self.shared.as_ref().and_then(|s| s.world.as_ref()) {
+                        *w.borrow_mut() = *was;
+                    }
+                }
+            }
+        }
+        self.requests.clear();
+        let mut objs = std::mem::take(&mut bot.objs);
+        objs.append(&mut bot.pending);
+        let (kept, unreached) = recount(&bot.globals, &bot.sizes, &mut bot.mem, &mut objs, None);
+        for o in unreached {
+            empty(&o);
+        }
+        bot.objs = objs;
+        bot.kept = kept;
+    }
+
+    /// A value as a template string shows it, for words: cut at `MAX_MESSAGE`. Of the last tick's
+    /// values, or a bot's state.
+    pub fn show<H: Host<Packet = P>>(&self, p: &Program, host: &H, v: &Value<P>) -> String {
+        let mut out = String::new();
+        show(p, &self.heap, host, &mut out, v, limit_from(0));
+        capped(&mut out, 0);
+        out
+    }
+}
+
+/// A value a bot of `p` keeps, as a bot of another program keeps it: what it holds of `p`'s (text, the calls a command
+/// was made in) its own. Objects are `Copies::copy`'s.
+fn carried<P: Clone>(p: &Program, v: &Value<P>) -> Value<P> {
+    match v {
+        Value::Lit(s) => Value::Kept(Rc::new(p.str(*s).to_owned())),
+        Value::KeptCmd(c) => {
+            let stack = match &c.stack {
+                Stack::Kept(frames) => frames
+                    .iter()
+                    .map(|fr| {
+                        let X::Call { f, .. } = p.x[fr.call as usize] else { unreachable!("a frame's call") };
+                        let s = p.xspan[fr.call as usize];
+                        let site = Site { at: s.at, end: s.end, file: fr.file };
+                        Carried { name: p.str(p.fns[f as usize].name).into(), f, site }
+                    })
+                    .collect(),
+                Stack::Carried(s) => s.clone(),
+                Stack::Frame(_) => unreachable!("a kept command's stack"),
+            };
+            Value::KeptCmd(Rc::new(CmdRec {
+                serial: c.serial,
+                cmd: c.cmd,
+                idle: c.idle,
+                packet: c.packet.clone(),
+                why: carried(p, &c.why),
+                site: c.site,
+                stack: Stack::Carried(stack),
+            }))
+        }
+        v => v.clone(),
+    }
+}
+
+/// A condition's value, and what of `Machine::seen` its evaluation noted.
+struct Reading<P> {
+    v: R<Value<P>>,
+    seen: (usize, usize),
 }
 
 struct Run<'a, H: Host, const T: bool> {
     p: &'a Program,
     m: &'a mut Machine<H::Packet>,
     g: &'a mut [Value<H::Packet>],
+    /// What each top-level variable keeps beside the objects it holds, and all the bot keeps.
+    sizes: &'a mut [u32],
+    kept: &'a mut u64,
+    /// The bot's kept objects (`Bot::objs`).
+    objs: &'a mut Vec<Rc<Obj<H::Packet>>>,
+    mem: &'a mut BotMem<H::Packet>,
+    known: &'a mut Known,
     host: &'a mut H,
     /// Where the running function's locals start in `m.vals`.
     base: usize,
-    /// The running function is the library's: whose source the spans are in.
-    lib: bool,
+    /// The file of the function running: whose source the spans are in.
+    file: u32,
     /// The calls running, onTick aside.
     depth: u32,
     /// The innermost call running, in the heap's frames; NONE for onTick's code.
@@ -307,16 +1188,211 @@ struct Run<'a, H: Host, const T: bool> {
     /// What the last return returned.
     ret: Value<H::Packet>,
     wrote: bool,
+    /// An object made before the tick was changed.
+    changed_obj: bool,
+    /// The work so far, counted from `from`, with what the host took beside it (`Costs::aside`).
     work: u32,
+    from: u32,
+    /// What the tick made, as api.rs's `MAX_MADE` counts it.
+    made: u64,
+    /// The part of `work` that is the host's answers'.
+    host_work: u32,
+    /// The function running, by its index in the program, and the work when it began or last took over: what is
+    /// spent since is its own (`enter`).
+    spender: u32,
+    since: u32,
+    /// This run, by the machine's count: what a Tick read from `bot.now` in it is marked with (`Value::Tick`).
+    run: u32,
 }
 
-/// A value as a template shows it.
-fn show<P, H: Host<Packet = P>>(p: &Program, heap: &Heap<P>, host: &H, out: &mut String, v: &Value<P>) {
+/// Whether JavaScript writes a number's digits with its float formatter: not a whole number below 2^53.
+#[inline]
+fn fraction(n: f64) -> bool {
+    n.is_finite() && !(n.fract() == 0.0 && n.abs() < 9_007_199_254_740_992.0)
+}
+
+/// What a value counts as made, as the host answered it: a text by its units, a list by its items and theirs. A
+/// host's answer is new, its lists the heap's.
+fn made_of<P: Clone>(p: &Program, heap: &Heap<P>, v: &Value<P>) -> u64 {
+    if let Some(s) = str_of(p, heap, v) {
+        return UNIT_BYTES as u64 * utf16_len(s) as u64;
+    }
+    match v {
+        Value::List(_) => {
+            let n = list_len(heap, v).unwrap_or(0);
+            (0..n).map(|i| ITEM_BYTES as u64 + made_of(p, heap, &list_item(p, heap, v, i))).sum()
+        }
+        _ => 0,
+    }
+}
+
+/// A host's argument, or a list's item given as one, that `usable` asks the host of (`Host::lacks`): a def it has not
+/// said the realm has, or for `bot`'s facts a text; None for the rest.
+#[inline]
+fn asks<P: Clone>(known: &Known, x: &Value<P>, bot: bool) -> Option<Value<P>> {
+    match *x {
+        Value::Def { kind, id } => (!known.has(kind, id)).then(|| x.clone()),
+        Value::Lit(_) | Value::Text { .. } | Value::Kept(_) if bot => Some(x.clone()),
+        _ => None,
+    }
+}
+
+/// Goes through a list's items, nested ones too, `ARG_ITEM` each: whether it is or holds a Set or Map, where it
+/// stops.
+fn walk<P: Clone>(p: &Program, heap: &Heap<P>, work: &mut u32, v: &Value<P>, deep: u8) -> Result<bool, Deep> {
+    if matches!(v, Value::Obj(o) if !o.is_list()) {
+        return Ok(true);
+    }
+    let Some(items) = items_of(p, heap, v) else { return Ok(false) };
+    if deep >= MAX_DEPTH {
+        return Err(Deep::Deep);
+    }
+    let mut each = |x: &Value<P>| -> Result<bool, Deep> {
+        spend(work, ARG_ITEM)?;
+        Ok(matches!(x, Value::List(_) | Value::Obj(_)) && walk(p, heap, work, x, deep + 1)?)
+    };
+    match &items {
+        Items::Pool(c) => {
+            for _ in c.iter() {
+                spend(work, ARG_ITEM)?;
+            }
+        }
+        Items::Heap(xs) => {
+            for x in xs.iter() {
+                if each(x)? {
+                    return Ok(true);
+                }
+            }
+        }
+        Items::Home(d) => {
+            if let Data::List(xs) = &**d {
+                for x in xs {
+                    if each(x)? {
+                        return Ok(true);
+                    }
+                }
+            }
+        }
+    }
+    Ok(false)
+}
+
+/// Whether a host's argument is, or holds as a list's item, a text of more than `MAX_HOST_TEXT` characters.
+fn long_text<P: Clone>(p: &Program, heap: &Heap<P>, a: &Value<P>) -> bool {
+    let long = |s: &str| s.len() > MAX_HOST_TEXT && utf16_len(s) > MAX_HOST_TEXT;
+    let text = |x: &Value<P>| str_of(p, heap, x).is_some_and(long);
+    match items_of(p, heap, a) {
+        None => text(a),
+        Some(Items::Pool(c)) => c.iter().any(|c| matches!(*c, ConstVal::Str(s) if long(p.str(s)))),
+        Some(Items::Heap(xs)) => xs.iter().any(text),
+        Some(Items::Home(d)) => matches!(&*d, Data::List(xs) if xs.iter().any(text)),
+    }
+}
+
+/// Going through values stopped: past the work's budget, or past `MAX_DEPTH` lists deep.
+enum Deep {
+    Over,
+    Deep,
+}
+
+impl From<Over> for Deep {
+    fn from(_: Over) -> Self {
+        Deep::Over
+    }
+}
+
+/// A value as a template shows it, charged as it is written (api.rs): a list's item a unit, a text its length, a
+/// fraction `FRACTION`. With `out` None it is only charged. `deep` lists hold it.
+fn show_charged<P: Clone, H: Host<Packet = P>>(
+    p: &Program,
+    heap: &Heap<P>,
+    host: &H,
+    mut out: Option<&mut String>,
+    v: &Value<P>,
+    work: &mut u32,
+    deep: u8,
+) -> Result<(), Deep> {
+    match v {
+        Value::Num(n) | Value::Tick(n, _) => {
+            if fraction(*n) {
+                spend(work, FRACTION)?;
+            }
+            if let Some(o) = out {
+                js_num(o, *n);
+            }
+        }
+        Value::Lit(_) | Value::Text { .. } | Value::Kept(_) => {
+            let s = str_of(p, heap, v).expect("text");
+            spend(work, text_cost(s))?;
+            if let Some(o) = out {
+                o.push_str(s);
+            }
+        }
+        v if list_len(heap, v).is_some() => {
+            if deep >= MAX_DEPTH {
+                return Err(Deep::Deep);
+            }
+            let mut i = 0;
+            while let Some(x) = list_len(heap, v).filter(|&n| i < n).map(|_| list_item(p, heap, v, i)) {
+                spend(work, STEP)?;
+                if i > 0
+                    && let Some(o) = out.as_deref_mut()
+                {
+                    o.push(',');
+                }
+                show_charged(p, heap, host, out.as_deref_mut(), &x, work, deep + 1)?;
+                i += 1;
+            }
+        }
+        v => {
+            if let Some(o) = out {
+                show(p, heap, host, o, v, usize::MAX);
+            }
+        }
+    }
+    Ok(())
+}
+
+/// What comparing two texts costs: a unit per 64 UTF-16 units of the shorter.
+#[inline]
+fn compare_cost(a: &str, b: &str) -> u32 {
+    if a.len() < 1 << TEXT_SHIFT || b.len() < 1 << TEXT_SHIFT {
+        0
+    } else {
+        (utf16_len(a).min(utf16_len(b)) >> TEXT_SHIFT) as u32 * STEP
+    }
+}
+
+/// A value as a template shows it, uncharged: for the trace's words and messages, which stop going through it once
+/// `out` is past `limit` bytes (`capped`), or `MAX_DEPTH` lists deep.
+fn show<P: Clone, H: Host<Packet = P>>(
+    p: &Program,
+    heap: &Heap<P>,
+    host: &H,
+    out: &mut String,
+    v: &Value<P>,
+    limit: usize,
+) {
+    show_in(p, heap, host, out, v, limit, 0)
+}
+
+fn show_in<P: Clone, H: Host<Packet = P>>(
+    p: &Program,
+    heap: &Heap<P>,
+    host: &H,
+    out: &mut String,
+    v: &Value<P>,
+    limit: usize,
+    deep: u8,
+) {
+    if out.len() > limit || deep > MAX_DEPTH {
+        return;
+    }
     match v {
         Value::Undef => out.push_str("undefined"),
         Value::Null => out.push_str("null"),
         Value::Bool(b) => out.push_str(if *b { "true" } else { "false" }),
-        Value::Num(n) => js_num(out, *n),
+        Value::Num(n) | Value::Tick(n, _) => js_num(out, *n),
         Value::Lit(_) | Value::Text { .. } | Value::Kept(_) => out.push_str(str_of(p, heap, v).unwrap_or("")),
         Value::Handle { kind, .. } => {
             out.push('[');
@@ -333,53 +1409,152 @@ fn show<P, H: Host<Packet = P>>(p: &Program, heap: &Heap<P>, host: &H, out: &mut
             out.push_str(DEF_KINDS[*kind as usize]);
             out.push(']');
         }
+        Value::Mem { .. } => out.push_str("[memory]"),
+        Value::Req(_) => out.push_str("[request]"),
+        // As JavaScript writes one in a template.
+        Value::Obj(o) if !o.is_list() => {
+            out.push_str(if o.is_map() == Some(true) { "[object Map]" } else { "[object Set]" })
+        }
         _ => {
-            let n = list_len(v).unwrap_or(0);
+            let n = list_len(heap, v).unwrap_or(0);
             for i in 0..n {
+                if out.len() > limit {
+                    return;
+                }
                 if i > 0 {
                     out.push(',');
                 }
-                show(p, heap, host, out, &list_item(p, heap, v, i));
+                show_in(p, heap, host, out, &list_item(p, heap, v, i), limit, deep + 1);
             }
         }
     }
 }
 
-/// A value as code writes it: lists in brackets, text quoted.
-fn literal<P, H: Host<Packet = P>>(p: &Program, heap: &Heap<P>, host: &H, out: &mut String, v: &Value<P>) {
-    if let Some(n) = list_len(v) {
+/// Where words written from values from `start` of `out` may stop being written: once they reach past `MAX_MESSAGE`
+/// UTF-16 units, which bytes past three a unit are sure to; `capped` cuts them back.
+#[inline]
+fn limit_from(start: usize) -> usize {
+    start + 3 * (MAX_MESSAGE + 1)
+}
+
+/// The words written from `start` of `out` cut to `MAX_MESSAGE` UTF-16 units, "…" ending them when cut.
+fn capped(out: &mut String, start: usize) {
+    if out.len() - start > MAX_MESSAGE {
+        let mut tail = out.split_off(start);
+        text::cut(&mut tail, MAX_MESSAGE);
+        out.push_str(&tail);
+    }
+}
+
+/// A value as a template shows it, charged, written to the end of the heap's text; text the heap holds by way of
+/// `scratch`.
+fn show_onto<P: Clone, H: Host<Packet = P>>(
+    p: &Program,
+    heap: &mut Heap<P>,
+    scratch: &mut String,
+    host: &H,
+    v: &Value<P>,
+    work: &mut u32,
+) -> Result<(), Deep> {
+    match v {
+        Value::Lit(s) => {
+            let s = p.str(*s);
+            spend(work, text_cost(s))?;
+            heap.text.push_str(s);
+            Ok(())
+        }
+        Value::Kept(s) => {
+            spend(work, text_cost(s))?;
+            heap.text.push_str(s);
+            Ok(())
+        }
+        Value::Num(n) | Value::Tick(n, _) => {
+            if fraction(*n) {
+                spend(work, FRACTION)?;
+            }
+            js_num(&mut heap.text, *n);
+            Ok(())
+        }
+        v => {
+            scratch.clear();
+            show_charged(p, heap, host, Some(scratch), v, work, 0)?;
+            heap.text.push_str(scratch);
+            Ok(())
+        }
+    }
+}
+
+/// A value as code writes it: lists in brackets, text quoted; for a message, cut at `MAX_MESSAGE` (`capped`).
+fn literal<P: Clone, H: Host<Packet = P>>(
+    p: &Program,
+    heap: &Heap<P>,
+    host: &H,
+    out: &mut String,
+    v: &Value<P>,
+    limit: usize,
+) {
+    literal_in(p, heap, host, out, v, limit, 0)
+}
+
+fn literal_in<P: Clone, H: Host<Packet = P>>(
+    p: &Program,
+    heap: &Heap<P>,
+    host: &H,
+    out: &mut String,
+    v: &Value<P>,
+    limit: usize,
+    deep: u8,
+) {
+    if out.len() > limit {
+        return;
+    }
+    if deep > MAX_DEPTH {
+        out.push('…');
+        return;
+    }
+    if let Some(n) = list_len(heap, v) {
         out.push('[');
         for i in 0..n {
+            if out.len() > limit {
+                return;
+            }
             if i > 0 {
                 out.push_str(", ");
             }
-            literal(p, heap, host, out, &list_item(p, heap, v, i));
+            literal_in(p, heap, host, out, &list_item(p, heap, v, i), limit, deep + 1);
         }
         out.push(']');
     } else if let Some(s) = str_of(p, heap, v) {
         json_str(out, s);
     } else {
-        show(p, heap, host, out, v);
+        show(p, heap, host, out, v, limit);
     }
 }
 
-/// A value in words: a list as "a, b or c".
-fn value_text<P, H: Host<Packet = P>>(p: &Program, heap: &Heap<P>, host: &H, v: &Value<P>) -> String {
+/// A value in words: a list as "a, b or c"; cut at `MAX_MESSAGE`.
+fn value_text<P: Clone, H: Host<Packet = P>>(p: &Program, heap: &Heap<P>, host: &H, v: &Value<P>) -> String {
     let mut out = String::new();
-    match list_len(v) {
+    let limit = limit_from(0);
+    match list_len(heap, v) {
         Some(n) if n > 1 => {
             for i in 0..n - 1 {
+                if out.len() > limit {
+                    break;
+                }
                 if i > 0 {
                     out.push_str(", ");
                 }
-                show(p, heap, host, &mut out, &list_item(p, heap, v, i));
+                show(p, heap, host, &mut out, &list_item(p, heap, v, i), limit);
             }
-            out.push_str(" or ");
-            show(p, heap, host, &mut out, &list_item(p, heap, v, n - 1));
+            if out.len() <= limit {
+                out.push_str(" or ");
+                show(p, heap, host, &mut out, &list_item(p, heap, v, n - 1), limit);
+            }
         }
-        Some(n) => show(p, heap, host, &mut out, &if n == 1 { list_item(p, heap, v, 0) } else { Value::Undef }),
-        None => show(p, heap, host, &mut out, v),
+        Some(n) => show(p, heap, host, &mut out, &if n == 1 { list_item(p, heap, v, 0) } else { Value::Undef }, limit),
+        None => show(p, heap, host, &mut out, v, limit),
     }
+    capped(&mut out, 0);
     out
 }
 
@@ -451,36 +1626,96 @@ impl<'a, H: Host, const T: bool> Run<'a, H, T>
 where
     H::Packet: Clone,
 {
-    fn new(p: &'a Program, m: &'a mut Machine<H::Packet>, g: &'a mut [Value<H::Packet>], host: &'a mut H) -> Self {
+    /// A run whose work counts from `from`: the tick's budget less its limit, so that past the limit is past the
+    /// budget.
+    fn new(
+        p: &'a Program,
+        m: &'a mut Machine<H::Packet>,
+        bot: &'a mut Bot<H::Packet>,
+        host: &'a mut H,
+        from: u32,
+    ) -> Self {
+        m.by.clear();
+        if T {
+            m.by.resize(p.fns.len(), 0);
+            m.costs.begin(p.s.len(), p.fns.len());
+        } else {
+            m.costs.begin(0, 0);
+        }
+        m.runs = m.runs.checked_add(1).unwrap_or_else(|| {
+            m.journalled.fill(0);
+            1
+        });
+        let run = m.runs;
+        if m.journalled.len() < bot.globals.len() {
+            m.journalled.resize(bot.globals.len(), 0);
+        }
         Run {
             p,
             m,
-            g,
+            g: &mut bot.globals,
+            sizes: &mut bot.sizes,
+            kept: &mut bot.kept,
+            objs: &mut bot.objs,
+            mem: &mut bot.mem,
+            known: &mut bot.known,
             host,
             base: 0,
-            lib: false,
+            file: p.fns[p.main as usize].file,
             depth: 0,
             frame: NONE,
             null_from: NullFrom::None,
             returned_at: None,
             ret: Value::Undef,
             wrote: false,
-            work: 0,
+            changed_obj: false,
+            work: from,
+            from,
+            made: 0,
+            host_work: 0,
+            spender: p.main,
+            since: from,
+            run,
         }
     }
 
-    fn tick(mut self) -> (bool, u32) {
+    /// The work since the last call is the spender's; `f` runs from here. The function that ran. Kept with the trace
+    /// only: a run without it pays nothing for it.
+    #[inline]
+    fn enter(&mut self, f: u32) -> u32 {
+        if !T {
+            return f;
+        }
+        let was = self.spender;
+        if self.work > self.since {
+            let by = &mut self.m.by[was as usize];
+            if *by == 0 {
+                self.m.by_order.push(was);
+            }
+            *by += self.work - self.since;
+        }
+        self.since = self.work;
+        self.spender = f;
+        was
+    }
+
+    fn tick(mut self) -> (bool, bool, u32, u32) {
         let main = self.p.main;
         let span = self.p.fns[main as usize].span;
         let base = self.m.vals.len();
         if let Ok(v) = self.call(main, base, 0, span) {
             let _ = self.finish(v);
         }
+        if T {
+            // `onTick`'s is the whole tick's: its call, and what it returned being sent.
+            self.m.costs.func[main as usize] = self.work - self.from;
+        }
         if self.m.error.is_some() {
             self.m.sent.clear();
             self.m.chain.clear();
         }
-        (self.wrote, self.work)
+        self.enter(main);
+        (self.wrote, self.changed(), self.work - self.from - self.m.costs.aside, self.host_work)
     }
 
     /// What onTick returned, sent: its commands in order, lists flattened, done() dropped.
@@ -494,11 +1729,16 @@ where
             return Err(self.fault(at, "onTick returned no action.".into()));
         }
         let mut flat = std::mem::take(&mut self.m.flat);
-        let ok = self.flatten(&v, &mut flat);
-        if !ok {
+        let ok = self.flatten(&v, &mut flat, 0);
+        if !matches!(ok, Ok(true)) {
             self.m.flat = flat;
+            match ok {
+                Err(Deep::Over) => return Err(self.over(at)),
+                Err(Deep::Deep) => return Err(self.too_deep(at)),
+                _ => {}
+            }
             let mut msg = String::from("Not an action: ");
-            literal(self.p, &self.m.heap, &*self.host, &mut msg, &v);
+            literal(self.p, &self.m.heap, &*self.host, &mut msg, &v, limit_from(0));
             msg.push('.');
             return Err(self.fault(at, msg));
         }
@@ -510,7 +1750,7 @@ where
         for (i, c) in flat.iter().enumerate() {
             let rec = cmd_of(&self.m.heap, c).expect("flattened to commands");
             let why = Self::text_of(self.p, &self.m.heap, &mut self.m.out, &rec.why);
-            self.m.sent.push(Sent { packet: rec.packet.clone(), cmd: rec.cmd, why, site: rec.site });
+            self.m.sent.push(Sent { packet: rec.packet.clone(), cmd: rec.cmd, idle: rec.idle, why, site: rec.site });
             if T {
                 let state = if rec.idle { GoalState::Wait } else { GoalState::Run };
                 let fun = self.p.cmd_names[rec.cmd as usize];
@@ -520,17 +1760,23 @@ where
                 match &rec.stack {
                     Stack::Frame(f) => frames_of(&self.m.heap.frames, *f, &mut self.m.frames),
                     Stack::Kept(s) => self.m.frames.extend_from_slice(s),
+                    // Made in a program edited since: its calls as they were, by their names then.
+                    Stack::Carried(s) => {
+                        for c in s.iter() {
+                            let fun = CARRIED | self.m.names.len() as u32;
+                            self.m.names.push(c.name.clone());
+                            self.m.chain.push(Running { fun, f: Some(c.f), site: c.site });
+                        }
+                    }
                 }
                 for fr in self.m.frames.drain(..) {
-                    let X::Call { f, imported, .. } = self.p.x[fr.call as usize] else {
-                        unreachable!("a frame's call")
-                    };
+                    let X::Call { f, .. } = self.p.x[fr.call as usize] else { unreachable!("a frame's call") };
                     let s = self.p.xspan[fr.call as usize];
-                    let site = Site { at: s.at, end: s.end, lib: fr.lib };
-                    self.m.chain.push(Running { fun: self.p.fns[f as usize].name, imported, site });
+                    let site = Site { at: s.at, end: s.end, file: fr.file };
+                    self.m.chain.push(Running { fun: self.p.fns[f as usize].name, f: Some(f), site });
                 }
                 let fun = self.p.cmd_names[rec.cmd as usize];
-                self.m.chain.push(Running { fun, imported: false, site: rec.site });
+                self.m.chain.push(Running { fun, f: None, site: rec.site });
             }
         }
         flat.clear();
@@ -538,18 +1784,33 @@ where
         Ok(())
     }
 
-    fn flatten(&self, v: &Value<H::Packet>, out: &mut Vec<Value<H::Packet>>) -> bool {
+    /// A returned action's commands, in order, into `out`: false when it is not an action. Each item costs a unit.
+    fn flatten(&mut self, v: &Value<H::Packet>, out: &mut Vec<Value<H::Packet>>, deep: u8) -> Result<bool, Deep> {
         match v {
-            Value::Null => true,
+            Value::Null => Ok(true),
             Value::Cmd(_) | Value::KeptCmd(_) => {
                 out.push(v.clone());
-                true
+                Ok(true)
             }
-            _ => match list_len(v) {
-                Some(n) => (0..n).all(|i| self.flatten(&list_item(self.p, &self.m.heap, v, i), out)),
-                None => false,
+            _ => match list_len(&self.m.heap, v) {
+                Some(_) if deep >= MAX_DEPTH => Err(Deep::Deep),
+                Some(n) => {
+                    for i in 0..n {
+                        spend(&mut self.work, STEP)?;
+                        if !self.flatten(&list_item(self.p, &self.m.heap, v, i), out, deep + 1)? {
+                            return Ok(false);
+                        }
+                    }
+                    Ok(true)
+                }
+                None => Ok(false),
             },
         }
+    }
+
+    #[cold]
+    fn too_deep(&mut self, at: Span) -> Stop {
+        self.fault(at, format!("Lists nested more than {MAX_DEPTH} deep."))
     }
 
     /// A text value, copied into the result's text.
@@ -560,9 +1821,17 @@ where
     }
 
     #[cold]
-    fn fault(&mut self, at: Span, message: String) -> Stop {
-        self.m.error = Some(Error { site: Site { at: at.at, end: at.end, lib: self.lib }, message });
+    fn fault(&mut self, at: Span, mut message: String) -> Stop {
+        text::cut(&mut message, MAX_MESSAGE);
+        self.m.error = Some(Error { site: Site { at: at.at, end: at.end, file: self.file }, message });
         Stop::Fault
+    }
+
+    /// The fault of a tick past its budget.
+    #[cold]
+    fn over(&mut self, at: Span) -> Stop {
+        self.m.over = true;
+        self.fault(at, RUNAWAY.to_owned())
     }
 
     /// A fault whose message is a host's text.
@@ -574,30 +1843,330 @@ where
 
     /// Faults on an argument, from `base` on the value stack, that the realm running cannot use: a def, or for `bot`'s
     /// facts a skill's name, of another realm's alone. A list's items are its arguments too.
+    /// A list's items, nested ones too, cost `ARG_ITEM` each. The host takes no Set or Map, alone or in a list.
     fn usable(&mut self, e: u32, base: usize, bot: bool) -> R<()> {
         for i in base..self.m.vals.len() {
-            let a = self.m.vals[i].clone();
-            match list_len(&a) {
-                Some(n) => {
-                    for j in 0..n {
-                        let x = list_item(self.p, &self.m.heap, &a, j);
-                        self.usable_one(e, &x, bot)?;
-                    }
+            let a = &self.m.vals[i];
+            if !matches!(a, Value::List(_) | Value::Obj(_)) {
+                if let Some(x) = asks(self.known, a, bot) {
+                    self.usable_one(e, &x)?;
                 }
-                None => self.usable_one(e, &a, bot)?,
+                continue;
+            }
+            let a = a.clone();
+            let coll = match walk(self.p, &self.m.heap, &mut self.work, &a, 0) {
+                Ok(coll) => coll,
+                Err(Deep::Over) => return Err(self.over(self.xspan(e))),
+                Err(Deep::Deep) => return Err(self.too_deep(self.xspan(e))),
+            };
+            if coll {
+                return Err(
+                    self.fault(self.xspan(e), "The game takes a list, not a Set or Map: spread it, [...s].".into())
+                );
+            }
+            let n = list_len(&self.m.heap, &a).expect("a list");
+            for j in 0..n {
+                let x = match items_of(self.p, &self.m.heap, &a) {
+                    Some(Items::Pool(c)) => match c[j] {
+                        ConstVal::Str(s) if bot => Some(Value::Lit(s)),
+                        _ => None,
+                    },
+                    Some(Items::Heap(xs)) => asks(self.known, &xs[j], bot),
+                    Some(Items::Home(d)) => match &*d {
+                        Data::List(xs) => asks(self.known, &xs[j], bot),
+                        Data::Coll(_) => None,
+                    },
+                    None => None,
+                };
+                if let Some(x) = x {
+                    self.usable_one(e, &x)?;
+                }
             }
         }
         Ok(())
     }
 
+    /// A profiled tick's node begun here (`Profile`); NONE when the tick keeps none.
     #[inline]
-    fn usable_one(&mut self, e: u32, x: &Value<H::Packet>, bot: bool) -> R<()> {
-        if !matches!(x, Value::Def { .. }) && !(bot && str_of(self.p, &self.m.heap, x).is_some()) {
+    fn open(&mut self, kind: NodeKind, at: Span, fun: u32) -> u32 {
+        if !T || !self.m.prof.on {
+            return NONE;
+        }
+        let w = self.work - self.from;
+        let pr = &mut self.m.prof;
+        let i = pr.nodes.len() as u32;
+        let parent = if kind == NodeKind::Route { pr.host } else { pr.open.last().copied().unwrap_or(NONE) };
+        let site = Site { at: at.at, end: at.end, file: self.file };
+        pr.nodes.push(Node { kind, parent, site, fun, start: w, end: w });
+        match kind {
+            NodeKind::Call | NodeKind::Stmt => {
+                pr.host = NONE;
+                pr.open.push(i);
+            }
+            NodeKind::Host => pr.host = i,
+            NodeKind::Route => {}
+        }
+        i
+    }
+
+    /// Node `i` is over, as far as it has come; a call's or a statement's ends here.
+    #[inline]
+    fn reach(&mut self, i: u32) {
+        if i == NONE {
+            return;
+        }
+        let w = self.work - self.from;
+        let pr = &mut self.m.prof;
+        pr.nodes[i as usize].end = w;
+        if matches!(pr.nodes[i as usize].kind, NodeKind::Call | NodeKind::Stmt) {
+            pr.open.pop();
+            pr.host = NONE;
+        }
+    }
+
+    /// The host's answer under way, begun here if it has not been.
+    #[inline]
+    fn host_node(&mut self, at: Span) -> u32 {
+        if !T || !self.m.prof.on {
+            return NONE;
+        }
+        if self.m.prof.host == NONE { self.open(NodeKind::Host, at, NONE) } else { self.m.prof.host }
+    }
+
+    /// Before the host answers: its text arguments, alone or a list's items, within `MAX_HOST_TEXT`, and its cost.
+    fn ask(&mut self, at: Span, base: usize, cost: u32) -> R<()> {
+        for i in base..self.m.vals.len() {
+            if long_text(self.p, &self.m.heap, &self.m.vals[i]) {
+                return Err(self.fault(at, format!("More than {MAX_HOST_TEXT} characters of text asked of the game.")));
+            }
+        }
+        self.host_work = self.host_work.saturating_add(cost);
+        if T && self.m.prof.on {
+            self.m.prof.host = NONE;
+        }
+        let node = self.host_node(at);
+        let r = self.charge(cost, |_| at);
+        self.reach(node);
+        r
+    }
+
+    /// What the host gave as it answered (`Cx::work`, `Cx::fault`): its fault, else what it charged.
+    fn settle(&mut self, at: Span, gave: (u32, Option<String>)) -> R<()> {
+        let r = self.settle_in(at, gave);
+        if T && self.m.prof.on {
+            self.m.prof.host = NONE;
+        }
+        r
+    }
+
+    fn settle_in(&mut self, at: Span, (charged, fault): (u32, Option<String>)) -> R<()> {
+        let node = self.host_node(at);
+        // What the host took beside the work is within the limit as the work is, and no function's own.
+        if let Some(text) = self.host.said()
+            && T
+        {
+            let off = self.m.out.len();
+            self.m.out.push_str(&text);
+            capped(&mut self.m.out, off);
+            let text = TextSpan { off: off as u32, len: (self.m.out.len() - off) as u32 };
+            self.mark(at, MarkKind::Said { text });
+        }
+        let aside = self.host.aside();
+        if aside > 0 {
+            let route = self.open(NodeKind::Route, at, NONE);
+            self.m.costs.aside = self.m.costs.aside.saturating_add(aside);
+            self.work = self.work.saturating_add(aside);
+            self.since = self.since.saturating_add(aside);
+            self.reach(route);
+        }
+        if let Some(message) = fault {
+            self.reach(node);
+            return Err(self.fault(at, message));
+        }
+        self.host_work = self.host_work.saturating_add(charged);
+        let r = self.charge(charged, |_| at);
+        self.reach(node);
+        r
+    }
+
+    /// After the host answered: what it gave (`settle`), a list's items, and what it made.
+    fn answered(&mut self, at: Span, gave: (u32, Option<String>), v: &Value<H::Packet>) -> R<()> {
+        let r = self.answered_in(at, gave, v);
+        if T && self.m.prof.on {
+            self.m.prof.host = NONE;
+        }
+        r?;
+        let made = made_of(self.p, &self.m.heap, v);
+        self.make(made, at)
+    }
+
+    /// `answered`'s answer: what the host gave, and the list's items.
+    fn answered_in(&mut self, at: Span, gave: (u32, Option<String>), v: &Value<H::Packet>) -> R<()> {
+        self.settle_in(at, gave)?;
+        if let Some(n) = list_len(&self.m.heap, v) {
+            let node = self.host_node(at);
+            let items = (n as u32).saturating_mul(ANSWER_ITEM);
+            self.host_work = self.host_work.saturating_add(items);
+            let r = self.charge(items, |_| at);
+            self.reach(node);
+            r?;
+        }
+        Ok(())
+    }
+
+    #[cold]
+    fn too_long(&mut self, e: u32) -> Stop {
+        self.fault(self.xspan(e), format!("A list of more than {MAX_LIST} items."))
+    }
+
+    /// The list of the `n` values from `base` on the value stack, its items `depth` deep, moved to the heap.
+    fn list_made(&mut self, e: u32, base: usize, n: usize, depth: u8) -> R<Value<H::Packet>> {
+        if depth >= MAX_DEPTH {
+            return Err(self.fault(self.xspan(e), format!("Lists nested more than {MAX_DEPTH} deep.")));
+        }
+        self.make(ITEM_BYTES as u64 * n as u64, self.xspan(e))?;
+        let m = &mut *self.m;
+        let off = m.heap.lists.len();
+        m.heap.lists.extend(m.vals.drain(base..));
+        Ok(m.heap.list_from(off, depth + 1))
+    }
+
+    /// Counts what the tick made, as `MAX_MADE` counts it.
+    #[inline]
+    fn make(&mut self, bytes: u64, at: Span) -> R<()> {
+        self.made += bytes;
+        if self.made > MAX_MADE as u64 {
+            return Err(self.fault(at, format!("More than {} MB of lists and text made in one tick.", MAX_MADE >> 20)));
+        }
+        Ok(())
+    }
+
+    /// A text made, within `MAX_TEXT`, counted as made.
+    fn made_text(&mut self, at: Span, s_units: usize) -> R<()> {
+        if s_units > MAX_TEXT {
+            return Err(self.fault(at, format!("A text of more than {MAX_TEXT} characters.")));
+        }
+        self.make(UNIT_BYTES as u64 * s_units as u64, at)
+    }
+
+    /// `a === b`, two texts compared costing as `compare_cost` does.
+    fn same_charged(&mut self, a: &Value<H::Packet>, b: &Value<H::Packet>, at: Span) -> R<bool> {
+        if let (Some(x), Some(y)) = (str_of(self.p, &self.m.heap, a), str_of(self.p, &self.m.heap, b)) {
+            let cost = compare_cost(x, y);
+            self.charge(cost, |_| at)?;
+        }
+        Ok(self.same(a, b, false))
+    }
+
+    /// Whether the tick leaves the bot's state otherwise than it found it: a top-level variable it wrote with another
+    /// value than it found in it, each by what it held first (`Machine::undo`'s), compared as an assignment compares,
+    /// at no charge, in steps bounded by what a bot keeps (`MAX_KEPT`); or an object made before it changed, which
+    /// counts however it was changed.
+    fn changed(&self) -> bool {
+        if self.changed_obj {
+            return true;
+        }
+        let mut seen = vec![false; self.g.len()];
+        self.wrote
+            && self.m.undo.iter().any(|u| {
+                let Undo::Global { i, before, .. } = u else { return false };
+                let i = *i as usize;
+                !std::mem::replace(&mut seen[i], true) && !self.same(before, &self.g[i], false)
+            })
+    }
+
+    fn keeper(&mut self) -> Keep<'_, H::Packet> {
+        Keep {
+            prog: self.p,
+            heap: &mut self.m.heap,
+            work: &mut self.work,
+            kept: &mut *self.kept,
+            released: &mut self.m.released,
+            mem: None,
+        }
+    }
+
+    /// `keeper` for `bot.memory`.
+    fn mem_keeper(&mut self) -> Keep<'_, H::Packet> {
+        Keep {
+            prog: self.p,
+            heap: &mut self.m.heap,
+            work: &mut self.work,
+            kept: &mut self.mem.kept,
+            released: &mut self.m.released,
+            mem: Some(MemKeep { dirty: &mut self.mem.dirty, gone: &mut self.mem.gone, run: self.run }),
+        }
+    }
+
+    /// Top-level variable `i`'s value `before` a write, journalled where it is the tick's first.
+    #[inline]
+    fn journal_global(&mut self, i: usize, before: Value<H::Packet>) {
+        if self.m.journalled[i] != self.run {
+            self.m.journalled[i] = self.run;
+            self.m.undo.push(Undo::Global { i: i as u32, before, size: self.sizes[i] });
+        }
+    }
+
+    /// A value written to top-level variable `i`, kept: its text and commands its own, an object held by one kept
+    /// place more (`Keep`); within `MAX_KEPT` with the rest.
+    fn keep(&mut self, i: usize, v: &Value<H::Packet>, at: Span) -> R<()> {
+        let mut k = self.keeper();
+        let kept = match k.homed(v).map_err(Halt::from).and_then(|x| k.adopt(&x).map(|_| x)) {
+            Ok(x) => x,
+            Err(_) => return Err(self.over(at)),
+        };
+        let size = match &kept {
+            Value::Obj(_) => 0,
+            x => extra(self.p, &self.m.heap, x),
+        };
+        let before = std::mem::replace(&mut self.g[i], kept);
+        self.keeper().release(&before);
+        *self.kept = *self.kept - self.sizes[i] as u64 + size;
+        self.journal_global(i, before);
+        self.sizes[i] = size as u32;
+        self.within_kept(at)
+    }
+
+    /// Faults where the bot keeps more than `MAX_KEPT`, once what it keeps is counted again from its variables: objects
+    /// holding each other in a ring that none reaches count until then.
+    fn within_kept(&mut self, at: Span) -> R<()> {
+        if *self.kept <= MAX_KEPT as u64 && self.mem.kept <= MAX_MEMORY as u64 {
             return Ok(());
         }
+        let kept = self.count_again();
+        if self.work > BUDGET {
+            return Err(self.over(at));
+        }
+        if kept > MAX_KEPT as u64 {
+            return Err(self.fault(at, format!("More than {} KB kept between ticks.", MAX_KEPT >> 10)));
+        }
+        if self.mem.kept > MAX_MEMORY as u64 {
+            return Err(self.fault(at, format!("More than {} KB in bot.memory.", MAX_MEMORY >> 10)));
+        }
+        Ok(())
+    }
+
+    /// What the bot keeps counted again from its variables and memory (`recount`), for a unit an item: what its
+    /// variables keep.
+    fn count_again(&mut self) -> u64 {
+        let mut objs = std::mem::take(self.objs);
+        let unlisted = self.m.heap.born.iter().chain(&self.m.released).filter(|o| o.slot.get() == NOWHERE);
+        objs.extend(unlisted.cloned());
+        let (kept, unreached) = recount(self.g, self.sizes, self.mem, &mut objs, Some(&mut self.work));
+        *self.objs = objs;
+        *self.kept = kept;
+        self.m.released.extend(unreached);
+        kept
+    }
+
+    /// `usable`'s question of the host, of a def or text (`asks`).
+    fn usable_one(&mut self, e: u32, x: &Value<H::Packet>) -> R<()> {
         let m = &mut *self.m;
-        if let Some(why) = self.host.lacks(&mut Cx { heap: &mut m.heap, prog: self.p }, x) {
+        if let Some(why) = self.host.lacks(&mut Cx::new(&mut m.heap, self.p, BUDGET - self.work), x) {
             return Err(self.fault_text(self.xspan(e), &why));
+        }
+        if let Value::Def { kind, id } = *x {
+            self.known.add(kind, id);
         }
         Ok(())
     }
@@ -609,25 +2178,30 @@ where
 
     #[inline]
     fn count(&mut self, at: impl FnOnce(&Self) -> Span) -> R<()> {
-        self.work += 1;
+        self.charge(STEP, at)
+    }
+
+    /// Charges `n` units of work (api.rs): a fault past the tick's budget, at `at`.
+    #[inline]
+    fn charge(&mut self, n: u32, at: impl FnOnce(&Self) -> Span) -> R<()> {
+        self.work = self.work.saturating_add(n);
         if self.work > BUDGET {
             let at = at(self);
-            return Err(
-                self.fault(at, format!("More than {BUDGET} steps of work in one tick: a loop that never ends?"))
-            );
+            return Err(self.over(at));
         }
         Ok(())
     }
 
     #[inline]
     fn mark(&mut self, at: Span, kind: MarkKind) {
-        self.m.marks.push(Mark { site: Site { at: at.at, end: at.end, lib: self.lib }, kind });
+        self.m.marks.push(Mark { site: Site { at: at.at, end: at.end, file: self.file }, kind });
     }
 
     #[inline]
     fn num(&mut self, at: Span, v: &Value<H::Packet>) -> R<f64> {
         match v {
             Value::Num(n) => Ok(*n),
+            Value::Tick(..) => Err(self.fault(at, "A Tick is no number: use isAfter, isBefore or after.".into())),
             _ => Err(self.fault(at, "Not a number.".into())),
         }
     }
@@ -647,20 +2221,62 @@ where
     }
 
     /// Runs a function whose arguments are on the value stack from `base`.
+    /// `call`, what it took kept with the trace (`Costs`).
+    #[inline]
     fn call(&mut self, f: u32, base: usize, nargs: u32, at: Span) -> R<Value<H::Packet>> {
+        if !T {
+            return self.call_in(f, base, nargs, at);
+        }
+        let from = self.work;
+        let c = &mut self.m.costs;
+        if c.func_deep[f as usize] == 0 && c.func[f as usize] == 0 && !c.func_order.contains(&f) {
+            c.func_order.push(f);
+        }
+        c.func_deep[f as usize] += 1;
+        // Where it is called: the tick's own call of `onTick` is nowhere in the code.
+        let site = Site { at: at.at, end: at.end, file: self.file };
+        let called = at != self.p.fns[f as usize].span;
+        if called {
+            let n = c.call.len();
+            let e = c.call.entry(site).or_insert((0, 0));
+            e.1 += 1;
+            if c.call.len() > n {
+                c.call_order.push(site);
+            }
+        }
+        let node = self.open(NodeKind::Call, at, f);
+        let r = self.call_in(f, base, nargs, at);
+        self.reach(node);
+        let c = &mut self.m.costs;
+        let took = self.work - from;
+        c.func_deep[f as usize] -= 1;
+        if c.func_deep[f as usize] == 0 {
+            c.func[f as usize] += took;
+        }
+        if called {
+            let e = c.call.get_mut(&site).expect("the call begun");
+            e.1 -= 1;
+            if e.1 == 0 {
+                e.0 += took;
+            }
+        }
+        r
+    }
+
+    fn call_in(&mut self, f: u32, base: usize, nargs: u32, at: Span) -> R<Value<H::Packet>> {
         if self.depth > MAX_CALLS {
             return Err(self.fault(at, "Functions call each other too deep.".into()));
         }
         let func = &self.p.fns[f as usize];
         self.m.vals.truncate(base + nargs.min(func.params) as usize);
         self.m.vals.resize(base + func.slots as usize, Value::Undef);
-        let (body, n, library) = (func.body, func.n, func.library);
+        let (body, n, file) = (func.body, func.n, func.file);
         let outer = self.base;
         self.base = base;
-        let caller = self.lib;
-        self.lib = library;
+        let caller = self.file;
+        self.file = file;
         let s = self.block(body, n)?;
-        self.lib = caller;
+        self.file = caller;
         self.base = outer;
         self.m.vals.truncate(base);
         if s == Sig::Return {
@@ -680,7 +2296,33 @@ where
         Ok(Sig::Normal)
     }
 
+    /// `stmt`, what it took kept with the trace (`Costs`).
+    #[inline]
     fn stmt(&mut self, s: u32) -> R<Sig> {
+        if !T {
+            return self.stmt_in(s);
+        }
+        let from = self.work;
+        let file = self.file;
+        let c = &mut self.m.costs;
+        if c.stmt_deep[s as usize] == 0 && c.stmt[s as usize] == 0 {
+            c.stmt_order.push((s, file));
+        }
+        c.stmt_deep[s as usize] += 1;
+        let node = self.open(NodeKind::Stmt, self.p.sspan[s as usize], NONE);
+        let r = self.stmt_in(s);
+        self.reach(node);
+        let c = &mut self.m.costs;
+        c.stmt_deep[s as usize] -= 1;
+        if c.stmt_deep[s as usize] == 0 {
+            c.stmt[s as usize] += self.work - from;
+        }
+        r
+    }
+
+    fn stmt_in(&mut self, s: u32) -> R<Sig> {
+        #[cfg(feature = "measure-nodes")]
+        let _kind = crate::measure::enter(crate::measure::stmt(&self.p.s[s as usize]));
         self.count(|r| r.p.sspan[s as usize])?;
         let span = self.p.sspan[s as usize];
         if T {
@@ -715,8 +2357,32 @@ where
                         self.arith(span, op, &old, &v)?
                     }
                 };
-                if !self.same(&self.g[i], &next, false) {
-                    self.g[i] = self.m.heap.keep(&next);
+                if matches!(
+                    next,
+                    Value::Undef
+                        | Value::Null
+                        | Value::Bool(_)
+                        | Value::Num(_)
+                        | Value::Handle { .. }
+                        | Value::Def { .. }
+                        | Value::Mem { .. }
+                ) {
+                    // Kept as it is, at no cost (`keep`), compared with a text at none (`same_charged`).
+                    if !self.same(&self.g[i], &next, false) {
+                        *self.kept -= self.sizes[i] as u64;
+                        let before = std::mem::replace(&mut self.g[i], next);
+                        if matches!(before, Value::Obj(_)) {
+                            self.keeper().release(&before);
+                        }
+                        self.journal_global(i, before);
+                        self.sizes[i] = 0;
+                        self.wrote = true;
+                    }
+                    return Ok(Sig::Normal);
+                }
+                let old = self.g[i].clone();
+                if !self.same_charged(&old, &next, span)? {
+                    self.keep(i, &next, span)?;
                     self.wrote = true;
                 }
                 Ok(Sig::Normal)
@@ -726,8 +2392,8 @@ where
                 Ok(Sig::Normal)
             }
             S::If { c, then, nthen, els, nels } => {
-                let v = self.expr(c)?;
-                let holds = self.truthy(&v);
+                let read = self.reading(c);
+                let holds = self.truthy(&read.v?);
                 if T {
                     let parts = self.is_join(c);
                     self.mark(self.xspan(c), MarkKind::If { holds, parts });
@@ -739,10 +2405,11 @@ where
                 } else {
                     Sig::Normal
                 };
-                if r == Sig::Return && matches!(self.ret, Value::Null) {
-                    let ret = std::mem::replace(&mut self.ret, Value::Undef);
-                    self.explain(c, holds)?;
-                    self.ret = ret;
+                if T && r == Sig::Return && matches!(self.ret, Value::Null) {
+                    self.explain(c, holds, read.seen);
+                }
+                if T {
+                    self.m.seen.truncate(read.seen.0);
                 }
                 Ok(r)
             }
@@ -772,19 +2439,36 @@ where
             }
             S::For { slot, of, body, n } => {
                 let list = self.expr(of)?;
-                let Some(len) = list_len(&list) else {
+                if let Value::Obj(o) = &list
+                    && !o.is_list()
+                {
+                    // Its entries keep their places while it is gone through (coll.rs).
+                    let o = o.clone();
+                    o.iters.set(o.iters.get() + 1);
+                    let r = self.for_entries(s, slot, of, body, n, &o);
+                    o.iters.set(o.iters.get() - 1);
+                    if r.is_ok() {
+                        self.pack_dead(of, &o)?;
+                    }
+                    return r;
+                }
+                if list_len(&self.m.heap, &list).is_none() {
                     return Err(self.fault(self.xspan(of), "for…of needs a list.".into()));
-                };
+                }
                 let mark = self.m.marks.len();
                 if T {
                     self.mark(self.xspan(of), MarkKind::Loop { n: 0 });
                 }
-                for i in 0..len {
+                // Its length read again at each step, as JavaScript's iterator reads it: items pushed in the loop are
+                // gone through too.
+                let mut i = 0;
+                while list_len(&self.m.heap, &list).is_some_and(|len| i < len) {
                     self.count(|r| r.p.sspan[s as usize])?;
                     if T {
                         self.m.marks[mark].kind = MarkKind::Loop { n: i as u32 + 1 };
                     }
                     self.m.vals[self.base + slot as usize] = list_item(self.p, &self.m.heap, &list, i);
+                    i += 1;
                     match self.block(body, n)? {
                         Sig::Break => break,
                         Sig::Return => return Ok(Sig::Return),
@@ -793,11 +2477,34 @@ where
                 }
                 Ok(Sig::Normal)
             }
+            S::SetItem { on, i, op, e } => {
+                let lv = self.expr(on)?;
+                let iv = self.expr(i)?;
+                let next = match op {
+                    AssignOp::Set => self.expr(e)?,
+                    AssignOp::Arith(op) => {
+                        let old = match list_len(&self.m.heap, &lv) {
+                            Some(len) => match iv {
+                                Value::Num(k) if k.fract() == 0.0 && k >= 0.0 && k < len as f64 => {
+                                    list_item(self.p, &self.m.heap, &lv, k as usize)
+                                }
+                                _ => Value::Undef,
+                            },
+                            None => Value::Undef,
+                        };
+                        let v = self.expr(e)?;
+                        self.arith(span, op, &old, &v)?
+                    }
+                };
+                self.set_item(on, &lv, &iv, next)?;
+                Ok(Sig::Normal)
+            }
             S::Switch { e, cases, n } => {
                 let v = self.expr(e)?;
                 if T {
                     let off = self.m.out.len();
-                    literal(self.p, &self.m.heap, &*self.host, &mut self.m.out, &v);
+                    literal(self.p, &self.m.heap, &*self.host, &mut self.m.out, &v, limit_from(off));
+                    capped(&mut self.m.out, off);
                     let value = TextSpan { off: off as u32, len: (self.m.out.len() - off) as u32 };
                     self.mark(self.xspan(e), MarkKind::Case { value });
                 }
@@ -806,7 +2513,7 @@ where
                     let c = self.p.cases[(cases + k) as usize];
                     if c.test != NONE {
                         let t = self.expr(c.test)?;
-                        if self.same(&t, &v, false) {
+                        if self.same_charged(&t, &v, self.xspan(c.test))? {
                             at = Some(k);
                             break;
                         }
@@ -875,63 +2582,133 @@ where
     }
 
     fn expr(&mut self, e: u32) -> R<Value<H::Packet>> {
+        #[cfg(feature = "measure-nodes")]
+        let _kind = crate::measure::enter(crate::measure::expr(&self.p.x[e as usize]));
         self.count(|r| r.xspan(e))?;
         match self.p.x[e as usize] {
             X::Undef => Ok(Value::Undef),
+            X::Memory(kind) => Ok(Value::Mem { kind, run: 0, id: 0 }),
             X::Num(n) => Ok(Value::Num(n)),
             X::Str(s) => Ok(Value::Lit(s)),
             X::Bool(b) => Ok(Value::Bool(b)),
             X::ConstList { start, len, items } => {
-                // Each item is a node evaluated, as the lab counts it.
-                if self.work + len <= BUDGET {
-                    self.work += len;
+                // Each item is a node evaluated, as the lab counts it, up to the one past the longest list.
+                let counted = len.min(MAX_LIST as u32 + 1);
+                if self.work + counted * STEP <= BUDGET {
+                    self.work += counted * STEP;
                 } else {
-                    for i in items..items + len {
+                    for i in items..items + counted {
                         self.count(|r| r.xspan(i))?;
                     }
                 }
-                Ok(Value::ConstList { start, len, serial: self.m.heap.next_serial() })
+                if len as usize > MAX_LIST {
+                    return Err(self.too_long(e));
+                }
+                self.make(ITEM_BYTES as u64 * len as u64, self.xspan(e))?;
+                Ok(self.m.heap.pool_list(start, len))
             }
             X::List { start, len } => {
+                self.charge(LIST, |r| r.xspan(e))?;
                 let base = self.m.vals.len();
+                let mut depth = 0;
                 for it in start..start + len {
                     if let X::Spread(inner) = self.p.x[it as usize] {
                         let v = self.expr(inner)?;
-                        let Some(n) = list_len(&v) else {
+                        if let Value::Obj(o) = &v
+                            && !o.is_list()
+                        {
+                            let n = live(o);
+                            if self.m.vals.len() - base + n > MAX_LIST {
+                                return Err(self.too_long(e));
+                            }
+                            self.charge(n as u32 * STEP, |r| r.xspan(it))?;
+                            depth = depth.max(self.entries_onto(it, o, Yield::Items)?);
+                            continue;
+                        }
+                        let Some(n) = list_len(&self.m.heap, &v) else {
                             return Err(self.fault(self.xspan(it), "Only a list is spread.".into()));
                         };
-                        for j in 0..n {
-                            let x = list_item(self.p, &self.m.heap, &v, j);
-                            self.m.vals.push(x);
+                        if self.m.vals.len() - base + n > MAX_LIST {
+                            return Err(self.too_long(e));
                         }
+                        self.charge(n as u32 * STEP, |r| r.xspan(it))?;
+                        depth = depth.max(depth_of(&self.m.heap, &v).saturating_sub(1));
+                        let m = &mut *self.m;
+                        items_of(self.p, &m.heap, &v).expect("a list").onto(&mut m.vals);
                     } else {
                         let v = self.expr(it)?;
+                        if self.m.vals.len() - base + 1 > MAX_LIST {
+                            return Err(self.too_long(e));
+                        }
+                        depth = depth.max(depth_of(&self.m.heap, &v));
                         self.m.vals.push(v);
                     }
                 }
-                let off = self.m.heap.lists.len();
                 let n = self.m.vals.len() - base;
-                self.m.heap.lists.extend(self.m.vals.drain(base..));
-                Ok(Value::List { off: off as u32, len: n as u32, serial: self.m.heap.next_serial() })
+                self.list_made(e, base, n, depth)
             }
             X::Spread(_) => Err(self.fault(self.xspan(e), "Spread is only in a list.".into())),
             X::Tmpl { head, parts, len } => {
                 let base = self.m.vals.len();
+                // A list shows as it is when its part is evaluated, as JavaScript's template shows it: a later part
+                // may change it. Its text, charged as it is written then, waits in a list of its own.
+                let mut early: Vec<(u32, String)> = Vec::new();
                 for k in parts..parts + len {
                     let v = self.expr(self.p.parts[k as usize].0)?;
-                    self.m.vals.push(v);
+                    if list_len(&self.m.heap, &v).is_some() {
+                        let mut text = String::new();
+                        let shown =
+                            show_charged(self.p, &self.m.heap, &*self.host, Some(&mut text), &v, &mut self.work, 0);
+                        match shown {
+                            Err(Deep::Over) => return Err(self.over(self.xspan(e))),
+                            Err(Deep::Deep) => return Err(self.too_deep(self.xspan(e))),
+                            Ok(()) => {}
+                        }
+                        early.push((k - parts, text));
+                        self.m.vals.push(Value::Undef);
+                    } else {
+                        self.m.vals.push(v);
+                    }
+                }
+                // Its own text costs as written, together.
+                let own = self.p.str(head).len()
+                    + (parts..parts + len).map(|k| self.p.str(self.p.parts[k as usize].1).len()).sum::<usize>();
+                if own >= 1 << TEXT_SHIFT {
+                    let units = utf16_len(self.p.str(head))
+                        + (parts..parts + len)
+                            .map(|k| utf16_len(self.p.str(self.p.parts[k as usize].1)))
+                            .sum::<usize>();
+                    self.charge((units >> TEXT_SHIFT) as u32 * STEP, |r| r.xspan(e))?;
                 }
                 let m = &mut *self.m;
-                m.scratch.clear();
-                m.scratch.push_str(self.p.str(head));
+                let off = m.heap.text.len();
+                m.heap.text.push_str(self.p.str(head));
+                let mut early = early.into_iter().peekable();
                 for k in 0..len {
-                    show(self.p, &m.heap, &*self.host, &mut m.scratch, &m.vals[base + k as usize]);
-                    m.scratch.push_str(self.p.str(self.p.parts[(parts + k) as usize].1));
+                    if let Some((_, text)) = early.next_if(|(at, _)| *at == k) {
+                        m.heap.text.push_str(&text);
+                        m.heap.text.push_str(self.p.str(self.p.parts[(parts + k) as usize].1));
+                        continue;
+                    }
+                    let shown = show_onto(
+                        self.p,
+                        &mut m.heap,
+                        &mut m.scratch,
+                        &*self.host,
+                        &m.vals[base + k as usize],
+                        &mut self.work,
+                    );
+                    match shown {
+                        Err(Deep::Over) => return Err(self.over(self.xspan(e))),
+                        Err(Deep::Deep) => return Err(self.too_deep(self.xspan(e))),
+                        Ok(()) => {}
+                    }
+                    m.heap.text.push_str(self.p.str(self.p.parts[(parts + k) as usize].1));
                 }
                 m.vals.truncate(base);
-                let off = m.heap.text.len();
-                m.heap.text.push_str(&m.scratch);
-                Ok(m.heap.text_from(off))
+                let units = utf16_len(&m.heap.text[off..]);
+                self.made_text(self.xspan(e), units)?;
+                Ok(self.m.heap.text_from(off))
             }
             X::Local { slot, .. } => Ok(self.m.vals[self.base + slot as usize].clone()),
             X::Global(g) => Ok(self.g[g as usize].clone()),
@@ -969,23 +2746,14 @@ where
                     Side::Left => self.fact_test(l, op, r)?,
                     Side::Right => self.fact_test(r, op.flip(), l)?,
                     Side::None => None,
+                    Side::Lin => return self.testing(e, |run| run.lin_test(e, op, l, r)),
                 };
                 if let Some(b) = tested {
                     return Ok(Value::Bool(b));
                 }
                 let lv = self.expr(l)?;
                 let rv = self.expr(r)?;
-                // `==` and `===` are one operator here: the one pair they part on is refused.
-                if matches!((&lv, &rv), (Value::Null, Value::Undef) | (Value::Undef, Value::Null))
-                    && matches!(op, CompareOp::Eq | CompareOp::Ne)
-                {
-                    return Err(self.fault(self.xspan(e), "An action is never undefined: test it with ??.".into()));
-                }
-                match op {
-                    CompareOp::Eq => Ok(Value::Bool(self.same(&lv, &rv, false))),
-                    CompareOp::Ne => Ok(Value::Bool(!self.same(&lv, &rv, false))),
-                    _ => self.compare(self.xspan(e), op, &lv, &rv).map(Value::Bool),
-                }
+                self.compared(e, op, &lv, &rv)
             }
             X::Arith { op, l, r } => {
                 let lv = self.expr(l)?;
@@ -993,13 +2761,24 @@ where
                 self.arith(self.xspan(e), op, &lv, &rv)
             }
             X::Cond { c, t, f } => {
-                let cv = self.test(c)?;
-                let holds = self.truthy(&cv);
+                let read = if T { self.m.seen.len() } else { 0 };
+                if T {
+                    self.m.reading += 1;
+                }
+                let cv = self.test(c);
+                if T {
+                    self.m.reading -= 1;
+                }
+                let holds = self.truthy(&cv?);
+                let seen = (read, if T { self.m.seen.len() } else { 0 });
                 let branch = if holds { t } else { f };
                 self.ran(branch);
                 let v = self.expr(branch)?;
-                if matches!(v, Value::Null) {
-                    self.explain(c, holds)?;
+                if T && matches!(v, Value::Null) {
+                    self.explain(c, holds, seen);
+                }
+                if T {
+                    self.m.seen.truncate(read);
                 }
                 Ok(v)
             }
@@ -1010,18 +2789,52 @@ where
                 Ok(Value::Null)
             }
             X::Done { warning, msg } => self.done(e, warning, msg),
+            // What the tick has taken of its limit, the routes it bought with its work: the runtime's own to answer,
+            // the same wherever the script runs.
+            X::Bot { name: Name::CpuUsed, .. } => Ok(Value::Num((self.work - self.from) as f64 / UNITS_PER_CPU as f64)),
+            X::Bot { name: Name::CpuRemaining, args, n, .. } => {
+                let base = self.push_args(args, n)?;
+                let want = match self.m.vals.get(base) {
+                    Some(Value::Num(x)) => *x,
+                    _ => f64::NAN,
+                };
+                self.m.vals.truncate(base);
+                let used = self.work - self.from;
+                let answer = cpu_remains(BUDGET - self.from, used, want);
+                self.host.remaining(want, used, answer);
+                Ok(Value::Bool(answer))
+            }
+            X::Member { .. } if self.p.tick_test(e) => self.testing(e, |run| run.tick_test(e)),
+            X::Bot { .. } | X::Member { .. } if self.p.tested(e) => self.testing(e, |run| {
+                let (v, a) = run.asked(e)?;
+                Ok((v, a.map_or(Tested::No, Tested::Truthy)))
+            }),
             X::Bot { name, args, n, has } => {
                 let base = self.push_args(args, n)?;
                 if has {
                     self.usable(e, base, true)?;
                 }
+                self.ask(self.xspan(e), base, host_cost(name))?;
                 let m = &mut *self.m;
                 let a = if has { Some(&m.vals[base..]) } else { None };
-                let v = self.host.bot(&mut Cx { heap: &mut m.heap, prog: self.p }, name, a);
+                let mut cx = Cx::new(&mut m.heap, self.p, BUDGET - self.work);
+                let v = self.host.bot(&mut cx, name, a);
+                let gave = (cx.work, cx.fault.take());
                 m.vals.truncate(base);
-                Ok(v)
+                self.answered(self.xspan(e), gave, &v)?;
+                // Marked with the run: compared in it, the run depends on the tick (`tick_op`).
+                Ok(match v {
+                    Value::Tick(t, _) if name == Name::Now => Value::Tick(t, self.run),
+                    v => v,
+                })
             }
-            X::Member { e: on, name, args, n, has, opt } => self.member(e, on, name, args, n, has, opt),
+            X::Member { e: on, name, args, n, has, opt } => {
+                let r = self.member(e, on, name, args, n, has, opt);
+                if T && self.m.reading > 0 && matches!(self.p.x[on as usize], X::Local { .. } | X::Global(_)) {
+                    self.saw(e, &r);
+                }
+                r
+            }
             X::Chain(x) => {
                 let base = self.m.vals.len();
                 match self.expr(x) {
@@ -1035,20 +2848,32 @@ where
             X::Def { kind, id, .. } => Ok(Value::Def { kind, id }),
             X::DefOf { kind, by_name, e: x } => {
                 let key = self.expr(x)?;
+                let base = self.m.vals.len();
+                self.m.vals.push(key.clone());
+                let asked = self.ask(self.xspan(e), base, FACT);
+                self.m.vals.truncate(base);
+                asked?;
                 let m = &mut *self.m;
-                match self.host.lookup(&mut Cx { heap: &mut m.heap, prog: self.p }, kind, by_name, &key) {
-                    Ok(d) => Ok(d),
+                let mut cx = Cx::new(&mut m.heap, self.p, BUDGET - self.work);
+                let found = self.host.lookup(&mut cx, kind, by_name, &key);
+                let gave = (cx.work, cx.fault.take());
+                match found {
+                    Ok(d) => {
+                        self.answered(self.xspan(e), gave, &d)?;
+                        Ok(d)
+                    }
                     Err(why) => Err(self.fault_text(self.xspan(e), &why)),
                 }
             }
+            X::Math { f: f @ (MathFn::Set | MathFn::Map), args, n } => self.new_coll(e, f == MathFn::Map, args, n),
             X::Math { f: MathFn::List, args, .. } => {
                 let v = self.expr(args)?;
-                if list_len(&v).is_some() {
+                if list_len(&self.m.heap, &v).is_some() {
                     return Ok(v);
                 }
-                let off = self.m.heap.lists.len();
-                self.m.heap.lists.push(v);
-                Ok(Value::List { off: off as u32, len: 1, serial: self.m.heap.next_serial() })
+                let base = self.m.vals.len();
+                self.m.vals.push(v);
+                self.list_made(e, base, 1, 0)
             }
             X::Math { f, args, n } => {
                 let base = self.m.vals.len();
@@ -1068,7 +2893,7 @@ where
                     MathFn::Ceil => first.ceil(),
                     MathFn::Round => js_round(first),
                     MathFn::Sqrt => first.sqrt(),
-                    MathFn::List => unreachable!("list is no number's"),
+                    MathFn::List | MathFn::Set | MathFn::Map => unreachable!("no number's"),
                 };
                 self.m.vals.truncate(base);
                 Ok(Value::Num(r))
@@ -1077,7 +2902,7 @@ where
                 let lv = self.expr(on)?;
                 let iv = self.expr(i)?;
                 let i = self.num(self.xspan(i), &iv)?;
-                let Some(len) = list_len(&lv) else {
+                let Some(len) = list_len(&self.m.heap, &lv) else {
                     return Err(self.fault(self.xspan(e), "Only a list is indexed.".into()));
                 };
                 Ok(if i.fract() == 0.0 && i >= 0.0 && i < len as f64 {
@@ -1096,21 +2921,33 @@ where
             return Err(Stop::Short);
         }
         let base = self.push_args(args, n)?;
-        if has {
+        // What a list, a Set or a Map is given to hold, or sought in a Set or Map, is no argument of the game's.
+        let holds = matches!(&ov, Value::Obj(o) if !o.is_list()) || CHANGES.contains(&name);
+        if has && !holds {
             self.usable(e, base, false)?;
         }
+        self.member_of(e, ov, name, base, has)
+    }
+
+    /// `ov.name`, `ov` evaluated and the arguments on the value stack from `base`: they are taken off it.
+    fn member_of(&mut self, e: u32, ov: Value<H::Packet>, name: Name, base: usize, has: bool) -> R<Value<H::Packet>> {
         let arg0 = if has { self.m.vals.get(base).cloned().unwrap_or(Value::Undef) } else { Value::Undef };
-        let r = if let Some(len) = list_len(&ov) {
+        let r = if let Some(len) = list_len(&self.m.heap, &ov) {
             match name {
                 Name::Length => Value::Num(len as f64),
-                Name::Includes if has => {
-                    Value::Bool((0..len).any(|i| self.same(&list_item(self.p, &self.m.heap, &ov, i), &arg0, true)))
+                Name::Push | Name::Unshift | Name::Pop | Name::Shift if has => self.list_change(e, &ov, name, base)?,
+                Name::Includes | Name::IndexOf if has => {
+                    // Each item scanned, and a text sought compared with each.
+                    let sought = str_of(self.p, &self.m.heap, &arg0).map_or(0, utf16_len) as u64;
+                    let cost = ((len as u64 * (1 + (sought >> 3))) >> SCAN_SHIFT) * STEP as u64;
+                    self.charge(cost.min(u32::MAX as u64) as u32, |r| r.xspan(e))?;
+                    let at = position(self.p, &self.m.heap, &ov, &arg0, name == Name::Includes);
+                    if name == Name::Includes {
+                        Value::Bool(at.is_some())
+                    } else {
+                        Value::Num(at.map_or(-1.0, |i| i as f64))
+                    }
                 }
-                Name::IndexOf if has => Value::Num(
-                    (0..len)
-                        .position(|i| self.same(&list_item(self.p, &self.m.heap, &ov, i), &arg0, false))
-                        .map_or(-1.0, |i| i as f64),
-                ),
                 Name::At if has => {
                     let x = self.num(self.xspan(e), &arg0)?;
                     let rel = if x.is_nan() { 0.0 } else { x.trunc() };
@@ -1126,15 +2963,41 @@ where
         } else if let Some(s) = str_of(self.p, &self.m.heap, &ov) {
             let t = if has { str_of(self.p, &self.m.heap, &arg0).unwrap_or("") } else { "" };
             match name {
-                Name::Length => Value::Num(utf16_len(s) as f64),
-                Name::Includes => Value::Bool(s.contains(t)),
-                Name::IndexOf => Value::Num(utf16_index_of(s, t)),
+                Name::Length => {
+                    let n = utf16_len(s);
+                    self.charge((n >> TEXT_SHIFT) as u32 * STEP, |r| r.xspan(e))?;
+                    Value::Num(n as f64)
+                }
+                Name::Includes | Name::IndexOf => {
+                    let cost = if s.len() + t.len() < 1 << SEARCH_SHIFT {
+                        0
+                    } else {
+                        ((utf16_len(s) + utf16_len(t)) >> SEARCH_SHIFT) as u32 * STEP
+                    };
+                    self.charge(cost, |r| r.xspan(e))?;
+                    let s = str_of(self.p, &self.m.heap, &ov).expect("text");
+                    let t = if has { str_of(self.p, &self.m.heap, &arg0).unwrap_or("") } else { "" };
+                    if name == Name::Includes { Value::Bool(s.contains(t)) } else { Value::Num(utf16_index_of(s, t)) }
+                }
                 _ => return Err(self.fault(self.xspan(e), format!("A string has no {}.", name.as_str()))),
             }
+        } else if let Value::Obj(o) = &ov {
+            self.coll_member(e, o, name, base, has)?
+        } else if let Value::Mem { kind, run, id } = ov {
+            self.memory_member(e, (kind, run, id), name, base, has)?
+        } else if let Value::Req(cell) = &ov {
+            self.request_member(e, cell, name, has)?
+        } else if let Value::Tick(t, run) = ov {
+            self.tick_op(e, t, run, name, &arg0)?
         } else if let Value::Handle { kind, id, .. } = ov {
+            self.ask(self.xspan(e), base, host_cost(name))?;
             let m = &mut *self.m;
             let a = if has { Some(&m.vals[base..]) } else { None };
-            self.host.member(&mut Cx { heap: &mut m.heap, prog: self.p }, kind, id, name, a)
+            let mut cx = Cx::new(&mut m.heap, self.p, BUDGET - self.work);
+            let v = self.host.member(&mut cx, kind, id, name, a);
+            let gave = (cx.work, cx.fault.take());
+            self.answered(self.xspan(e), gave, &v)?;
+            v
         } else if matches!(ov, Value::Undef) {
             let message = format!("undefined has no {}: test for undefined first.", name.as_str());
             return Err(self.fault(self.xspan(e), message));
@@ -1142,13 +3005,831 @@ where
             if has {
                 return Err(self.fault(self.xspan(e), format!("A def has no {}.", name.as_str())));
             }
+            self.ask(self.xspan(e), base, FACT)?;
             let m = &mut *self.m;
-            self.host.def(&mut Cx { heap: &mut m.heap, prog: self.p }, kind, id, name)
+            let mut cx = Cx::new(&mut m.heap, self.p, BUDGET - self.work);
+            let v = self.host.def(&mut cx, kind, id, name);
+            let gave = (cx.work, cx.fault.take());
+            self.answered(self.xspan(e), gave, &v)?;
+            v
         } else {
             return Err(self.fault(self.xspan(e), format!("Not something with a {}.", name.as_str())));
         };
         self.m.vals.truncate(base);
         Ok(r)
+    }
+
+    /// `o.name(…)` of a Set or a Map `o`, its arguments on the value stack from `base`: `has`, `get` and `delete` find
+    /// the key in steps that do not grow with the entries (coll.rs), for `FIND` and the key's text; `add` and `set` add
+    /// one for `PUT` and the key's text.
+    fn coll_member(
+        &mut self,
+        e: u32,
+        o: &Rc<Obj<H::Packet>>,
+        name: Name,
+        base: usize,
+        has: bool,
+    ) -> R<Value<H::Packet>> {
+        let Some(map) = o.is_map() else {
+            return Err(self.fault(self.xspan(e), format!("A list has no {}.", name.as_str())));
+        };
+        let arg = |r: &Self, k: usize| if has { r.m.vals.get(base + k).cloned() } else { None }.unwrap_or(Value::Undef);
+        let what = match name {
+            Name::Size if !has => return Ok(Value::Num(live(o) as f64)),
+            Name::Has | Name::Get if has && (map || name == Name::Has) => {
+                let key = arg(self, 0);
+                let cost = FIND + key_cost(self.p, &self.m.heap, &key);
+                self.charge(cost, |r| r.xspan(e))?;
+                let heap = &self.m.heap;
+                let data = o.data.borrow();
+                let Data::Coll(c) = &*data else { unreachable!("a Set or Map") };
+                let at = c.find(self.p, heap, &key, coll::hash(self.p, heap, &key));
+                return Ok(match name {
+                    Name::Has => Value::Bool(at.is_some()),
+                    _ => at.map_or(Value::Undef, |i| c.vals[i].clone()),
+                });
+            }
+            Name::Add if has && !map => {
+                self.coll_put(e, o, arg(self, 0), Value::Undef)?;
+                return Ok(Value::Obj(o.clone()));
+            }
+            Name::Put if has && map => {
+                let (k, v) = (arg(self, 0), arg(self, 1));
+                self.coll_put(e, o, k, v)?;
+                return Ok(Value::Obj(o.clone()));
+            }
+            Name::Delete if has => return self.coll_delete(e, o, arg(self, 0)).map(Value::Bool),
+            Name::Clear if has => {
+                self.coll_clear(e, o)?;
+                return Ok(Value::Undef);
+            }
+            Name::Keys if has && self.m.vals.len() > base => {
+                return Err(self.fault(self.xspan(e), "Only memory's keys are found by what they start with.".into()));
+            }
+            Name::Keys if has => Yield::Keys,
+            Name::Values if has => Yield::Values,
+            Name::Entries if has => Yield::Pairs,
+            _ => {
+                let kind = if map { "Map" } else { "Set" };
+                return Err(self.fault(self.xspan(e), format!("A {kind} has no {}.", name.as_str())));
+            }
+        };
+        // A list of them: each item copied, as a spread copies it.
+        let len = live(o);
+        self.charge(len as u32 * STEP, |r| r.xspan(e))?;
+        let at = self.m.vals.len();
+        let depth = self.entries_onto(e, o, what)?;
+        self.list_made(e, at, len, depth)
+    }
+
+    /// A Set's or Map's entries, as `what` reads them, pushed onto the value stack: the deepest of them.
+    fn entries_onto(&mut self, e: u32, o: &Rc<Obj<H::Packet>>, what: Yield) -> R<u8> {
+        let map = o.is_map() == Some(true);
+        let mut depth = 0;
+        if what == Yield::Pairs || (what == Yield::Items && map) {
+            let mut i = 0;
+            while let Some(entry) = entry_at(o, i) {
+                i += 1;
+                let Some((k, v)) = entry else { continue };
+                let x = self.pair(e, k, v)?;
+                depth = depth.max(depth_of(&self.m.heap, &x));
+                self.m.vals.push(x);
+            }
+            return Ok(depth);
+        }
+        let m = &mut *self.m;
+        let data = o.data.borrow();
+        let Data::Coll(c) = &*data else { unreachable!("a Set or Map") };
+        let items = if what == Yield::Values && map { &c.vals } else { &c.keys };
+        for (x, _) in items.iter().zip(&c.dead).filter(|(_, dead)| !**dead) {
+            depth = depth.max(depth_of(&m.heap, x));
+            m.vals.push(x.clone());
+        }
+        Ok(depth)
+    }
+
+    /// `[k, v]`, a list made for `PAIR`.
+    fn pair(&mut self, e: u32, k: Value<H::Packet>, v: Value<H::Packet>) -> R<Value<H::Packet>> {
+        self.charge(PAIR, |r| r.xspan(e))?;
+        self.make(2 * ITEM_BYTES as u64, self.xspan(e))?;
+        let heap = &mut self.m.heap;
+        let depth = depth_of(heap, &k).max(depth_of(heap, &v));
+        let off = heap.lists.len();
+        heap.lists.push(k);
+        heap.lists.push(v);
+        Ok(heap.list_from(off, depth + 1))
+    }
+
+    /// `for (const x of s)` of a Set or Map `o`: its keys, or a Map's `[key, value]`, in order. Its places are read
+    /// again at each step, as JavaScript's iterator reads them: an entry added in the loop is gone through, one deleted
+    /// before its turn is not.
+    fn for_entries(&mut self, s: u32, slot: u32, of: u32, body: u32, n: u32, o: &Rc<Obj<H::Packet>>) -> R<Sig> {
+        let mark = self.m.marks.len();
+        if T {
+            self.mark(self.xspan(of), MarkKind::Loop { n: 0 });
+        }
+        let map = o.is_map() == Some(true);
+        let (mut i, mut k) = (0, 0);
+        while let Some(entry) = entry_at(o, i) {
+            i += 1;
+            let Some((key, v)) = entry else { continue };
+            self.count(|r| r.p.sspan[s as usize])?;
+            k += 1;
+            if T {
+                self.m.marks[mark].kind = MarkKind::Loop { n: k };
+            }
+            let x = if map { self.pair(of, key, v)? } else { key };
+            self.m.vals[self.base + slot as usize] = x;
+            match self.block(body, n)? {
+                Sig::Break => break,
+                Sig::Return => return Ok(Sig::Return),
+                _ => {}
+            }
+        }
+        Ok(Sig::Normal)
+    }
+
+    /// `new Set(items)` (`map` false) or `new Map(pairs)`, of the `n` arguments from `args`: none or undefined for
+    /// none; a list, a Set or a Map. Each entry given costs `ENTRY` and its key's text, a Map's from a list each a
+    /// `[key, value]` list.
+    fn new_coll(&mut self, e: u32, map: bool, args: u32, n: u32) -> R<Value<H::Packet>> {
+        let from = if n == 0 { Value::Undef } else { self.expr(args)? };
+        let base = self.m.vals.len();
+        let whole = if map {
+            "new Map takes a list of [key, value] lists, or a Map."
+        } else {
+            "new Set takes a list, a Set or a Map."
+        };
+        let of_map = match &from {
+            Value::Obj(o) => o.is_map(),
+            _ => None,
+        };
+        match (&from, of_map) {
+            (Value::Undef, _) => {}
+            (Value::Obj(o), Some(true)) if map => {
+                let m = &mut *self.m;
+                let data = o.data.borrow();
+                let Data::Coll(c) = &*data else { unreachable!("a Map") };
+                for i in (0..c.places()).filter(|&i| !c.dead[i]) {
+                    m.vals.push(c.keys[i].clone());
+                    m.vals.push(c.vals[i].clone());
+                }
+            }
+            (Value::Obj(o), Some(_)) => {
+                let o = o.clone();
+                self.entries_onto(e, &o, Yield::Items)?;
+            }
+            _ => {
+                let m = &mut *self.m;
+                let Some(items) = items_of(self.p, &m.heap, &from) else {
+                    return Err(self.fault(self.xspan(e), whole.into()));
+                };
+                items.onto(&mut m.vals);
+            }
+        }
+        // A Map's from a list or a Set: each item a [key, value] list.
+        if map && of_map != Some(true) && !matches!(from, Value::Undef) {
+            let mut items = std::mem::take(&mut self.m.flat);
+            items.extend(self.m.vals.drain(base..));
+            for x in &items {
+                let Some(len) = list_len(&self.m.heap, x) else {
+                    items.clear();
+                    self.m.flat = items;
+                    return Err(self.fault(self.xspan(e), whole.into()));
+                };
+                let k = if len > 0 { list_item(self.p, &self.m.heap, x, 0) } else { Value::Undef };
+                let v = if len > 1 { list_item(self.p, &self.m.heap, x, 1) } else { Value::Undef };
+                self.m.vals.push(k);
+                self.m.vals.push(v);
+            }
+            items.clear();
+            self.m.flat = items;
+        }
+        let step = if map { 2 } else { 1 };
+        let count = (self.m.vals.len() - base) / step;
+        let mut cost = 0u64;
+        for x in self.m.vals[base..].iter().step_by(step) {
+            cost += (ENTRY + key_cost(self.p, &self.m.heap, x)) as u64;
+        }
+        self.charge(cost.min(u32::MAX as u64) as u32, |r| r.xspan(e))?;
+        let slots = coll::slots_for(count);
+        self.make((ITEM_BYTES as usize * step * count + SLOT_BYTES as usize * slots) as u64, self.xspan(e))?;
+        let m = &mut *self.m;
+        let mut c = CollData::new(map);
+        c.table.resize(slots, 0);
+        let mut extras = 0;
+        for k in (base..m.vals.len()).step_by(step) {
+            let key = std::mem::replace(&mut m.vals[k], Value::Undef);
+            let v = if map { std::mem::replace(&mut m.vals[k + 1], Value::Undef) } else { Value::Undef };
+            let h = coll::hash(self.p, &m.heap, &key);
+            match c.find(self.p, &m.heap, &key, h) {
+                Some(i) if map => {
+                    extras -= extra(self.p, &m.heap, &c.vals[i]) as i64;
+                    extras += extra(self.p, &m.heap, &v) as i64;
+                    c.vals[i] = v;
+                }
+                Some(_) => {}
+                None => {
+                    extras += (extra(self.p, &m.heap, &key) + extra(self.p, &m.heap, &v)) as i64;
+                    let _ = c.put(self.p, &m.heap, key, v, h);
+                }
+            }
+        }
+        m.vals.truncate(base);
+        let bytes = c.bytes() + extras as u64;
+        let o = Obj::new(m.heap.next_serial(), Data::Coll(c), bytes);
+        m.heap.born.push(o.clone());
+        Ok(Value::Obj(o))
+    }
+
+    /// The object a list is, to change: a list of the tick's its home, made for a unit an item.
+    fn obj_of(&mut self, e: u32, v: &Value<H::Packet>) -> R<Rc<Obj<H::Packet>>> {
+        match v {
+            Value::Obj(o) => Ok(o.clone()),
+            Value::List(i) => {
+                let r = &self.m.heap.recs[*i as usize];
+                if let Some(o) = &r.home {
+                    return Ok(o.clone());
+                }
+                let len = r.len;
+                self.charge(len * STEP, |r| r.xspan(e))?;
+                Ok(home(self.p, &mut self.m.heap, *i))
+            }
+            _ => unreachable!("a list"),
+        }
+    }
+
+    /// Before an object changes: one made before the tick changes the bot's state, for `KEPT_CHANGE`, and how much it
+    /// takes is put back with the rest of it where the tick is undone.
+    ///
+    /// An object of `bot.memory` is saved again once the tick is over: its first change in a tick charges it
+    /// (`RESAVE`, and a unit an item, `Obj::bytes`' items), and the keys of memory itself are saved one by one
+    /// (`mem_key`).
+    fn touch(&mut self, e: u32, o: &Rc<Obj<H::Packet>>) -> R<()> {
+        if !o.fresh.get() {
+            self.charge(KEPT_CHANGE, |r| r.xspan(e))?;
+            self.changed_obj = true;
+            self.wrote = true;
+            self.m.undo.push(Undo::Bytes { o: o.clone(), before: o.bytes.get() });
+        }
+        if o.in_memory() && o.saved.get() != self.run && !Rc::ptr_eq(o, &self.mem.root) {
+            let items = (o.bytes.get() / ITEM_BYTES as u64).min(u32::MAX as u64) as u32;
+            self.charge(RESAVE.saturating_add(items.saturating_mul(STEP)), |r| r.xspan(e))?;
+            o.saved.set(self.run);
+            self.mem.dirty.push(o.clone());
+        }
+        Ok(())
+    }
+
+    /// A change of an object made before the tick, to undo.
+    #[inline]
+    fn journal(&mut self, o: &Obj<H::Packet>, u: impl FnOnce() -> Undo<H::Packet>) {
+        if !o.fresh.get() {
+            self.m.undo.push(u());
+        }
+    }
+
+    /// `v` as object `o` holds it: kept with it where it is kept (`Keep`).
+    fn taken(&mut self, e: u32, o: &Obj<H::Packet>, v: Value<H::Packet>) -> R<Value<H::Packet>> {
+        if !o.kept() {
+            return Ok(v);
+        }
+        if o.in_memory()
+            && let Some(why) = crate::mem::refused(&v)
+        {
+            return Err(self.fault(self.xspan(e), why.into()));
+        }
+        let x = match self.keeper().homed(&v) {
+            Ok(x) => x,
+            Err(Over) => return Err(self.over(self.xspan(e))),
+        };
+        let mut r = Ok(());
+        if o.refs.get() > 0 {
+            r = self.keeper().adopt(&x);
+        }
+        if r.is_ok() && o.in_memory() {
+            r = self.mem_keeper().adopt(&x);
+        }
+        match r {
+            Ok(()) => Ok(x),
+            Err(Halt::Over) => Err(self.over(self.xspan(e))),
+            Err(Halt::Refused(why)) => {
+                // What it held of `x` before the item refused is counted as held by none again.
+                self.count_again();
+                Err(self.fault(self.xspan(e), why.into()))
+            }
+        }
+    }
+
+    /// `v` no longer held by object `o`.
+    fn dropped(&mut self, o: &Obj<H::Packet>, v: &Value<H::Packet>) {
+        if o.refs.get() > 0 {
+            self.keeper().release(v);
+        }
+        if o.in_memory() {
+            self.mem_keeper().release(v);
+        }
+    }
+
+    /// Object `o` takes `delta` bytes more, and the bot as much where it keeps it, in its variables' count or
+    /// memory's: within `MAX_KEPT` and `MAX_MEMORY`, at `e`.
+    fn grew(&mut self, e: u32, o: &Obj<H::Packet>, delta: i64) -> R<()> {
+        o.add_bytes(delta);
+        if !o.kept() {
+            return Ok(());
+        }
+        if o.refs.get() > 0 {
+            *self.kept = (*self.kept as i64 + delta) as u64;
+        }
+        if o.in_memory() {
+            self.mem.kept = (self.mem.kept as i64 + delta) as u64;
+        }
+        if delta > 0 { self.within_kept(self.xspan(e)) } else { Ok(()) }
+    }
+
+    #[inline]
+    fn extra(&self, v: &Value<H::Packet>) -> i64 {
+        extra(self.p, &self.m.heap, v) as i64
+    }
+
+    /// `key` added to Set or Map `o`, with `v` a Map's value: its value set where it is there already.
+    fn coll_put(&mut self, e: u32, o: &Rc<Obj<H::Packet>>, key: Value<H::Packet>, v: Value<H::Packet>) -> R<()> {
+        let cost = PUT + key_cost(self.p, &self.m.heap, &key);
+        self.charge(cost, |r| r.xspan(e))?;
+        let h = coll::hash(self.p, &self.m.heap, &key);
+        let (found, map, grows, live, places) = {
+            let data = o.data.borrow();
+            let Data::Coll(c) = &*data else { unreachable!("a Set or Map") };
+            (c.find(self.p, &self.m.heap, &key, h), c.map, c.grows(), c.live, c.places())
+        };
+        if let Some(i) = found {
+            if !map {
+                return Ok(());
+            }
+            self.touch(e, o)?;
+            let v = self.taken(e, o, v)?;
+            let add = self.extra(&v);
+            let before = match &mut *o.data.borrow_mut() {
+                Data::Coll(c) => std::mem::replace(&mut c.vals[i], v),
+                Data::List(_) => unreachable!("a Map"),
+            };
+            let delta = add - self.extra(&before);
+            self.dropped(o, &before);
+            self.journal(o, || Undo::Val { o: o.clone(), i: i as u32, before });
+            return self.grew(e, o, delta);
+        }
+        if live >= MAX_LIST {
+            return Err(self.fault(self.xspan(e), format!("A Set or Map of more than {MAX_LIST} entries.")));
+        }
+        self.touch(e, o)?;
+        let frame = coll_frame(o);
+        if grows {
+            // Its index made again: each place gone through and its key hashed again, and a text key's text.
+            let keys: u64 = {
+                let data = o.data.borrow();
+                let Data::Coll(c) = &*data else { unreachable!("a Set or Map") };
+                let heap = &self.m.heap;
+                c.keys.iter().map(|k| key_cost(self.p, heap, k) as u64).sum()
+            };
+            self.charge((REHASH as u64 * places as u64 + keys).min(u32::MAX as u64) as u32, |r| r.xspan(e))?;
+            self.snapshot(e, o)?;
+            let pack = o.iters.get() == 0;
+            if let Data::Coll(c) = &mut *o.data.borrow_mut() {
+                c.rebuild(self.p, &self.m.heap, pack);
+            }
+        }
+        let key = self.taken(e, o, key)?;
+        let v = if map { self.taken(e, o, v)? } else { v };
+        let add = self.extra(&key) + self.extra(&v);
+        let put = match &mut *o.data.borrow_mut() {
+            Data::Coll(c) => c.put(self.p, &self.m.heap, key, v, h),
+            Data::List(_) => unreachable!("a Set or Map"),
+        };
+        let Err((_, at, was)) = put else { unreachable!("a new key") };
+        self.journal(o, || Undo::Unput { o: o.clone(), at: at as u32, was });
+        let delta = coll_frame(o) as i64 - frame as i64;
+        self.make(delta.max(0) as u64, self.xspan(e))?;
+        self.grew(e, o, delta + add)
+    }
+
+    /// `key` deleted from Set or Map `o`: whether it was there.
+    fn coll_delete(&mut self, e: u32, o: &Rc<Obj<H::Packet>>, key: Value<H::Packet>) -> R<bool> {
+        let cost = FIND + key_cost(self.p, &self.m.heap, &key);
+        self.charge(cost, |r| r.xspan(e))?;
+        let h = coll::hash(self.p, &self.m.heap, &key);
+        let found = match &*o.data.borrow() {
+            Data::Coll(c) => c.find(self.p, &self.m.heap, &key, h),
+            Data::List(_) => unreachable!("a Set or Map"),
+        };
+        let Some(i) = found else { return Ok(false) };
+        self.touch(e, o)?;
+        let (k, v, at) = match &mut *o.data.borrow_mut() {
+            Data::Coll(c) => c.delete(i, h),
+            Data::List(_) => unreachable!("a Set or Map"),
+        };
+        let delta = -(self.extra(&k) + self.extra(&v));
+        self.dropped(o, &k);
+        self.dropped(o, &v);
+        self.journal(o, || Undo::Undelete { o: o.clone(), i: i as u32, at: at as u32, gone: Box::new((k, v, h)) });
+        self.grew(e, o, delta)?;
+        self.pack_dead(e, o)?;
+        Ok(true)
+    }
+
+    /// Set or Map `o`'s deleted places packed away once they come to its entries' number (`CollData::wants_pack`), so
+    /// that a walk of it is of its entries: charged a unit a place and each key hashed again, to the change that brings
+    /// it there, or, while a for…of goes through it, to that for…of's end.
+    #[inline]
+    fn pack_dead(&mut self, e: u32, o: &Rc<Obj<H::Packet>>) -> R<()> {
+        let wants = o.iters.get() == 0 && matches!(&*o.data.borrow(), Data::Coll(c) if c.wants_pack());
+        if wants { self.pack(e, o) } else { Ok(()) }
+    }
+
+    #[cold]
+    fn pack(&mut self, e: u32, o: &Rc<Obj<H::Packet>>) -> R<()> {
+        let cost = {
+            let data = o.data.borrow();
+            let Data::Coll(c) = &*data else { unreachable!("a Set or Map") };
+            let heap = &self.m.heap;
+            let keys: u64 = c.keys.iter().map(|k| key_cost(self.p, heap, k) as u64).sum();
+            c.places() as u64 * STEP as u64 + keys
+        };
+        self.charge(cost.min(u32::MAX as u64) as u32, |r| r.xspan(e))?;
+        self.touch(e, o)?;
+        let frame = coll_frame(o);
+        self.snapshot(e, o)?;
+        if let Data::Coll(c) = &mut *o.data.borrow_mut() {
+            c.rebuild(self.p, &self.m.heap, true);
+        }
+        self.grew(e, o, coll_frame(o) as i64 - frame as i64)
+    }
+
+    /// Set or Map `o` copied whole to the journal, made before the tick, before its index is made again: a unit a
+    /// place copied (its key, a Map's value, its two slots or more).
+    #[inline]
+    fn snapshot(&mut self, e: u32, o: &Rc<Obj<H::Packet>>) -> R<()> {
+        if o.fresh.get() { Ok(()) } else { self.snapshot_kept(e, o) }
+    }
+
+    #[cold]
+    fn snapshot_kept(&mut self, e: u32, o: &Rc<Obj<H::Packet>>) -> R<()> {
+        let places = match &*o.data.borrow() {
+            Data::Coll(c) => c.places(),
+            Data::List(_) => unreachable!("a Set or Map"),
+        };
+        self.charge((places.min(u32::MAX as usize) as u32).saturating_mul(STEP), |r| r.xspan(e))?;
+        let whole = match &*o.data.borrow() {
+            Data::Coll(c) => Box::new(c.clone()),
+            Data::List(_) => unreachable!("a Set or Map"),
+        };
+        self.m.undo.push(Undo::Whole { o: o.clone(), data: whole });
+        Ok(())
+    }
+
+    /// Set or Map `o` emptied, for a unit an entry. While a for…of goes through it its entries keep their places,
+    /// deleted, so that one goes on to those added after.
+    fn coll_clear(&mut self, e: u32, o: &Rc<Obj<H::Packet>>) -> R<()> {
+        let places = match &*o.data.borrow() {
+            Data::Coll(c) => c.places(),
+            Data::List(_) => unreachable!("a Set or Map"),
+        };
+        self.charge(STEP.saturating_mul(1 + places as u32), |r| r.xspan(e))?;
+        self.touch(e, o)?;
+        let frame = coll_frame(o);
+        let gone = {
+            let mut data = o.data.borrow_mut();
+            let Data::Coll(c) = &mut *data else { unreachable!("a Set or Map") };
+            if o.iters.get() == 0 {
+                std::mem::replace(c, CollData::new(c.map))
+            } else {
+                // Its places kept, emptied, while a for…of goes through it; what it held copied out to drop and to
+                // journal, as the clear's unit a place charges.
+                let was = c.clone();
+                c.keys.iter_mut().for_each(|k| *k = Value::Undef);
+                c.vals.iter_mut().for_each(|v| *v = Value::Undef);
+                c.dead.iter_mut().for_each(|d| *d = true);
+                c.table.iter_mut().for_each(|s| *s = 0);
+                c.live = 0;
+                c.tombs = 0;
+                was
+            }
+        };
+        let mut delta = coll_frame(o) as i64 - frame as i64;
+        for x in gone.keys.iter().chain(&gone.vals) {
+            delta -= self.extra(x);
+            self.dropped(o, x);
+        }
+        self.journal(o, || Undo::Whole { o: o.clone(), data: Box::new(gone) });
+        self.grew(e, o, delta)?;
+        self.pack_dead(e, o)
+    }
+
+    /// `push`, `unshift`, `pop` or `shift` of list `ov`, the items given on the value stack from `base`.
+    fn list_change(&mut self, e: u32, ov: &Value<H::Packet>, name: Name, base: usize) -> R<Value<H::Packet>> {
+        let o = self.obj_of(e, ov)?;
+        let len = list_len(&self.m.heap, ov).expect("a list");
+        if matches!(name, Name::Pop | Name::Shift) {
+            if len == 0 {
+                return Ok(Value::Undef);
+            }
+            self.touch(e, &o)?;
+            let v = match &mut *o.data.borrow_mut() {
+                Data::List(items) if name == Name::Pop => items.pop_back(),
+                Data::List(items) => items.pop_front(),
+                Data::Coll(_) => unreachable!("a list"),
+            }
+            .expect("an item");
+            let delta = -(ITEM_BYTES as i64 + self.extra(&v));
+            self.dropped(&o, &v);
+            let back = v.clone();
+            self.journal(&o, || match name {
+                Name::Pop => Undo::PushBack { o: o.clone(), v: back },
+                _ => Undo::PushFront { o: o.clone(), v: back },
+            });
+            self.grew(e, &o, delta)?;
+            return Ok(v);
+        }
+        let n = self.m.vals.len() - base;
+        if len + n > MAX_LIST {
+            return Err(self.too_long(e));
+        }
+        self.charge(n as u32 * STEP, |r| r.xspan(e))?;
+        self.make(ITEM_BYTES as u64 * n as u64, self.xspan(e))?;
+        self.touch(e, &o)?;
+        self.journal(&o, || match name {
+            Name::Push => Undo::Truncate { o: o.clone(), len: len as u32 },
+            _ => Undo::DropFront { o: o.clone(), n: n as u32 },
+        });
+        let mut delta = 0;
+        for k in 0..n {
+            let at = if name == Name::Push { base + k } else { base + n - 1 - k };
+            let v = std::mem::replace(&mut self.m.vals[at], Value::Undef);
+            let v = self.taken(e, &o, v)?;
+            delta += ITEM_BYTES as i64 + self.extra(&v);
+            match &mut *o.data.borrow_mut() {
+                Data::List(items) if name == Name::Push => items.push_back(v),
+                Data::List(items) => items.push_front(v),
+                Data::Coll(_) => unreachable!("a list"),
+            }
+        }
+        self.grew(e, &o, delta)?;
+        Ok(Value::Num((len + n) as f64))
+    }
+
+    /// `on[i] = v`, of the statement at `at`: past the list's end, the items between undefined.
+    fn set_item(&mut self, e: u32, on: &Value<H::Packet>, iv: &Value<H::Packet>, v: Value<H::Packet>) -> R<()> {
+        let Some(len) = list_len(&self.m.heap, on) else {
+            return Err(self.fault(self.xspan(e), "Only a list is indexed.".into()));
+        };
+        let i = self.num(self.xspan(e), iv)?;
+        if !(i.fract() == 0.0 && i >= 0.0) {
+            return Err(self.fault(self.xspan(e), "A list's index is a whole number from 0.".into()));
+        }
+        if i >= MAX_LIST as f64 {
+            return Err(self.too_long(e));
+        }
+        let i = i as usize;
+        let o = self.obj_of(e, on)?;
+        if i < len {
+            self.touch(e, &o)?;
+            let v = self.taken(e, &o, v)?;
+            let add = self.extra(&v);
+            let before = match &mut *o.data.borrow_mut() {
+                Data::List(items) => std::mem::replace(&mut items[i], v),
+                Data::Coll(_) => unreachable!("a list"),
+            };
+            let delta = add - self.extra(&before);
+            self.dropped(&o, &before);
+            self.journal(&o, || Undo::Item { o: o.clone(), i: i as u32, before });
+            return self.grew(e, &o, delta);
+        }
+        let n = i + 1 - len;
+        self.charge(n as u32 * STEP, |r| r.xspan(e))?;
+        self.make(ITEM_BYTES as u64 * n as u64, self.xspan(e))?;
+        self.touch(e, &o)?;
+        self.journal(&o, || Undo::Truncate { o: o.clone(), len: len as u32 });
+        let v = self.taken(e, &o, v)?;
+        let delta = ITEM_BYTES as i64 * n as i64 + self.extra(&v);
+        if let Data::List(items) = &mut *o.data.borrow_mut() {
+            items.resize(i, Value::Undef);
+            items.push_back(v);
+        }
+        self.grew(e, &o, delta)
+    }
+
+    /// A Tick's method, `t.name(arg)`: compared with another Tick, or moved by a whole number of ticks.
+    fn tick_op(&mut self, e: u32, t: f64, run: u32, name: Name, arg: &Value<H::Packet>) -> R<Value<H::Packet>> {
+        if matches!((name, arg), (Name::IsAfter | Name::IsBefore | Name::Is, Value::Tick(_, u)) if run == self.run || *u == self.run)
+        {
+            self.host.ticks_compared();
+        }
+        match (name, arg) {
+            (Name::IsAfter, Value::Tick(u, _)) => Ok(Value::Bool(t > *u)),
+            (Name::IsBefore, Value::Tick(u, _)) => Ok(Value::Bool(t < *u)),
+            (Name::Is, Value::Tick(u, _)) => Ok(Value::Bool(t == *u)),
+            (Name::IsAfter | Name::IsBefore | Name::Is, _) => {
+                Err(self.fault(self.xspan(e), format!("{} takes a Tick.", name.as_str())))
+            }
+            (Name::After | Name::Before, Value::Num(n)) if *n >= 0.0 && n.fract() == 0.0 => {
+                Ok(Value::Tick(if name == Name::After { t + n } else { t - n }, run))
+            }
+            (Name::After | Name::Before, _) => {
+                Err(self.fault(self.xspan(e), format!("{} takes a whole number of ticks, 0 or more.", name.as_str())))
+            }
+            _ => Err(self.fault(self.xspan(e), format!("A Tick has no {}.", name.as_str()))),
+        }
+    }
+
+    /// `lv op rv`, as node `e` compares them.
+    fn compared(&mut self, e: u32, op: CompareOp, lv: &Value<H::Packet>, rv: &Value<H::Packet>) -> R<Value<H::Packet>> {
+        if matches!((lv, rv), (Value::Tick(..), Value::Tick(..))) && matches!(op, CompareOp::Eq | CompareOp::Ne) {
+            return Err(self.fault(self.xspan(e), "Compare two Ticks with a.is(b).".into()));
+        }
+        // `==` and `===` are one operator here: the one pair they part on is refused.
+        if matches!((lv, rv), (Value::Null, Value::Undef) | (Value::Undef, Value::Null))
+            && matches!(op, CompareOp::Eq | CompareOp::Ne)
+        {
+            return Err(self.fault(self.xspan(e), "An action is never undefined: test it with ??.".into()));
+        }
+        match op {
+            CompareOp::Eq => Ok(Value::Bool(self.same_charged(lv, rv, self.xspan(e))?)),
+            CompareOp::Ne => Ok(Value::Bool(!self.same_charged(lv, rv, self.xspan(e))?)),
+            _ => self.compare(self.xspan(e), op, lv, rv).map(Value::Bool),
+        }
+    }
+
+    /// A test of facts (`Host::testing`): `run` evaluates it, each fact's arguments left on the value stack, and says
+    /// the test it was; the host is told what it came to (`Host::tested`), or that it stopped. Node `e`'s, for `TEST`.
+    fn testing(&mut self, e: u32, run: impl FnOnce(&mut Self) -> R<(Value<H::Packet>, Tested)>) -> R<Value<H::Packet>> {
+        self.charge(TEST, |r| r.xspan(e))?;
+        let base = self.m.vals.len();
+        let m = &mut *self.m;
+        self.host.testing(&mut Cx::new(&mut m.heap, self.p, BUDGET - self.work));
+        let r = run(self);
+        let m = &mut *self.m;
+        let mut cx = Cx::new(&mut m.heap, self.p, BUDGET - self.work);
+        let vals = &m.vals;
+        let operand =
+            |d: &Asked| Operand { on: d.on, name: d.name, args: d.has.then(|| &vals[d.base..d.end]), lin: d.lin };
+        let (test, holds) = match &r {
+            Ok((v, t)) => {
+                let test = match t {
+                    Tested::Truthy(a) => Some(Test::Truthy(operand(a))),
+                    Tested::Compare(Part::Fact(a), op, Part::Fact(b)) => {
+                        Some(Test::Compare(operand(a), *op, Other::Fact(operand(b))))
+                    }
+                    Tested::Compare(Part::Fact(a), op, Part::Num(k)) => {
+                        Some(Test::Compare(operand(a), *op, Other::Num(*k)))
+                    }
+                    Tested::Compare(Part::Num(k), op, Part::Fact(b)) => {
+                        Some(Test::Compare(operand(b), op.flip(), Other::Num(*k)))
+                    }
+                    _ => None,
+                };
+                (test, truthy(self.p, v))
+            }
+            Err(_) => (None, false),
+        };
+        self.host.tested(&mut cx, test.as_ref(), holds);
+        m.vals.truncate(base);
+        r.map(|(v, _)| v)
+    }
+
+    /// `t.name(u)`, a Tick's method of one argument, `t` and `u` evaluated: as `member` does, `u` checked for use first.
+    fn tick_member(&mut self, e: u32, t: Value<H::Packet>, name: Name, u: Value<H::Packet>) -> R<Value<H::Packet>> {
+        let base = self.m.vals.len();
+        self.m.vals.push(u);
+        self.usable(e, base, false)?;
+        self.member_of(e, t, name, base, true)
+    }
+
+    /// `t.isAfter(u)`, `t.isBefore(u)` or `t.is(u)` as a test of facts (`Program::ticked`): each side a fact's Tick as
+    /// asked, alone or moved, or a variable's.
+    fn tick_test(&mut self, e: u32) -> R<(Value<H::Packet>, Tested)> {
+        let X::Member { e: on, name, args, .. } = self.p.x[e as usize] else { unreachable!("a Tick's method") };
+        let (lv, lp) = self.lin_side(on)?;
+        let (rv, rp) = self.lin_side(args)?;
+        let v = self.tick_member(e, lv, name, rv)?;
+        let op = match name {
+            Name::IsAfter => CompareOp::Gt,
+            Name::IsBefore => CompareOp::Lt,
+            _ => CompareOp::Eq,
+        };
+        Ok((v, Tested::Compare(lp, op, rp)))
+    }
+
+    /// `l op r`, a test of facts (`Side::Lin`): each side a fact as asked, alone or with one operation with a number,
+    /// or a number.
+    fn lin_test(&mut self, e: u32, op: CompareOp, l: u32, r: u32) -> R<(Value<H::Packet>, Tested)> {
+        let (lv, lp) = self.lin_side(l)?;
+        let (rv, rp) = self.lin_side(r)?;
+        let v = self.compared(e, op, &lv, &rv)?;
+        Ok((v, Tested::Compare(lp, op, rp)))
+    }
+
+    /// A side of a test of facts: its value, and what the host is told of it.
+    fn lin_side(&mut self, s: u32) -> R<(Value<H::Packet>, Part)> {
+        let fact = |run: &Self, x: u32| matches!(run.p.x[x as usize], X::Bot { .. } | X::Member { .. });
+        // A fact's Tick moved: `bot.movedAt.after(5)`.
+        if let X::Member { e: on, name: name @ (Name::After | Name::Before), args, .. } = self.p.x[s as usize]
+            && fact(self, on)
+        {
+            self.count(|run| run.xspan(s))?;
+            self.count(|run| run.xspan(on))?;
+            let (fv, asked) = self.asked(on)?;
+            let kv = self.expr(args)?;
+            let v = self.tick_member(s, fv.clone(), name, kv.clone())?;
+            let part = match (asked, &fv, &kv) {
+                (Some(mut a), Value::Tick(..), Value::Num(k)) => {
+                    let op = if name == Name::After { ArithOp::Add } else { ArithOp::Sub };
+                    a.lin = Some(Lin { op, k: *k, fact_first: true });
+                    Part::Fact(a)
+                }
+                _ => Part::No,
+            };
+            return Ok((v, part));
+        }
+        let moved = matches!(self.p.x[s as usize], X::Member { name: Name::After | Name::Before, .. });
+        if moved || !fact(self, s) && !matches!(self.p.x[s as usize], X::Arith { .. }) {
+            let v = self.expr(s)?;
+            let part = if let Value::Num(k) | Value::Tick(k, _) = v { Part::Num(k) } else { Part::No };
+            return Ok((v, part));
+        }
+        self.count(|run| run.xspan(s))?;
+        let X::Arith { op, l, r } = self.p.x[s as usize] else {
+            let (v, a) = self.asked(s)?;
+            let part = match a {
+                Some(a) if matches!(v, Value::Num(_) | Value::Tick(..)) => Part::Fact(a),
+                _ => Part::No,
+            };
+            return Ok((v, part));
+        };
+        let fact_first = fact(self, l);
+        let (fv, asked, kv) = if fact_first {
+            self.count(|run| run.xspan(l))?;
+            let (fv, a) = self.asked(l)?;
+            (fv, a, self.expr(r)?)
+        } else {
+            let kv = self.expr(l)?;
+            self.count(|run| run.xspan(r))?;
+            let (fv, a) = self.asked(r)?;
+            (fv, a, kv)
+        };
+        let v = if fact_first {
+            self.arith(self.xspan(s), op, &fv, &kv)?
+        } else {
+            self.arith(self.xspan(s), op, &kv, &fv)?
+        };
+        let part = match (asked, &fv, &kv) {
+            (Some(mut a), Value::Num(_), Value::Num(k)) => {
+                a.lin = Some(Lin { op, k: *k, fact_first });
+                Part::Fact(a)
+            }
+            _ => Part::No,
+        };
+        Ok((v, part))
+    }
+
+    /// A fact as asked (`Lower::askable`) evaluated as `expr` does once it has counted the node, its arguments left
+    /// on the value stack: its value, and what it asked; None for a fact of no handle.
+    fn asked(&mut self, f: u32) -> R<(Value<H::Packet>, Option<Asked>)> {
+        match self.p.x[f as usize] {
+            X::Bot { name, args, n, has } => {
+                let base = self.push_args(args, n)?;
+                if has {
+                    self.usable(f, base, true)?;
+                }
+                self.ask(self.xspan(f), base, host_cost(name))?;
+                let m = &mut *self.m;
+                let a = if has { Some(&m.vals[base..]) } else { None };
+                let mut cx = Cx::new(&mut m.heap, self.p, BUDGET - self.work);
+                let v = self.host.bot(&mut cx, name, a);
+                let gave = (cx.work, cx.fault.take());
+                let end = m.vals.len();
+                self.answered(self.xspan(f), gave, &v)?;
+                Ok((v, Some(Asked { on: None, name, base, end, has, lin: None })))
+            }
+            X::Member { e: on, name, args, n, has, .. } => {
+                let ov = self.expr(on)?;
+                let base = self.push_args(args, n)?;
+                if has {
+                    self.usable(f, base, false)?;
+                }
+                let Value::Handle { kind, id, .. } = ov else {
+                    return Ok((self.member_of(f, ov, name, base, has)?, None));
+                };
+                self.ask(self.xspan(f), base, host_cost(name))?;
+                let m = &mut *self.m;
+                let a = if has { Some(&m.vals[base..]) } else { None };
+                let mut cx = Cx::new(&mut m.heap, self.p, BUDGET - self.work);
+                let v = self.host.member(&mut cx, kind, id, name, a);
+                let gave = (cx.work, cx.fault.take());
+                let end = m.vals.len();
+                self.answered(self.xspan(f), gave, &v)?;
+                Ok((v, Some(Asked { on: Some((kind, id)), name, base, end, has, lin: None })))
+            }
+            _ => unreachable!("a fact as asked"),
+        }
     }
 
     /// `fact op x`, with x a number, as the host's test; None when `fact` is not a fact the host tests.
@@ -1174,14 +3855,22 @@ where
             return Ok(None);
         };
         self.count(|r| r.xspan(fact))?;
+        self.ask(self.xspan(fact), base, host_cost(name))?;
         let m = &mut *self.m;
-        let r = self.host.compare(&mut Cx { heap: &mut m.heap, prog: self.p }, handle, name, &m.vals[base..], op, rhs);
+        let mut cx = Cx::new(&mut m.heap, self.p, BUDGET - self.work);
+        let r = self.host.compare(&mut cx, handle, name, &m.vals[base..], op, rhs);
+        let gave = (cx.work, cx.fault.take());
         m.vals.truncate(base);
+        self.settle(self.xspan(fact), gave)?;
         Ok(r)
     }
 
     fn compare(&mut self, at: Span, op: CompareOp, l: &Value<H::Packet>, r: &Value<H::Packet>) -> R<bool> {
         if let (Some(a), Some(b)) = (str_of(self.p, &self.m.heap, l), str_of(self.p, &self.m.heap, r)) {
+            let cost = compare_cost(a, b);
+            self.charge(cost, |_| at)?;
+            let (a, b) =
+                (str_of(self.p, &self.m.heap, l).expect("text"), str_of(self.p, &self.m.heap, r).expect("text"));
             let o = utf16_cmp(a, b);
             return Ok(match op {
                 CompareOp::Lt => o.is_lt(),
@@ -1201,8 +3890,16 @@ where
         {
             let m = &mut *self.m;
             m.scratch.clear();
-            show(self.p, &m.heap, &*self.host, &mut m.scratch, l);
-            show(self.p, &m.heap, &*self.host, &mut m.scratch, r);
+            let shown = show_charged(self.p, &m.heap, &*self.host, Some(&mut m.scratch), l, &mut self.work, 0)
+                .and_then(|()| show_charged(self.p, &m.heap, &*self.host, Some(&mut m.scratch), r, &mut self.work, 0));
+            match shown {
+                Err(Deep::Over) => return Err(self.over(at)),
+                Err(Deep::Deep) => return Err(self.too_deep(at)),
+                Ok(()) => {}
+            }
+            let units = utf16_len(&self.m.scratch);
+            self.made_text(at, units)?;
+            let m = &mut *self.m;
             let off = m.heap.text.len();
             m.heap.text.push_str(&m.scratch);
             return Ok(m.heap.text_from(off));
@@ -1231,12 +3928,14 @@ where
     /// A call of the script's or the library's: one that acts is marked with what it returned.
     fn call_fn(&mut self, e: u32, f: u32, args: u32, n: u32) -> R<Value<H::Packet>> {
         let base = self.push_args(args, n)?;
-        let lib = self.lib;
+        let file = self.file;
         let parent = self.frame;
-        self.m.heap.frames.push(Frame { call: e, lib, parent });
+        self.m.heap.frames.push(Frame { call: e, file, parent });
         self.frame = (self.m.heap.frames.len() - 1) as u32;
         self.depth += 1;
+        let caller = self.enter(f);
         let v = self.call(f, base, n, self.xspan(e))?;
+        self.enter(caller);
         self.depth -= 1;
         self.frame = parent;
         let func = &self.p.fns[f as usize];
@@ -1244,6 +3943,11 @@ where
             return Ok(v);
         }
         let fun = func.name;
+        // The commands it returned, gone through with the trace or not, as the lab always does.
+        let (mut count, mut idle, mut first) = (0, true, None);
+        if self.collect(&v, &mut count, &mut idle, &mut first, 0).is_err() {
+            return Err(self.over(self.xspan(e)));
+        }
         if matches!(v, Value::Null) {
             if T {
                 let (state, why) = match self.null_from {
@@ -1257,20 +3961,18 @@ where
                     _ => (GoalState::Met, TextSpan::default()),
                 };
                 let s = self.xspan(e);
-                let site = Site { at: s.at, end: s.end, lib };
+                let site = Site { at: s.at, end: s.end, file };
                 self.m.marks.push(Mark { site, kind: MarkKind::Step { fun, state, why, source: false } });
             }
         } else {
             if T {
-                let (mut count, mut idle, mut first) = (0, true, None);
-                self.collect(&v, &mut count, &mut idle, &mut first);
                 let state = if count > 0 && idle { GoalState::Wait } else { GoalState::Run };
                 let why = match first {
                     Some(w) => Self::text_of(self.p, &self.m.heap, &mut self.m.out, &w),
                     None => TextSpan::default(),
                 };
                 let s = self.xspan(e);
-                let site = Site { at: s.at, end: s.end, lib };
+                let site = Site { at: s.at, end: s.end, file };
                 self.m.marks.push(Mark { site, kind: MarkKind::Step { fun, state, why, source: false } });
             }
             self.null_from = NullFrom::None;
@@ -1278,19 +3980,30 @@ where
         Ok(v)
     }
 
-    /// The commands in a value, as `flatten` finds them, without judging the rest.
-    fn collect(&self, v: &Value<H::Packet>, count: &mut u32, idle: &mut bool, first: &mut Option<Value<H::Packet>>) {
+    /// The commands in a value, as `flatten` finds them, without judging the rest; each item costs a unit.
+    fn collect(
+        &mut self,
+        v: &Value<H::Packet>,
+        count: &mut u32,
+        idle: &mut bool,
+        first: &mut Option<Value<H::Packet>>,
+        deep: u8,
+    ) -> Result<(), Over> {
         if let Some(c) = cmd_of(&self.m.heap, v) {
             *count += 1;
             *idle &= c.idle;
             if first.is_none() {
                 *first = Some(c.why.clone());
             }
-        } else if let Some(n) = list_len(v) {
+        } else if let Some(n) = list_len(&self.m.heap, v)
+            && deep < MAX_DEPTH
+        {
             for i in 0..n {
-                self.collect(&list_item(self.p, &self.m.heap, v, i), count, idle, first);
+                spend(&mut self.work, STEP)?;
+                self.collect(&list_item(self.p, &self.m.heap, v, i), count, idle, first, deep + 1)?;
             }
         }
+        Ok(())
     }
 
     /// A command: its packet, made now and sent if the tick returns it; null, a warning, when its target is not there.
@@ -1298,10 +4011,18 @@ where
         let base = self.push_args(args, n)?;
         self.usable(e, base, false)?;
         let s = self.xspan(e);
-        let site = Site { at: s.at, end: s.end, lib: self.lib };
+        self.ask(s, base, command_cost(cmd))?;
+        let site = Site { at: s.at, end: s.end, file: self.file };
         let m = &mut *self.m;
-        let made = self.host.command(&mut Cx { heap: &mut m.heap, prog: self.p }, cmd, &m.vals[base..]);
+        let mut cx = Cx::new(&mut m.heap, self.p, BUDGET - self.work);
+        let made = self.host.command(&mut cx, cmd, &m.vals[base..]);
+        let gave = (cx.work, cx.fault.take());
         m.vals.truncate(base);
+        self.settle(s, gave)?;
+        if let Made::Packet { why, .. } = &made {
+            let units = str_of(self.p, &self.m.heap, why).map_or(0, utf16_len);
+            self.make(COMMAND_BYTES as u64 + UNIT_BYTES as u64 * units as u64, s)?;
+        }
         match made {
             Made::Fault(why) => Err(self.fault_text(s, &why)),
             Made::Warn(text) => {
@@ -1333,9 +4054,14 @@ where
         let mut text = None;
         if msg != NONE {
             let v = self.expr(msg)?;
+            let off = self.m.out.len();
+            let out = if T { Some(&mut self.m.out) } else { None };
+            match show_charged(self.p, &self.m.heap, &*self.host, out, &v, &mut self.work, 0) {
+                Err(Deep::Over) => return Err(self.over(self.xspan(e))),
+                Err(Deep::Deep) => return Err(self.too_deep(self.xspan(e))),
+                Ok(()) => {}
+            }
             if T {
-                let off = self.m.out.len();
-                show(self.p, &self.m.heap, &*self.host, &mut self.m.out, &v);
                 text = Some(TextSpan { off: off as u32, len: (self.m.out.len() - off) as u32 });
             }
         }
@@ -1381,39 +4107,59 @@ where
         }
     }
 
-    /// A warning just returned through a condition of its own function: the condition, as it read, is its why.
-    fn explain(&mut self, c: u32, holds: bool) -> R<()> {
-        let NullFrom::Note(ni) = self.null_from else { return Ok(()) };
+    /// Condition `c` evaluated, with the trace noting what it reads of variables' facts (`Machine::seen`): its value,
+    /// and what of `seen` it noted.
+    fn reading(&mut self, c: u32) -> Reading<H::Packet> {
+        if !T {
+            return Reading { v: self.expr(c), seen: (0, 0) };
+        }
+        let from = self.m.seen.len();
+        self.m.reading += 1;
+        let v = self.expr(c);
+        self.m.reading -= 1;
+        Reading { v, seen: (from, self.m.seen.len()) }
+    }
+
+    /// A variable's fact read in a condition, for its words (`values`): an object is left out, kept by nothing more.
+    #[cold]
+    fn saw(&mut self, e: u32, r: &R<Value<H::Packet>>) {
+        let v = match r {
+            Ok(Value::Obj(_) | Value::Req(_) | Value::Mem { .. } | Value::KeptCmd(_)) => return,
+            Ok(v) => v.clone(),
+            Err(Stop::Short) => Value::Undef,
+            Err(_) => return,
+        };
+        self.m.seen.push((e, v));
+    }
+
+    /// A warning just returned through a condition of its own function: the condition, as it read, is its why. The
+    /// trace's alone: its words read what the condition read (`seen`, the part of `Machine::seen` it noted), the
+    /// variables as they are, and names the host shows (`Host::shown`); nothing is evaluated or charged again.
+    fn explain(&mut self, c: u32, holds: bool, seen: (usize, usize)) {
+        let NullFrom::Note(ni) = self.null_from else { return };
         let n = self.m.notes[ni as usize];
         if !n.warning || n.cond.is_some() || n.depth != self.depth {
-            return Ok(());
+            return;
         }
-        let text = if holds { self.et(c, true)? } else { self.et_not(c, true)? };
-        let mut cond = TextSpan::default();
-        if T {
-            let off = self.m.out.len();
-            text::cap_into(&mut self.m.out, &text);
-            cond = TextSpan { off: off as u32, len: (self.m.out.len() - off) as u32 };
+        self.m.explained = seen;
+        let text = if holds { self.et(c, true) } else { self.et_not(c, true) };
+        let off = self.m.out.len();
+        text::cap_into(&mut self.m.out, &text);
+        self.m.notes[ni as usize].cond = Some(TextSpan { off: off as u32, len: (self.m.out.len() - off) as u32 });
+        let note = self.m.notes[ni as usize];
+        let why = self.warning_text(&note);
+        if let MarkKind::Step { why: w, .. } = &mut self.m.marks[note.mark as usize].kind {
+            *w = why;
         }
-        self.m.notes[ni as usize].cond = Some(cond);
-        if T {
-            let note = self.m.notes[ni as usize];
-            let why = self.warning_text(&note);
-            if let MarkKind::Step { why: w, .. } = &mut self.m.marks[note.mark as usize].kind {
-                *w = why;
-            }
-        }
-        Ok(())
     }
 
     // A condition in words (view.ts's exprText), its variables as their values when `vals`: a thing the script holds
-    // reads as its name, a fact of one as the fact's value. Reading those evaluates, so it is done with or without
-    // the trace; the words are made only with it.
+    // reads as its name, a fact of one as the fact's value as the condition read it. The trace's alone (`explain`).
 
-    fn et_list(&mut self, start: u32, n: u32, vals: bool, sep: &str) -> R<String> {
+    fn et_list(&mut self, start: u32, n: u32, vals: bool, sep: &str) -> String {
         let mut out = String::new();
         for (k, a) in (start..start + n).enumerate() {
-            let t = self.et(a, vals)?;
+            let t = self.et(a, vals);
             if T {
                 if k > 0 {
                     out.push_str(sep);
@@ -1421,18 +4167,25 @@ where
                 out.push_str(&t);
             }
         }
-        Ok(out)
+        out
     }
 
-    fn et(&mut self, e: u32, vals: bool) -> R<String> {
+    fn et(&mut self, e: u32, vals: bool) -> String {
         if !T && !vals {
-            return Ok(String::new());
+            return String::new();
         }
         let p = self.p;
-        Ok(match p.x[e as usize] {
+        match p.x[e as usize] {
             X::Undef => {
                 if T {
                     "undefined".to_owned()
+                } else {
+                    String::new()
+                }
+            }
+            X::Memory(kind) => {
+                if T {
+                    (if kind == MEM_BOT { "bot.memory" } else { "memory" }).to_owned()
                 } else {
                     String::new()
                 }
@@ -1458,9 +4211,9 @@ where
                     String::new()
                 }
             }
-            X::ConstList { items: start, len, .. } | X::List { start, len } => self.et_list(start, len, vals, ", ")?,
-            X::Spread(x) => self.et(x, vals)?,
-            X::Local { name, .. } => match self.values(e, vals)? {
+            X::ConstList { items: start, len, .. } | X::List { start, len } => self.et_list(start, len, vals, ", "),
+            X::Spread(x) => self.et(x, vals),
+            X::Local { name, .. } => match self.values(e, vals) {
                 Some(s) => s,
                 None => {
                     if T {
@@ -1470,7 +4223,7 @@ where
                     }
                 }
             },
-            X::Global(g) => match self.values(e, vals)? {
+            X::Global(g) => match self.values(e, vals) {
                 Some(s) => s,
                 None => {
                     if T {
@@ -1480,19 +4233,19 @@ where
                     }
                 }
             },
-            X::Not(x) => self.et_not(x, vals)?,
+            X::Not(x) => self.et_not(x, vals),
             X::Neg(x) => {
-                let t = self.et(x, vals)?;
+                let t = self.et(x, vals);
                 if T { format!("−{t}") } else { t }
             }
-            X::Pos(x) => self.et(x, vals)?,
-            X::And(l, r) => self.et_bin(e, "&&", l, r, vals)?,
-            X::Or(l, r) => self.et_bin(e, "||", l, r, vals)?,
-            X::Nullish(l, r) => self.et_bin(e, "??", l, r, vals)?,
-            X::Cmp { op, l, r, .. } => self.et_bin(e, op.as_str(), l, r, vals)?,
-            X::Arith { op, l, r } => self.et_bin(e, arith_str(op), l, r, vals)?,
-            X::Bot { name, args, n, has } => self.bot_text(name, args, if has { n } else { 0 }, vals, false)?,
-            X::Chain(x) | X::DefOf { e: x, .. } => self.et(x, vals)?,
+            X::Pos(x) => self.et(x, vals),
+            X::And(l, r) => self.et_bin(e, "&&", l, r, vals),
+            X::Or(l, r) => self.et_bin(e, "||", l, r, vals),
+            X::Nullish(l, r) => self.et_bin(e, "??", l, r, vals),
+            X::Cmp { op, l, r, .. } => self.et_bin(e, op.as_str(), l, r, vals),
+            X::Arith { op, l, r } => self.et_bin(e, arith_str(op), l, r, vals),
+            X::Bot { name, args, n, has } => self.bot_text(name, args, if has { n } else { 0 }, vals, false),
+            X::Chain(x) | X::DefOf { e: x, .. } => self.et(x, vals),
             X::Def { text, .. } => {
                 if T {
                     p.str(text).to_owned()
@@ -1505,10 +4258,10 @@ where
                 if name == Name::Def && !has {
                     return self.et(on, vals);
                 }
-                if let Some(v) = self.values(e, vals)? {
-                    return Ok(v);
+                if let Some(v) = self.values(e, vals) {
+                    return v;
                 }
-                let t = self.et(on, vals)?;
+                let t = self.et(on, vals);
                 if !T {
                     String::new()
                 } else if name == Name::Distance {
@@ -1518,14 +4271,14 @@ where
                 }
             }
             X::Call { f, args, n, .. } => {
-                let a = self.et_list(args, n, vals, ", ")?;
+                let a = self.et_list(args, n, vals, ", ");
                 if T { spaced(words(p.str(p.fns[f as usize].name)).to_lowercase(), &a) } else { a }
             }
             X::Math { f, args, n } => {
-                let a = self.et_list(args, n, vals, ", ")?;
+                let a = self.et_list(args, n, vals, ", ");
                 if T { format!("{}({a})", f.as_str()) } else { a }
             }
-            X::Cmd { cmd, args, n } => self.step_text(cmd, args, n)?,
+            X::Cmd { cmd, args, n } => self.step_text(cmd, args, n),
             X::Done { warning, .. } => {
                 if T {
                     (if warning { "warning" } else { "done" }).to_owned()
@@ -1540,7 +4293,7 @@ where
                 }
                 for k in parts..parts + len {
                     let (x, text) = p.parts[k as usize];
-                    let t = self.et(x, vals)?;
+                    let t = self.et(x, vals);
                     if T {
                         out.push_str(&t);
                         out.push_str(p.str(text));
@@ -1549,210 +4302,189 @@ where
                 out
             }
             X::Cond { c, t, f } => {
-                let a = self.et(t, vals)?;
-                let b = self.et(c, vals)?;
-                let d = self.et(f, vals)?;
+                let a = self.et(t, vals);
+                let b = self.et(c, vals);
+                let d = self.et(f, vals);
                 if T { format!("{a} if {b}, else {d}") } else { String::new() }
             }
             X::Index { e: on, i } => {
-                let a = self.et(on, vals)?;
-                let b = self.et(i, vals)?;
+                let a = self.et(on, vals);
+                let b = self.et(i, vals);
                 if T { format!("{a}[{b}]") } else { String::new() }
             }
-        })
+        }
     }
 
     /// `!x` in words: "not wearing", "no tree", `!(a > b)` as `a ≤ b`.
-    fn et_not(&mut self, x: u32, vals: bool) -> R<String> {
+    fn et_not(&mut self, x: u32, vals: bool) -> String {
         match self.p.x[x as usize] {
             X::Bot { name, args, n, has } => self.bot_text(name, args, if has { n } else { 0 }, vals, true),
             // A variable of nothing found, or not there yet: `!tree` is "no tree".
-            X::Local { .. } | X::Global(_) if self.values(x, vals)?.is_none() => {
-                let t = self.et(x, false)?;
-                Ok(if T { format!("no {t}") } else { t })
+            X::Local { .. } | X::Global(_) if self.values(x, vals).is_none() => {
+                let t = self.et(x, false);
+                if T { format!("no {t}") } else { t }
             }
             X::Cmp { op, l, r, .. } => self.et_bin(x, negated(op).as_str(), l, r, vals),
             _ => {
-                let t = self.et(x, vals)?;
-                Ok(if T { format!("not {t}") } else { t })
+                let t = self.et(x, vals);
+                if T { format!("not {t}") } else { t }
             }
         }
     }
 
-    fn et_bin(&mut self, e: u32, op: &str, l: u32, r: u32, vals: bool) -> R<String> {
-        if let Some(t) = self.none_text(e, op, l, r, vals)? {
-            return Ok(t);
+    fn et_bin(&mut self, e: u32, op: &str, l: u32, r: u32, vals: bool) -> String {
+        if let Some(t) = self.none_text(e, op, l, r, vals) {
+            return t;
         }
-        if let Some(t) = self.undef_text(op, l, r, vals)? {
-            return Ok(t);
+        if let Some(t) = self.undef_text(op, l, r, vals) {
+            return t;
         }
-        let a = self.et(l, vals)?;
-        let b = self.et(r, vals)?;
-        Ok(if T { format!("{a} {} {b}", op_text(op)) } else { String::new() })
+        let a = self.et(l, vals);
+        let b = self.et(r, vals);
+        if T { format!("{a} {} {b}", op_text(op)) } else { String::new() }
     }
 
     /// `x == undefined` as "no x", by its name; `x != undefined` as "x there"; None for any other comparison.
-    fn undef_text(&mut self, op: &str, l: u32, r: u32, vals: bool) -> R<Option<String>> {
+    fn undef_text(&mut self, op: &str, l: u32, r: u32, vals: bool) -> Option<String> {
         if op != "==" && op != "!=" {
-            return Ok(None);
+            return None;
         }
         let other = match (self.p.x[l as usize], self.p.x[r as usize]) {
             (_, X::Undef) => l,
             (X::Undef, _) => r,
-            _ => return Ok(None),
+            _ => return None,
         };
-        Ok(Some(if op == "==" {
-            let t = self.et(other, false)?;
+        Some(if op == "==" {
+            let t = self.et(other, false);
             if T { format!("no {t}") } else { String::new() }
         } else {
-            let t = self.et(other, vals)?;
+            let t = self.et(other, vals);
             if T { format!("{t} there") } else { String::new() }
-        }))
+        })
     }
 
     /// `count == 0` as "no $ carried", `count > 0` and `count != 0` as "carrying $"; None for any other comparison.
-    fn none_text(&mut self, _e: u32, op: &str, l: u32, r: u32, vals: bool) -> R<Option<String>> {
-        let X::Bot { name, args, n, has } = self.p.x[l as usize] else { return Ok(None) };
+    fn none_text(&mut self, _e: u32, op: &str, l: u32, r: u32, vals: bool) -> Option<String> {
+        let X::Bot { name, args, n, has } = self.p.x[l as usize] else { return None };
         let some = match name {
             Name::Banked => ["$ in the bank", "no $ in the bank"],
             Name::Count => ["carrying $", "no $ carried"],
             Name::ShopStock => ["the shop has $", "the shop has no $"],
-            _ => return Ok(None),
+            _ => return None,
         };
         if !matches!(self.p.x[r as usize], X::Num(z) if z == 0.0) {
-            return Ok(None);
+            return None;
         }
-        let a = self.et(if has && n > 0 { args } else { r }, vals)?;
-        Ok(match op {
+        let a = self.et(if has && n > 0 { args } else { r }, vals);
+        match op {
             "==" => Some(if T { text::replace_dollar(some[1], &a) } else { String::new() }),
             "!=" | ">" => Some(if T { text::replace_dollar(some[0], &a) } else { String::new() }),
             _ => None,
-        })
+        }
     }
 
-    fn bot_text(&mut self, name: Name, args: u32, n: u32, vals: bool, not: bool) -> R<String> {
+    fn bot_text(&mut self, name: Name, args: u32, n: u32, vals: bool, not: bool) -> String {
         if !T {
-            for x in args..args + n {
-                self.et(x, vals)?;
-            }
-            return Ok(String::new());
+            return String::new();
         }
         let mut a = Vec::with_capacity(n as usize);
         for x in args..args + n {
-            a.push(self.et(x, vals)?);
+            a.push(self.et(x, vals));
         }
         if name == Name::Wearing {
             let says = if not { "not wearing $" } else { "wearing $" };
-            return Ok(text::replace_dollar(says, a.first().map_or("", |s| s.as_str())));
+            return text::replace_dollar(says, a.first().map_or("", |s| s.as_str()));
         }
         let no = if not { "not " } else { "" };
         let s = name.as_str();
         if let Some(rest) = s.strip_prefix("nearest") {
             let what = if a.is_empty() { words(rest).to_lowercase() } else { a.join(", ") };
-            return Ok(spaced(format!("{no}nearest"), &what));
+            return spaced(format!("{no}nearest"), &what);
         }
         if name == Name::Count {
             let first = a.first().map_or("undefined", |s| s.as_str());
             let more = a.get(1).map_or("", |s| s.as_str());
-            return Ok(spaced(spaced(format!("{no}how many"), first), more));
+            return spaced(spaced(format!("{no}how many"), first), more);
         }
         let t = spaced(format!("{no}{}", words(s).to_lowercase()), &a.join(", "));
-        Ok(text::replace_word(&text::replace_word(&t, "hp", "HP"), "in wilderness", "in the wilderness"))
+        text::replace_word(&text::replace_word(&t, "hp", "HP"), "in wilderness", "in the wilderness")
     }
 
     /// A command in words, its arguments as their code reads (view.ts's stepText).
-    fn step_text(&mut self, cmd: Command, args: u32, n: u32) -> R<String> {
+    fn step_text(&mut self, cmd: Command, args: u32, n: u32) -> String {
         if !T {
-            return Ok(String::new());
+            return String::new();
         }
         let name = words(cmd.as_str());
         if cmd == Command::Stop {
-            return Ok(format!("Stop: {}", self.et_list(args, n, false, ", ")?));
+            return format!("Stop: {}", self.et_list(args, n, false, ", "));
         }
         let mut parts = Vec::new();
         for a in args..args + n {
             let t = match self.p.x[a as usize] {
                 X::Bool(b) => (if b { "yes" } else { "" }).to_owned(),
-                _ => self.et(a, false)?,
+                _ => self.et(a, false),
             };
             if !t.is_empty() {
                 parts.push(t);
             }
         }
-        Ok(text::cap(text::js_trim(&format!("{name} {}", parts.join(", ")))))
+        text::cap(text::js_trim(&format!("{name} {}", parts.join(", "))))
     }
 
-    /// What a variable, or a fact of one, reads as in words: its value; a thing as its name. None for anything else,
-    /// and for a thing without a name.
-    fn values(&mut self, e: u32, vals: bool) -> R<Option<String>> {
+    /// What a variable, or a fact of one as the condition read it (`Machine::explained`), reads as in words: its
+    /// value; a thing or a def as its name. None for anything else, a fact the condition did not read, and a thing
+    /// without a name.
+    fn values(&mut self, e: u32, vals: bool) -> Option<String> {
         if !vals {
-            return Ok(None);
+            return None;
         }
         let v = match self.p.x[e as usize] {
             X::Local { slot, .. } => self.m.vals[self.base + slot as usize].clone(),
             X::Global(g) => self.g[g as usize].clone(),
             X::Member { e: on, .. } if matches!(self.p.x[on as usize], X::Local { .. } | X::Global(_)) => {
-                match self.expr(e) {
-                    Err(Stop::Short) => Value::Undef,
-                    r => r?,
-                }
+                let (from, to) = self.m.explained;
+                self.m.seen[from..to].iter().rev().find(|(x, _)| *x == e)?.1.clone()
             }
-            _ => return Ok(None),
+            _ => return None,
         };
         // A def reads as its name; a list of defs as their names, "a, b or c".
-        if let Value::Def { kind, id } = v {
-            let name = self.def_name(kind, id);
-            return Ok(Some(name));
+        if let Value::Def { .. } = v {
+            return Some(self.shown(&v).unwrap_or_default());
         }
-        if let Some(n) = list_len(&v)
+        if let Some(n) = list_len(&self.m.heap, &v)
             && n > 0
             && (0..n).all(|i| matches!(list_item(self.p, &self.m.heap, &v, i), Value::Def { .. }))
         {
             let mut names = Vec::with_capacity(n);
             for i in 0..n {
-                let Value::Def { kind, id } = list_item(self.p, &self.m.heap, &v, i) else { unreachable!("a def") };
-                names.push(self.def_name(kind, id));
+                let d = list_item(self.p, &self.m.heap, &v, i);
+                names.push(self.shown(&d).unwrap_or_default());
             }
-            if !T {
-                return Ok(Some(String::new()));
-            }
-            return Ok(Some(match names.split_last() {
+            let mut words = match names.split_last() {
                 Some((last, rest)) if !rest.is_empty() => format!("{} or {last}", rest.join(", ")),
                 _ => names.pop().unwrap_or_default(),
-            }));
+            };
+            text::cut(&mut words, MAX_MESSAGE);
+            return Some(words);
         }
-        let Value::Handle { kind, id, .. } = v else {
-            if matches!(v, Value::Undef) {
-                return Ok(None);
-            }
-            return Ok(Some(if T { value_text(self.p, &self.m.heap, &*self.host, &v) } else { String::new() }));
-        };
-        let m = &mut *self.m;
-        let name = if self.host.kind_name(kind) == "player" {
-            self.host.member(&mut Cx { heap: &mut m.heap, prog: self.p }, kind, id, Name::Name, None)
-        } else {
-            match self.host.member(&mut Cx { heap: &mut m.heap, prog: self.p }, kind, id, Name::Def, None) {
-                Value::Def { kind, id } => {
-                    let s = self.def_name(kind, id);
-                    return Ok(if s.is_empty() { None } else { Some(s) });
-                }
-                _ => return Ok(None),
-            }
-        };
-        Ok(match str_of(self.p, &m.heap, &name) {
-            Some(s) if !s.is_empty() => Some(if T { s.to_owned() } else { String::new() }),
-            _ => None,
-        })
+        match v {
+            Value::Undef => None,
+            Value::Handle { .. } => self.shown(&v).filter(|s| !s.is_empty()),
+            _ => Some(value_text(self.p, &self.m.heap, &*self.host, &v)),
+        }
     }
 
-    /// A def's name, as the host gives it: whether it is empty decides what else the words ask, trace or not.
-    fn def_name(&mut self, kind: u8, id: i32) -> String {
+    /// A thing's or a def's name, as the host shows it (`Host::shown`).
+    fn shown(&mut self, v: &Value<H::Packet>) -> Option<String> {
         let m = &mut *self.m;
-        let name = self.host.def(&mut Cx { heap: &mut m.heap, prog: self.p }, kind, id, Name::Name);
-        let mut out = String::new();
-        show(self.p, &m.heap, &*self.host, &mut out, &name);
-        out
+        self.host.shown(&mut Cx::new(&mut m.heap, self.p, BUDGET - self.work), v)
     }
+}
+
+/// `bot.cpu.remaining(n)`: whether a tick that may take `limit` units and has taken `used` has `n` CPU left.
+pub fn cpu_remains(limit: u32, used: u32, n: f64) -> bool {
+    limit.saturating_sub(used) as f64 >= n * UNITS_PER_CPU as f64
 }
 
 impl<P> Machine<P> {
@@ -1769,6 +4501,8 @@ impl<P> Machine<P> {
             + self.heap.lists.capacity() * size_of::<Value<P>>()
             + self.heap.cmds.capacity() * size_of::<CmdRec<P>>()
             + self.heap.frames.capacity() * size_of::<Frame>()
+            + self.heap.recs.capacity() * size_of::<crate::value::ListRec<P>>()
+            + self.heap.born.capacity() * size_of::<Rc<Obj<P>>>()
             + self.vals.capacity() * size_of::<Value<P>>()
             + self.marks.capacity() * size_of::<Mark>()
             + self.out.capacity()
@@ -1776,5 +4510,7 @@ impl<P> Machine<P> {
             + self.notes.capacity() * size_of::<Note>()
             + self.sent.capacity() * size_of::<Sent<P>>()
             + self.chain.capacity() * size_of::<Running>()
+            + self.by.capacity() * size_of::<u32>()
+            + self.by_order.capacity() * size_of::<u32>()
     }
 }

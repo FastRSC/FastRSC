@@ -15,7 +15,7 @@
  */
 /*
  *  Changed for fastrsc's WebAssembly world (TeaVM 0.17.1): its value stacks grow by System.arraycopy, in place of
- *  Arrays.copyOf.
+ *  Arrays.copyOf, and suspend runs its call before the fiber is marked suspending.
  */
 package org.teavm.runtime;
 
@@ -266,9 +266,12 @@ public final class Fiber {
         }
         lastPendingCall = pendingCall;
 
-        fiber.state = STATE_SUSPENDING;
         pendingCall.callback = new AsyncCallbackImpl(pendingCall, javaThread, fiber);
+        // The call runs before the fiber suspends, as the JavaScript backend runs it once its thread has unwound: run
+        // while suspending, each of its frames that returns from a call that may suspend saves its locals on the
+        // fiber's stack as it would to resume there, and nothing resumes there, so they stay on the stack for good.
         call.run(pendingCall.callback);
+        fiber.state = STATE_SUSPENDING;
         return null;
     }
 

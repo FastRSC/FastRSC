@@ -1,0 +1,5 @@
+const yes = true;
+
+export function onTick(): Action {
+    return yes + 1 > 0 ? idle() : done();
+}

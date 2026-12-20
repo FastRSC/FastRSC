@@ -1,8 +1,6 @@
 package openrsc.nav.transports;
 
 import java.util.List;
-import openrsc.bot.api.eligibility.AccountFacts;
-import openrsc.gamedata.data.ItemId;
 import openrsc.gamedata.geometry.Point;
 import openrsc.nav.Transport;
 import openrsc.nav.eligibility.Prereq;
@@ -26,7 +24,7 @@ public final class ObjectInteractTransport implements Transport, DeclarativeTran
     private String note;
     private boolean awaitsDialog;
     private int useItemId = -1;
-    private List<Consumed> consumed = List.of();
+    private List<Fare> fares = List.of();
     private boolean anchorPinned;
 
     public ObjectInteractTransport(
@@ -74,7 +72,7 @@ public final class ObjectInteractTransport implements Transport, DeclarativeTran
     }
 
     public ObjectInteractTransport consuming(int itemId, int count) {
-        this.consumed = List.of(new Consumed(ItemId.getById(itemId), count));
+        this.fares = List.of(Fare.always(new Consumed(itemId, count)));
         return this;
     }
 
@@ -139,8 +137,8 @@ public final class ObjectInteractTransport implements Transport, DeclarativeTran
     }
 
     @Override
-    public List<Consumed> consumes(AccountFacts account) {
-        return consumed;
+    public List<Fare> fares() {
+        return fares;
     }
 
     public boolean anchorPinned() {

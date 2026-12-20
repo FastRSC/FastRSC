@@ -219,7 +219,8 @@ body {
 /* What lies over a map is drawn in the dark scheme's colours whatever the page's: the map is dark in both. */
 .hm-realm,
 .lg-window,
-.cd-map {
+.cd-map,
+.bl-map {
     --ov-surface: rgb(18 22 28 / 0.92);
     --ov-raised: #1a1f27;
     --ov-hover: rgb(255 255 255 / 0.06);
@@ -1687,6 +1688,26 @@ body {
 .cd-tab.on {
     border-bottom-color: var(--ov-accent);
     color: var(--ov-text);
+}
+/* An icon tab, as the game's: its name is in its tip and for a screen reader; the open one lit beneath its icon. */
+.cd-tab-icon .cd-tab-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+.cd-tab.cd-tab-icon {
+    position: relative;
+    opacity: 0.55;
+}
+.cd-tab.cd-tab-icon:hover,
+.cd-tab.cd-tab-icon.on {
+    opacity: 1;
+}
+.cd-tab.cd-tab-icon.on {
+    background: var(--ov-selected);
 }
 .cd-panes {
     min-height: 360px;

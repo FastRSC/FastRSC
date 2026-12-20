@@ -75,7 +75,7 @@ class NavLayersControllerDangerTest {
                 NavDangerExport.build(RealDefs.pathfinder(), 0).tiles(0);
         NavDangerExport.FloorTiles high =
                 NavDangerExport.build(RealDefs.pathfinder(), 126).tiles(0);
-        assertTrue(high.x().length > 0, "wilderness aggression ignores the level gate");
+        assertTrue(high.x().length > 0, "aggressors of level 63 and above still threaten a maxed observer");
         assertTrue(
                 high.x().length < low.x().length,
                 "a maxed observer must see fewer hostile zones than a level-0 one (" + high.x().length + " vs "

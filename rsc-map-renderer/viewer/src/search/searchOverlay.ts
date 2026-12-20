@@ -63,7 +63,7 @@ export function searchOverlay(inset: {left: number; top: number}): ViewerOverlay
     const visible = (ctx: OverlayContext) => {
         const px = ((ndc.x + 1) / 2) * ctx.view.w;
         const py = ((1 - ndc.y) / 2) * ctx.view.h;
-        return px >= inset.left && px <= ctx.view.w && py >= inset.top && py <= ctx.view.h;
+        return ndc.z <= 1 && px >= inset.left && px <= ctx.view.w && py >= inset.top && py <= ctx.view.h;
     };
     const point = (ctx: OverlayContext, key: string, text: string) => {
         const {w, h} = ctx.view;

@@ -4,10 +4,10 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {itemId} from "../gamedata/index.ts";
 import {REALMS, type Realm} from "../lang/api.ts";
-import {compile} from "../lang/compiler.ts";
+import {compileModules} from "../lang/compiler.ts";
 import {hostOf} from "../lang/host.ts";
 import type {Compiled} from "../lang/ir.ts";
-import {start} from "../lang/run.ts";
+import {start} from "../lang/machine.ts";
 import {clientView} from "./facts.ts";
 import type {Packet} from "../world.ts";
 import type {LabBot, LabWorld, Script, Setup} from "./lab.ts";
@@ -15,19 +15,21 @@ import {bootLabWorld, worldTest} from "./nodeWorld.ts";
 import {startOf} from "./start.ts";
 import {BANK} from "./ready.ts";
 
-const SCRIPTS = new URL("../scripts/", import.meta.url);
-const LIB = compiled(readFileSync(new URL("library.ts", SCRIPTS), "utf8"), null);
+/** `src` compiled as a script alone. */
+const alone = (src: string) => compileModules(new Map([["script.ts", src]]), "script.ts");
 
-function compiled(src: string, lib: Compiled | null): Compiled {
-    const r = compile(src, lib);
+const SCRIPTS = new URL("../scripts/", import.meta.url);
+
+function compiled(src: string): Compiled {
+    const r = alone(src);
     if (!r.ok) assert.fail(r.errors.map((e) => e.message).join("\n"));
     return r.program;
 }
 
 function scriptFor(b: LabBot, src: string): Script {
-    const program = compiled(src, LIB);
+    const program = compiled(src);
     const host = hostOf(clientView(b.client, b.refs, b.followed), b.client.realm);
-    return {program, library: LIB, ...start(program, LIB, host)};
+    return {program, ...start(program, host)};
 }
 
 /** Wears the sword carried. */
@@ -109,7 +111,7 @@ void worldTest("on Kimchi the woodcutter chops and banks with its axe in the equ
     const realm: Realm = "kimchi";
     const world = await bootLabWorld(realm);
     // A pack all but full of logs, so that it banks soon.
-    const place = startOf(compiled(readFileSync(new URL("woodcutter.ts", SCRIPTS), "utf8"), LIB).config, realm).setup;
+    const place = startOf(compiled(readFileSync(new URL("woodcutter.ts", SCRIPTS), "utf8")).config, realm).setup;
     const logs = Array.from({length: 26}, () => ({id: itemId("Willow Logs"), amount: 1}));
     const b = await joined(world, {name: "Labaxe", ...place, inventory: [{id: AXE, amount: 1, w: true}, ...logs]});
     assert.deepEqual(
@@ -119,12 +121,12 @@ void worldTest("on Kimchi the woodcutter chops and banks with its axe in the equ
     );
     const s = scriptFor(b, readFileSync(new URL("woodcutter.ts", SCRIPTS), "utf8"));
     const sent: Packet[] = [];
-    const banked = () => s.state.trips === 1 && s.state.banking === false;
+    const banked = () => s.state["script.ts#trips"] === 1 && s.state["script.ts#banking"] === false;
     for (let i = 0; i < 600 && !banked(); i++) {
         await world.step(new Map([[b, s]]));
         for (const x of b.run?.sent ?? []) sent.push(x.packet);
     }
-    assert.ok(banked(), `banked a pack: ${JSON.stringify(s.state.trips)} trips`);
+    assert.ok(banked(), `banked a pack: ${JSON.stringify(s.state["script.ts#trips"])} trips`);
     for (let i = 0; i < 300 && !b.log.some((l) => l.server && l.text.includes("You get some wood")); i++) {
         await world.step(new Map([[b, s]]));
         for (const x of b.run?.sent ?? []) sent.push(x.packet);
@@ -151,6 +153,7 @@ void worldTest("on Kimchi the woodcutter chops and banks with its axe in the equ
 
 /** A script of `body` on Kimchi, with the library's `openBank`. */
 const kimchi = (body: string) => `import {openBank} from "@fastrsc/library";
+export const scriptConfig = {realms: ["kimchi"]};
 export function onTick(): Action {
     ${body}
 }
@@ -203,7 +206,7 @@ void worldTest(
         const before = b.log.length;
         assert.ok(
             await run(
-                `const r = ${ring}; const w = bot.walls.at(0); return r && w ? bot.use(r, w) : done();`,
+                `const r = ${ring}; const w = bot.walls().at(0); return r && w ? bot.use(r, w) : done();`,
                 () => sent.some((p) => p.k === "useWorn") && b.log.slice(before).some((l) => l.server),
             ),
             "the wall's answer",
@@ -263,7 +266,7 @@ const SWORDS = [
 
 for (const realm of REALMS) {
     void worldTest(
-        `bot.item finds a worn or a carried one, and bankDeposit banks only the carried, on ${realm}`,
+        `bot.item finds and bot.count counts a worn or a carried one, and bankDeposit banks only the carried, on ${realm}`,
         async () => {
             const world = await bootLabWorld(realm);
             const b = await joined(world, {name: "Labpick", ...BANK, inventory: SWORDS});
@@ -276,6 +279,9 @@ for (const realm of REALMS) {
                 tab ? {kind: "worn", id: b.client.held().equipment?.[0]?.slot} : {kind: "slot", id: 1},
                 "worn",
             );
+            assert.equal(read(b, "count", [sword]), 2, "any");
+            assert.equal(read(b, "count", [sword, false]), 1, "carried");
+            assert.equal(read(b, "count", [sword, true]), 1, "worn");
             const s = scriptFor(
                 b,
                 `import {bankDeposit} from "@fastrsc/library";

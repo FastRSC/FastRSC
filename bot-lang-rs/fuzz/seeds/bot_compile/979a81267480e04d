@@ -1,0 +1,8 @@
+import {gather, inventoryFull, lowHP, walkTo} from "@fastrsc/library";
+function f(n: number): Action {
+const w = new WeakMap();
+}
+
+export function onTick(): Action {
+return done();
+}

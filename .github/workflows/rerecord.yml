@@ -149,7 +149,8 @@ jobs:
             ~/.gradle/caches/*/generated-gradle-jars
             ~/.gradle/caches/*/kotlin-dsl
             ~/.npm/_cacache
-          key: checks-deps-${{ hashFiles('**/*.gradle.kts', 'gradle/**', '**/gradle.properties', '**/*.versions.toml', '**/package-lock.json', 'clients/idlersc/**/*.gradle', 'clients/idlersc/gradle/wrapper/gradle-wrapper.properties') }}
+            ~/.local/share/pnpm/store
+          key: checks-deps-${{ hashFiles('**/*.gradle.kts', 'gradle/**', '**/gradle.properties', '**/*.versions.toml', 'pnpm-lock.yaml', 'clients/idlersc/**/*.gradle', 'clients/idlersc/gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: checks-deps-
       - name: Build cache (ci.yml's)
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

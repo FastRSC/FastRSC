@@ -11,7 +11,8 @@ import openrsc.gamedata.defs.SceneryLocs;
  * server's {@code World.registerGameObject} sets them. Scenery of def type 1 fully blocks its
  * footprint, type 2 walls one edge of each footprint tile and the matching edge across it, and other
  * types add nothing; a boundary collides only when its door type is 1. The one departure from the
- * server is a generic free door, which is left unstamped. Every tile emitted is inside the map.
+ * server is a generic free door, which is left unstamped unless asked for. Every tile emitted is inside
+ * the map.
  *
  * @see <a href="https://gitlab.com/openrsc/openrsc/-/blob/df86308af/server/src/com/openrsc/server/model/world/World.java#L505">World.registerGameObject</a>
  */
@@ -38,6 +39,14 @@ public final class LocStamps {
 
     /** Emits the scenery loc's contributions; emits nothing unless the result is {@link Result#STAMPED}. */
     public static Result enumerateScenery(SceneryLocs.Loc loc, ObjectDefs defs, TileMask out) {
+        return enumerateScenery(loc, defs, false, out);
+    }
+
+    /**
+     * {@link #enumerateScenery(SceneryLocs.Loc, ObjectDefs, TileMask)}, a generic free door stamped as the server
+     * stamps it when {@code freeDoors}.
+     */
+    public static Result enumerateScenery(SceneryLocs.Loc loc, ObjectDefs defs, boolean freeDoors, TileMask out) {
         ObjectDef def = defs.get(loc.id());
         if (def == null) {
             return Result.NOT_BLOCKING;
@@ -49,10 +58,8 @@ public final class LocStamps {
         int dir = loc.direction();
         int dx = loc.pos().x();
         int dy = loc.pos().y();
-        if (typ == 2) {
-            if (defs.isGenericFreeDoor(loc.id())) {
-                return Result.FREE_DOOR;
-            }
+        if (typ == 2 && !freeDoors && defs.isGenericFreeDoor(loc.id())) {
+            return Result.FREE_DOOR;
         }
         int w = def.width();
         int h = def.height();
@@ -110,6 +117,14 @@ public final class LocStamps {
 
     /** Emits the boundary loc's contributions; emits nothing unless the result is {@link Result#STAMPED}. */
     public static Result enumerateBoundary(BoundaryLocs.Loc b, DoorDefs doorDefs, TileMask out) {
+        return enumerateBoundary(b, doorDefs, false, out);
+    }
+
+    /**
+     * {@link #enumerateBoundary(BoundaryLocs.Loc, DoorDefs, TileMask)}, a generic free door stamped as the server
+     * stamps it when {@code freeDoors}.
+     */
+    public static Result enumerateBoundary(BoundaryLocs.Loc b, DoorDefs doorDefs, boolean freeDoors, TileMask out) {
         int id = b.id();
         if (doorDefs.doorType(id) != 1) {
             return Result.NOT_BLOCKING;
@@ -120,7 +135,7 @@ public final class LocStamps {
             return Result.NOT_BLOCKING;
         }
         int dir = b.direction();
-        if (doorDefs.isGenericFreeDoor(id)) {
+        if (!freeDoors && doorDefs.isGenericFreeDoor(id)) {
             return Result.FREE_DOOR;
         }
         switch (dir) {

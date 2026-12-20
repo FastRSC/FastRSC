@@ -1,8 +1,8 @@
 // A realm's items as its bake describes them, for the item grids and the paper doll the pages share
 // (@livemap/ItemGrid, @livemap/EquipmentDoll).
 import {useEffect, useState} from "react";
-import type {ItemFacts} from "@livemap/ItemGrid";
-import {WORN_SLOTS, type WornItem, type WornSlot} from "@world3d/wornSlots";
+import type {ItemFacts} from "@rsc-map-renderer/livemap/ItemGrid.tsx";
+import {WORN_SLOTS, type WornItem, type WornSlot} from "@rsc-map-renderer/world3d/wornSlots.ts";
 
 const defsCache = new Map<string, Promise<ItemFacts>>();
 

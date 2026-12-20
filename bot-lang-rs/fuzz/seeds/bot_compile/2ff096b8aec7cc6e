@@ -1,0 +1,9 @@
+//@file scripts/main.ts
+import {scriptConfig as other} from "./b";
+export const scriptConfig = other;
+export function onTick(): Action {
+    return idle();
+}
+//@file scripts/b.ts
+import {scriptConfig as other} from "./main";
+export const scriptConfig = other;

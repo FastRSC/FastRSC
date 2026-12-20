@@ -7,7 +7,6 @@ import static openrsc.nav.transports.spec.SceneryObstacle.obstacleAnywhere;
 import java.util.ArrayList;
 import java.util.List;
 import openrsc.bot.api.cache.CacheValues;
-import openrsc.bot.api.eligibility.AccountFacts;
 import openrsc.gamedata.ServerData;
 import openrsc.gamedata.data.ItemId;
 import openrsc.gamedata.data.SceneryId;
@@ -45,6 +44,8 @@ public final class BaxtorianStatueTransport implements Transport, DeclarativeTra
 
     public static final ItemId AMULET = ItemId.GLARIALS_AMULET;
 
+    private static final List<Fare> FARES = clauses();
+
     private static final Point LANDING = Point.of(647, 3267);
 
     private static final int COST = 100;
@@ -79,6 +80,16 @@ public final class BaxtorianStatueTransport implements Transport, DeclarativeTra
         return values.bool(cacheKey(stand, rune), false);
     }
 
+    private static List<Fare> clauses() {
+        List<Fare> out = new ArrayList<>(RUNES.size() * STANDS.size());
+        for (ItemId rune : RUNES) {
+            for (SceneryId stand : STANDS) {
+                out.add(new Fare(Prereq.fact(Fact.cacheBool(cacheKey(stand, rune), false)), new Consumed(rune, 1)));
+            }
+        }
+        return List.copyOf(out);
+    }
+
     /** How many stands still want a rune of {@code rune}'s kind: 0 to 6. */
     public static int missing(CacheValues values, ItemId rune) {
         int n = 0;
@@ -101,16 +112,10 @@ public final class BaxtorianStatueTransport implements Transport, DeclarativeTra
         return Prereq.all(carried.toArray(new Prereq[0]));
     }
 
+    // A rune for each stand that still lacks one of its kind: what the server has placed stays.
     @Override
-    public List<Consumed> consumes(AccountFacts account) {
-        List<Consumed> out = new ArrayList<>(RUNES.size());
-        for (ItemId rune : RUNES) {
-            int n = missing(account.cacheValues(), rune);
-            if (n > 0) {
-                out.add(new Consumed(rune, n));
-            }
-        }
-        return out;
+    public List<Fare> fares() {
+        return FARES;
     }
 
     @Override

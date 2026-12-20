@@ -1,6 +1,7 @@
 // The lab's world staged for its tests and the runtime's corpus: actors (async functions) that each wait for the next
 // tick, the world ticking once every actor waits; characters logged in a few a tick; and what is done to a bot from
 // outside its own client, the world's lab calls (LabWorld.edit, kill, spawnNpc), each made at the next tick boundary.
+import {checkTables} from "./viewTables.ts";
 import type {StaffEdit} from "../../../staff/api.ts";
 import {walkCommand} from "../../../world/play/walk.ts";
 import type {LabBot, LabWorld, Made, Setup} from "./lab.ts";
@@ -30,6 +31,11 @@ export class Stage {
     private joining: {setup: Setup; done: (b: LabBot) => void}[] = [];
     private entering: {bot: LabBot; done: (b: LabBot) => void}[] = [];
     private orders: Order[] = [];
+    /**
+     * Where the world's tables part from its bots' clients, by kind and how, once a tick for each bot logged in
+     * (`checkTables`), and the views checked; null when not asked for.
+     */
+    tableChecks: {views: number; parted: Map<string, number>; samples?: Map<string, string[]>} | null = null;
 
     private constructor(world: LabWorld) {
         this.world = world;
@@ -66,6 +72,31 @@ export class Stage {
         const orders = this.orders.splice(0);
         for (const o of orders) await o.make();
         await this.world.tick();
+        if (this.tableChecks !== null) {
+            const tables = this.world.tables.get();
+            for (const b of this.world.bots) {
+                const v = b.client.view;
+                if (v === null || !b.client.loggedIn) continue;
+                this.tableChecks.views++;
+                for (const p of checkTables(v, tables)) {
+                    const side = {
+                        client: "the client's alone",
+                        tables: "the tables' alone",
+                        server: "the server's test held back",
+                    }[p.side];
+                    const k = `${p.kind}: ${side}, ${p.inside ? "inside" : "outside"} the rule`;
+                    this.tableChecks.parted.set(k, (this.tableChecks.parted.get(k) ?? 0) + 1);
+                    const samples = this.tableChecks.samples;
+                    const l = samples?.get(k) ?? [];
+                    if (samples !== undefined && l.length < 12) {
+                        l.push(
+                            `tick ${String(b.client.tick)} bot ${String(v.self.index)} at ${String(v.self.x)},${String(v.self.y)}: ${p.thing}`,
+                        );
+                        samples.set(k, l);
+                    }
+                }
+            }
+        }
         const waiters = this.waiting.splice(0);
         this.entering = this.entering.filter((e) => {
             if (!e.bot.client.loggedIn || e.bot.client.view === null) return true;
@@ -104,8 +135,8 @@ export class Stage {
     /** `b` gone from the world: its connection closed, its client no longer read. */
     leave(b: LabBot): void {
         this.world.world.close(b.client.conn);
-        const i = this.world.bots.indexOf(b);
-        if (i >= 0) this.world.bots.splice(i, 1);
+        this.world.forget(b);
+        b.close();
     }
 
     /** Whether `b` is in the world, and not leaving it: a lab call names a character in play. */

@@ -32,7 +32,7 @@ public record OperateItem(int itemId, Point to, int cost, int price, Prereq gate
         Prereq allowed = Prereq.fact(ItemRub.JEWELLERY_ALLOWED);
         Prereq carried = Prereq.fact(Fact.carriedAtLeast(itemId, 1));
         Prereq all = gate == Prereq.ALWAYS ? Prereq.all(allowed, carried) : Prereq.all(allowed, gate, carried);
-        return List.of(ItemCommandTransport.teleport(itemId, to, cost, price, all, List.of())
+        return List.of(ItemCommandTransport.teleport(itemId, to, cost, price, all, List.of(), List.of())
                 .withNote(note)
                 .withPlacement(id));
     }

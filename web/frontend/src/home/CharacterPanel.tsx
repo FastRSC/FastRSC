@@ -1,6 +1,6 @@
 import {useEffect, useRef, useState, type MouseEvent} from "react";
-import {Icon} from "@world3d/ui/icons";
-import {ClearableInput} from "@world3d/ui/ClearableInput";
+import {Icon} from "@rsc-map-renderer/world3d/ui/icons.tsx";
+import {ClearableInput} from "@rsc-map-renderer/world3d/ui/ClearableInput.tsx";
 import type {Me} from "./api";
 import {NewAccount} from "./Characters";
 import {

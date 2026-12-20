@@ -37,6 +37,7 @@ import openrsc.bot.api.Player;
 import openrsc.bot.api.PlayerChat;
 import openrsc.bot.api.PrivateMessage;
 import openrsc.bot.api.ServerMessage;
+import openrsc.bot.api.Shop;
 import openrsc.bot.api.TickEvents;
 import openrsc.bot.api.UnlockedAppearances;
 import openrsc.bot.api.WallObject;
@@ -817,17 +818,17 @@ public final class WorldSnapshotEncoder {
     }
 
     private byte[] shopOpen(GameState w) {
-        List<Integer> catalog = new ArrayList<>(w.shop().catalog());
+        List<Shop.Slot> slots = w.shop().slots();
         return build(Opcode.SEND_SHOP_OPEN, o -> {
-            o.writeByte(catalog.size());
+            o.writeByte(slots.size());
             o.writeByte(w.shop().generalStore() ? 1 : 0);
             o.writeByte(w.shop().sellModifier());
             o.writeByte(w.shop().buyModifier());
             o.writeByte(w.shop().stockSensitivity());
-            for (int id : catalog) {
-                o.writeShort(id);
-                o.writeShort(w.shop().amount(id));
-                o.writeShort(w.shop().baseAmount(id));
+            for (Shop.Slot s : slots) {
+                o.writeShort(s.catalogId());
+                o.writeShort(s.amount());
+                o.writeShort(s.baseAmount());
             }
         });
     }

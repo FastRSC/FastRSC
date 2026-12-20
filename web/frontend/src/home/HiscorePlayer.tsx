@@ -1,4 +1,4 @@
-import {Icon} from "@world3d/ui/icons";
+import {Icon} from "@rsc-map-renderer/world3d/ui/icons.tsx";
 import {ApiError, fetchHiscoreCharacter, type HiscoreStanding, type HiscoreTable, type Realm} from "./api";
 import {useSite} from "./boot";
 import {ALL_NPCS, hiscoresHref, NPC_CHOICES, playerHref, TableIcon} from "./Hiscores";

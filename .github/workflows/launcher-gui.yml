@@ -40,7 +40,7 @@ jobs:
       - name: Test
         run: |
           exe=; [[ $RUNNER_OS == Windows ]] && exe=.exe
-          cd launcher-gui-rs && FASTRSC_CLI=$PWD/../launcher-rs/target/debug/fastrsc-cli$exe cargo test --locked
+          cd launcher-gui-rs && FASTRSC_CLI=$PWD/../target/debug/fastrsc-cli$exe cargo test --locked
       - name: Compare
         run: launcher-gui-rs/ci/compare.sh out
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

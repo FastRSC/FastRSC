@@ -40,8 +40,9 @@ import org.jetbrains.annotations.Nullable;
  * bank stop its {@link LoadoutSpec} needs is made at the bank ({@link BankVisit}). Its routing rules out the crossings
  * it cannot take ({@link ProxyRouting}). A walk for a {@link MapAction} heads for a tile it can act from, and ends by
  * taking it once its target is in reach. It stops at an NPC that blocks the way, and after {@value #STILL_TICKS}
- * ticks without a step. The pathfinder is asked for on the first step. Each step re-plans under the walk's
- * {@link NavPolicy} and loadout, and leaves the route it planned to be drawn ({@link #planned}).
+ * ticks without a step. The pathfinder is asked for before the first state is taken, so a walk never plans from a
+ * tick that passed while it loaded. Each step re-plans under the walk's {@link NavPolicy} and loadout, and leaves the
+ * route it planned to be drawn ({@link #planned}).
  *
  * <p>The session hands it each tick's state from its own thread ({@link #offer}); the walk's thread takes the newest
  * ({@link #await}), skipping any that came while it was still deciding.
@@ -115,9 +116,13 @@ final class MapWalk {
         ticked.release();
     }
 
-    /** The newest state handed over, waiting for one; null once the walk is stopped. */
+    /**
+     * The newest state handed over, waiting for one; null once the walk is stopped. The first call loads the
+     * pathfinder first, which can take seconds of ticks, and returns the newest state handed over by then.
+     */
     @Nullable
     GameState await() throws InterruptedException {
+        loadedPathfinder();
         ticked.acquire();
         ticked.drainPermits();
         return stopped ? null : latest.get();
@@ -125,10 +130,7 @@ final class MapWalk {
 
     /** One tick's step; called from the walk's one thread. */
     Step step(GameState state) {
-        Pathfinder pf = this.pf;
-        if (pf == null) {
-            pf = this.pf = pathfinder.get();
-        }
+        Pathfinder pf = loadedPathfinder();
         if (!state.bankOpen()) {
             closingBank = false;
         }
@@ -253,6 +255,14 @@ final class MapWalk {
             return tick.unsent() != null ? end("the walk cannot go on: " + tick.unsent()) : new Step(List.of(), null);
         }
         return new Step(frames(Action.of(tick.send(), door)), null);
+    }
+
+    private Pathfinder loadedPathfinder() {
+        Pathfinder pf = this.pf;
+        if (pf == null) {
+            pf = this.pf = pathfinder.get();
+        }
+        return pf;
     }
 
     /** The frames that stop the player where it stands, dropping the path the server is walking. */

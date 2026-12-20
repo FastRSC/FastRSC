@@ -1,0 +1,9 @@
+//@file scripts/main.ts
+import {east} from "./moves";
+export function onTick(): Action {
+    return east();
+}
+//@file scripts/moves.ts
+export function east(): Action {
+    return bot.walk(;
+}

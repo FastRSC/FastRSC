@@ -123,7 +123,7 @@ export {
 } from "./camera";
 export {gridBars, landCamera, useOpeningCamera, type ViewBars} from "./landCamera";
 export {type LayoutClass, useLayoutClass} from "./ui/useLayoutClass";
-export {CameraRail, FLOOR_ORDER, floorStep, ViewToggle, type ViewKind} from "./ui/CameraRail";
+export {CameraRail, FLOOR_ORDER, floorStep, FreeCameraButton, ViewToggle, type ViewKind} from "./ui/CameraRail";
 export type {IconName} from "./ui/icons";
 export {LABEL_FILL, NO_MARKS, searchOverlay} from "./search/searchOverlay";
 export type {SearchMarks} from "./search/searchOverlay";

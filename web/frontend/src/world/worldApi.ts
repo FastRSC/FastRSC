@@ -1,4 +1,4 @@
-import type {Held} from "@livemap";
+import type {Held} from "@rsc-map-renderer/livemap";
 
 /** A world of the realm as the map service reads its feed; the public map is not sent the tick or NPC and item counts. */
 export interface WorldInfo {

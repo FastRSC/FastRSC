@@ -13,7 +13,7 @@ public final class DoorTransport implements Transport, DeclarativeTransport {
 
     private final String placement;
     private final String arm;
-    private final List<Consumed> consumes;
+    private final List<Fare> fares;
     private final Point scenery;
 
     private final int entryX, entryY;
@@ -55,7 +55,7 @@ public final class DoorTransport implements Transport, DeclarativeTransport {
         this.cost = cost;
         this.price = price;
         this.spec = spec;
-        this.consumes = List.copyOf(consumes);
+        this.fares = Fare.always(consumes);
     }
 
     @Override
@@ -99,8 +99,8 @@ public final class DoorTransport implements Transport, DeclarativeTransport {
     }
 
     @Override
-    public List<Consumed> consumes(openrsc.bot.api.eligibility.AccountFacts account) {
-        return consumes;
+    public List<Fare> fares() {
+        return fares;
     }
 
     @Override

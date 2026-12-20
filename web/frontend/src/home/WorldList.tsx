@@ -1,5 +1,5 @@
 import {useState, type MouseEvent} from "react";
-import {Icon} from "@world3d/ui/icons";
+import {Icon} from "@rsc-map-renderer/world3d/ui/icons.tsx";
 import type {Realm, World} from "./api";
 import {FULL} from "./content";
 import {WORLDS_FIRST, sortClick, sortWorlds, worldNameExtra, type Sort, type SortColumn, type WorldSort} from "./logic";

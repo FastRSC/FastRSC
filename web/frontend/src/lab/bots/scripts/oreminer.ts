@@ -1,8 +1,9 @@
-// Mines the best ore its level allows and banks it, leaving any fight, after MinerV2.
+// Mines the best ore its level allows and banks it, leaving any fight, after
+// MinerV2.
 
 import {
+    bagFromBank,
     bankDeposit,
-    breakOff,
     buyOne,
     eat,
     gather,
@@ -16,7 +17,8 @@ import {
 
 export const scriptConfig: ScriptConfig = {
     lab: {
-        // Varrock's east bank, and the mine south of it. Copper is the best it can mine, leaving the iron to the miner.
+        // Varrock's east bank, and the mine south of it. Copper is the best it
+        // can mine, leaving the iron to the miner.
         start: {x: 102, y: 513},
         stats: {Mining: 10},
         inventory: [{item: ItemId.IRON_PICKAXE, amount: 1}],
@@ -41,11 +43,11 @@ const iron = [SceneryId.ROCK_IRON, SceneryId.ROCK_IRON2];
 export function onTick(): Action {
     return (
         heal() ??
-        flee() ??
         getPickaxe() ??
+        flee() ??
         provision() ??
         bank() ??
-        getBag() ??
+        bagFromBank() ??
         sleep() ??
         mineBest() ??
         walkTo(75, 544)
@@ -54,25 +56,36 @@ export function onTick(): Action {
 
 /** Out of a fight, eats when below half. */
 function heal(): Action {
-    return !bot.inCombat && lowHP() ? eat(food) : done();
+    return !bot.opponent && !bot.playerOpponent && lowHP() ? eat(food) : done();
 }
 
-/** Attacked, walks on to where it was going, which ends the fight once the game allows. */
+/**
+ * Attacked, walks on to where it was going, which ends the fight once the game
+ * allows.
+ */
 function flee(): Action {
-    return banking ? breakOff(102, 513) : breakOff(75, 544);
+    if (!bot.opponent && !bot.playerOpponent) return done();
+    return banking ? walkTo(102, 513) : walkTo(75, 544);
 }
 
 /** A pickaxe: from the bank when it may have one, else bought from Bob. */
 function getPickaxe(): Action {
     if (bot.count(pickaxes) > 0) return done();
-    if (bot.banked(pickaxes) != 0) return walkNear(NpcId.BANKER, 102, 513) ?? have(1, pickaxes, false);
+    if (bot.banked(pickaxes) != 0)
+        return (
+            walkNear(NpcId.BANKER, 102, 513) ??
+            have(1, pickaxes, false)
+        );
     return buyOne(pickaxes, NpcId.BOB, 124, 669);
 }
 
 /** Some food carried, from the bank while it may have some. */
 function provision(): Action {
     if (bot.count(food) > 0 || bot.banked(food) == 0) return done();
-    return walkNear(NpcId.BANKER, 102, 513) ?? have(5, food, false);
+    return (
+        walkNear(NpcId.BANKER, 102, 513) ??
+        have(5, food, false)
+    );
 }
 
 /** Banks the ore once the pack is full, until none is left. */
@@ -83,21 +96,18 @@ function bank(): Action {
         banking = false;
         return done();
     }
-    return walkNear(NpcId.BANKER, 102, 513) ?? bankDeposit(ores);
+    return (
+        walkNear(NpcId.BANKER, 102, 513) ??
+        bankDeposit(ores)
+    );
 }
 
 /** Iron when the Mining level allows it and a rock has some, else copper. */
 function mineBest(): Action {
-    const rock = bot.nearestScenery(iron);
     const copper = [SceneryId.ROCK_COPPER, SceneryId.ROCK_COPPER2];
-    return (rock && rock.def.level <= bot.level("Mining") ? gather(iron) : done()) ?? gather(copper);
-}
-
-/**
- * A sleeping bag, taken while the bank is open after banking, on Radium: Radium keeps fatigue and Kimchi does not, and
- * nothing seen tells it before fatigue has built.
- */
-function getBag(): Action {
-    if (bot.realm != "radium" || !bot.bankOpen || bot.count(ItemId.SLEEPING_BAG) > 0) return done();
-    return bot.banked(ItemId.SLEEPING_BAG) > 0 ? have(1, ItemId.SLEEPING_BAG, false) : done();
+    return (
+        (SceneryId.ROCK_IRON.level <= bot.level("Mining")
+            ? gather(iron)
+            : done()) ?? gather(copper)
+    );
 }

@@ -22,6 +22,7 @@ BASE="${PAGES_BASE:-/rsc-map-renderer/}"
 # "<server conf name>:<subdirectory>"
 EXTRA_WORLDS=(
   "rsccabbage:cabbage"
+  "2001scape:2001"
 )
 
 if [[ -n "$NO_BAKE" ]]; then

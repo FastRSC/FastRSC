@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {test} from "node:test";
-import type {TransportDot} from "@world3d";
+import type {TransportDot} from "@rsc-map-renderer/world3d";
 import {boxMoved, cardAround, nearestSide, tilesBox} from "../../viewer/src/transportCard.ts";
 
 const dot = (id: string, side: {x: number; z: number} | null): TransportDot => ({

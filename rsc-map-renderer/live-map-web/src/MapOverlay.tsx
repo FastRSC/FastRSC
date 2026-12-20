@@ -13,7 +13,7 @@ import {
     Switches,
     type SwitchRow,
     type ViewKind,
-} from "@world3d";
+} from "@rsc-map-renderer/world3d";
 import type {MapLayers} from "./WorldMap";
 
 /** A layer's switch: `on3d` when the 3D view draws the layer too. */

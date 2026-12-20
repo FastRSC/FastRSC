@@ -1,0 +1,5 @@
+const word = "a";
+
+export function onTick(): Action {
+    return bot.x > word ? idle() : done();
+}

@@ -8,7 +8,6 @@ import static openrsc.nav.transports.spec.Rows.to;
 import static openrsc.nav.transports.spec.SceneryCrossing.sceneryMenu;
 
 import java.util.List;
-import openrsc.bot.api.eligibility.AccountFacts;
 import openrsc.gamedata.ServerData;
 import openrsc.gamedata.data.ItemId;
 import openrsc.gamedata.data.NpcId;
@@ -19,10 +18,12 @@ import openrsc.nav.eligibility.EligibilityInputs.Fact;
 import openrsc.nav.eligibility.Prereq;
 
 /**
- * The Shantay Pass stone gate into the desert, paid in coins alone and played by a hand-written
- * script: buy one desert pass from Shantay or his assistant, then click the gate from the north and
- * answer its poster, after which the guard takes the pass and moves the player through. The pass is
- * bought and spent inside the crossing. Southbound is {@link ShantayPassReturnTransport}.
+ * The Shantay Pass stone gate into the desert, in two arms. {@code #buy}, paid in coins alone and
+ * played by a hand-written script: buy one desert pass from Shantay or his assistant, then click the
+ * gate from the north and answer its poster, after which the guard takes the pass and moves the
+ * player through; the pass is bought and spent inside the crossing. {@code #pass}, declared as data
+ * for a walker to take: the gate alone, for one who carries a pass already, who spends it. Southbound
+ * is {@link ShantayPassReturnTransport}.
  *
  * @see <a href="https://gitlab.com/openrsc/openrsc/-/blob/df86308af/server/plugins/com/openrsc/server/plugins/authentic/npcs/alkharid/ShantayPassNpcs.java#L533">ShantayPassNpcs.onOpLoc</a>
  */
@@ -47,6 +48,10 @@ public final class ShantayPassTransport implements Transport, DeclarativeTranspo
      */
     public static final int PASS_BUY_COST = 6;
 
+    private static final List<Fare> FARE = List.of(Fare.always(new Consumed(ItemId.COINS, PASS_BUY_COST)));
+
+    private static final List<Fare> PASS_FARE = List.of(Fare.always(new Consumed(ItemId.SHANTAY_DESERT_PASS, 1)));
+
     public static final int GATE_X = 62;
 
     public static final int GATE_Y = 733;
@@ -61,10 +66,21 @@ public final class ShantayPassTransport implements Transport, DeclarativeTranspo
 
     static final int BUY_COST = 540;
 
+    /**
+     * The gate alone: the poster's six lines three ticks apart (18 ticks), its menu, then the guard's
+     * line, the player's and the disclaimer's two, about 33 ticks the first time (about 15 once the
+     * disclaimer is carried, the poster's two lines instead).
+     */
+    static final int GATE_COST = 330;
+
     private final EngageSpec gate;
 
-    private ShantayPassTransport(EngageSpec gate) {
+    /** The {@code #pass} arm: the gate alone, the pass carried. */
+    private final boolean carried;
+
+    private ShantayPassTransport(EngageSpec gate, boolean carried) {
         this.gate = gate;
+        this.carried = carried;
     }
 
     /** The crossing as declared by constant {@code id}. */
@@ -79,7 +95,10 @@ public final class ShantayPassTransport implements Transport, DeclarativeTranspo
                         clickAt(GATE_X, GATE_Y))
                 .expand(env, id)
                 .get(0);
-        return List.of(new ShantayPassTransport(((DeclarativeTransport) row).engageSpec()).withPlacement(id));
+        EngageSpec gate = ((DeclarativeTransport) row).engageSpec();
+        return List.of(
+                new ShantayPassTransport(gate, false).withPlacement(id),
+                new ShantayPassTransport(gate, true).withPlacement(id));
     }
 
     /** The gate's part of the crossing, once the pass is carried: click the gate and answer the poster. */
@@ -117,6 +136,9 @@ public final class ShantayPassTransport implements Transport, DeclarativeTranspo
 
     @Override
     public Prereq prereq() {
+        if (carried) {
+            return Prereq.fact(Fact.carriedAtLeast(SHANTAY_PASS_ITEM_ID, 1));
+        }
         // The shop refuses a buy the pack has no room for before it takes the coins:
         // https://gitlab.com/openrsc/openrsc/-/blob/df86308af/server/src/com/openrsc/server/net/rsc/handlers/InterfaceShopHandler.java#L217
         return Prereq.all(
@@ -125,23 +147,23 @@ public final class ShantayPassTransport implements Transport, DeclarativeTranspo
     }
 
     @Override
-    public List<Consumed> consumes(AccountFacts account) {
-        return List.of(new Consumed(ItemId.COINS, PASS_BUY_COST));
+    public List<Fare> fares() {
+        return carried ? PASS_FARE : FARE;
     }
 
     @Override
     public int cost() {
-        return BUY_COST;
+        return carried ? GATE_COST : BUY_COST;
     }
 
     @Override
     public String arm() {
-        return "buy";
+        return carried ? "pass" : "buy";
     }
 
     @Override
     public EngageSpec engageSpec() {
-        return ENGAGE;
+        return carried ? gate : ENGAGE;
     }
 
     public ShantayPassTransport withPlacement(String id) {

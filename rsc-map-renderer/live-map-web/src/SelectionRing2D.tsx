@@ -1,5 +1,5 @@
 import {CircleMarker, Rectangle} from "react-leaflet";
-import {type Footprint, focusOfKey, type MapEntity, type NpcSpawnInfo, resolveNpc} from "@world3d";
+import {type Footprint, focusOfKey, type MapEntity, type NpcSpawnInfo, resolveNpc} from "@rsc-map-renderer/world3d";
 
 const RING = {color: "#ffd76a", weight: 3, fill: false, interactive: false} as const;
 const BOX = {color: "#ffd76a", weight: 2, fill: false, interactive: false} as const;

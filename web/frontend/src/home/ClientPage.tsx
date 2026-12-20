@@ -1,5 +1,5 @@
 import {useEffect, useLayoutEffect, useRef, useState, type CSSProperties} from "react";
-import {Icon} from "@world3d/ui/icons";
+import {Icon} from "@rsc-map-renderer/world3d/ui/icons.tsx";
 import type {Me, Realm, World} from "./api";
 import {CLIENT, FULL} from "./content";
 import {CharacterPanel} from "./CharacterPanel";

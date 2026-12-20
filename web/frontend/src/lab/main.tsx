@@ -1,12 +1,17 @@
 import {createRoot} from "react-dom/client";
-import {setAssetRoot} from "@world3d/api";
-import "@world3d/ui/tokens.css";
+import {setAssetRoot} from "@rsc-map-renderer/world3d/api.ts";
+import "@rsc-map-renderer/world3d/ui/tokens.css";
 import "../font.css";
 import {BotsLab} from "./bots/BotsLab";
+import {browserFolder} from "./bots/folder.ts";
+import {API_VERSION, MIGRATIONS, migrate} from "./bots/lang/compiler.ts";
+import {dismissUpgrade, undoUpgrade, upgradeStored} from "./bots/upgrade.ts";
+import {STARTER} from "./bots/scriptSources.ts";
 import {fetchRealms} from "../home/api";
 import {REALMS, type Realm} from "./bots/lang/api.ts";
 
-// The lab's pages: /lab/bots, the bot program builder's demo, in the realms' worlds, each from its bake.
+// The lab's pages: /lab/bots, the bot program builder's demo, in the realms' worlds, each from its bake, on the files
+// this browser keeps.
 const rootElement = document.getElementById("root");
 if (!rootElement) throw new Error("root element missing from index.html");
 const root = createRoot(rootElement);
@@ -26,7 +31,15 @@ else
                 return;
             }
             setAssetRoot(roots[first] ?? "", true);
-            root.render(<BotsLab roots={roots} />);
+            const folder = browserFolder(localStorage, STARTER, {api: API_VERSION});
+            const notes = MIGRATIONS.map((m) => m.note);
+            const upgraded = upgradeStored(localStorage, {version: API_VERSION, notes, migrate});
+            const upgrade = upgraded && {
+                ...upgraded,
+                undo: () => undoUpgrade(localStorage, API_VERSION),
+                dismiss: () => dismissUpgrade(localStorage),
+            };
+            root.render(<BotsLab folder={folder} roots={roots} upgrade={upgrade} />);
         },
         () => none("No realm to run in"),
     );

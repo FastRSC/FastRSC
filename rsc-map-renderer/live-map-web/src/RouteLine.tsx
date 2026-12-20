@@ -1,7 +1,7 @@
 import {memo, useMemo} from "react";
 import type L from "leaflet";
 import {Polyline} from "react-leaflet";
-import type {RoutePoint} from "@world3d";
+import type {RoutePoint} from "@rsc-map-renderer/world3d";
 import {tileCenter} from "./coords";
 
 export interface RouteLineProps {

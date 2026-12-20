@@ -2,6 +2,7 @@ package openrsc.gamedata;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 /**
  * An OpenRSC server's {@code conf/server} tree, where every definition, locs file and landscape
@@ -9,9 +10,13 @@ import java.nio.file.Path;
  */
 public record ServerConf(Path root) {
 
+    /** Where an ancestor of the working directory holds an OpenRSC checkout: beside it, or the bot's in the monorepo. */
+    private static final List<String> CHECKOUTS = List.of("openrsc", "hbj/openrsc");
+
     /**
      * Finds the tree: {@code -Dopenrsc.serverConfDir}, else {@code $OPENRSC_SERVER_CONF}, else the
-     * first {@code <ancestor>/openrsc/server/conf/server} above the working directory.
+     * first {@code <ancestor>/openrsc/server/conf/server} above the working directory, or the bot's
+     * {@code <ancestor>/hbj/openrsc/server/conf/server} in the monorepo that holds this one.
      *
      * @throws IllegalStateException when none is found, or a named one is not a tree
      */
@@ -26,9 +31,11 @@ public record ServerConf(Path root) {
         }
         Path dir = Path.of("").toAbsolutePath();
         for (Path p = dir; p != null; p = p.getParent()) {
-            Path candidate = p.resolve("openrsc/server/conf/server");
-            if (isConfRoot(candidate)) {
-                return new ServerConf(candidate.normalize());
+            for (String checkout : CHECKOUTS) {
+                Path candidate = p.resolve(checkout).resolve("server/conf/server");
+                if (isConfRoot(candidate)) {
+                    return new ServerConf(candidate.normalize());
+                }
             }
         }
         throw new IllegalStateException("Could not locate the OpenRSC server conf tree (looked for "
@@ -49,7 +56,7 @@ public record ServerConf(Path root) {
     /**
      * Finds the client's {@code Client_Base/Cache} directory as {@link #resolve()} finds the tree:
      * {@code -Dopenrsc.clientCacheDir}, else {@code $OPENRSC_CLIENT_CACHE}, else the first
-     * {@code <ancestor>/openrsc/Client_Base/Cache}. Accepted only if it has
+     * {@code <ancestor>/openrsc/Client_Base/Cache} or {@code <ancestor>/hbj/openrsc/Client_Base/Cache}. Accepted only if it has
      * {@code video/library.orsc}.
      *
      * @throws IllegalStateException when none is found, or a named one is not a cache
@@ -65,9 +72,11 @@ public record ServerConf(Path root) {
         }
         Path dir = Path.of("").toAbsolutePath();
         for (Path p = dir; p != null; p = p.getParent()) {
-            Path candidate = p.resolve("openrsc/Client_Base/Cache");
-            if (isClientCache(candidate)) {
-                return candidate.normalize();
+            for (String checkout : CHECKOUTS) {
+                Path candidate = p.resolve(checkout).resolve("Client_Base/Cache");
+                if (isClientCache(candidate)) {
+                    return candidate.normalize();
+                }
             }
         }
         throw new IllegalStateException("Could not locate the OpenRSC client cache (looked for "

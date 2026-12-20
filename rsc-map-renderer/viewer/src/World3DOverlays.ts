@@ -181,12 +181,17 @@ export class OverlayHost {
     private readonly slots = new Map<string, Slot>();
     private readonly failed = new Set<string>();
 
+    /** The camera the view draws through, handed to every overlay from its next frame. */
+    camera: THREE.Camera;
+
     constructor(
         private readonly scene: THREE.Scene,
-        private readonly camera: THREE.Camera,
+        camera: THREE.Camera,
         private readonly tagHost: HTMLElement,
         private readonly postScene: THREE.Scene,
-    ) {}
+    ) {
+        this.camera = camera;
+    }
 
     /**
      * Mounts and drops overlays to match `entries`, then frames each in order. An overlay that throws
@@ -298,6 +303,7 @@ export class OverlayHost {
     }
 
     private refresh(slot: Slot, frame: OverlayFrame): void {
+        slot.ctx.camera = this.camera;
         slot.ctx.floor = frame.floor;
         slot.ctx.heightsRev = frame.heightsRev;
         slot.ctx.zoomTiles = frame.zoomTiles;

@@ -1,5 +1,5 @@
 import {useRef, useState, type ReactNode} from "react";
-import {Icon} from "@world3d/ui/icons";
+import {Icon} from "@rsc-map-renderer/world3d/ui/icons.tsx";
 import {type CardMapView, fetchActivity, type Realm, type RealmFigures, type SiteRealm, type World} from "./api";
 import {boot, useSite} from "./boot";
 import {HEADLINE, NEWS, NEWS_ON_HOME, OFFLINE, ONLINE, UNKNOWN} from "./content";

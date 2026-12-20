@@ -1,0 +1,7 @@
+function f(): Action {
+    return idle();
+}
+export {f};
+export function onTick(): Action {
+    return idle();
+}

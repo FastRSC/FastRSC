@@ -1,9 +1,9 @@
-// The names a script may use besides its own, as scripts/fastrsc.d.ts declares them, built in: what the compiler accepts
+// The names a script may use besides its own, as scripts/bot.d.ts declares them, built in: what the compiler accepts
 // and the host implements. The argument counts are the fewest and most each takes.
 
 /** The commands: each makes a packet, sent when the tick returns it. `idle()` is built in; the rest are bot's. */
 export const COMMANDS: Record<string, [number, number]> = {
-    walk: [2, 2],
+    walk: [1, 2],
     interact: [1, 2],
     talkTo: [1, 1],
     attack: [1, 1],
@@ -65,9 +65,6 @@ export const ENDS: Record<string, [number, number]> = {done: [0, 2]};
 /** The values of `DoneType`: what `done` takes first for a warning. */
 export const DONE_TYPES = new Set(["WARNING"]);
 
-/** The most packets one tick may send. */
-export const MAX_COMMANDS = 4;
-
 export const BOT_PROPS = new Set([
     "now",
     "realm",
@@ -81,16 +78,13 @@ export const BOT_PROPS = new Set([
     "batching",
     "deaths",
     "movedAt",
+    "idleLogoutAt",
     "worn",
     "tickMs",
     "idleTimeOut",
     "idleInFights",
     "inventory",
     "freeSlots",
-    "scenery",
-    "npcs",
-    "players",
-    "groundItems",
     "nearestPlayer",
     "menu",
     "bankOpen",
@@ -100,21 +94,32 @@ export const BOT_PROPS = new Set([
     "combatRounds",
     "combatStyle",
     "messages",
-    "walls",
+    "memory",
 ]);
 
 export const BOT_METHODS: Record<string, [number, number]> = {
     level: [1, 1],
     maxLevel: [1, 1],
     item: [1, 2],
-    count: [1, 1],
+    count: [1, 2],
     wearing: [1, 1],
     reachable: [2, 2],
+    route: [2, 2],
     nearestScenery: [1, 2],
-    nearestNpc: [1, 2],
+    nearestNpc: [1, 4],
     nearestGroundItem: [1, 1],
     sceneryAt: [2, 3],
-    wallAt: [2, 3],
+    wallsAt: [2, 3],
+    npcsAt: [2, 3],
+    groundItemsAt: [2, 3],
+    playersAt: [2, 2],
+    npc: [1, 1],
+    player: [1, 1],
+    scenery: [0, 1],
+    walls: [0, 1],
+    npcs: [0, 1],
+    players: [0, 1],
+    groundItems: [0, 1],
     banked: [1, 1],
     shopStock: [1, 1],
     shopPrice: [1, 1],
@@ -122,9 +127,20 @@ export const BOT_METHODS: Record<string, [number, number]> = {
     blocked: [2, 2],
     nearestWall: [1, 2],
     heardAt: [1, 1],
+    // Two places, then 8 groups of options at most, 3 each.
+    seenBy: [1, 26],
 };
 
-/** The properties of what the bot sees, of an inventory slot and of a def, and a list's and a string's. */
+/**
+ * `bot.cpu`'s methods: what the tick has taken of its limit (game/budget.ts), which the runtime answers itself. A
+ * compiled call names the fact `cpu.` and the method.
+ */
+export const CPU_METHODS: Record<string, [number, number]> = {
+    remaining: [1, 1],
+    used: [0, 0],
+};
+
+/** The properties of what the bot sees, of an inventory slot and of a def, and a list's, a string's and a Set's or Map's. */
 export const MEMBER_PROPS = new Set([
     "x",
     "y",
@@ -157,6 +173,23 @@ export const MEMBER_PROPS = new Set([
     "hits",
     "width",
     "height",
+    "kind",
+    "arrives",
+    "target",
+    "command",
+    "npc",
+    "item",
+    "on",
+    "option",
+    "tiles",
+    "door",
+    "spell",
+    "size",
+    "world",
+    "user",
+    "done",
+    "ok",
+    "index",
 ]);
 
 /** The built-in types, for a script's annotations. A def's type (`ItemDef`) is also its lookups' value. */
@@ -192,10 +225,20 @@ export const TYPES = new Set([
     "Player",
     "GroundItem",
     "InventoryItem",
+    "RouteStep",
+    "Tick",
     "Command",
     "Action",
     "Bot",
     "DoneType",
+    "Storable",
+    "BotMemory",
+    "MemoryReads",
+    "WorldMemory",
+    "UserMemory",
+    "PeerMemory",
+    "MemoryRequest",
+    "Memory",
 ]);
 
 export const MEMBER_METHODS: Record<string, [number, number]> = {
@@ -204,7 +247,35 @@ export const MEMBER_METHODS: Record<string, [number, number]> = {
     indexOf: [1, 1],
     sees: [2, 2],
     shopPrice: [1, 1],
+    isAfter: [1, 1],
+    isBefore: [1, 1],
+    is: [1, 1],
+    after: [1, 1],
+    before: [1, 1],
+    has: [1, 1],
+    get: [1, 1],
+    keys: [0, 1],
+    values: [0, 0],
+    entries: [0, 0],
+    push: [0, 16],
+    pop: [0, 0],
+    shift: [0, 0],
+    unshift: [0, 16],
+    add: [1, 1],
+    set: [2, 2],
+    delete: [1, 1],
+    clear: [0, 0],
+    of: [1, 1],
+    getAndSet: [2, 2],
+    compareAndSet: [3, 3],
+    getAndIncrement: [1, 1],
+    incrementAndGet: [1, 1],
+    getAndAdd: [2, 2],
+    setIfAbsent: [2, 2],
 };
+
+/** What `new` makes: a Set or a Map, of what each is given or of nothing. */
+export const COLLECTIONS: Record<string, [number, number]> = {Set: [0, 1], Map: [0, 1]};
 
 export const MATH: Record<string, [number, number]> = {
     min: [1, 8],

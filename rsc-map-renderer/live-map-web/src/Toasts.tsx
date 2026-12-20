@@ -1,5 +1,5 @@
 import {useCallback, useEffect, useRef, useState} from "react";
-import {Icon} from "@world3d";
+import {Icon} from "@rsc-map-renderer/world3d";
 
 /** A toast: `info` goes by itself, an `error` stays until closed or acted on. */
 export interface Toast {

@@ -61,6 +61,11 @@ final class Tracer {
     }
 
     TracedRoute trace(Point from, Route route) {
+        return trace(from, route, true);
+    }
+
+    /** {@link #trace}, its runs pulled straight only when {@code pull}. */
+    TracedRoute trace(Point from, Route route, boolean pull) {
         x = from.x();
         y = from.y();
         add(x, y, false);
@@ -80,7 +85,9 @@ final class Tracer {
                 case Route.Arrive a -> walkInto(a.target());
             }
         }
-        return pulledStraight();
+        return pull
+                ? pulledStraight()
+                : new TracedRoute(Arrays.copyOf(xs, size), Arrays.copyOf(ys, size), Arrays.copyOf(jump, size));
     }
 
     private TracedRoute pulledStraight() {

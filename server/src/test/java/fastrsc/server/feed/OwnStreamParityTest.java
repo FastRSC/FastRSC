@@ -69,7 +69,7 @@ class OwnStreamParityTest {
             }
         }
         assertTrue(stale.isEmpty(), "stale parity streams, written afresh: " + stale
-                + "; fetch them (tools/checks/gh-check run --fetch web/frontend/src/world/own/parity :server:test --tests "
+                + "; fetch them (tools/checks/gh-check full --fetch web/frontend/src/world/own/parity :server:test --tests "
                 + getClass().getName() + ")");
     }
 

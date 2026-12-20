@@ -1,0 +1,9 @@
+//@file scripts/main.ts
+import {axe} from "../lib/axe";
+export function onTick(): Action {
+    return axe() ? idle() : done();
+}
+//@file lib/axe.ts
+export function axe(): boolean {
+    return bot.count(ItemId.DRAGON_WOODCUTTING_AXE) > 0;
+}

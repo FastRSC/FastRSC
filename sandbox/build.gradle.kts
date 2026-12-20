@@ -267,4 +267,10 @@ tasks.test {
     inputs.files(generateConformance, "src/main/js/main.mjs").withPropertyName("conformance")
     systemProperty("sandbox.conformance", layout.buildDirectory.file("generated/teavm/conformance/conformance.wasm").get().asFile.path)
     systemProperty("sandbox.mainJs", file("src/main/js/main.mjs").path)
+    // RetainedTest's world: the lab's radium bundle.
+    val radium = labBundles.first()
+    inputs.files(radium).withPropertyName("labBundle").withPathSensitivity(PathSensitivity.NONE)
+    inputs.file("src/main/js/retained.mjs").withPropertyName("retainedJs")
+    systemProperty("sandbox.labBundle", layout.buildDirectory.dir("lab-bundle/radium").get().asFile.path)
+    systemProperty("sandbox.retainedJs", file("src/main/js/retained.mjs").path)
 }

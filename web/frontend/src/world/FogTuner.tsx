@@ -1,6 +1,6 @@
 import {useEffect} from "react";
-import {flashAt, FOG_DEFAULTS, FOG_MAX_LAYERS, type FogLook, Icon, setFogLook} from "@world3d";
-import {useFogLook} from "@livemap";
+import {flashAt, FOG_DEFAULTS, FOG_MAX_LAYERS, type FogLook, Icon, setFogLook} from "@rsc-map-renderer/world3d";
+import {useFogLook} from "@rsc-map-renderer/livemap";
 
 const STORE_KEY = "fog-tune";
 

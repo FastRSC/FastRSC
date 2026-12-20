@@ -39,22 +39,28 @@ class RebakeTest {
         Path bakeDir = dir.resolve("bake");
         BakedTree.Info was = bake(bakeDir);
         Path wasm = Files.write(dir.resolve("nav.wasm"), new byte[] {0, 'a', 's', 'm'});
-        Path json = Files.writeString(dir.resolve("crossings.json"), "{\"a\":\"" + "x".repeat(2000) + "\"}");
+        Path walk = Files.write(dir.resolve("realm.walk"), new byte[4096]);
+        String walked = NavFiles.walkFile("k");
 
-        BakedTree.Info now = Rebake.add(bakeDir, Map.of(NavFiles.WASM, wasm, NavFiles.CROSSINGS, json), null, s -> {});
+        BakedTree.Info now = Rebake.add(
+                bakeDir, Map.of(NavFiles.WASM, wasm, walked, walk), null, s -> {});
 
         assertNotEquals(was.hash(), now.hash());
         assertEquals(was.inputs(), now.inputs(), "of the same inputs");
         BakedTree tree = BakedTree.open(bakeDir);
         assertEquals(now.hash(), tree.hash());
-        assertTrue(tree.file(NavFiles.WASM) != null && tree.file(NavFiles.CROSSINGS + ".gz") != null);
+        assertTrue(tree.file(NavFiles.WASM) != null);
+        assertTrue(tree.file(NavFiles.WASM + ".gz") == null, "a module Cloudflare compresses itself");
+        assertTrue(tree.file(walked + ".gz") != null, "the walker file, gzipped");
         assertTrue(tree.file("api/world/scenery.json") != null, "the bake's own files");
         assertFalse(Files.exists(bakeDir.resolve(was.hash())), "the bake without them, never served");
         try (var left = Files.list(bakeDir)) {
             assertEquals(2, left.count(), "bake.json and the bake");
         }
 
-        assertEquals(now, Rebake.add(bakeDir, Map.of(NavFiles.WASM, wasm, NavFiles.CROSSINGS, json), null, s -> {}));
+        assertEquals(
+                now,
+                Rebake.add(bakeDir, Map.of(NavFiles.WASM, wasm, walked, walk), null, s -> {}));
         Files.write(wasm, new byte[] {0, 'a', 's', 'n'});
         BakedTree.Info next = Rebake.add(bakeDir, Map.of(NavFiles.WASM, wasm), now.hash(), s -> {});
         assertNotEquals(now.hash(), next.hash());

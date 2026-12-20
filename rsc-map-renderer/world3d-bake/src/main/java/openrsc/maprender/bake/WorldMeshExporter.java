@@ -65,10 +65,12 @@ public final class WorldMeshExporter {
      */
     private record Bundle(int plane, String file, int bMin, int bMax, int cells, int bytes, int rawBytes) {}
 
+    /** {@code wilderness}: whether the world has one ({@link WorldProfile.Feature#PK_MODE} off). */
     private record Manifest(
             int version,
             String world,
             String landscapeFile,
+            boolean wilderness,
             long baked,
             int cellTiles,
             int unitsPerTile,
@@ -82,7 +84,7 @@ public final class WorldMeshExporter {
      * The format the manifest records. {@link #bakeIsCurrent} compares only this number, so it must
      * change whenever what the bake writes does.
      */
-    public static final int FORMAT_VERSION = 30;
+    public static final int FORMAT_VERSION = 31;
 
     /** The world of a manifest that names none. */
     private static final String UNSTAMPED_WORLD = WorldProfile.authentic().name();
@@ -365,6 +367,7 @@ public final class WorldMeshExporter {
                         FORMAT_VERSION,
                         world.name(),
                         landscapeFile,
+                        !world.has(WorldProfile.Feature.PK_MODE),
                         System.currentTimeMillis(),
                         48,
                         128,

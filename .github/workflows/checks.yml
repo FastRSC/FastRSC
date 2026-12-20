@@ -6,7 +6,7 @@
 # them) laid over it, from src/snap-<the snapshot's first 12 digits> of the scratch repository, which
 # tools/publish-fastrsc ship pushes before the snapshot (tools/checks/snapshot-files); its arguments are plain.
 #
-# The branch is not public. Its tree is age-encrypted on src/<id> of the private scratch repository (gh-check run,
+# The branch is not public. Its tree is age-encrypted on src/<id> of the private scratch repository (gh-check full,
 # which deletes it once it has fetched the run), cloned with SCRATCH_DEPLOY_KEY; the Gradle arguments are age-encrypted
 # in the `args` input, and both are decrypted in the `replays` environment, which deploys from main only, with its
 # RECORDINGS_AGE_KEY. The private test inputs come from enc/inputs of the private recordings repository (gh-check
@@ -21,19 +21,19 @@
 # peak memory and load. Nothing derived from the branch or the private inputs goes into a cache in the clear, which a
 # fork's pull request can restore: the dependencies restored here are saved by ci.yml from the public tree, and the lab's
 # build cache (compiled classes, bakes, test results) is one entry encrypted to the workflow's own key and signed with a
-# key derived from it (tools/checks/lab-cache), which only a run of the lab's main (`cache: save`, gh-check run --main or
+# key derived from it (tools/checks/lab-cache), which only a run of the lab's main (`cache: save`, gh-check full --main or
 # --nightly) writes: every other run reads it. Never `set -x` in a step here.
 #
 # A run succeeds when its machinery did: Gradle ran on each shard and its results went into the shard's artifact. A
 # failed build or test is in those results, which gh-check fetch reads (and exits 1 on), not in the run's conclusion,
 # so that GitHub mails no one for it. A step that fails before Gradle (the tree, the inputs, the JDK) or after it (the
-# results), or a shard that never ends, fails the run. With `conclusion: tests` (gh-check run --conclusion tests), a shard whose Gradle
+# results), or a shard that never ends, fails the run. With `conclusion: tests` (gh-check full --conclusion tests), a shard whose Gradle
 # failed fails too, so a failed build or test shows as a failed run; its public log still has only the counts.
 #
 # With `coverage`, every test task runs under JaCoCo's agent (the tree's tools/fcov/fcov.init.gradle.kts), each writing
 # its .exec into the shard's results, encrypted with them: tools/fcov/tests.sh merges the shards' and reports them.
 #
-# With `installer` (gh-check run --installer), in place of the shards, on the systems `systems` names (default all):
+# With `installer` (gh-check full --installer), in place of the shards, on the systems `systems` names (default all):
 # the tree's launcher sources, sent from Linux to a Windows and a macOS runner encrypted to the workflow's own key (the
 # recordings key's recipient). Each builds the window and fastrsc-cli for its own system as release.yml does
 # (tools/launcher/gui-build, cli-build), at the latest release's next patch and at the patch after it, and runs them: on
@@ -59,7 +59,7 @@ on:
   workflow_dispatch:
     inputs:
       source:
-        description: "A lab branch's tree, src/<id> of the scratch repository (gh-check run). It runs beside the inputs: a branch you trust"
+        description: "A lab branch's tree, src/<id> of the scratch repository (gh-check full). It runs beside the inputs: a branch you trust"
         required: true
       branch:
         description: "Set by gh-check: `lab` for a lab branch (never its name: the run's name is public), for the run's name"
@@ -70,18 +70,18 @@ on:
         required: false
         default: ""
       args:
-        description: "The Gradle arguments and the files to bring back, age-encrypted (gh-check run)"
+        description: "The Gradle arguments and the files to bring back, age-encrypted (gh-check full)"
         required: true
       shards:
         description: "Shards (1 to 19)"
         required: false
         default: "1"
       coverage:
-        description: "Every test task under JaCoCo's agent, its .exec in the encrypted results, for tools/fcov (gh-check run --coverage)"
+        description: "Every test task under JaCoCo's agent, its .exec in the encrypted results, for tools/fcov (gh-check full --coverage)"
         type: boolean
         default: false
       conclusion:
-        description: "What fails the run: `machinery` (a step outside the build and its tests), or `tests`, a failed build or test too (gh-check run --conclusion tests)"
+        description: "What fails the run: `machinery` (a step outside the build and its tests), or `tests`, a failed build or test too (gh-check full --conclusion tests)"
         type: choice
         options:
           - machinery
@@ -92,18 +92,22 @@ on:
         required: false
         default: ""
       cache:
-        description: "The lab's build cache: `read` it, or `save` it after the run too (a check of the lab's main: gh-check run --main, --nightly; a deployment's: --save)"
+        description: "The lab's build cache: `read` it, or `save` it after the run too (a check of the lab's main: gh-check full --main, --nightly; a deployment's: --save)"
         type: choice
         options:
           - read
           - save
         default: read
       installer:
-        description: "In place of Gradle's shards: the tree's launcher, its Windows installer among it, built and run on each system (gh-check run --installer)"
+        description: "In place of Gradle's shards: the tree's launcher, its Windows installer among it, built and run on each system (gh-check full --installer)"
         type: boolean
         default: false
       systems:
-        description: "With installer: the systems it runs on, of windows, macos and linux, joined by commas; none is all (gh-check run --installer windows,linux)"
+        description: "With installer: the systems it runs on, of windows, macos and linux, joined by commas; none is all (gh-check full --installer windows,linux)"
+        required: false
+        default: ""
+      timeout:
+        description: "Minutes a shard may take before GitHub stops it: the quick check's budget (gh-check quick); none is 90"
         required: false
         default: ""
 
@@ -193,7 +197,7 @@ jobs:
     needs: plan
     if: ${{ !inputs.installer }}
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: ${{ fromJSON(inputs.timeout || '90') }}
     environment: replays
     strategy:
       fail-fast: false
@@ -279,7 +283,8 @@ jobs:
             ~/.gradle/caches/*/generated-gradle-jars
             ~/.gradle/caches/*/kotlin-dsl
             ~/.npm/_cacache
-          key: checks-deps-${{ hashFiles('**/*.gradle.kts', 'gradle/**', '**/gradle.properties', '**/*.versions.toml', '**/package-lock.json', 'clients/idlersc/**/*.gradle', 'clients/idlersc/gradle/wrapper/gradle-wrapper.properties') }}
+            ~/.local/share/pnpm/store
+          key: checks-deps-${{ hashFiles('**/*.gradle.kts', 'gradle/**', '**/gradle.properties', '**/*.versions.toml', 'pnpm-lock.yaml', 'clients/idlersc/**/*.gradle', 'clients/idlersc/gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: checks-deps-
       # The lab's build cache (tools/checks/lab-cache): the newest entry a check of the lab's main saved. Before the first,
       # ci.yml's of the public tree.
@@ -475,7 +480,7 @@ jobs:
         working-directory: ${{ env.TREE }}
         run: |
           hash=$(find . \( -name node_modules -o -name build -o -name target -o -name .git \) -prune -o -type f \
-              \( -name '*.gradle.kts' -o -name gradle.properties -o -name '*.versions.toml' -o -name package-lock.json \
+              \( -name '*.gradle.kts' -o -name gradle.properties -o -name '*.versions.toml' -o -name pnpm-lock.yaml \
                  -o -path './gradle/*' -o -path './clients/idlersc/*.gradle' \
                  -o -path ./clients/idlersc/gradle/wrapper/gradle-wrapper.properties \) -print0 |
             LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -c1-64)
@@ -494,6 +499,7 @@ jobs:
             ~/.gradle/caches/*/generated-gradle-jars
             ~/.gradle/caches/*/kotlin-dsl
             ~/.npm/_cacache
+            ~/.local/share/pnpm/store
           key: checks-deps-lab-${{ steps.files.outputs.hash }}
           restore-keys: checks-deps-
       - name: Resolved
@@ -535,6 +541,7 @@ jobs:
             ~/.gradle/caches/*/generated-gradle-jars
             ~/.gradle/caches/*/kotlin-dsl
             ~/.npm/_cacache
+            ~/.local/share/pnpm/store
           key: checks-deps-lab-${{ steps.files.outputs.hash }}
       - name: The older entries, deleted
         if: ${{ steps.resolved.outputs.save == 'true' }}
@@ -650,11 +657,7 @@ jobs:
           VERSION: ${{ needs.plan.outputs.version }}
           NEXT: ${{ needs.plan.outputs.next }}
         run: |
-          mkdir -p "$RUNNER_TEMP/kit"
-          tar -cf - tools/launcher tools/lab-env.sh tools/lab_env.py launcher-rs/Cargo.toml launcher-rs/Cargo.lock launcher-rs/rust-toolchain.toml \
-            launcher-rs/src launcher-gui-rs/Cargo.toml launcher-gui-rs/Cargo.lock launcher-gui-rs/rust-toolchain.toml \
-            launcher-gui-rs/build.rs launcher-gui-rs/src launcher-gui-rs/ui launcher-gui-rs/windows \
-            launcher-gui-rs/icons launcher-rs/resources | tar -xf - -C "$RUNNER_TEMP/kit"
+          tools/launcher/kit "$RUNNER_TEMP/kit"
           echo "$VERSION" > "$RUNNER_TEMP/kit/version"
           echo "$NEXT" > "$RUNNER_TEMP/kit/next"
           echo "the launcher's sources, $VERSION and $NEXT"
@@ -678,8 +681,8 @@ jobs:
     timeout-minutes: 45
     environment: replays
     env:
-      CARGO_PROFILE_RELEASE_LTO: "false"
-      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+      CARGO_PROFILE_DIST_LTO: "false"
+      CARGO_PROFILE_DIST_CODEGEN_UNITS: "16"
       CARGO_INCREMENTAL: "0"
       VERSION: ${{ needs.plan.outputs.version }}
       NEXT: ${{ needs.plan.outputs.next }}
@@ -819,7 +822,7 @@ jobs:
             ~/.gradle/wrapper/dists
             ~/.gradle/caches/*/generated-gradle-jars
             ~/.gradle/caches/*/kotlin-dsl
-          key: checks-deps-${{ hashFiles('**/*.gradle.kts', 'gradle/**', '**/gradle.properties', '**/*.versions.toml', '**/package-lock.json', 'clients/idlersc/**/*.gradle', 'clients/idlersc/gradle/wrapper/gradle-wrapper.properties') }}
+          key: checks-deps-${{ hashFiles('**/*.gradle.kts', 'gradle/**', '**/gradle.properties', '**/*.versions.toml', 'pnpm-lock.yaml', 'clients/idlersc/**/*.gradle', 'clients/idlersc/gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: checks-deps-
       - name: Gradle's retries
         run: |
@@ -859,8 +862,8 @@ jobs:
     # Every cargo build here as release.yml's programs are built, without its link-time optimisation, in one target
     # folder (launcher-cache.yml builds the same).
     env:
-      CARGO_PROFILE_RELEASE_LTO: "false"
-      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+      CARGO_PROFILE_DIST_LTO: "false"
+      CARGO_PROFILE_DIST_CODEGEN_UNITS: "16"
       CARGO_INCREMENTAL: "0"
       RUSTFLAGS: -C target-feature=+crt-static
     steps:
@@ -986,8 +989,8 @@ jobs:
     # Every cargo build here as release.yml's programs are built, without its link-time optimisation, in one target
     # folder (launcher-cache.yml builds the same).
     env:
-      CARGO_PROFILE_RELEASE_LTO: "false"
-      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+      CARGO_PROFILE_DIST_LTO: "false"
+      CARGO_PROFILE_DIST_CODEGEN_UNITS: "16"
       CARGO_INCREMENTAL: "0"
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2

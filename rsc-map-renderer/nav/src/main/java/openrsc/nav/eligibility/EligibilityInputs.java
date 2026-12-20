@@ -104,7 +104,8 @@ public final class EligibilityInputs {
             /**
              * At least {@code threshold} of {@code itemId} owned: carried or banked, noted or not, as
              * {@link AccountFacts#owned()} counts both forms. Not for a transport's gate, which the
-             * route planner models from what is carried and refuses this in.
+             * route planner models from what is carried and refuses this in; a fare's condition may read
+             * it, for what a bank stop could draw.
              */
             OWNED_AT_LEAST,
             /**

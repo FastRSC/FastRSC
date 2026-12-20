@@ -1,4 +1,11 @@
-import {asset, type HiddenTiles, onAssetsChange, perAssets, setAssetRoot, setHostOwnPaths} from "@world3d";
+import {
+    asset,
+    type HiddenTiles,
+    onAssetsChange,
+    perAssets,
+    setAssetRoot,
+    setHostOwnPaths,
+} from "@rsc-map-renderer/world3d";
 
 async function readJson<T>(r: Response): Promise<T> {
     return (await r.json()) as T;
@@ -173,11 +180,35 @@ export interface BankScreen {
     presets?: BankPreset[];
 }
 
-/** The bank, trade or duel screen a bot has open; the closed ones are left out. */
+/** One of a shop's stacks, in its order: how many it holds now, and how many at rest, which its prices move against. */
+export interface ShopStack {
+    id: number;
+    amount: number;
+    base: number;
+}
+
+/**
+ * The open shop: its keeper's name, when the bot saw whom it talked to; its stock, in the shop's order; whether it is a
+ * general store; and its prices' modifiers, in percent of an item's base price, which `sensitivity` moves by its stock's
+ * distance from its rest (`shopPrice`).
+ */
+export interface ShopScreen {
+    keeper?: string;
+    general: boolean;
+    sellModifier: number;
+    buyModifier: number;
+    sensitivity: number;
+    items: ShopStack[];
+}
+
+/** The screens a bot has open: its bank, shop, trade or duel, and the dialogue's options; the closed ones are left out. */
 export interface OpenWindows {
     bank?: BankScreen;
+    shop?: ShopScreen;
     trade?: TradeWindow;
     duel?: DuelWindow;
+    /** The options the dialogue offers, in order. */
+    menu?: readonly string[];
 }
 
 /**

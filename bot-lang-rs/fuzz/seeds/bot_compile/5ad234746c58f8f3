@@ -1,0 +1,7 @@
+import {gather, inventoryFull, lowHP, walkTo} from "@fastrsc/library";
+
+export function onTick(): Action {
+let n = 1;
+if (bot.heardAt('x')?.after(3).isAfter(bot.now) || bot.idleLogoutAt !== undefined) n = 1;
+return done();
+}

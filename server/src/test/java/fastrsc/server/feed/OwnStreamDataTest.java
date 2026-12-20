@@ -51,7 +51,7 @@ class OwnStreamDataTest {
                 + "export const MAP_DATA = " + mapData + ";\n"
                 + "export const TILE_DIRECTIONS = \"" + encode(dirs) + "\";\n", stale);
         assertTrue(stale.isEmpty(), "stale client data, written afresh: " + stale
-                + "; fetch it (tools/checks/gh-check run --fetch web/frontend/src/world/own/data :server:test --tests "
+                + "; fetch it (tools/checks/gh-check full --fetch web/frontend/src/world/own/data :server:test --tests "
                 + getClass().getName() + ")");
     }
 

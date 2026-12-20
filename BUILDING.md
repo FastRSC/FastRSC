@@ -29,7 +29,8 @@ the system's. Then:
 
 builds every module but the website and runs the unit tests. Some tests read files that are not in this repository.
 Each is named by a Gradle property, `-P<property>=<path>` (buildSrc's `TestInputs`); the maintainers keep their own
-paths in their repository. `fastrsc.deploymentJar` and `fastrsc.docs` have a default inside the checkout:
+paths in their repository. `fastrsc.deploymentJar`, `fastrsc.docs` and `server.actFixture` have a default inside the
+checkout:
 
 | Property | Read by |
 |---|---|
@@ -44,6 +45,7 @@ paths in their repository. `fastrsc.deploymentJar` and `fastrsc.docs` have a def
 | `deploy.dataRoot` | not a test: `:web:mapBake`, the realms' map bakes for a deployment (`docs/deploy.md`), from the deployment's own data root with its realm confs |
 | `fastrsc.deploymentJar` | the harness's deployment replays; by default `:backbone:fatJar`'s jar, built first |
 | `fastrsc.docs` | the tests of the deviation register and the plugins' hand edits; by default this checkout's `docs/`, the design notes, which are kept in the maintainers' repository: a test needs the files it reads there, not the directory, which a clone has with only a stand-in |
+| `server.actFixture` | `ActFixtureTest`: the bot walker's reach fixture, which `Reach` must give byte for byte; by default `bot-lang-rs/walk/tests/act-fixture.json`, in the walker's submodule, which a clone does not have. `-Pfastrsc.actFixture=<path>` writes the fixture to that path instead of checking it |
 
 A test whose input is missing fails, naming the input, so a build that passes has run everything. A path named on the
 command line that is missing fails its task as it starts. The importer's MariaDB tests also need MariaDB4j's linux-amd64
@@ -65,10 +67,8 @@ GitHub's runners, their trees and private inputs encrypted, the tests' output to
 - **Test JVMs:** one per test task by default; `-Pfastrsc.testForks=<n>` runs more side by side.
 
 **The website** (`:web`, `:web:frontend`) uses the live map and viewer of
-[rsc-map-renderer](https://github.com/swazrgb/rsc-map-renderer), which this repository carries in `rsc-map-renderer/`
-and builds as an included build: `./gradlew :web:build` needs nothing else. `-Pfastrsc.mapRenderer=<dir>` builds
-against another checkout of it instead, in a directory named `rsc-map-renderer` (Gradle names the included build after
-it). Gradle downloads Node.js for the pages itself.
+[rsc-map-renderer](https://github.com/swazrgb/rsc-map-renderer), whose projects (`rsc-map-renderer/`) are part of
+this build: `./gradlew :web:build` needs nothing else. Gradle downloads Node.js for the pages itself.
 `:web:browserTest` runs the pages in a headless Chromium (`CHROMIUM` names the browser).
 
 **The clients** build with their own tasks (`clients/README.md`, "Building"): `:clients:desktop:jar`,

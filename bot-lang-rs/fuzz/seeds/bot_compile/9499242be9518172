@@ -1,0 +1,7 @@
+export function onTick(): Action {
+    switch (bot.realm) {
+        case "kimchi":
+            return bot.count(ItemId.DRAGON_WOODCUTTING_AXE) > 0 ? idle() : done();
+    }
+    return idle();
+}

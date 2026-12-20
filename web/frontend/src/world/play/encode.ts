@@ -290,6 +290,11 @@ export function encodeCommand(c: Command, ctx: EncodeContext): Uint8Array | null
             for (const s of steps) p.u8(s.dx).u8(s.dz);
             return p.bytes();
         }
+        case "walk_waypoints": {
+            p.op(187).u16(c.x).u16(c.z);
+            for (const s of c.steps) p.u8(s.dx).u8(s.dz);
+            return p.bytes();
+        }
         // The inventory (:13354-13461).
         case "inv_unequip":
             return p.op(170).u16(c.slot).bytes();

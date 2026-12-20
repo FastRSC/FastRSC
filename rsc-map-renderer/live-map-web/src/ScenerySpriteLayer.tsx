@@ -1,8 +1,8 @@
 import L from "leaflet";
 import {useEffect, useMemo, useRef, useState} from "react";
 import {useMap} from "react-leaflet";
-import {differingObjects, objectOverrides, onAssetsChange, sceneryTileKey} from "@world3d";
-import type {LiveSceneryRow} from "@world3d";
+import {differingObjects, objectOverrides, onAssetsChange, sceneryTileKey} from "@rsc-map-renderer/world3d";
+import type {LiveSceneryRow} from "@rsc-map-renderer/world3d";
 import type {SceneryPlacement} from "./api";
 import {fetchScenery, fetchSceneryAtlasIndex, sceneryAtlasPngUrl} from "./api";
 import type {SpriteAtlas, SpriteItem} from "./scenerySprites";

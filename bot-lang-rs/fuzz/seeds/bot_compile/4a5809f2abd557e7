@@ -1,0 +1,16 @@
+//@file scripts/main.ts
+import {isEven} from "./even";
+export function onTick(): Action {
+    return isEven(2) ? idle() : idle();
+}
+//@file scripts/even.ts
+import {isOdd} from "./odd";
+export const zero = 0;
+export function isEven(n: number): boolean {
+    return n == zero ? true : isOdd(n - 1);
+}
+//@file scripts/odd.ts
+import {isEven, zero} from "./even";
+export function isOdd(n: number): boolean {
+    return n == zero ? false : isEven(n - 1);
+}

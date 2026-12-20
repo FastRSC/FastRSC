@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import type {WireChat} from "@livemap";
+import type {WireChat} from "@rsc-map-renderer/livemap";
 import {ChatFeed} from "./chatFeed.ts";
 
 const wire = (seq: number, from: string, text: string, at: number): WireChat => ({

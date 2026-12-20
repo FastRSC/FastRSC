@@ -1,15 +1,17 @@
 #!/usr/bin/env node
-// fastrsc, the bot scripts' tool. `fastrsc run [script.ts]` opens the lab on this folder's scripts.
+// fastrsc, the bot scripts' tool. `fastrsc run [script.ts]` opens the lab on this folder's files.
 
 import {spawn} from "node:child_process";
-import {basename, dirname, resolve} from "node:path";
+import {existsSync} from "node:fs";
+import {relative, resolve, sep} from "node:path";
 import {fileURLToPath} from "node:url";
-import {scriptsIn, serve} from "./serve.ts";
+import {isFile} from "./paths.ts";
+import {listing, serve} from "./serve.ts";
 
 const USAGE = `Usage: fastrsc run [script.ts] [--port <n>] [--no-open]
 
-Opens the lab on the scripts in this folder, or the script's, with that one open. A script
-changed on disk runs its new text from its next tick.`;
+Opens the lab on the files in this folder and its folders, with the script named open. The
+lab saves its edits here; a file changed on disk runs its new text from its next tick.`;
 
 async function main(args: string[]): Promise<number> {
     const [command, ...rest] = args;
@@ -34,14 +36,14 @@ async function main(args: string[]): Promise<number> {
         console.error("fastrsc: --port takes a port number.");
         return 2;
     }
-    const dir = script == null ? process.cwd() : dirname(resolve(script));
-    const name = script == null ? null : basename(script);
-    const names = await scriptsIn(dir);
-    if (name != null && !names.includes(name)) {
-        console.error(`fastrsc: no script ${name} in ${dir}.`);
+    const dir = process.cwd();
+    const name = script == null ? null : relative(dir, resolve(script)).split(sep).join("/");
+    if (name != null && (!isFile(name) || !existsSync(resolve(script ?? "")))) {
+        console.error(`fastrsc: no script ${script ?? ""} in ${dir}.`);
         return 1;
     }
-    if (names.length === 0) console.error(`fastrsc: ${dir} has no scripts yet; the lab lists them as they come.`);
+    if ((await listing(dir)).files.length === 0)
+        console.error(`fastrsc: ${dir} has no .ts files yet; the lab lists them as they come.`);
     const page = fileURLToPath(new URL("../page", import.meta.url));
     const served = await serve({dir, page, open: name, port});
     const url = name == null ? served.url : `${served.url}?script=${encodeURIComponent(name)}`;

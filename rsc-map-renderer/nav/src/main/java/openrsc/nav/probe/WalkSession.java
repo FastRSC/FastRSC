@@ -284,9 +284,11 @@ public final class WalkSession {
         Planner.DangerCharge field = keeper.leadFollowsField()
                 ? StepView.beyond(nav.dangerCharge(facts, pol), pos, mobRange)
                 : Planner.DangerCharge.NONE;
-        StepView view = berth == Berth.EMPTY
-                ? (field == Planner.DangerCharge.NONE ? plain : StepView.ofMap(map, field))
-                : StepView.amongNpcs(map, field, berth, berthOn);
+        StepView view = StepView.exposedTo(
+                berth == Berth.EMPTY
+                        ? (field == Planner.DangerCharge.NONE ? plain : StepView.ofMap(map, field))
+                        : StepView.amongNpcs(map, field, berth, berthOn),
+                nav.exposure(facts, pol));
         if (berth != Berth.EMPTY && lastPath != null && threatened(lastPath, pos, berth)) {
             lastPath = null;
         }

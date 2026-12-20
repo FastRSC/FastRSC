@@ -1,4 +1,4 @@
-import type {HoldingsSource} from "@livemap";
+import type {HoldingsSource} from "@rsc-map-renderer/livemap";
 import type {Holdings} from "./worldApi";
 
 /**

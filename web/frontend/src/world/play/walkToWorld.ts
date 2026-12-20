@@ -1,9 +1,15 @@
 // A server and client stand-in for Walk to's tests (walkTo.test.ts, crossings.test.ts), over plans of nav-web's
-// recorded from its preview (recorded/*.json) and the realm bake's crossings (recorded/crossings.json).
+// recorded from its preview (recorded/*.json) and crossings as the realm's walker file has them (recorded/crossings.json,
+// walkFile.ts `crossingsOf`).
 
 import {readFileSync} from "node:fs";
-import type {NavPolicy, PlanAccountInput, PlanRequest, PlanResponse} from "@world3d/planner/plannerApi";
-import type {ServerTransport} from "@world3d/sim/demoServer";
+import type {
+    NavPolicy,
+    PlanAccountInput,
+    PlanRequest,
+    PlanResponse,
+} from "@rsc-map-renderer/world3d/planner/plannerApi.ts";
+import type {ServerTransport} from "@rsc-map-renderer/world3d/sim/demoServer.ts";
 import {OwnView} from "../own/view.ts";
 import type {Command} from "../stock/model.ts";
 import type {CrossingsFile, Tile} from "./crossings.ts";

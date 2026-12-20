@@ -1,0 +1,7 @@
+//@file scripts/main.ts
+import {Plan} from "../lib/spot";
+export function onTick(): Action {
+    return Plan ? idle() : idle();
+}
+//@file lib/spot.ts
+export type Plan = number;

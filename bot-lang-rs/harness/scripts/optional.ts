@@ -8,14 +8,14 @@ let picked: string | undefined = undefined;
 
 function nearest(names: string): Scenery | undefined {
     let best: Scenery | undefined = undefined;
-    for (const s of bot.scenery) {
+    for (const s of bot.scenery()) {
         if (s.def.name.includes(names) && (best == undefined || s.distance < best.distance)) best = s;
     }
     return best;
 }
 
 function goblin(): Npc | undefined {
-    for (const n of bot.npcs) if (n.def == NpcId.GOBLIN_LVL7) return n;
+    for (const n of bot.npcs()) if (n.def == NpcId.GOBLIN_LVL7) return n;
     return undefined;
 }
 

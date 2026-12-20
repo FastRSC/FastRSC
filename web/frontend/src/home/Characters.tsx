@@ -1,6 +1,6 @@
 import {useEffect, useId, useLayoutEffect, useRef, useState} from "react";
-import {Icon} from "@world3d/ui/icons";
-import {ClearableInput} from "@world3d/ui/ClearableInput";
+import {Icon} from "@rsc-map-renderer/world3d/ui/icons.tsx";
+import {ClearableInput} from "@rsc-map-renderer/world3d/ui/ClearableInput.tsx";
 import {ApiError, checkName, createAccount, type Me, type Realm} from "./api";
 import {CharacterDetail} from "./CharacterDetail";
 import {NAME_REASONS, NO_PUBLIC_ADDRESS} from "./content";

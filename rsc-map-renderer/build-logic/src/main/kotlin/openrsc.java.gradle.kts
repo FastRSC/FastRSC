@@ -125,8 +125,8 @@ val forkedJvmsSecondHalf = gradle.sharedServices.registerIfAbsent(ForkedJvmsSeco
 // Files the tests read that are not on a classpath, declared as inputs so a cached result is not
 // reused after they change: the OpenRSC checkout's game data, found as ServerConf finds it, or
 // wherever -D or the environment points ServerConf instead.
-val openrscCheckout: File? = generateSequence(rootDir) { it.parentFile }
-    .map { File(it, "openrsc") }
+val openrscCheckout: File? = generateSequence(projectDir) { it.parentFile }
+    .flatMap { sequenceOf(File(it, "openrsc"), File(it, "hbj/openrsc")) }
     .firstOrNull { File(it, "server/conf/server/defs").isDirectory }
 val gameData: List<File> = (openrscCheckout?.let { o ->
     listOf("server/conf/server/defs", "server/conf/server/data", "server/src/com/openrsc/server",

@@ -28,7 +28,7 @@ dependencies {
     // The world's side of the run: :prelogin's frames and ISAAC, and a stand-in world's bot-link wire. Without the BOM
     // rsc-map-renderer's modules enforce on themselves, as the website takes its libraries.
     testImplementation(project(":prelogin"))
-    testImplementation("openrsc.bot:bot-link") {
+    testImplementation(project(":bot-link")) {
         exclude(group = "org.springframework.boot", module = "spring-boot-dependencies")
     }
     testImplementation(platform("org.junit:junit-bom:5.11.3"))
@@ -42,14 +42,15 @@ tasks.withType<JavaCompile>().configureEach {
 }
 
 /**
- * rust-toolchain.toml's Rust installed once, before any cargo runs: two cargo tasks at once on a machine without it each
- * install it, and the second fails on the first's files.
+ * The workspace's Rust (rust-toolchain.toml, at the root) installed once, before any cargo runs: every cargo task here
+ * depends on this one, since two cargo tasks at once on a machine without it each install it, and the second fails on
+ * the first's files.
  */
 val rustToolchain by tasks.registering(Exec::class) {
     description = "the Rust of rust-toolchain.toml, installed by rustup where it is missing"
-    workingDir = projectDir
+    workingDir = rootDir
     commandLine("rustup", "toolchain", "install")
-    inputs.file("rust-toolchain.toml").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.file(rootProject.file("rust-toolchain.toml")).withPathSensitivity(PathSensitivity.RELATIVE)
     outputs.upToDateWhen { false }
 }
 
@@ -59,10 +60,11 @@ val cargoTest by tasks.registering(Exec::class) {
     dependsOn(rustToolchain)
     workingDir = projectDir
     commandLine("cargo", "test", "--locked")
-    inputs.files(fileTree("src"), fileTree("tests"), "Cargo.toml", "Cargo.lock", "rust-toolchain.toml")
+    inputs.files(fileTree("src"), fileTree("tests"), "Cargo.toml")
         .withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files(fileTree("resources"))
         .withPathSensitivity(PathSensitivity.RELATIVE)
+    fastrsc.gradle.Cargo.workspace(this)
     outputs.upToDateWhen { false }
 }
 
@@ -76,10 +78,11 @@ val cargoBuild by tasks.registering(Exec::class) {
     dependsOn(rustToolchain)
     workingDir = projectDir
     commandLine("cargo", "build", "--locked")
-    inputs.files(fileTree("src"), "Cargo.toml", "Cargo.lock", "rust-toolchain.toml").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(fileTree("src"), "Cargo.toml").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files(fileTree("resources"))
         .withPathSensitivity(PathSensitivity.RELATIVE)
-    outputs.file(layout.projectDirectory.file(
+    fastrsc.gradle.Cargo.workspace(this)
+    outputs.file(rootProject.layout.projectDirectory.file(
         "target/debug/fastrsc-cli" + if (System.getProperty("os.name").startsWith("Windows")) ".exe" else ""))
 }
 
@@ -87,7 +90,7 @@ tasks.test {
     useJUnitPlatform()
     dependsOn(cargoBuild)
     inputs.dir("tests/vectors").withPropertyName("vectors").withPathSensitivity(PathSensitivity.RELATIVE)
-    val binary = file("target/debug/fastrsc-cli" + if (System.getProperty("os.name").startsWith("Windows")) ".exe" else "")
+    val binary = rootProject.file("target/debug/fastrsc-cli" + if (System.getProperty("os.name").startsWith("Windows")) ".exe" else "")
     inputs.file(binary).withPropertyName("nativeCli").withPathSensitivity(PathSensitivity.NONE)
     systemProperty("fastrsc.nativeCli", binary.absolutePath)
     // ReadmeLinksTest: the public README's download links against the release's asset list.

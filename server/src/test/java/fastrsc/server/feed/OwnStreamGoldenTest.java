@@ -107,7 +107,7 @@ class OwnStreamGoldenTest {
             }
         }
         assertTrue(stale.isEmpty(), "stale golden streams, written afresh: " + stale
-                + "; fetch them (tools/checks/gh-check run --fetch web/frontend/src/world/own/golden :server:test --tests "
+                + "; fetch them (tools/checks/gh-check full --fetch web/frontend/src/world/own/golden :server:test --tests "
                 + getClass().getName() + ")");
     }
 

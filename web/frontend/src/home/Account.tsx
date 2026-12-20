@@ -1,5 +1,5 @@
 import {useState} from "react";
-import {Icon} from "@world3d/ui/icons";
+import {Icon} from "@rsc-map-renderer/world3d/ui/icons.tsx";
 import {
     fetchHistory,
     fetchSessions,

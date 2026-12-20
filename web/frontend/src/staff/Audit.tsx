@@ -1,6 +1,6 @@
 import {useState} from "react";
 import {Menu} from "@base-ui/react/menu";
-import {Icon} from "@world3d/ui/icons";
+import {Icon} from "@rsc-map-renderer/world3d/ui/icons.tsx";
 import {navigate} from "../home/router";
 import {PhoneSort} from "../home/SortHead";
 import {useOnce} from "../home/useData";

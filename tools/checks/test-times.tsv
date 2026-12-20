@@ -306,7 +306,6 @@
 :net:test	fastrsc.server.net.WebSocketInflateBoundTest	0.6
 :net:test	fastrsc.server.net.WebSocketWireTest	3.9
 :prelogin:test	fastrsc.server.net.ChannelFramesTest	0.1
-:realm-bake:test	fastrsc.tools.realmbake.CrossingsTest	2.5
 :realm-bake:test	fastrsc.tools.realmbake.RebakeTest	0.7
 :rerecord:compileJava	+	3.7
 :rerecord:compileTestJava	+	1.5

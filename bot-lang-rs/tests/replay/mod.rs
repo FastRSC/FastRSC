@@ -3,22 +3,49 @@
 
 #![allow(dead_code)]
 
-use bot_lang::api::{Command, CompareOp, DEF_KINDS, Name, def_kind};
+use bot_lang::api::{Command, CompareOp, DEF_KINDS, MAX_DEPTH, MAX_PUT, Name, def_kind};
 use bot_lang::{Cx, Host, Machine, Made, MarkKind, Outcome, Program, Vals, Value};
+use serde_json::value::RawValue;
 use serde_json::{Value as Json, json};
+use std::collections::HashMap;
 use std::io::Read;
+use std::sync::OnceLock;
 
-pub fn corpus() -> Json {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/corpus.json.gz");
-    let file = std::fs::File::open(path).unwrap_or_else(|e| panic!("{path}: {e}"));
-    let mut json = String::new();
-    flate2::read::GzDecoder::new(file).read_to_string(&mut json).expect("the corpus, gunzipped");
-    serde_json::from_str(&json).expect("the corpus's JSON")
+/// The corpus, read once a process. Its recordings stay text until each is asked for: all of them read at once are
+/// some 7 GB of values, one at a time a few hundred MB.
+pub struct Corpus {
+    pub programs: Json,
+    pub vectors: Json,
+    recordings: Vec<&'static RawValue>,
 }
 
-pub fn program(corpus: &Json, name: &str) -> Program {
-    let ir = |n: &str| corpus["programs"][n].as_str().unwrap_or_else(|| panic!("no program {n}")).to_owned();
-    Program::load(&ir(name), &ir("library")).unwrap_or_else(|e| panic!("{name}: {e}"))
+impl Corpus {
+    /// Each recording, read as it is reached.
+    pub fn recordings(&self) -> impl Iterator<Item = Json> + '_ {
+        self.recordings.iter().map(|r| serde_json::from_str(r.get()).expect("a recording's JSON"))
+    }
+}
+
+pub fn corpus() -> &'static Corpus {
+    static CORPUS: OnceLock<Corpus> = OnceLock::new();
+    CORPUS.get_or_init(|| {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/corpus.json.gz");
+        let file = std::fs::File::open(path).unwrap_or_else(|e| panic!("{path}: {e}"));
+        let mut json = String::new();
+        flate2::read::GzDecoder::new(file).read_to_string(&mut json).expect("the corpus, gunzipped");
+        let json: &'static str = json.leak();
+        let mut top: HashMap<&str, &'static RawValue> = serde_json::from_str(json).expect("the corpus's JSON");
+        let mut part = |k: &str| top.remove(k).unwrap_or_else(|| panic!("the corpus has no {k}"));
+        let programs = serde_json::from_str(part("programs").get()).expect("the corpus's programs");
+        let vectors = serde_json::from_str(part("vectors").get()).expect("the corpus's vectors");
+        let recordings = serde_json::from_str(part("recordings").get()).expect("the corpus's recordings");
+        Corpus { programs, vectors, recordings }
+    })
+}
+
+pub fn program(corpus: &Corpus, name: &str) -> Program {
+    let ir = |n: &str| corpus.programs[n].as_str().unwrap_or_else(|| panic!("no program {n}")).to_owned();
+    Program::load(&ir(name)).unwrap_or_else(|e| panic!("{name}: {e}"))
 }
 
 /// A packet, as the recording has it: an index into the host's packets.
@@ -76,13 +103,24 @@ impl Book {
         }
     }
 
-    /// A value as the corpus writes it.
+    /// A value as the corpus writes it: as the page reads it (page.rs `put`), a Set as the list of its keys, a Map as
+    /// the list of its `[key, value]` lists, undefined past `MAX_DEPTH` lists deep or `MAX_PUT` values.
     pub fn enc(&self, vals: &Vals<Packet>, v: &Value<Packet>) -> Json {
+        let mut left = MAX_PUT;
+        self.enc_in(vals, v, 0, &mut left)
+    }
+
+    fn enc_in(&self, vals: &Vals<Packet>, v: &Value<Packet>, deep: u8, left: &mut u32) -> Json {
+        if *left == 0 || deep > MAX_DEPTH {
+            return json!({"u": 1});
+        }
+        *left -= 1;
         match v {
             Value::Undef => json!({"u": 1}),
             Value::Null => Json::Null,
             Value::Bool(b) => json!(b),
             Value::Num(n) => num(*n),
+            Value::Tick(t, _) => json!({"t": num(*t)}),
             Value::Handle { kind, id, .. } => {
                 let k = &self.kinds[*kind as usize];
                 json!({"h": k, "of": {"kind": k, "id": *id as i64}})
@@ -95,8 +133,20 @@ impl Book {
                 if let Some((cmd, p)) = vals.cmd(v) {
                     return json!({"c": cmd.as_str(), "p": self.packets[*p as usize]});
                 }
+                if let Some((map, items)) = vals.entries(v) {
+                    let step = if map { 2 } else { 1 };
+                    return Json::Array(
+                        items
+                            .chunks(step)
+                            .map(|e| {
+                                let mut e = e.iter().map(|x| self.enc_in(vals, x, deep + 1, left));
+                                if map { Json::Array(e.collect()) } else { e.next().expect("a key") }
+                            })
+                            .collect(),
+                    );
+                }
                 let n = vals.len(v).expect("a list");
-                Json::Array((0..n).map(|i| self.enc(vals, &vals.item(v, i))).collect())
+                Json::Array((0..n).map(|i| self.enc_in(vals, &vals.item(v, i), deep + 1, left)).collect())
             }
         }
     }
@@ -128,6 +178,8 @@ impl Book {
                     Value::Undef
                 } else if o.contains_key("n") {
                     Value::Num(num_of(j))
+                } else if let Some(t) = o.get("t") {
+                    Value::tick(num_of(t))
                 } else if let Some(h) = o.get("h").and_then(|h| h.as_str()) {
                     let kind = self.kind(h);
                     cx.handle(kind, j["of"]["id"].as_i64().expect("a handle's id") as u64)
@@ -168,12 +220,33 @@ impl<'c> Replay<'c> {
         self.at = at;
     }
 
-    pub fn done(&self) {
+    /// Every call recorded made; a name the trace's words asked (`shown`) left for a run without the trace.
+    pub fn done(&mut self) {
+        self.past_shown();
         assert_eq!(self.pos, self.calls.len(), "{}: {} of {} host calls made", self.at, self.pos, self.calls.len());
     }
 
-    /// The next call recorded, checked against `call`, the answer cut: the answer.
-    fn next(&mut self, call: Json) -> &'c Json {
+    /// Past the names the trace's words asked, which a run without the trace does not ask.
+    fn past_shown(&mut self) {
+        while self.calls.get(self.pos).and_then(|c| c.get(0)).and_then(|k| k.as_str()) == Some("shown") {
+            self.pos += 1;
+        }
+    }
+
+    /// The next call recorded, checked against `call`, the answer cut: the answer. What the host charged and faulted
+    /// as it answered, recorded before it, is charged to `cx` and faulted.
+    fn next(&mut self, cx: &mut Cx<Packet>, call: Json) -> &'c Json {
+        if call.get(0).and_then(|k| k.as_str()) != Some("shown") {
+            self.past_shown();
+        }
+        while let Some(c) = self.calls.get(self.pos).and_then(|c| c.as_array()) {
+            match c.as_slice() {
+                [Json::String(k), n] if k == "charge" => cx.charge(n.as_u64().expect("units") as u32),
+                [Json::String(k), Json::String(m)] if k == "fault" => cx.fault(m),
+                _ => break,
+            }
+            self.pos += 1;
+        }
         let Some(want) = self.calls.get(self.pos) else {
             panic!("{}: call {} not recorded: {call}", self.at, self.pos);
         };
@@ -194,7 +267,7 @@ impl Host for Replay<'_> {
 
     fn bot(&mut self, cx: &mut Cx<Packet>, name: Name, args: Option<&[Value<Packet>]>) -> Value<Packet> {
         let call = json!(["bot", name.as_str(), self.book.encs(&cx.vals(), args)]);
-        let a = self.next(call);
+        let a = self.next(cx, call);
         self.book.dec(cx, a)
     }
 
@@ -209,13 +282,13 @@ impl Host for Replay<'_> {
         let k = &self.book.kinds[kind as usize];
         let on = json!({"h": k, "of": {"kind": k, "id": id as i64}});
         let call = json!(["member", on, name.as_str(), self.book.encs(&cx.vals(), args)]);
-        let a = self.next(call);
+        let a = self.next(cx, call);
         self.book.dec(cx, a)
     }
 
     fn command(&mut self, cx: &mut Cx<Packet>, cmd: Command, args: &[Value<Packet>]) -> Made<Packet> {
         let call = json!(["command", cmd.as_str(), self.book.encs(&cx.vals(), Some(args))]);
-        let a = self.next(call);
+        let a = self.next(cx, call);
         if let Some(c) = a.get("warn").and_then(|c| c.as_str()) {
             return Made::Warn(cx.text(c));
         }
@@ -243,12 +316,12 @@ impl Host for Replay<'_> {
             json!({"h": k, "of": {"kind": k, "id": id as i64}})
         });
         let call = json!(["compare", on, name.as_str(), self.book.encs(&cx.vals(), Some(args)), op.as_str(), num(rhs)]);
-        self.next(call).as_bool()
+        self.next(cx, call).as_bool()
     }
 
     fn def(&mut self, cx: &mut Cx<Packet>, kind: u8, id: i32, name: Name) -> Value<Packet> {
         let d = self.book.enc(&cx.vals(), &Value::Def { kind, id });
-        let a = self.next(json!(["def", d, name.as_str()]));
+        let a = self.next(cx, json!(["def", d, name.as_str()]));
         self.book.dec(cx, a)
     }
 
@@ -261,7 +334,7 @@ impl Host for Replay<'_> {
     ) -> Result<Value<Packet>, Value<Packet>> {
         let by = if by_name { "name" } else { "id" };
         let call = json!(["lookup", DEF_KINDS[kind as usize], by, self.book.enc(&cx.vals(), key)]);
-        let a = self.next(call);
+        let a = self.next(cx, call);
         match a.get("err").and_then(|e| e.as_str()) {
             Some(e) => Err(cx.text(e)),
             None => Ok(self.book.dec(cx, a)),
@@ -270,14 +343,19 @@ impl Host for Replay<'_> {
 
     fn lacks(&mut self, cx: &mut Cx<Packet>, v: &Value<Packet>) -> Option<Value<Packet>> {
         let call = json!(["lacks", self.book.enc(&cx.vals(), v)]);
-        let a = self.next(call);
+        let a = self.next(cx, call);
         a.as_str().map(|s| cx.text(s))
+    }
+
+    fn shown(&mut self, cx: &mut Cx<Packet>, v: &Value<Packet>) -> Option<String> {
+        let call = json!(["shown", self.book.enc(&cx.vals(), v)]);
+        self.next(cx, call).as_str().map(str::to_owned)
     }
 }
 
 /// A tick's result as the corpus writes it (record.ts's encResult).
 pub fn enc_outcome(book: &Book, o: &Outcome<Packet>, trace: bool) -> Json {
-    let site = |s: &bot_lang::Site| [json!(s.at), json!(s.end), json!(s.lib)];
+    let site = |s: &bot_lang::Site| [json!(s.at), json!(s.end), json!(s.file)];
     let sent: Vec<Json> = o
         .sent()
         .iter()
@@ -297,6 +375,7 @@ pub fn enc_outcome(book: &Book, o: &Outcome<Packet>, trace: bool) -> Json {
                 MarkKind::Loop { n } => json!(["loop", a, e, l, n]),
                 MarkKind::Case { value } => json!(["case", a, e, l, o.text(value)]),
                 MarkKind::Ran => json!(["ran", a, e, l]),
+                MarkKind::Said { text } => json!(["said", a, e, l, o.text(text)]),
                 MarkKind::Step { fun, state, why, source } => {
                     json!(["step", a, e, l, o.name(fun), state.as_str(), o.text(why), source])
                 }
@@ -308,14 +387,19 @@ pub fn enc_outcome(book: &Book, o: &Outcome<Packet>, trace: bool) -> Json {
         .iter()
         .map(|c| {
             let [a, e, l] = site(&c.site);
-            json!([o.name(c.fun), c.imported, a, e, l])
+            json!([o.name(c.fun), c.f.map_or(-1, i64::from), a, e, l])
         })
         .collect();
     let error = o.error().map_or(Json::Null, |e| {
         let [a, en, l] = site(&e.site);
         json!([e.message, a, en, l])
     });
-    let mut j = json!({"sent": sent, "chain": chain, "wrote": o.wrote, "error": error, "work": o.work});
+    let by: serde_json::Map<String, Json> =
+        o.by().into_iter().map(|(name, work)| (name.to_owned(), json!(work))).collect();
+    let mut j = json!({
+        // A tick past its limit is undone, as the page tells it (page.rs `put_outcome`): it wrote nothing.
+        "sent": sent, "chain": chain, "wrote": o.wrote && !o.over, "error": error, "work": o.work, "host": o.host, "by": by,
+    });
     if trace {
         j["marks"] = Json::Array(marks);
     }
@@ -328,7 +412,7 @@ pub fn enc_state(book: &Book, m: &Machine<Packet>, p: &Program, bot: &bot_lang::
     let mut o = serde_json::Map::new();
     for ((name, g), v) in p.globals().zip(bot.globals()) {
         if g.mutable == mutable {
-            o.insert(name.to_owned(), book.enc(&vals, v));
+            o.insert(format!("{}#{name}", p.file(g.file)), book.enc(&vals, v));
         }
     }
     Json::Object(o)
@@ -341,6 +425,7 @@ pub enum Answer {
     Null,
     Bool(bool),
     Num(f64),
+    Tick(f64),
     Text(String),
     List(Vec<Answer>),
     Handle(u8, u64),
@@ -374,6 +459,7 @@ impl Quick<'_> {
             Answer::Null => Value::Null,
             Answer::Bool(b) => Value::Bool(*b),
             Answer::Num(n) => Value::Num(*n),
+            Answer::Tick(t) => Value::tick(*t),
             Answer::Text(s) => cx.text(s),
             Answer::Handle(k, id) => cx.handle(*k, *id),
             Answer::Def(kind, id) => Value::Def { kind: *kind, id: *id },
@@ -520,6 +606,7 @@ pub fn decode(rec: &Json) -> Decoded {
             Json::Array(items) => Answer::List(items.iter().map(|x| value(x, kinds)).collect()),
             Json::Object(o) if o.contains_key("u") => Answer::Undef,
             Json::Object(o) if o.contains_key("n") => Answer::Num(num_of(j)),
+            Json::Object(o) if o.contains_key("t") => Answer::Tick(num_of(&o["t"])),
             Json::Object(o) if o.contains_key("d") => {
                 let (kind, id) = def_of(j);
                 Answer::Def(kind, id)
@@ -534,12 +621,17 @@ pub fn decode(rec: &Json) -> Decoded {
             }
         }
     }
-    let start = rec["start"]["calls"].as_array().expect("calls").iter().map(|c| one(c, &mut kinds)).collect();
+    // What the host charged and faulted is left out, and the names the trace's words asked: the answers alone.
+    let call = |c: &&Json| {
+        !matches!(c.as_array().and_then(|c| c.first()).and_then(|k| k.as_str()), Some("charge" | "fault" | "shown"))
+    };
+    let start =
+        rec["start"]["calls"].as_array().expect("calls").iter().filter(call).map(|c| one(c, &mut kinds)).collect();
     let mut answers = Vec::new();
     let mut ticks = Vec::new();
     for t in rec["ticks"].as_array().expect("ticks") {
         ticks.push(answers.len());
-        for c in t["calls"].as_array().expect("calls") {
+        for c in t["calls"].as_array().expect("calls").iter().filter(call) {
             answers.push(one(c, &mut kinds));
         }
     }

@@ -1,5 +1,7 @@
 // A Kimchi script on either realm: what the realm says, defs of Kimchi's that Radium has not, used and only named, and
-// the stock defs Kimchi changes.
+// the stock defs Kimchi changes. It is declared Kimchi's, so that it compiles, and is run on Radium too.
+
+export const scriptConfig = {realms: ["kimchi"]};
 
 let turn = 0;
 const where = bot.realm;

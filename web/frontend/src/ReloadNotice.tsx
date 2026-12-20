@@ -1,4 +1,4 @@
-import {reloadPage} from "@livemap/pageReload";
+import {reloadPage} from "@rsc-map-renderer/livemap/pageReload.ts";
 import {useOutdated} from "./pageState";
 import "./reload.css";
 

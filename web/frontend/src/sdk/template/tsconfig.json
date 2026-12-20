@@ -1,5 +1,5 @@
 // Bot scripts, checked as the lab checks them: strict, with only the language's own library and the bot API, built in.
 {
   "extends": "@fastrsc/bot/tsconfig.json",
-  "include": ["*.ts"]
+  "include": ["**/*.ts"]
 }

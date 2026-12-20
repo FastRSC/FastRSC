@@ -5,6 +5,11 @@ import fastrsc.gradle.TestInputsPlugin
 // A missing test input fails the test that reads it, or skips it with -Pfastrsc.public (buildSrc's TestInputsPlugin).
 apply<TestInputsPlugin>()
 
+// fastrsc's own projects: not the map renderer's and the bot's, which their own build logic configures.
+val fastrscProjects = subprojects.filterNot { p ->
+    listOf("hbj", "rsc-map-renderer").any { p.projectDir.startsWith(rootDir.resolve(it)) }
+}
+
 // Test JVMs per test task, side by side: -Pfastrsc.testForks, -Pfastrsc.testForks.<project> for one project, or
 // -Pfastrsc.testForks.<project>.<task> for one task (1 by default, since the box's memory is shared; a check's runner
 // sets 4, .github/workflows/checks.yml). Each JVM starts its own embedded Postgres, on a port no other JVM here is given
@@ -13,7 +18,7 @@ apply<TestInputsPlugin>()
 // among many short ones needs more JVMs than its share (and gradle/long-test-classes.txt, below).
 // -Pfastrsc.testJvmArgs=<options>: more options for the test JVMs and the world JVMs their tests start
 // (fastrsc.childJvmArgs).
-subprojects {
+configure(fastrscProjects) {
     fun prop(key: String) = providers.gradleProperty(key)
     val module = name
     val forks = prop("fastrsc.testForks.$module").orElse(prop("fastrsc.testForks")).map(String::toInt).getOrElse(1)
@@ -50,7 +55,7 @@ for ((path, reads) in testReads) {
 
 // Results the build cache never serves: the soaks and benchmarks measure the machine they ran on, and the browser tests
 // depend on the browser installed, which no input names.
-subprojects {
+configure(fastrscProjects) {
     tasks.withType<Test>().matching { it.name == "soakTest" || it.name == "browserTest" }.configureEach {
         outputs.doNotCacheIf("a measurement, or a test of what the machine has installed") { true }
     }
@@ -85,10 +90,9 @@ for ((path, first) in longClasses) {
     }
 }
 
-// The data root these projects' tests read (-Pfastrsc.dataRoot=<dir>, buildSrc's TestInputs), the web's for its cards and
-// the realm bake's for the world its crossings are read from: its files by their paths inside it are the tests' input, so
-// a copy of it elsewhere hits the same cached results.
-for (p in listOf(":server", ":content-api", ":harness", ":backbone", ":web", ":realm-bake")) {
+// The data root these projects' tests read (-Pfastrsc.dataRoot=<dir>, buildSrc's TestInputs), the web's for its cards:
+// its files by their paths inside it are the tests' input, so a copy of it elsewhere hits the same cached results.
+for (p in listOf(":server", ":content-api", ":harness", ":backbone", ":web")) {
     project(p) {
         tasks.withType<Test>().matching { it.name != "differentialTest" }.configureEach {
             TestInputs.declare(this, "fastrsc.dataRoot") { withPathSensitivity(PathSensitivity.RELATIVE) }

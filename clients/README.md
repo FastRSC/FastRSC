@@ -16,22 +16,6 @@ fastrsc's.
 
 `UPSTREAM.tsv` names each folder's upstream: its URL, the branch pulled from and the upstream commit last pulled.
 
-## rsc-map-renderer
-
-Not a client, but vendored and pulled the same way: `rsc-map-renderer/` at the root is headless-bot-java's
-`rsc-map-renderer/` folder (the bot's world map renderer, live map and bake tool, AGPL-3.0, its own `LICENSE`), a
-squashed subtree that the website (`:web`, `web/frontend`) builds on as an included build (`settings.gradle.kts`).
-headless-bot-java stays its source of truth: change it there and pull it here, rather than editing it here. The bot's
-repository is private, so its row in `UPSTREAM.tsv` names no URL, and a pull is given it:
-
-```sh
-CLIENT_SOURCE=$(git -C <headless-bot-java checkout> remote get-url origin) tools/clients/pull rsc-map-renderer
-```
-
-That merges the folder at the bot's `main`. It is a cut of the bot's history (`filter-branch.sh`): the folder as the root, without
-`viewer/demo.webp`, the 24.5 MB demo video only its README shows. `-Pfastrsc.mapRenderer=<dir>` builds on another
-checkout of it instead, such as a headless-bot-java worktree's.
-
 ## Pulling upstream
 
 ```sh

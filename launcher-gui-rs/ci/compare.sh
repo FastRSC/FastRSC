@@ -14,9 +14,9 @@ case $(uname -s) in
   Darwin) os=macos; py=python3 ;;
   *) os=linux; py=python3 ;;
 esac
-gui=${GUI:-$root/launcher-gui-rs/target/release/fastrsc-gui$exe}
-cli=${CLI:-$root/launcher-rs/target/release/fastrsc-cli$exe}
-release_tool=${RELEASE_TOOL:-$root/launcher-rs/target/release/fastrsc-release$exe}
+gui=${GUI:-$root/target/release/fastrsc-gui$exe}
+cli=${CLI:-$root/target/release/fastrsc-cli$exe}
+release_tool=${RELEASE_TOOL:-$root/target/release/fastrsc-release$exe}
 work=$(mktemp -d)
 port=47711
 metrics=$out/metrics.txt

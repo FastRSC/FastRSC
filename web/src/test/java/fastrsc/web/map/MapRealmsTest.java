@@ -50,7 +50,7 @@ class MapRealmsTest {
 
     /** The route planner's files, which Uranium's bake holds as mapBake adds them. */
     private static final List<String> NAV =
-            List.of(NavFiles.WASM, NavFiles.RUNTIME, NavFiles.SNAPSHOT, NavFiles.CROSSINGS);
+            List.of(NavFiles.WASM, NavFiles.RUNTIME, NavFiles.SNAPSHOT, NavFiles.walkFile("uranium"));
 
     /** One staff member, {@code Kestrel}, and one player, {@code Wren}. */
     private static final FakeSessions ONE_STAFF =
@@ -213,7 +213,7 @@ class MapRealmsTest {
                 NavFiles.WASM, "application/wasm",
                 NavFiles.RUNTIME, "text/javascript",
                 NavFiles.SNAPSHOT, "application/gzip",
-                NavFiles.CROSSINGS, "application/json");
+                NavFiles.walkFile("uranium"), "application/octet-stream");
         for (String path : NAV) {
             HttpResponse<byte[]> r = get(root("uranium") + "/" + path);
             assertKept(CachePolicy.FOREVER, 200, r, path);

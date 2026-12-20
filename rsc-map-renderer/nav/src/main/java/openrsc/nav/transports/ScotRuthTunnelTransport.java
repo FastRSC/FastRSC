@@ -4,7 +4,6 @@ import static openrsc.nav.transports.spec.Rows.carrying;
 
 import java.util.ArrayList;
 import java.util.List;
-import openrsc.bot.api.eligibility.AccountFacts;
 import openrsc.gamedata.ServerData;
 import openrsc.gamedata.data.ItemId;
 import openrsc.gamedata.data.NpcId;
@@ -34,6 +33,8 @@ public final class ScotRuthTunnelTransport implements Transport, DeclarativeTran
     public static final String KEY = "scotruth_to_chaos_altar";
 
     public static final int PRICE = 200_000;
+
+    private static final List<Fare> FARE = List.of(Fare.always(new Consumed(ItemId.COINS, PRICE)));
 
     public static final int SCOT_RUTH_NPC_ID = NpcId.SCOTRUTH.id();
 
@@ -92,8 +93,8 @@ public final class ScotRuthTunnelTransport implements Transport, DeclarativeTran
     }
 
     @Override
-    public List<Consumed> consumes(AccountFacts account) {
-        return List.of(new Consumed(ItemId.COINS, PRICE));
+    public List<Fare> fares() {
+        return FARE;
     }
 
     @Override

@@ -9,6 +9,8 @@ include!(concat!(env!("OUT_DIR"), "/api.rs"));
 /// One kind of def: by id, its name and its commands (an item's list; the rest's two slots, "" where a slot has none).
 pub struct DefTable {
     pub kind: &'static str,
+    /// The stock game's count of defs of the kind: those from it on are Kimchi's own.
+    pub stock: u32,
     pub names: &'static [&'static str],
     pub commands: &'static [&'static [&'static str]],
     /// The stock defs whose commands Kimchi's conf changes, by id, as Kimchi has them.
@@ -50,5 +52,5 @@ pub fn arity(table: &[(&str, Arity)], name: &str) -> Option<Arity> {
     table.iter().find(|(n, _)| *n == name).map(|(_, a)| *a)
 }
 
-/// The module a script imports the library's functions from: the one module there is.
+/// The built-in library's module, as a script imports it.
 pub const LIBRARY_MODULE: &str = "@fastrsc/library";

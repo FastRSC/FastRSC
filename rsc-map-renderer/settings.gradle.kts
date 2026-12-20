@@ -22,20 +22,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "rsc-map-renderer"
 
-include(
-    ":game-data",
-    ":account-data",
-    ":bot-api",
-    ":nav",
-    ":bot-link",
-    ":game-client",
-    ":session-proxy-core",
-    ":teavm-classlib-patch",
-    ":nav-web",
-    ":client-render",
-    ":world3d-bake",
-    ":map2d",
-    ":map-bake",
-    ":live-map",
-    ":live-map-web",
-)
+apply(from = "gradle/projects.settings.gradle.kts")

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {test} from "node:test";
-import type {Selection} from "@world3d/npcFocus.ts";
+import type {Selection} from "@rsc-map-renderer/world3d/npcFocus.ts";
 import {selectedPlayerKey} from "./audience.ts";
 
 const player = (serverIndex: number | null, name: string | null): Selection => ({

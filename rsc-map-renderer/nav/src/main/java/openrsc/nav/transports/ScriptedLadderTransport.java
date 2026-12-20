@@ -2,8 +2,6 @@ package openrsc.nav.transports;
 
 import java.util.Arrays;
 import java.util.List;
-import openrsc.bot.api.eligibility.AccountFacts;
-import openrsc.gamedata.data.ItemId;
 import openrsc.gamedata.geometry.Point;
 import openrsc.nav.Transport;
 import openrsc.nav.eligibility.Prereq;
@@ -32,7 +30,7 @@ public final class ScriptedLadderTransport implements Transport, DeclarativeTran
 
     private boolean coordPreservingUp;
     private int useItemId = -1;
-    private List<Consumed> consumed = List.of();
+    private List<Fare> fares = List.of();
     private boolean command2;
 
     public ScriptedLadderTransport(
@@ -87,7 +85,7 @@ public final class ScriptedLadderTransport implements Transport, DeclarativeTran
     }
 
     public ScriptedLadderTransport consuming(int itemId, int count) {
-        this.consumed = List.of(new Consumed(ItemId.getById(itemId), count));
+        this.fares = List.of(Fare.always(new Consumed(itemId, count)));
         return this;
     }
 
@@ -155,13 +153,13 @@ public final class ScriptedLadderTransport implements Transport, DeclarativeTran
     }
 
     @Override
-    public List<Consumed> consumes(AccountFacts account) {
-        return consumed;
+    public List<Fare> fares() {
+        return fares;
     }
 
     /** Whether a climb takes nothing from the pack, whoever climbs. */
     public boolean consumesNothing() {
-        return consumed.isEmpty();
+        return fares.isEmpty();
     }
 
     @Override

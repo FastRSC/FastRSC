@@ -1,0 +1,15 @@
+//@file scripts/main.ts
+import {type Spot, at} from "../lib/spot";
+import type {Plan} from "../lib/spot";
+import type {Nope} from "../lib/spot";
+export function onTick(): Action {
+    return idle();
+}
+//@file lib/spot.ts
+export type Plan = number;
+export interface Spot {
+    x: number;
+}
+export function at(): number {
+    return 1;
+}

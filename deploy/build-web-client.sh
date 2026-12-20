@@ -9,7 +9,7 @@
 # The cache is the one the map bakes from. No source change is needed: the page sets window.OPENRSC itself.
 # Gradle runs in the checkout (./gradlew, or $GRADLE), never with clean or --stop. With --site, nothing is built: <dir>
 # is the checkout's :clients:browser:site built elsewhere (a check's runner's, docs/checks.md, fetched with
-# `gh-check run --fetch clients/java/browser/build/site`), which bakes the client's own cache
+# `gh-check full --fetch clients/java/browser/build/site`), which bakes the client's own cache
 # (clients/openrsc/Client_Base/Cache), so <cache-dir> must hold the same files.
 # <out-dir>/BUILD records the checkout's commit, its clients/ tree (all the client is built from: the sources and their
 # build) and the cache's manifest hash (sha256 of `sha256sum` over its files, sorted by path). A deployment that keys its

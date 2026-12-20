@@ -1,7 +1,7 @@
 import {Fragment} from "react";
-import {fnKey, LIBRARY_MODULE} from "./lang/names.ts";
+import {fnKey, fnOfKey, LIBRARY_MODULE} from "./lang/names.ts";
 import type {Call, Compiled, Fn} from "./lang/ir.ts";
-import {doingText, type Mark, type TickResult} from "./lang/run.ts";
+import type {Mark, TickResult} from "./lang/value.ts";
 import {flowOf, words, type Cond, type Item, type Row} from "./lang/view.ts";
 
 /** What the tick did in one function: each `if` held or not, each step's latest mark, the calls its commands came from. */
@@ -17,33 +17,29 @@ function traceOf(run: TickResult | null, fn: Fn): Trace | null {
     const ifs = new Map<number, boolean>();
     const steps = new Map<number, Mark>();
     for (const m of run.marks) {
-        if (m.lib !== fn.library) continue;
+        if (m.file !== fn.file) continue;
         if (m.k === "if") ifs.set(m.at, m.holds);
         else if (m.k === "step") steps.set(m.at, m);
     }
-    const acting = new Set(run.chain.filter((c) => c.lib === fn.library).map((c) => c.at));
-    return {ifs, steps, acting, doing: doingText(run)};
+    const acting = new Set(run.chain.filter((c) => c.file === fn.file).map((c) => c.at));
+    return {ifs, steps, acting, doing: run.doing};
 }
 
 /** A script's function as a chart: its rows, each a condition and what it returns, with the latest tick on them. */
 export function ScriptChart(props: {
     program: Compiled;
-    library: Compiled;
     opened: string;
     onOpen: (fn: string) => void;
     run: TickResult | null;
 }) {
-    const {program, library} = props;
-    const inLib = props.opened.startsWith(`${LIBRARY_MODULE}/`);
-    const name = inLib ? props.opened.slice(LIBRARY_MODULE.length + 1) : props.opened;
-    const fns = inLib ? library.fns : program.fns;
-    const fn = Object.hasOwn(fns, name) ? fns[name] : program.fns.onTick;
-    const flow = flowOf(fn, fn.library ? library.source : program.source);
+    const {program} = props;
+    const fn = fnOfKey(program, props.opened) ?? program.fns[program.main];
+    const flow = flowOf(fn, program.sources[fn.file]);
     const trace = traceOf(props.run, fn);
-    // A called function's key: imported, or of the module this function is in.
-    const workflow = (c: Call) => (c.k === "cmd" ? null : fnKey(c.fn, c.imported || fn.library));
+    const workflow = (c: Call) => (c.k === "cmd" ? null : fnKey(program, program.fns[c.f]));
     const ctx: Ctx = {trace, open: props.onOpen, workflow};
-    const mine = Object.values(program.fns).filter((f) => f.acts);
+    const mine = program.fns.filter((f) => f.acts && f.file === 0);
+    const from = program.files[fn.file];
 
     return (
         <div className="sc">
@@ -58,9 +54,9 @@ export function ScriptChart(props: {
                         {words(f.name)}
                     </button>
                 ))}
-                {fn.library && (
+                {fn.file !== 0 && (
                     <button type="button" className="on">
-                        {words(fn.name)} · library
+                        {words(fn.name)} · {from === LIBRARY_MODULE ? "library" : from}
                     </button>
                 )}
             </nav>

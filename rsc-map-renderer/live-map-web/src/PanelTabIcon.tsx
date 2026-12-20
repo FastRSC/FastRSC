@@ -1,5 +1,5 @@
-import {ObjectIcon} from "@world3d/NpcIcon";
-import {SpriteIcon} from "@world3d/SkillIcon";
+import {ObjectIcon} from "@rsc-map-renderer/world3d/NpcIcon.tsx";
+import {SpriteIcon} from "@rsc-map-renderer/world3d/SkillIcon.tsx";
 
 /** A game panel a tab shows. */
 export type PanelKind = "stats" | "inventory" | "equipment" | "bank";

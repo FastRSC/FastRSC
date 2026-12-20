@@ -1,0 +1,5 @@
+const n: number = "1";
+
+export function onTick(): Action {
+    return n > 0 ? idle() : done();
+}

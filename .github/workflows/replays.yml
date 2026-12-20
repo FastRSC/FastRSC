@@ -200,7 +200,8 @@ jobs:
             ~/.gradle/caches/*/generated-gradle-jars
             ~/.gradle/caches/*/kotlin-dsl
             ~/.npm/_cacache
-          key: checks-deps-${{ hashFiles('**/*.gradle.kts', 'gradle/**', '**/gradle.properties', '**/*.versions.toml', '**/package-lock.json', 'clients/idlersc/**/*.gradle', 'clients/idlersc/gradle/wrapper/gradle-wrapper.properties') }}
+            ~/.local/share/pnpm/store
+          key: checks-deps-${{ hashFiles('**/*.gradle.kts', 'gradle/**', '**/gradle.properties', '**/*.versions.toml', 'pnpm-lock.yaml', 'clients/idlersc/**/*.gradle', 'clients/idlersc/gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: checks-deps-
       # As ci.yml's: six tries of a resource that answers 408, 429 or 5xx, 5 s apart and doubling.
       - name: Gradle's retries
@@ -465,7 +466,8 @@ jobs:
             ~/.gradle/caches/*/generated-gradle-jars
             ~/.gradle/caches/*/kotlin-dsl
             ~/.npm/_cacache
-          key: checks-deps-${{ hashFiles('**/*.gradle.kts', 'gradle/**', '**/gradle.properties', '**/*.versions.toml', '**/package-lock.json', 'clients/idlersc/**/*.gradle', 'clients/idlersc/gradle/wrapper/gradle-wrapper.properties') }}
+            ~/.local/share/pnpm/store
+          key: checks-deps-${{ hashFiles('**/*.gradle.kts', 'gradle/**', '**/gradle.properties', '**/*.versions.toml', 'pnpm-lock.yaml', 'clients/idlersc/**/*.gradle', 'clients/idlersc/gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: checks-deps-
       # As ci.yml's: six tries of a resource that answers 408, 429 or 5xx, 5 s apart and doubling.
       - name: Gradle's retries

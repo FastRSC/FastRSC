@@ -662,12 +662,21 @@ public final class NpcAi {
      * from 4 tiles, as the recordings show, a deliberate deviation (design §2, U231).
      */
     private int aggroRadius(Npc n) {
-        return huntsOnEntry(n) ? HUNT_RANGE : world.config.game().aggroRange();
+        return aggroRadius(n.id, world.config.game().aggroRange());
+    }
+
+    /** {@link #aggroRadius(Npc)} of an NPC of id {@code id} on a world of {@code aggro_range} {@code aggroRange}. */
+    public static int aggroRadius(int id, int aggroRange) {
+        return huntsOnEntry(id) ? HUNT_RANGE : aggroRange;
     }
 
     /** An UndeadOne or a Rowdy Guard: it hunts from {@link #HUNT_RANGE}, on entry only (U231). */
     private static boolean huntsOnEntry(Npc n) {
-        return n.id == UNDEAD_ONE || n.id == ROWDY_GUARD;
+        return huntsOnEntry(n.id);
+    }
+
+    private static boolean huntsOnEntry(int id) {
+        return id == UNDEAD_ONE || id == ROWDY_GUARD;
     }
 
     /**

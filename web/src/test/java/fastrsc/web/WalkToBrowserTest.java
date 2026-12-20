@@ -67,6 +67,8 @@ class WalkToBrowserTest {
     private static final Tile INSIDE = new Tile(113, 523);
     /** Where the walk Cancel stops is to, from {@link #TARGET}: back out of the door and on, in region (2, 11). */
     private static final Tile AWAY = new Tile(100, 540);
+    /** Level 40's experience, 37,224, in the quarter points a character's skill_xp counts. */
+    private static final long XP_40 = 37_224L * 4;
 
     /**
      * The custom client's ops (play/encode.ts): a walk to a tile, a walk to what is on one (a boundary's, say), and a
@@ -214,8 +216,13 @@ class WalkToBrowserTest {
             worlds = Worlds.boot(DeploymentConfig.of(world(endpoint), dir));
             GameServer server = worlds.worlds().getFirst().server();
             // The boot made the realm's character of each account; Kestrel's saved where the test starts, logged in before
-            // (one never logged in starts on the realm's new tile, its look still to pick).
+            // (one never logged in starts on the realm's new tile, its look still to pick). Its attack, defence, strength
+            // and hits at 40, combat level 46: an aggressive NPC attacks a character under twice its level and one
+            // (NpcAi.aggressiveCheck), and the mugger of level 10 that wanders by (105, 528), beside both walks, would a
+            // new character's 3 as its wander met it.
             assertEquals(1, f.query("UPDATE characters ch SET x = " + start.x() + ", y = " + start.z() + ","
+                    + " skill_cur[1:4] = ARRAY[40, 40, 40, 40], skill_max[1:4] = ARRAY[40, 40, 40, 40],"
+                    + " skill_xp[1:4] = ARRAY[" + XP_40 + ", " + XP_40 + ", " + XP_40 + ", " + XP_40 + "]::bigint[],"
                     + " last_login_ws = extract(epoch from now())::bigint - 86400 FROM accounts a"
                     + " WHERE a.id = ch.account_id AND a.username = '" + NAME + "' RETURNING ch.id").size(),
                     "Kestrel's character");

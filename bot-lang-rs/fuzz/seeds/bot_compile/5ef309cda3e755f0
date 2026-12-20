@@ -1,0 +1,9 @@
+let n = 0;
+function set(): boolean {
+    n += "1";
+    return true;
+}
+
+export function onTick(): Action {
+    return set() ? idle() : done();
+}

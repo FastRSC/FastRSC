@@ -1,7 +1,7 @@
-//! A script and the library, lowered from the compiler's IR (lang/ir.ts, as lang/export.ts writes it) into flat arrays:
-//! nodes refer to each other by index, a block's statements and a call's arguments lie side by side, every name is
-//! resolved (locals and globals to slots, calls to functions, facts and commands to enums), and a list of literals is
-//! made once. One `Program` serves every bot that runs the script.
+//! A program, a script and the files it imports, lowered from the compiler's IR (lang/ir.ts, as lang/export.ts writes
+//! it) into flat arrays: nodes refer to each other by index, a block's statements and a call's arguments lie side by
+//! side, every name is resolved (locals and globals to slots, calls to functions, facts and commands to enums), and a
+//! list of literals is made once. One `Program` serves every bot that runs the script.
 
 use crate::api::{Command, CompareOp, MAIN, MathFn, Name, def_kind};
 use serde_json::Value as Json;
@@ -20,8 +20,9 @@ pub struct Span {
     pub end: u32,
 }
 
+/// An arithmetic operator, by the number the page's bridge sends it as.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum ArithOp {
+pub enum ArithOp {
     Add,
     Sub,
     Mul,
@@ -29,17 +30,23 @@ pub(crate) enum ArithOp {
     Rem,
 }
 
-/// Which side of a comparison is a fact the host may test against the other: `bot.x > 5`, `5 < tree.x`.
+/// Which side of a comparison is a fact the host may test against the other: `bot.x > 5`, `5 < tree.x`; or `Lin`, a
+/// test of facts as asked (`Lower::askable`), each alone or with one operation with a number or a variable, against
+/// each other or a number or a variable, that the host may take whole (`Host::tested`):
+/// `bot.heardAt(t) >= bot.movedAt`, `bot.level("Hits") * 2 < bot.maxLevel("Hits")`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Side {
     None,
     Left,
     Right,
+    Lin,
 }
 
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum X {
     Undef,
+    /// `bot.memory` or `memory`, by its kind (run.rs `MEM_BOT`, `MEM_ROOT`).
+    Memory(u8),
     Num(f64),
     Str(u32),
     Bool(bool),
@@ -91,7 +98,6 @@ pub(crate) enum X {
         f: u32,
         args: u32,
         n: u32,
-        imported: bool,
     },
     Cmd {
         cmd: Command,
@@ -166,6 +172,13 @@ pub(crate) enum S {
         op: AssignOp,
         e: u32,
     },
+    /// `on[i] op e`.
+    SetItem {
+        on: u32,
+        i: u32,
+        op: AssignOp,
+        e: u32,
+    },
     Expr(u32),
     /// `els` NONE for no else.
     If {
@@ -222,19 +235,24 @@ pub(crate) struct Func {
     pub slots: u32,
     pub body: u32,
     pub n: u32,
-    pub library: bool,
+    /// The file it is in: whose source its spans are in.
+    pub file: u32,
 }
 
 #[derive(Debug)]
 pub struct Global {
     pub(crate) name: u32,
+    /// The file that declares it, by its index in the program's files.
+    pub file: u32,
     pub mutable: bool,
     pub(crate) init: u32,
 }
 
-/// A compiled script with the library it imports from, ready to run.
+/// A compiled program, ready to run.
 #[derive(Debug)]
 pub struct Program {
+    /// Its files' paths, by their index.
+    pub(crate) files: Vec<Box<str>>,
     pub(crate) x: Vec<X>,
     pub(crate) xspan: Vec<Span>,
     pub(crate) s: Vec<S>,
@@ -249,18 +267,58 @@ pub struct Program {
     /// The string ids of "onTick" and of each command's name, by `Command as usize`.
     pub(crate) main_name: u32,
     pub(crate) cmd_names: Vec<u32>,
+    /// The facts as asked (`Lower::askable`) whose value is used only as a test (`if`, `while`, `?:`, `!`, and `&&`
+    /// and `||` in one), a bit a node: whether it is truthy is all a run takes of them, the host told so
+    /// (`Test::Truthy`).
+    pub(crate) truthy: Vec<u64>,
+    /// The Ticks compared by their methods as a test of facts (`t.isAfter(u)`, `Side::Lin`'s), a bit a node.
+    pub(crate) ticked: Vec<u64>,
+}
+
+#[inline]
+fn bit(bits: &[u64], e: u32) -> bool {
+    bits.get(e as usize >> 6).is_some_and(|w| w >> (e & 63) & 1 != 0)
+}
+
+fn set_bit(bits: &mut Vec<u64>, e: u32) {
+    let w = e as usize >> 6;
+    if bits.len() <= w {
+        bits.resize(w + 1, 0);
+    }
+    bits[w] |= 1 << (e & 63);
+}
+
+/// The facts whose answer is a Tick: compared by their methods, never as numbers.
+pub(crate) fn tick_fact(name: Name) -> bool {
+    matches!(name, Name::Now | Name::MovedAt | Name::HeardAt | Name::IdleLogoutAt | Name::Arrives)
 }
 
 impl Program {
-    /// Lowers a script's IR and the library's (`irJson` of each).
-    pub fn load(script: &str, library: &str) -> Result<Program, String> {
-        let script: Json = serde_json::from_str(script).map_err(|e| format!("the script's IR: {e}"))?;
-        let library: Json = serde_json::from_str(library).map_err(|e| format!("the library's IR: {e}"))?;
-        Lower::new().run(&script, &library)
+    /// Whether node `e` is a fact used only as a test (`truthy`).
+    #[inline]
+    pub(crate) fn tested(&self, e: u32) -> bool {
+        bit(&self.truthy, e)
+    }
+
+    /// Whether node `e` is a Tick's comparison as a test of facts (`ticked`).
+    #[inline]
+    pub(crate) fn tick_test(&self, e: u32) -> bool {
+        bit(&self.ticked, e)
+    }
+
+    /// Lowers a program's IR (`irJson`).
+    pub fn load(ir: &str) -> Result<Program, String> {
+        let ir: Json = serde_json::from_str(ir).map_err(|e| format!("the program's IR: {e}"))?;
+        Lower::new().run(&ir)
     }
 
     pub fn str(&self, id: u32) -> &str {
         &self.strs[id as usize]
+    }
+
+    /// A file's path, by its index.
+    pub fn file(&self, i: u32) -> &str {
+        &self.files[i as usize]
     }
 
     /// The top-level variables, in order: a bot's state.
@@ -280,19 +338,16 @@ impl Program {
             + self.cases.capacity() * size_of::<Case>()
             + self.pool.capacity() * size_of::<ConstVal>()
             + self.strs.iter().map(|s| s.len() + size_of::<Box<str>>()).sum::<usize>()
+            + self.files.iter().map(|s| s.len() + size_of::<Box<str>>()).sum::<usize>()
             + self.fns.capacity() * size_of::<Func>()
             + self.globals.capacity() * size_of::<Global>()
+            + (self.truthy.capacity() + self.ticked.capacity()) * 8
     }
 }
 
 struct Lower {
     p: Program,
     strs: HashMap<String, u32>,
-    /// The functions of the code being lowered, by name: the script's, or the library's.
-    script_fns: HashMap<String, u32>,
-    lib_fns: HashMap<String, u32>,
-    globals: HashMap<String, u32>,
-    in_library: bool,
     nesting: u32,
     /// The slots of the function being lowered; none at the top level.
     slots: u32,
@@ -355,9 +410,79 @@ fn arith_of(op: &str) -> Option<ArithOp> {
 }
 
 impl Lower {
+    /// Whether node `e` is a fact as the host is told it in a test (`Host::tested`): `bot.name(args)`, or
+    /// `thing.name(args)` with `thing` a variable, each argument a literal or a variable, so that what it asks is
+    /// read before it is asked, and nothing it runs has an effect.
+    fn askable(&self, e: u32) -> bool {
+        let x = &self.p.x;
+        let plain = |a: u32, n: u32| {
+            (a..a + n).all(|i| {
+                matches!(
+                    x[i as usize],
+                    X::Num(_)
+                        | X::Str(_)
+                        | X::Bool(_)
+                        | X::Undef
+                        | X::Local { .. }
+                        | X::Global(_)
+                        | X::ConstList { .. }
+                        | X::Def { .. }
+                )
+            })
+        };
+        match x[e as usize] {
+            X::Bot { name, args, n, .. } => !matches!(name, Name::CpuUsed | Name::CpuRemaining) && plain(args, n),
+            X::Member { e: on, args, n, opt: false, .. } => {
+                matches!(x[on as usize], X::Local { .. } | X::Global(_)) && plain(args, n)
+            }
+            _ => false,
+        }
+    }
+
+    /// A number a test of facts takes as it is: a literal, or a variable; or a variable's Tick moved by one
+    /// (`t.after(3)`).
+    fn number(&self, e: u32) -> bool {
+        let plain = |e: u32| matches!(self.p.x[e as usize], X::Num(_) | X::Local { .. } | X::Global(_));
+        plain(e) || self.moved(e).is_some_and(|(on, by)| plain(on) && plain(by))
+    }
+
+    /// `on.after(by)` or `on.before(by)`: its Tick and how far it moves it.
+    fn moved(&self, e: u32) -> Option<(u32, u32)> {
+        match self.p.x[e as usize] {
+            X::Member { e: on, name: Name::After | Name::Before, args, n: 1, has: true, opt: false } => {
+                Some((on, args))
+            }
+            _ => None,
+        }
+    }
+
+    /// A fact as asked, alone or with one operation with a number (`number`): `bot.level("Hits") * 2`,
+    /// `bot.movedAt.after(5)`.
+    fn linear(&self, e: u32) -> bool {
+        let plain = |e: u32| matches!(self.p.x[e as usize], X::Num(_) | X::Local { .. } | X::Global(_));
+        self.askable(e)
+            || matches!(self.p.x[e as usize], X::Arith { l, r, .. }
+                if (self.askable(l) && self.number(r)) || (self.number(l) && self.askable(r)))
+            || self.moved(e).is_some_and(|(on, by)| self.askable(on) && plain(by))
+    }
+
+    /// Node `c` is used only as a test: a fact as asked is marked so (`Program::truthy`), and so are those an `&&` or
+    /// `||` is made of.
+    fn test_of(&mut self, c: u32) {
+        match self.p.x[c as usize] {
+            X::And(l, r) | X::Or(l, r) => {
+                self.test_of(l);
+                self.test_of(r);
+            }
+            _ if self.askable(c) => set_bit(&mut self.p.truthy, c),
+            _ => {}
+        }
+    }
+
     fn new() -> Lower {
         Lower {
             p: Program {
+                files: Vec::new(),
                 x: Vec::new(),
                 xspan: Vec::new(),
                 s: Vec::new(),
@@ -371,12 +496,10 @@ impl Lower {
                 main: 0,
                 main_name: 0,
                 cmd_names: Vec::new(),
+                truthy: Vec::new(),
+                ticked: Vec::new(),
             },
             strs: HashMap::new(),
-            script_fns: HashMap::new(),
-            lib_fns: HashMap::new(),
-            globals: HashMap::new(),
-            in_library: false,
             nesting: 0,
             slots: 0,
         }
@@ -392,66 +515,58 @@ impl Lower {
         id
     }
 
-    fn run(mut self, script: &Json, library: &Json) -> R<Program> {
+    fn run(mut self, ir: &Json) -> R<Program> {
         self.p.main_name = self.intern(MAIN);
         self.p.cmd_names = Command::ALL.iter().map(|c| self.intern(c.as_str())).collect();
-        // Every function first, so a call resolves whatever the order: the script's, then the library's.
-        let mut bodies = Vec::new();
-        for (lib, ir) in [(false, script), (true, library)] {
-            let fns = get(ir, "fns")?.as_object().ok_or("`fns` is not an object")?;
-            for (name, f) in fns {
-                let id = self.p.fns.len() as u32;
-                let span = span_of(f)?;
-                let params = arr_of(f, "params")?.len() as u32;
-                let slots = u32_of(f, "slots")?;
-                if slots < params {
-                    return Err(format!("{name}: fewer slots than parameters"));
-                }
-                let name_id = self.intern(name);
-                self.p.fns.push(Func {
-                    name: name_id,
-                    span,
-                    acts: bool_of(f, "acts")?,
-                    params,
-                    slots,
-                    body: 0,
-                    n: 0,
-                    library: lib,
-                });
-                if bool_of(f, "library")? != lib {
-                    return Err(format!("{name}: in the wrong module"));
-                }
-                if lib { &mut self.lib_fns } else { &mut self.script_fns }.insert(name.clone(), id);
-                bodies.push((id, lib, f));
+        for f in arr_of(ir, "files")? {
+            self.p.files.push(f.as_str().ok_or("a file is not text")?.into());
+        }
+        let files = self.p.files.len() as u32;
+        let file_of = |j: &Json| -> R<u32> {
+            let f = u32_of(j, "file")?;
+            if f >= files {
+                return Err(format!("file {f} of {files}"));
             }
-        }
-        if !arr_of(library, "globals")?.is_empty() {
-            return Err("the library has variables".into());
-        }
-        for (i, g) in arr_of(script, "globals")?.iter().enumerate() {
-            let name = str_of(g, "name")?;
-            if self.globals.insert(name.to_owned(), i as u32).is_some() {
-                return Err(format!("`{name}` declared twice"));
+            Ok(f)
+        };
+        // Every function and variable first, so that a call or a read resolves whatever the order.
+        let fns = arr_of(ir, "fns")?;
+        for f in fns {
+            let span = span_of(f)?;
+            let params = arr_of(f, "params")?.len() as u32;
+            let slots = u32_of(f, "slots")?;
+            let name = str_of(f, "name")?;
+            if slots < params {
+                return Err(format!("{name}: fewer slots than parameters"));
             }
+            let name = self.intern(name);
+            let file = file_of(f)?;
+            self.p.fns.push(Func { name, span, acts: bool_of(f, "acts")?, params, slots, body: 0, n: 0, file });
         }
-        for g in arr_of(script, "globals")? {
+        let globals = arr_of(ir, "globals")?;
+        for g in globals {
             let name = self.intern(str_of(g, "name")?);
+            self.p.globals.push(Global { name, file: file_of(g)?, mutable: bool_of(g, "mutable")?, init: NONE });
+        }
+        for (i, g) in globals.iter().enumerate() {
             self.nesting = 0;
             self.slots = 0;
-            let init = self.expr(get(g, "init")?)?;
-            self.p.globals.push(Global { name, mutable: bool_of(g, "mutable")?, init });
+            self.p.globals[i].init = self.expr(get(g, "init")?)?;
         }
-        for (id, lib, f) in bodies {
-            self.in_library = lib;
+        for (id, f) in fns.iter().enumerate() {
             self.nesting = 0;
-            self.slots = self.p.fns[id as usize].slots;
+            self.slots = self.p.fns[id].slots;
             let (body, n) = self.block(arr_of(f, "body")?)?;
-            let func = &mut self.p.fns[id as usize];
+            let func = &mut self.p.fns[id];
             func.body = body;
             func.n = n;
         }
-        self.p.main = *self.script_fns.get(MAIN).ok_or("no onTick")?;
-        if self.p.fns[self.p.main as usize].params != 0 {
+        self.p.main = u32_of(ir, "main")?;
+        let main = self.p.fns.get(self.p.main as usize).ok_or("no onTick")?;
+        if self.p.str(main.name) != MAIN {
+            return Err("main is not onTick".into());
+        }
+        if main.params != 0 {
             return Err("onTick takes no parameters".into());
         }
         Ok(self.p)
@@ -493,15 +608,21 @@ impl Lower {
                         arith_of(op.strip_suffix('=').unwrap_or("")).ok_or_else(|| format!("assignment {op}"))?,
                     ),
                 };
+                if str_of(t, "k")? == "index" {
+                    let on = self.expr(get(t, "e")?)?;
+                    let i = self.expr(get(t, "i")?)?;
+                    return Ok(S::SetItem { on, i, op, e: self.expr(get(s, "e")?)? });
+                }
                 let e = self.expr(get(s, "e")?)?;
                 match str_of(t, "k")? {
                     "local" => S::SetLocal { slot: self.slot(t)?, op, e },
-                    _ => S::SetGlobal { slot: self.global(str_of(t, "name")?)?, op, e },
+                    _ => S::SetGlobal { slot: self.global(t)?, op, e },
                 }
             }
             "expr" => S::Expr(self.expr(get(s, "e")?)?),
             "if" => {
                 let c = self.expr(get(s, "c")?)?;
+                self.test_of(c);
                 let (then, nthen) = self.block(arr_of(s, "then")?)?;
                 let (els, nels) = match get(s, "else")? {
                     Json::Null => (NONE, 0),
@@ -511,6 +632,7 @@ impl Lower {
             }
             "while" => {
                 let c = self.expr(get(s, "c")?)?;
+                self.test_of(c);
                 let (body, n) = self.block(arr_of(s, "body")?)?;
                 S::While { c, body, n }
             }
@@ -553,8 +675,12 @@ impl Lower {
         Ok(slot)
     }
 
-    fn global(&self, name: &str) -> R<u32> {
-        self.globals.get(name).copied().ok_or_else(|| format!("no variable `{name}`"))
+    fn global(&self, j: &Json) -> R<u32> {
+        let g = u32_of(j, "g")?;
+        if g as usize >= self.p.globals.len() {
+            return Err(format!("variable {g} of {}", self.p.globals.len()));
+        }
+        Ok(g)
     }
 
     fn push(&mut self, x: X, span: Span) -> u32 {
@@ -622,6 +748,7 @@ impl Lower {
                 }
             }
             "undef" => X::Undef,
+            "memory" => X::Memory(crate::run::MEM_ROOT),
             "spread" => X::Spread(self.expr(get(e, "e")?)?),
             "tmpl" => {
                 let head = self.intern(str_of(e, "head")?);
@@ -636,11 +763,14 @@ impl Lower {
                 X::Tmpl { head, parts: start, len }
             }
             "local" => X::Local { slot: self.slot(e)?, name: self.intern(str_of(e, "name")?) },
-            "global" => X::Global(self.global(str_of(e, "name")?)?),
+            "global" => X::Global(self.global(e)?),
             "un" => {
                 let x = self.expr(get(e, "e")?)?;
                 match str_of(e, "op")? {
-                    "!" => X::Not(x),
+                    "!" => {
+                        self.test_of(x);
+                        X::Not(x)
+                    }
                     "-" => X::Neg(x),
                     "+" => X::Pos(x),
                     op => return Err(format!("unary {op}")),
@@ -651,11 +781,28 @@ impl Lower {
                 let (lj, rj) = (get(e, "l")?, get(e, "r")?);
                 let l = self.expr(lj)?;
                 let r = self.expr(rj)?;
-                let fact = |j: &Json| matches!(j.get("k").and_then(|k| k.as_str()), Some("bot" | "member"));
-                let side = match (fact(lj), fact(rj)) {
-                    (true, false) => Side::Left,
-                    (false, true) => Side::Right,
-                    _ => Side::None,
+                // A Tick is no number the host compares: its fact is compared as the runtime compares it, and faults.
+                // `bot.cpu`'s are the runtime's own to answer.
+                let fact = |j: &Json| {
+                    matches!(j.get("k").and_then(|k| k.as_str()), Some("bot" | "member"))
+                        && !j
+                            .get("name")
+                            .and_then(|n| n.as_str())
+                            .and_then(Name::of)
+                            .is_some_and(|n| tick_fact(n) || matches!(n, Name::CpuUsed | Name::CpuRemaining))
+                };
+                let (lin, num) = (|e| self.linear(e), |e| self.number(e));
+                let side = if (lin(l) && lin(r))
+                    || (lin(l) && !self.askable(l) && num(r))
+                    || (num(l) && lin(r) && !self.askable(r))
+                {
+                    Side::Lin
+                } else {
+                    match (fact(lj), fact(rj)) {
+                        (true, false) => Side::Left,
+                        (false, true) => Side::Right,
+                        _ => Side::None,
+                    }
                 };
                 let cmp = |op| X::Cmp { op, side, l, r };
                 match op {
@@ -671,14 +818,18 @@ impl Lower {
                     op => X::Arith { op: arith_of(op).ok_or_else(|| format!("binary {op}"))?, l, r },
                 }
             }
-            "cond" => X::Cond { c: self.expr(get(e, "c")?)?, t: self.expr(get(e, "t")?)?, f: self.expr(get(e, "f")?)? },
+            "cond" => {
+                let c = self.expr(get(e, "c")?)?;
+                self.test_of(c);
+                X::Cond { c, t: self.expr(get(e, "t")?)?, f: self.expr(get(e, "f")?)? }
+            }
             "call" => {
-                let name = str_of(e, "fn")?;
-                let imported = bool_of(e, "imported")?;
-                let table = if imported || self.in_library { &self.lib_fns } else { &self.script_fns };
-                let f = *table.get(name).ok_or_else(|| format!("no function `{name}`"))?;
+                let f = u32_of(e, "f")?;
+                if f as usize >= self.p.fns.len() {
+                    return Err(format!("function {f} of {}", self.p.fns.len()));
+                }
                 let (args, n) = self.exprs(arr_of(e, "args")?)?;
-                X::Call { f, args, n, imported }
+                X::Call { f, args, n }
             }
             "cmd" => {
                 let name = str_of(e, "fn")?;
@@ -699,7 +850,11 @@ impl Lower {
                 let name = str_of(e, "name")?;
                 let name = Name::of(name).ok_or_else(|| format!("bot has no `{name}`"))?;
                 let (args, n, has) = self.opt_args(e)?;
-                X::Bot { name, args, n, has }
+                if name == Name::Memory && !has {
+                    X::Memory(crate::run::MEM_BOT)
+                } else {
+                    X::Bot { name, args, n, has }
+                }
             }
             "member" => {
                 let on = self.expr(get(e, "e")?)?;
@@ -710,7 +865,16 @@ impl Lower {
                     None => false,
                     Some(o) => o.as_bool().ok_or_else(|| format!("`opt` is not a boolean in {}", short(e)))?,
                 };
-                X::Member { e: on, name, args, n, has, opt }
+                let x = X::Member { e: on, name, args, n, has, opt };
+                // A Tick compared by its method, with what a test of facts takes on each side.
+                if matches!(name, Name::IsAfter | Name::IsBefore | Name::Is) && has && n == 1 && !opt {
+                    let (lin, num) = (|e| self.linear(e), |e| self.number(e));
+                    if (lin(on) && (lin(args) || num(args))) || (num(on) && lin(args)) {
+                        let at = self.p.x.len() as u32;
+                        set_bit(&mut self.p.ticked, at);
+                    }
+                }
+                x
             }
             "chain" => X::Chain(self.expr(get(e, "e")?)?),
             "def" => {

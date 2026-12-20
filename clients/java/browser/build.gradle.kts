@@ -14,8 +14,7 @@ val clientBase = layout.projectDirectory.dir("../../openrsc/Client_Base")
 
 // The bot transport's wire (bot-link's Wire, rsc-map-renderer/bot-link), compiled here from its source: bot-link's own
 // classes are of a release TeaVM does not read, and the rest of bot-link (sockets, zstd, threads) has no place in a page.
-val botLinkWire = rootProject.layout.projectDirectory.dir(providers.gradleProperty("fastrsc.mapRenderer").get())
-    .file("bot-link/src/main/java/openrsc/botlink/Wire.java")
+val botLinkWire = rootProject.layout.projectDirectory.file("rsc-map-renderer/bot-link/src/main/java/openrsc/botlink/Wire.java")
 val botLinkSources = tasks.register<Sync>("botLinkSources") {
     description = "Copies bot-link's Wire, the bot transport's wire, into this client's sources."
     from(botLinkWire) { into("openrsc/botlink") }

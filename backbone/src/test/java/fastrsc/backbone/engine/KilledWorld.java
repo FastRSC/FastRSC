@@ -639,10 +639,16 @@ final class KilledWorld implements AutoCloseable {
     /** Walks to the item where it lies and asks for it, until it is in the client's pack. */
     void fetch(Client c, int id) throws Exception {
         Client.Lying l = lying(c, id);
-        untilPackChanges(c, "taking item " + id + " at " + l.x() + ", " + l.y(), () -> {
-            walkTo(c, l.x(), l.y());
+        fetch(c, id, l.x(), l.y());
+    }
+
+    /** The item of the id on that tile, once {@code c} sees it there. */
+    void fetch(Client c, int id, int x, int y) throws Exception {
+        until(() -> c.seen.lying(id, x, y), c, "sees item " + id + " on the ground at " + x + ", " + y);
+        untilPackChanges(c, "taking item " + id + " at " + x + ", " + y, () -> {
+            walkTo(c, x, y);
             pass(Duration.ofSeconds(2));
-            take(c, l.x(), l.y(), id);
+            take(c, x, y, id);
         });
     }
 

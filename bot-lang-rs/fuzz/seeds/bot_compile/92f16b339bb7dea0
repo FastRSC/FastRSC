@@ -1,0 +1,4 @@
+import {east} from "./nope";
+export function onTick(): Action {
+    return idle();
+}

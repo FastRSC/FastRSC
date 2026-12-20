@@ -1,7 +1,7 @@
 import {lazy, Suspense, useEffect, useMemo, useRef, useState} from "react";
-import {EquipmentDoll} from "@livemap/EquipmentDoll";
-import {InventoryGrid, type ItemFacts} from "@livemap/ItemGrid";
-import {fetchNpcDefs, setAssetRoot} from "@world3d/api";
+import {EquipmentDoll} from "@rsc-map-renderer/livemap/EquipmentDoll.tsx";
+import {InventoryGrid, type ItemFacts} from "@rsc-map-renderer/livemap/ItemGrid.tsx";
+import {fetchNpcDefs, setAssetRoot} from "@rsc-map-renderer/world3d/api.ts";
 import {drafted, type Shown} from "../character/draft";
 import {anyPower, EditBar} from "../character/Edits";
 import {FatigueFact, stageTile, type Tile, TileFact} from "../character/InPlace";

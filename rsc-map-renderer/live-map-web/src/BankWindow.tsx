@@ -1,5 +1,5 @@
 import {type MouseEvent, useMemo, useState} from "react";
-import {type ItemAtlasIndex, Tooltip} from "@world3d";
+import {type ItemAtlasIndex, Tooltip} from "@rsc-map-renderer/world3d";
 import type {BankMove, BankPreset, BankScreen, BankSlot, InventoryItem, ItemDefs} from "./api";
 import {compact, thousands} from "./format";
 import {GameMenu, type GameMenuAt, type GameMenuEntry} from "./GameMenu";
@@ -15,6 +15,7 @@ import {
     useSlotAmount,
 } from "./ItemSlots";
 import {BankFind, bankShown, bankWorth, priceOf, type Rearrange, useKept} from "./BankGrid";
+import "./windows.css";
 
 const nameOf = (defs: ItemDefs, id: number) => defs[String(id)] ?? `item ${id}`;
 
@@ -32,7 +33,8 @@ export interface BankWindowProps {
     capacity: number | null;
     pack: readonly InventoryItem[];
     defs: ItemDefs;
-    onMove: (move: BankMove) => void;
+    /** Makes a move; without it the bank is only shown, searched and sorted. */
+    onMove?: (move: BankMove) => void;
 }
 
 /**
@@ -41,6 +43,78 @@ export interface BankWindowProps {
  * so. The bank is searched and sorted here, and where the world lets it, rearranged by dragging a stack onto another.
  */
 export function BankWindow({screen, bank, capacity, pack, defs, onMove}: BankWindowProps) {
+    return onMove ? (
+        <Bank screen={screen} bank={bank} capacity={capacity} pack={pack} defs={defs} onMove={onMove} />
+    ) : (
+        <BankShown screen={screen} bank={bank} capacity={capacity} pack={pack} defs={defs} />
+    );
+}
+
+/** The bank as it is: its stacks and the pack's, searched and sorted, with no move. */
+function BankShown({bank, capacity, pack, defs}: Omit<BankWindowProps, "onMove">) {
+    const atlas = useItemAtlas();
+    const defsFull = useItemDefsFull();
+    const carried = useCarried(pack);
+    const [sort, setSort] = useKept("sort");
+    const [filter, setFilter] = useState("");
+    const name = (id: number) => nameOf(defs, id);
+    const wealth = useMemo(() => bankWorth(bank, defsFull), [bank, defsFull]);
+    const shown = useMemo(
+        () => bankShown(bank, (id) => nameOf(defs, id), defsFull, filter, sort),
+        [bank, defs, defsFull, filter, sort],
+    );
+    return (
+        <div className="item-window bank-window" role="dialog" aria-label="bank">
+            <div className="item-window-head">
+                <span className="item-window-title">Bank</span>
+                <span className="item-window-meta">
+                    {bank.length}
+                    {capacity ? `/${capacity}` : ""}
+                </span>
+                {wealth > 0 && (
+                    <Tooltip content={`${thousands(wealth)} gp`}>
+                        <span className="item-window-meta">{compact(wealth)} gp</span>
+                    </Tooltip>
+                )}
+            </div>
+            <div className="bank-tools">
+                <BankFind filter={filter} onFilter={setFilter} sort={sort} onSort={setSort} found={shown.length} />
+            </div>
+            <div className="slot-grid bank-grid-bank">
+                {shown.map((s) => (
+                    <ItemSlot
+                        key={s.slot}
+                        atlas={atlas}
+                        id={s.id}
+                        name={name(s.id)}
+                        count={s.amount}
+                        banked
+                        tip={`${name(s.id)} (${thousands(s.amount)} banked, ${thousands(priceOf(defsFull, s.id) * s.amount)} gp)`}
+                    />
+                ))}
+                <SlotTips />
+                {shown.length === 0 && <div className="slot-empty">{bank.length === 0 ? "empty" : "no match"}</div>}
+            </div>
+            <div className="slot-grid slot-grid-pack">
+                {carried.map((it) => (
+                    <ItemSlot
+                        key={it.key}
+                        atlas={atlas}
+                        id={it.id}
+                        name={name(it.id)}
+                        count={it.count > 1 ? it.count : undefined}
+                        worn={it.worn}
+                        noted={it.noted}
+                        tip={`${name(it.id)} (${thousands(it.count)} ${it.worn ? "worn" : it.noted ? "noted" : "carried"})`}
+                    />
+                ))}
+                <SlotTips />
+            </div>
+        </div>
+    );
+}
+
+function Bank({screen, bank, capacity, pack, defs, onMove}: BankWindowProps & {onMove: (move: BankMove) => void}) {
     const atlas = useItemAtlas();
     const defsFull = useItemDefsFull();
     const carried = useCarried(pack);

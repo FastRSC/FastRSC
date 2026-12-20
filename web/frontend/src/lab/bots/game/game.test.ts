@@ -2,32 +2,42 @@
 // and what a script does on the realm it was not written for.
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {item, itemId, scenery} from "../gamedata/index.ts";
+import {item, itemId, named, scenery} from "../gamedata/index.ts";
 import {REALMS, type Realm} from "../lang/api.ts";
-import {compile} from "../lang/compiler.ts";
+import {BUDGET, SIGHT_TEST, SIGHT_WALK, VIEW_CELL, VIEW_ITEM} from "../lang/costs.ts";
+import {compileModules} from "../lang/compiler.ts";
 import {hostOf} from "../lang/host.ts";
 import type {Compiled} from "../lang/ir.ts";
-import {start, type TickResult} from "../lang/run.ts";
+import {start} from "../lang/machine.ts";
+import {defValue, isDef, type Handle, type TickResult, type Value} from "../lang/value.ts";
 import type {Ref} from "../world.ts";
 import {clientView} from "./facts.ts";
 import type {LabBot, LabWorld, Script} from "./lab.ts";
 import {bootLabWorld, worldTest} from "./nodeWorld.ts";
 import {startOf, type Start} from "./start.ts";
 
+/** `src` compiled as a script alone. */
+const alone = (src: string) => compileModules(new Map([["script.ts", src]]), "script.ts");
+
 const SCRIPTS = new URL("../scripts/", import.meta.url);
 const source = (file: string) => readFileSync(new URL(file, SCRIPTS), "utf8");
 
-function compiled(src: string, lib: Compiled | null): Compiled {
-    const r = compile(src, lib);
+function compiled(src: string): Compiled {
+    const r = alone(src);
     if (!r.ok) assert.fail(r.errors.map((e) => e.message).join("\n"));
     return r.program;
 }
 
 const heard = (b: LabBot, text: string) => b.log.filter((l) => l.server && l.text.includes(text)).length;
-const LIB = compiled(source("library.ts"), null);
 /** Where a template's bot starts on `realm`: its scriptConfig's start. */
-const placeOf = (file: string, realm: Realm): Start["setup"] =>
-    startOf(compiled(source(file), LIB).config, realm).setup;
+const placeOf = (file: string, realm: Realm): Start["setup"] => {
+    const setup = startOf(compiled(source(file)).config, realm).setup;
+    // fishcook.ts's level 40 character is one Al Kharid's scorpions (level 21) still attack: whether one does on its
+    // way to the net spots is the route's and the scorpion's wandering, and a bot attacked there fishes between
+    // fights for hundreds of ticks. Here its combat levels are ones they leave be.
+    if (file !== "fishcook.ts") return setup;
+    return {...setup, levels: {...setup.levels, 0: 50, 1: 50, 2: 50, 3: 50}};
+};
 const holding = (b: LabBot, name: string) =>
     (b.client.view?.client.inventory ?? []).filter((i) => item(i.id).name === name).reduce((n, i) => n + i.amount, 0);
 
@@ -56,7 +66,7 @@ const JOBS: Job[] = [
     {
         file: "miner.ts",
         what: "fills its pack with iron ore and banks it",
-        done: (_, s) => s.state.trips === 1 && s.state.banking === false,
+        done: (_, s) => s.state["script.ts#trips"] === 1 && s.state["script.ts#banking"] === false,
         within: 600,
     },
     {
@@ -92,7 +102,8 @@ const JOBS: Job[] = [
     {
         file: "fishcook.ts",
         what: "fills its pack and cooks 5 fish on the range",
-        done: (b) => heard(b, "You cook the") >= 5,
+        // Each fish cooked or burnt; where a world batches, one use cooks the pack, saying "You cook the" once.
+        done: (b) => heard(b, "is now nicely cooked") + heard(b, "You accidentally burn") >= 5,
         within: 300,
     },
     {
@@ -118,7 +129,7 @@ const JOBS: Job[] = [
 /** `program` started for `b`, its defs its import's, on `b`'s realm. */
 function scriptFor(b: LabBot, program: Compiled): Script {
     const host = hostOf(clientView(b.client, b.refs, b.followed), b.client.realm);
-    return {program, library: LIB, ...start(program, LIB, host)};
+    return {program, ...start(program, host)};
 }
 
 /** Bots at `places` in `world`, logged in. */
@@ -140,7 +151,7 @@ async function jobs(realm: Realm, t: Parameters<Parameters<typeof worldTest>[1]>
         world,
         JOBS.map((j, i) => [`Lab${String(i)}${j.file.replace(".ts", "").slice(0, 7)}`, placeOf(j.file, realm)]),
     );
-    const scripts = new Map<LabBot, Script>(bots.map((b, i) => [b, scriptFor(b, compiled(source(JOBS[i].file), LIB))]));
+    const scripts = new Map<LabBot, Script>(bots.map((b, i) => [b, scriptFor(b, compiled(source(JOBS[i].file)))]));
     const doneAt = new Map<LabBot, number>();
     const last = Math.max(...JOBS.map((j) => j.within));
     for (let tick = 1; tick <= last && doneAt.size < bots.length; tick++) {
@@ -169,9 +180,15 @@ for (const realm of REALMS) {
         async (t) => {
             // Kimchi's 10 minutes cut to 2, its rule kept: its chopper goes from tree to tree in less than 10.
             const world = await bootLabWorld(realm, realm === "kimchi" ? {idle_timer: "120000"} : {});
-            if (realm === "kimchi") assert.deepEqual(world.traits, {tickMs: 430, idleTimeOut: 139, idleInFights: true});
+            if (realm === "kimchi") {
+                const {tickMs, idleTimeOut, idleInFights} = world.traits;
+                assert.deepEqual(
+                    {tickMs, idleTimeOut, idleInFights},
+                    {tickMs: 430, idleTimeOut: 139, idleInFights: true},
+                );
+            }
             const [b] = await joined(world, [["Labstill", placeOf("powerchopper.ts", realm)]]);
-            const scripts = new Map<LabBot, Script>([[b, scriptFor(b, compiled(source("powerchopper.ts"), LIB))]]);
+            const scripts = new Map<LabBot, Script>([[b, scriptFor(b, compiled(source("powerchopper.ts")))]]);
             let stepped = -1;
             for (let tick = 1; tick <= 2000 && (stepped < 0 || tick <= stepped + 150); tick++) {
                 await world.step(scripts);
@@ -183,6 +200,85 @@ for (const realm of REALMS) {
             const after = b.log.filter((l) => l.server && l.tick > stepped && l.text.includes("You get some wood"));
             assert.ok(after.length > 0, `still chopping after it stepped aside at ${String(stepped)}`);
             t.diagnostic(`stepped aside at tick ${String(stepped)}`);
+        },
+    );
+}
+
+for (const realm of REALMS) {
+    void worldTest(
+        `bot.seenBy is npc.sees of the NPCs its options name, and charges its work, on ${realm}`,
+        async () => {
+            const world = await bootLabWorld(realm);
+            const [b] = await joined(world, [["Labseen", placeOf("stallthief.ts", realm)]]);
+            for (let i = 0; i < 5; i++) await world.tick();
+            const host = hostOf(clientView(b.client, b.refs, b.followed), realm);
+            let charged = 0;
+            host.meter?.({
+                left: () => BUDGET,
+                charge: (u) => (charged += u),
+                fault: (m) => assert.fail(m),
+            });
+            // In the tables' order, which is the order seenBy goes through them in.
+            const npcs = host.bot("npcs", []) as Handle[];
+            const fact = (n: Handle, name: string, args: Value[] | null = null) => host.member(n, name, args);
+            const baker = named("npc", "Baker")[0];
+            assert.ok(
+                npcs.some((n) => (fact(n, "def") as {id: number}).id === baker),
+                "the baker in view",
+            );
+            assert.ok(npcs.length >= 4, `NPCs in view: ${String(npcs.length)}`);
+            const me = {x: Number(host.bot("x", null)), y: Number(host.bot("y", null))};
+            // The tables' cells read for the NPCs in view, and the NPCs in them.
+            const t = world.tables.get();
+            const v = b.client.view;
+            assert.ok(v !== null, "a view");
+            const read = t.listed(t.npcCells, true, v, me.x, me.y, (n) => n);
+            const reading = read.cells * VIEW_CELL + read.read * VIEW_ITEM;
+            const tiles: [number, number][] = [];
+            for (let dx = -9; dx <= 9; dx += 2) for (let dy = -9; dy <= 9; dy += 3) tiles.push([me.x + dx, me.y + dy]);
+            const cases: [string, Value, Value, Value][] = [
+                ["any", undefined, undefined, undefined],
+                ["the baker", defValue("npc", baker), undefined, undefined],
+                ["two NPCs", undefined, npcs.slice(0, 2), undefined],
+                ["either", [defValue("npc", baker)], npcs.slice(-1), 6],
+                ["within 3", undefined, undefined, 3],
+                ["none", [], [], undefined],
+            ];
+            const answers: boolean[] = [];
+            for (const [what, ids, picked, range] of cases) {
+                const counts = (n: Handle) => {
+                    const def = fact(n, "def");
+                    const id = isDef(def) ? def.id : -1;
+                    const any = ids === undefined && picked === undefined;
+                    const byId = Array.isArray(ids) ? ids : ids === undefined ? [] : [ids];
+                    return (
+                        any ||
+                        byId.some((d) => isDef(d) && d.id === id) ||
+                        (Array.isArray(picked) && picked.some((p) => (p as Handle).of === n.of))
+                    );
+                };
+                const watchers = npcs.filter(counts);
+                let units = reading + npcs.length * SIGHT_TEST;
+                const want = tiles.map(([x, y]) => {
+                    for (const n of watchers) {
+                        units += SIGHT_TEST;
+                        const far = Math.max(Math.abs(Number(fact(n, "x")) - x), Math.abs(Number(fact(n, "y")) - y));
+                        if (!(far <= (range === undefined ? Infinity : Number(range)))) continue;
+                        units += SIGHT_WALK;
+                        if (fact(n, "sees", [x, y]) === true) return true;
+                    }
+                    return false;
+                });
+                charged = 0;
+                const got = host.bot("seenBy", [tiles, undefined, ids, picked, range]);
+                assert.deepEqual(got, want, what);
+                answers.push(...want);
+                assert.equal(charged, units, `${what}: its work`);
+                const one = tiles.map(([x, y]) => host.bot("seenBy", [x, y, ids, picked, range]));
+                assert.deepEqual(one, want, `${what}, a tile at a time`);
+            }
+            assert.ok(answers.includes(true) && answers.includes(false), "some tiles seen, some not");
+            assert.deepEqual(host.bot("seenBy", [[[0.5, 1], [-1, 2], [me.x], "a"]]), [false, false, false, false]);
         },
     );
 }
@@ -215,7 +311,7 @@ const bagged = (runs: TickResult[]) =>
 void worldTest("on Radium the woodcutter packs a sleeping bag, sleeps in it when tired, and chops on", async (t) => {
     const world = await bootLabWorld("radium");
     const [b] = await joined(world, [["Labsleeper", placeOf("woodcutter.ts", "radium")]]);
-    const scripts = new Map<LabBot, Script>([[b, scriptFor(b, compiled(source("woodcutter.ts"), LIB))]]);
+    const scripts = new Map<LabBot, Script>([[b, scriptFor(b, compiled(source("woodcutter.ts")))]]);
     const runs = (await ran(world, scripts, 3000)).get(b) ?? [];
     assert.ok(bagged(runs).length > 0, "took the bag and slept in it");
     const woke = runs.filter((r) => r.sent.some((x) => x.packet.k === "sleepWord"));
@@ -240,10 +336,10 @@ void worldTest("on Kimchi the woodcutter neither packs nor uses a sleeping bag, 
     const [b] = await joined(world, [
         ["Labkimchi", {...place, inventory: [...(place.inventory ?? []), ...logs], bank}],
     ]);
-    const s = scriptFor(b, compiled(source("woodcutter.ts"), LIB));
-    const banked = () => s.state.trips === 1 && s.state.banking === false;
+    const s = scriptFor(b, compiled(source("woodcutter.ts")));
+    const banked = () => s.state["script.ts#trips"] === 1 && s.state["script.ts#banking"] === false;
     const runs = (await ran(world, new Map([[b, s]]), 600, banked)).get(b) ?? [];
-    assert.ok(banked(), `banked a pack: ${JSON.stringify(s.state.trips)} trips`);
+    assert.ok(banked(), `banked a pack: ${JSON.stringify(s.state["script.ts#trips"])} trips`);
     // Past the bank, where Radium's would take the bag, and back to the willows.
     runs.push(...((await ran(world, new Map([[b, s]]), 60)).get(b) ?? []));
     assert.deepEqual(bagged(runs), []);
@@ -267,9 +363,12 @@ void worldTest(
             ["Labchecked", placeOf("woodcutter.ts", "radium")],
         ]);
         const unchecked = KIMCHI_ONLY.replaceAll('bot.realm == "kimchi" && ', "");
+        assert.ok(!alone(unchecked).ok, "unchecked, a script of both realms does not compile");
+        // Declared Kimchi's, it compiles; the lab would not run it on Radium.
+        const declared = `export const scriptConfig = {realms: ["kimchi"]};\n${unchecked}`;
         const scripts = new Map<LabBot, Script>([
-            [plain, scriptFor(plain, compiled(unchecked, LIB))],
-            [checked, scriptFor(checked, compiled(KIMCHI_ONLY, LIB))],
+            [plain, scriptFor(plain, compiled(declared))],
+            [checked, scriptFor(checked, compiled(KIMCHI_ONLY))],
         ]);
         await ran(world, scripts, 5);
         assert.equal(plain.stopped, "Error: Bonecrusher exists only on Kimchi; check bot.realm first.");
@@ -278,7 +377,7 @@ void worldTest(
 );
 
 void worldTest(
-    "bot.sceneryAt finds scenery from any tile it covers, turned as it stands; wallAt at its tile",
+    "bot.sceneryAt finds scenery from any tile it covers, turned as it stands; wallsAt lists the walls at its tile",
     async () => {
         const world = await bootLabWorld("radium");
         const [b] = await joined(world, [["Labcorner", placeOf("woodcutter.ts", "radium")]]);
@@ -286,6 +385,7 @@ void worldTest(
         const view = b.client.view;
         assert.ok(view);
         const at = (fact: string, x: number, y: number) => v.of(v.me(fact, [x, y]) as Ref, "def", null);
+        const walls = (x: number, y: number) => (v.me("wallsAt", [x, y]) as Ref[]).map((r) => v.of(r, "def", null));
         const turned = [...view.scenery.values()].filter((s) => {
             const d = scenery(s.id, "radium");
             return d.width !== d.height && s.dir !== null && s.dir !== 0 && s.dir !== 4;
@@ -301,6 +401,12 @@ void worldTest(
         assert.deepEqual(at("sceneryAt", -1, -1), {def: "scenery", id: -1}, "nothing there");
         const wall = [...view.boundaries.values()][0];
         assert.ok(wall, "a wall in view");
-        assert.deepEqual(at("wallAt", wall.x, wall.y), {def: "wall", id: wall.id});
+        assert.deepEqual(
+            walls(wall.x, wall.y),
+            [...view.boundaries.values()]
+                .filter((w) => w.x === wall.x && w.y === wall.y)
+                .sort((p, q) => (p.dir ?? 0) - (q.dir ?? 0))
+                .map((w) => ({def: "wall", id: w.id})),
+        );
     },
 );

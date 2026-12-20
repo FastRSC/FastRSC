@@ -1,0 +1,7 @@
+//@file scripts/main.ts
+import {scriptConfig as base} from "./base";
+export function onTick(): Action {
+    return base ? idle() : idle();
+}
+//@file scripts/base.ts
+export const scriptConfig = {lab: {}};

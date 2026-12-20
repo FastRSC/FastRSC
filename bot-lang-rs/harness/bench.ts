@@ -1,12 +1,14 @@
-// The TypeScript runtime's cost on the corpus's long runs, the host answering from answers decoded beforehand, as
-// bot-lang-rs's benches/tick.rs runs the Rust one: the baseline.
+// The runtime's cost as the lab runs it, in WebAssembly with its host in TypeScript (lang/machine.ts), on the corpus's
+// long runs, the host answering from answers decoded beforehand, as bot-lang-rs's benches/tick.rs runs it natively:
+// the difference is what crossing to the host costs.
 //
 //   node bot-lang-rs/harness/bench.ts [scenario substring...]
 
 import {readFileSync} from "node:fs";
 import {gunzipSync} from "node:zlib";
 import {irOfJson} from "../../web/frontend/src/lab/bots/lang/export.ts";
-import {defValue, start, tick, type Def, type Host, type Value} from "../../web/frontend/src/lab/bots/lang/run.ts";
+import {start, tick} from "../../web/frontend/src/lab/bots/lang/machine.ts";
+import {defValue, type Def, type Host, type Value} from "../../web/frontend/src/lab/bots/lang/value.ts";
 
 type Call = unknown[];
 interface Recording {
@@ -47,7 +49,8 @@ function fresh(v: Value): Value {
 }
 
 function answers(calls: Call[]): unknown[] {
-    return calls.map((c) => {
+    // The names the trace's words asked are no answers of a run's without it.
+    return calls.filter((c) => c[0] !== "shown").map((c) => {
         const a = c.at(-1);
         if (c[0] === "command") return a;
         if (c[0] === "compare" || c[0] === "lacks") return a;
@@ -87,10 +90,9 @@ class Quick implements Host {
     }
 }
 
-const lib = irOfJson(corpus.programs.library, "");
 for (const rec of corpus.recordings) {
     if (filter.length > 0 ? !filter.some((f) => rec.name.includes(f)) : !SCENARIOS.includes(rec.name)) continue;
-    const program = irOfJson(corpus.programs[rec.program], "");
+    const program = irOfJson(corpus.programs[rec.program], []);
     const startAnswers = answers(rec.start.calls);
     const all: unknown[] = [];
     const at: number[] = [];
@@ -100,12 +102,12 @@ for (const rec of corpus.recordings) {
     }
     const pass = () => {
         const host = new Quick(startAnswers);
-        const {state, consts} = start(program, lib, host);
+        const {state, consts} = start(program, host);
         host.as = all;
         let work = 0;
         for (let i = 0; i < rec.ticks.length; i++) {
             host.pos = at[i];
-            work += tick(program, lib, state, consts, host).work;
+            work += tick(program, state, consts, host).work;
         }
         return work;
     };

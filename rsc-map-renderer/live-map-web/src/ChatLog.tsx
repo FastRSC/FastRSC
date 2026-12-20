@@ -7,7 +7,7 @@ import {
     RSC_TYPE_COLOUR,
     rscTabForType,
     stripRscMarkup,
-} from "@world3d";
+} from "@rsc-map-renderer/world3d";
 import type {ChatMessage, PrivateMessage, ServerMessage} from "./api";
 import {useToday} from "./clock";
 import {errorMessage} from "./errors";

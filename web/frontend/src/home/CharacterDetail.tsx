@@ -1,11 +1,11 @@
 import {useEffect, useMemo, useState} from "react";
-import {BankGrid} from "@livemap/BankGrid";
-import {EquipmentDoll} from "@livemap/EquipmentDoll";
-import {InventoryGrid, type ItemFacts, type PackCell} from "@livemap/ItemGrid";
-import {PanelTabIcon} from "@livemap/PanelTabIcon";
-import {StatsPanel, type StatsSkill} from "@livemap/StatsPanel";
-import {setAssetRoot} from "@world3d/api";
-import {statsLayout} from "@livemap/statsLayout";
+import {BankGrid} from "@rsc-map-renderer/livemap/BankGrid.tsx";
+import {EquipmentDoll} from "@rsc-map-renderer/livemap/EquipmentDoll.tsx";
+import {InventoryGrid, type ItemFacts, type PackCell} from "@rsc-map-renderer/livemap/ItemGrid.tsx";
+import {PanelTabIcon} from "@rsc-map-renderer/livemap/PanelTabIcon.tsx";
+import {StatsPanel, type StatsSkill} from "@rsc-map-renderer/livemap/StatsPanel.tsx";
+import {setAssetRoot} from "@rsc-map-renderer/world3d/api.ts";
+import {statsLayout} from "@rsc-map-renderer/livemap/statsLayout.ts";
 import {ALL_TRAITS, type Traits} from "../character/traits";
 import {useItemFacts, wornItems} from "../itemFacts";
 import {fetchCharacter, type CharacterDetail as Detail, type Realm} from "./api";

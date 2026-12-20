@@ -1,31 +1,34 @@
-// The bot scripts' runtime in Rust (bot-lang-rs/src/lib.rs) and their compiler (compile/), a cargo workspace, and the
-// walker bots share (walk/), a private submodule of the lab's that the published snapshots leave out. `check` runs their
-// tests: the lab's TypeScript runtime's recorded ticks (tests/corpus.json.gz, harness/record.ts) replayed through the
-// runtime, the compiler against its snapshot (compile/tests/snapshot.json, harness/compile-snapshot.ts), the walker on
+// The bot scripts' runtime in Rust (bot-lang-rs/src/lib.rs) and their compiler (compile/), and the walker bots share
+// (walk/), private, which the published snapshots leave out: crates of the repository's cargo workspace (Cargo.toml). `check` runs their
+// tests: the recorded ticks of the TypeScript interpreter the runtime replaced (tests/corpus.json.gz) replayed through
+// the runtime, the compiler against its snapshot (compile/tests/snapshot.json, harness/compile-snapshot.ts), the walker on
 // small maps of its own, and the compiler's fuzz target (fuzz/, built by cargo-fuzz on the fuzzing's runners) over its
 // seeds.
 plugins {
     base
 }
 
-// The Rust of rust-toolchain.toml, the same as launcher-rs's, installed by launcher-rs's task: two rustup installs at
-// once fail on each other's files.
+// The workspace's Rust (rust-toolchain.toml), installed by launcher-rs's task: two rustup installs at once fail on each
+// other's files. The workspace's target/ is the root's.
 val rustToolchain = ":launcher-rs:rustToolchain"
+val target = rootProject.layout.projectDirectory.dir("target")
 
 val cargoTest = tasks.register<Exec>("cargoTest") {
     description = "the bot runtime's and compiler's tests, by cargo"
     group = "verification"
     dependsOn(rustToolchain)
     workingDir = projectDir
-    commandLine("cargo", "test", "--locked", "--workspace")
+    commandLine("cargo", "test", "--locked", "-p", "fastrsc-bot-lang", "-p", "fastrsc-bot-lang-compile")
     inputs.files(
         fileTree("src"), fileTree("tests"), fileTree("benches"), fileTree("compile/src"), fileTree("compile/tests"),
+        fileTree("compile/examples"),
         fileTree("fuzz/src"), fileTree("fuzz/seeds"), fileTree("harness/scripts"),
-        "compile/build.rs", "compile/Cargo.toml", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml",
+        "compile/build.rs", "compile/Cargo.toml", "Cargo.toml",
         "../web/frontend/src/lab/bots/lang/api.ts", "../web/frontend/src/lab/bots/gamedata/defs.ts",
         "../web/frontend/src/lab/bots/scripts",
     )
         .withPathSensitivity(PathSensitivity.RELATIVE)
+    fastrsc.gradle.Cargo.workspace(this)
     outputs.upToDateWhen { false }
 }
 
@@ -33,8 +36,7 @@ tasks.check {
     dependsOn(cargoTest)
 }
 
-// A snapshot has no walk/, and only the public mode builds without it. Elsewhere walkTest fails without it, not the
-// build: what does not test the walker still builds in a checkout whose submodule is not checked out.
+// A snapshot has no walk/, and only the public mode builds without it.
 if (file("walk/Cargo.toml").isFile || !fastrsc.gradle.TestInputs.publicMode(project)) {
     val walkTest = tasks.register<Exec>("walkTest") {
         description = "the walker's tests, by cargo"
@@ -44,14 +46,15 @@ if (file("walk/Cargo.toml").isFile || !fastrsc.gradle.TestInputs.publicMode(proj
         workingDir = walk
         commandLine("cargo", "test", "--locked")
         inputs.files(
-            fileTree("walk/src"), fileTree("walk/benches"), fileTree("walk/examples"), "walk/Cargo.toml",
-            "walk/Cargo.lock", "walk/rust-toolchain.toml",
+            fileTree("walk/src"), fileTree("walk/tests"), fileTree("walk/benches"), fileTree("walk/examples"),
+            "walk/Cargo.toml",
         )
             .withPathSensitivity(PathSensitivity.RELATIVE)
+        fastrsc.gradle.Cargo.workspace(this)
         outputs.upToDateWhen { false }
         doFirst {
             if (!walk.resolve("Cargo.toml").isFile) {
-                throw GradleException("bot-lang-rs/walk/ is empty: git submodule update --init bot-lang-rs/walk")
+                throw GradleException("no bot-lang-rs/walk/: a snapshot has no walker")
             }
         }
     }
@@ -63,13 +66,13 @@ if (file("walk/Cargo.toml").isFile || !fastrsc.gradle.TestInputs.publicMode(proj
 val wasmTarget = tasks.register<Exec>("wasmTarget") {
     description = "the WebAssembly target of rust-toolchain.toml's Rust, added by rustup where it is missing"
     dependsOn(rustToolchain)
-    workingDir = projectDir
+    workingDir = rootDir
     commandLine("rustup", "target", "add", "wasm32-unknown-unknown")
     outputs.upToDateWhen { false }
 }
 
 // The compiler as the lab's pages load it (web/frontend/src/lab/bots/lang/compiler.ts): the wasm profile's build.
-val compilerWasmFile = layout.projectDirectory.file("target/wasm32-unknown-unknown/wasm/bot_lang_compile.wasm")
+val compilerWasmFile = target.file("wasm32-unknown-unknown/wasm/bot_lang_compile.wasm")
 val compilerWasm = tasks.register<Exec>("compilerWasm") {
     description = "the bot language's compiler, built for WebAssembly"
     group = "build"
@@ -80,16 +83,353 @@ val compilerWasm = tasks.register<Exec>("compilerWasm") {
         "-p", "fastrsc-bot-lang-compile",
     )
     inputs.files(
-        fileTree("src"), fileTree("compile/src"), "compile/build.rs", "compile/Cargo.toml", "Cargo.toml", "Cargo.lock",
-        "rust-toolchain.toml", "../web/frontend/src/lab/bots/lang/api.ts", "../web/frontend/src/lab/bots/gamedata/defs.ts",
+        fileTree("src"), fileTree("compile/src"), "compile/build.rs", "compile/Cargo.toml", "Cargo.toml",
+        "../web/frontend/src/lab/bots/lang/api.ts", "../web/frontend/src/lab/bots/gamedata/defs.ts",
+        "../web/frontend/src/lab/bots/scripts/library.ts", "../web/frontend/src/lab/bots/scripts/bot.d.ts",
+        "../web/frontend/src/lab/bots/scripts/language.d.ts", "../web/frontend/src/lab/bots/scripts/kimchi.d.ts",
     )
         .withPathSensitivity(PathSensitivity.RELATIVE)
+    fastrsc.gradle.Cargo.workspace(this)
     outputs.file(compilerWasmFile)
-    // Its inputs are the crates' sources, the lock file, the toolchain's pin and the two files build.rs reads.
+    // Its inputs are the crates' sources, the lock file, the toolchain's pin, the two files build.rs reads, and the
+    // library and the declarations, which the compiler embeds.
     outputs.cacheIf { true }
 }
 
 configurations.consumable("compilerWasm")
 artifacts {
     add("compilerWasm", compilerWasmFile) { builtBy(compilerWasm) }
+}
+
+// The walker as the lab's pages load it: src/ffi.rs's C ABI (web/frontend/src/lab/bots/game/walker.ts), with
+// its hosted world's planner and the routes read-out the lab's Route panel lists (the routes feature, which a host's
+// native build leaves out), in one module, the wasm profile's build.
+// Only its build reaches the published pages, never its source. A snapshot has no walk/: in the public mode the pages
+// get an empty file in its place, which they read as no walker in the build; elsewhere a missing walk/ fails the build.
+val hasWalker = file("walk/Cargo.toml").isFile || !fastrsc.gradle.TestInputs.publicMode(project)
+val walkerWasmFile: Provider<RegularFile> =
+    if (hasWalker) provider { target.file("wasm32-unknown-unknown/wasm/walk.wasm") }
+    else layout.buildDirectory.file("no-walker/walk.wasm")
+val walkerWasm = if (hasWalker) {
+    tasks.register<Exec>("walkerWasm") {
+        description = "the walker, built for WebAssembly"
+        group = "build"
+        dependsOn(wasmTarget)
+        val walk = file("walk")
+        workingDir = walk
+        commandLine(
+            "cargo", "build", "--locked", "--profile", "wasm", "--target", "wasm32-unknown-unknown", "--features",
+            "ffi,routes",
+        )
+        inputs.files(
+            fileTree("walk/src"), "walk/Cargo.toml",
+        ).withPathSensitivity(PathSensitivity.RELATIVE)
+        fastrsc.gradle.Cargo.workspace(this)
+        outputs.file(walkerWasmFile)
+        outputs.cacheIf { true }
+        doFirst {
+            if (!walk.resolve("Cargo.toml").isFile) {
+                throw GradleException("no bot-lang-rs/walk/: a snapshot has no walker")
+            }
+        }
+    }
+} else {
+    tasks.register("walkerWasm") {
+        description = "no walker: an empty file in its place, for a snapshot's build"
+        group = "build"
+        outputs.file(walkerWasmFile)
+        doLast { walkerWasmFile.get().asFile.writeBytes(ByteArray(0)) }
+    }
+}
+
+configurations.consumable("walkerWasm")
+artifacts {
+    add("walkerWasm", walkerWasmFile) { builtBy(walkerWasm) }
+}
+
+// The walker's own tool a bake makes the hosted planner's files with (:realm-bake's PlannerFiles): examples/table.rs
+// (`labfiles`), built for this machine into build/walker-tools. A snapshot has no walk/: in the
+// public mode the folder is empty, which a bake reads as no walker, and makes none of the files.
+val walkerToolsDir = layout.buildDirectory.dir("walker-tools")
+val walkerTools = if (hasWalker) {
+    tasks.register<Exec>("walkerTools") {
+        description = "the walker's tools that make a realm's hosted planner's files"
+        group = "build"
+        dependsOn(rustToolchain)
+        val walk = file("walk")
+        workingDir = walk
+        commandLine(
+            "cargo", "build", "--locked", "--release", "--features", "ffi,labplan", "--example", "table",
+        )
+        inputs.files(
+            fileTree("walk/src"), fileTree("walk/examples"), "walk/Cargo.toml",
+        ).withPathSensitivity(PathSensitivity.RELATIVE)
+        fastrsc.gradle.Cargo.workspace(this)
+        outputs.dir(walkerToolsDir)
+        outputs.cacheIf { true }
+        doFirst {
+            if (!walk.resolve("Cargo.toml").isFile) {
+                throw GradleException("no bot-lang-rs/walk/: a snapshot has no walker")
+            }
+        }
+        doLast {
+            val out = walkerToolsDir.get().asFile
+            out.deleteRecursively()
+            out.mkdirs()
+            for (tool in listOf("table")) {
+                val built = target.file("release/examples/$tool").asFile
+                built.copyTo(out.resolve(tool))
+                out.resolve(tool).setExecutable(true)
+            }
+        }
+    }
+} else {
+    tasks.register("walkerTools") {
+        description = "no walker: an empty folder in its tools' place, for a snapshot's build"
+        group = "build"
+        outputs.dir(walkerToolsDir)
+        doLast { walkerToolsDir.get().asFile.mkdirs() }
+    }
+}
+
+configurations.consumable("walkerTools")
+artifacts {
+    add("walkerTools", walkerToolsDir) { builtBy(walkerTools) }
+}
+
+// The fleet ruler (walk/examples/fleet.rs): a fleet of bots walking on one thread over each realm's walker file from
+// the bake (:realm-bake's labNav), drawing their trips from walk/fleet/<realm>.mix.tsv, the time per bot-tick printed to
+// build/fleet/<realm>.txt with the CPU it ran on. Asked for, never part of check:
+//   tools/checks/gh-check full :bot-lang-rs:fleetBench --fetch bot-lang-rs/build/fleet/radium.txt \
+//       --fetch bot-lang-rs/build/fleet/kimchi.txt [-PfleetBots=16000 -PfleetTicks=1000 -PfleetDwell=live]
+// A snapshot has no walk/: there it does nothing, and says so.
+val labNavScope = configurations.dependencyScope("labNav")
+val labNavFiles = configurations.resolvable("labNavFiles") { extendsFrom(labNavScope.get()) }
+dependencies {
+    "labNav"(project(":realm-bake", "labNav"))
+}
+val fleetNav = tasks.register<Sync>("fleetNav") {
+    description = "Copies the realms' walker files to build/lab-nav/<realm>/walk, for the fleet ruler, straightWalk and walkRealTest."
+    from(labNavFiles)
+    into(layout.buildDirectory.dir("lab-nav"))
+}
+// The walker's tests on the realms' maps (walk/src/tests.rs, module realm, ignored without WALK_LAB_NAV): the
+// bake's walker files (fleetNav) and fixtures of the realms' landscape in walk/tests/. Optimised: they plan
+// thousands of trips. Part of check, failing without walk/ as walkTest does.
+if (hasWalker) {
+    val walkRealTest = tasks.register<Exec>("walkRealTest") {
+        description = "the walker's tests on the realms' maps, by cargo"
+        group = "verification"
+        dependsOn(rustToolchain, fleetNav)
+        val walk = file("walk")
+        workingDir = walk
+        commandLine("cargo", "test", "--locked", "--release", "--lib", "--", "--ignored", "tests::realm::")
+        environment("WALK_LAB_NAV", layout.buildDirectory.dir("lab-nav").get().asFile.path)
+        inputs.files(fileTree("walk/src"), fileTree("walk/tests"), "walk/Cargo.toml")
+            .withPathSensitivity(PathSensitivity.RELATIVE)
+        fastrsc.gradle.Cargo.workspace(this)
+        inputs.files(fleetNav).withPropertyName("nav").withPathSensitivity(PathSensitivity.RELATIVE)
+        outputs.upToDateWhen { false }
+        doFirst {
+            if (!walk.resolve("Cargo.toml").isFile) {
+                throw GradleException("no bot-lang-rs/walk/: a snapshot has no walker")
+            }
+        }
+    }
+    tasks.check {
+        dependsOn(walkRealTest)
+    }
+}
+val fleetBench = tasks.register("fleetBench") {
+    description = "the fleet ruler on both realms: time per bot-tick of a fleet's walking on one thread"
+    group = "verification"
+}
+val fleetArgs = listOf(
+    providers.gradleProperty("fleetBots").orElse("16000"),
+    providers.gradleProperty("fleetTicks").orElse("1000"),
+    providers.gradleProperty("fleetDwell").orElse("live"),
+)
+// One realm at a time: each is timed on one thread, and two at once would share the machine.
+if (hasWalker) {
+    var before: TaskProvider<Exec>? = null
+    for (realm in listOf("radium", "kimchi")) {
+        val after = before
+        val run = tasks.register<Exec>("fleetBench${realm.replaceFirstChar { it.uppercase() }}") {
+            description = "the fleet ruler on $realm"
+            group = "verification"
+            dependsOn(rustToolchain, fleetNav)
+            val walk = file("walk")
+            workingDir = walk
+            after?.let { mustRunAfter(it) }
+            // A timing: after the builds asked with it, not beside them.
+            mustRunAfter("build", ":realm-bake:build")
+            val nav = layout.buildDirectory.dir("lab-nav/$realm")
+            val hosted = layout.buildDirectory.dir("ruler-hosted")
+            val out = layout.buildDirectory.file("fleet/$realm.txt")
+            // A local copy: a lambda that reads the script's own vals holds the script, which the cache cannot keep.
+            val args = fleetArgs
+            argumentProviders.add(CommandLineArgumentProvider {
+                listOf("run", "--locked", "--release", "--example", "fleet", "--",
+                    nav.get().asFile.path, "fleet/$realm.mix.tsv") + args.map { it.get() }
+            })
+            executable = "cargo"
+            outputs.file(out)
+            outputs.upToDateWhen { false }
+            doFirst {
+                if (!walk.resolve("Cargo.toml").isFile) {
+                    throw GradleException("no bot-lang-rs/walk/: a snapshot has no walker")
+                }
+                out.get().asFile.parentFile.mkdirs()
+                standardOutput = java.io.FileOutputStream(out.get().asFile)
+            }
+            doLast { standardOutput.close() }
+        }
+        before = run
+        fleetBench { dependsOn(run) }
+    }
+} else {
+    fleetBench {
+        doLast {
+            logger.lifecycle("fleetBench: no bot-lang-rs/walk/ here (a snapshot leaves the walker out), so no fleet ruler")
+        }
+    }
+}
+
+// The straight walk against the planner's search over each realm's walker file from the bake (walk/examples/straight.rs):
+// at seeded random tiles, goals and classes, where the straight walk stands for the route it must be no worse than the
+// search's. Part of check, failing without walk/ as walkTest does.
+if (hasWalker) {
+    val straightWalk = tasks.register<Exec>("straightWalk") {
+        description = "the straight walk against the planner's search, over both realms' walker files"
+        group = "verification"
+        dependsOn(rustToolchain, fleetNav)
+        val walk = file("walk")
+        workingDir = walk
+        val navs = listOf("radium", "kimchi").map { layout.buildDirectory.file("lab-nav/$it/walk") }
+        argumentProviders.add(CommandLineArgumentProvider {
+            listOf("run", "--locked", "--release", "--example", "straight", "--") + navs.map { it.get().asFile.path }
+        })
+        executable = "cargo"
+        outputs.upToDateWhen { false }
+        doFirst {
+            if (!walk.resolve("Cargo.toml").isFile) {
+                throw GradleException("no bot-lang-rs/walk/: a snapshot has no walker")
+            }
+        }
+    }
+    tasks.check {
+        dependsOn(straightWalk)
+    }
+}
+
+// The worst case of each query kind a host asks the walker (walk/tests/worst.rs), on each realm's walker file from the
+// bake (fleetNav): the sweep of walk/examples/worst.rs natively, then its queries again under WebAssembly in the pages'
+// Node.js (:web:frontend's), each kind's slowest under a limit about twice today's. Part of check, not in the public
+// mode, which has no data root to bake from; failing without walk/ as walkTest does.
+if (hasWalker && !fastrsc.gradle.TestInputs.publicMode(project)) {
+    val walkWorst = tasks.register<Exec>("walkWorst") {
+        description = "the worst case of each walker query kind on both realms' maps, natively and under WebAssembly"
+        group = "verification"
+        dependsOn(wasmTarget, fleetNav, ":web:frontend:nodeSetup")
+        val walk = file("walk")
+        workingDir = walk
+        commandLine("cargo", "test", "--locked", "--release", "--features", "ffi", "--test", "worst", "--",
+            "--ignored", "--nocapture")
+        environment("WALK_LAB_NAV", layout.buildDirectory.dir("lab-nav").get().asFile.path)
+        val nodes = rootDir.resolve("web/frontend/target/nodejs")
+        outputs.upToDateWhen { false }
+        // A timing: after the bake's build asked with it, not beside it. Not after this project's own build, which
+        // runs it through check.
+        mustRunAfter(":realm-bake:build")
+        doFirst {
+            if (!walk.resolve("Cargo.toml").isFile) {
+                throw GradleException("no bot-lang-rs/walk/: a snapshot has no walker")
+            }
+            val node = nodes.walkTopDown().firstOrNull { it.name == "node" && it.parentFile.name == "bin" }
+                ?: throw GradleException("no Node.js under $nodes")
+            environment("NODE", node.path)
+        }
+    }
+    tasks.check {
+        dependsOn(walkWorst)
+    }
+}
+
+// The script ruler (ruler/, a crate beside the walker it needs): fleets of bots on one thread
+// running the lab's scripts (web/frontend/src/lab/bots/scripts) on the runtime, walking with the walker's step
+// navigator on the realm's hosted world (its table and tiles' ends baked into build/ruler-hosted/ at the first run,
+// some 1.6 GB a realm), in a small world of each realm (:realm-bake's labNav and rulerWorld); per bot-tick the time
+// of the script, its host's answers, the walk, the view's decode and encode, and each script's plans, printed to
+// build/ruler/<realm>.txt with the CPU it ran on. ruler/src/main.rs says what its world leaves out. Asked for, never
+// part of check:
+//   tools/checks/gh-check full :bot-lang-rs:rulerBench --fetch bot-lang-rs/build/ruler/radium.txt \
+//       --fetch bot-lang-rs/build/ruler/kimchi.txt [-PrulerBots=2000,16000 -PrulerTicks=1000 -PrulerWarmup=200]
+// A snapshot has neither walk/ nor ruler/: there it does nothing, and says so.
+val rulerWorldScope = configurations.dependencyScope("rulerWorld")
+val rulerWorldFiles = configurations.resolvable("rulerWorldFiles") { extendsFrom(rulerWorldScope.get()) }
+dependencies {
+    "rulerWorld"(project(":realm-bake", "rulerWorld"))
+}
+val rulerWorld = tasks.register<Sync>("rulerWorld") {
+    description = "Copies the realms' ruler worlds to build/ruler-world/<realm>.tsv, for the script ruler."
+    from(rulerWorldFiles)
+    into(layout.buildDirectory.dir("ruler-world"))
+}
+val rulerBench = tasks.register("rulerBench") {
+    description = "the script ruler on both realms: time per bot-tick of fleets running the lab's scripts on one thread"
+    group = "verification"
+}
+val rulerArgs = listOf(
+    providers.gradleProperty("rulerBots").orElse("2000,16000"),
+    providers.gradleProperty("rulerTicks").orElse("1000"),
+    providers.gradleProperty("rulerWarmup").orElse("200"),
+)
+// One realm at a time: each is timed on one thread, and two at once would share the machine.
+if (hasWalker) {
+    var before: TaskProvider<Exec>? = null
+    for (realm in listOf("radium", "kimchi")) {
+        val after = before
+        val run = tasks.register<Exec>("rulerBench${realm.replaceFirstChar { it.uppercase() }}") {
+            description = "the script ruler on $realm"
+            group = "verification"
+            dependsOn(rustToolchain, fleetNav, rulerWorld)
+            val ruler = file("ruler")
+            workingDir = ruler
+            after?.let { mustRunAfter(it) }
+            // A timing: after the builds asked with it, not beside them.
+            mustRunAfter("build", ":realm-bake:build")
+            val nav = layout.buildDirectory.dir("lab-nav/$realm")
+            val hosted = layout.buildDirectory.dir("ruler-hosted")
+            val world = layout.buildDirectory.file("ruler-world/$realm.tsv")
+            val defs = rootDir.resolve("web/frontend/src/lab/bots/gamedata/defs.ts")
+            val scripts = rootDir.resolve("web/frontend/src/lab/bots/scripts")
+            val out = layout.buildDirectory.file("ruler/$realm.txt")
+            // A local copy: a lambda that reads the script's own vals holds the script, which the cache cannot keep.
+            val args = rulerArgs
+            argumentProviders.add(CommandLineArgumentProvider {
+                listOf("run", "--locked", "--release", "--", realm, nav.get().asFile.path, hosted.get().asFile.path,
+                    world.get().asFile.path,
+                    defs.path, scripts.path) + args.map { it.get() }
+            })
+            executable = "cargo"
+            outputs.file(out)
+            outputs.upToDateWhen { false }
+            doFirst {
+                if (!ruler.resolveSibling("walk").resolve("Cargo.toml").isFile) {
+                    throw GradleException("no bot-lang-rs/walk/: a snapshot has no walker")
+                }
+                out.get().asFile.parentFile.mkdirs()
+                standardOutput = java.io.FileOutputStream(out.get().asFile)
+            }
+            doLast { standardOutput.close() }
+        }
+        before = run
+        rulerBench { dependsOn(run) }
+    }
+} else {
+    rulerBench {
+        doLast {
+            logger.lifecycle("rulerBench: no bot-lang-rs/walk/ here (a snapshot leaves the walker out), so no script ruler")
+        }
+    }
 }

@@ -1,0 +1,4 @@
+import {nope} from "@fastrsc/library";
+export function onTick(): Action {
+    return idle();
+}

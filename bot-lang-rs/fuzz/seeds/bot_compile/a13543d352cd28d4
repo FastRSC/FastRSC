@@ -1,0 +1,11 @@
+//@file scripts/main.ts
+import {Plan} from "../lib/spot";
+export function onTick(): Action {
+    return bot.walk(Plan, 0);
+}
+//@file lib/spot.ts
+export type Plan = number;
+export interface Spot {
+    x: number;
+}
+export const at = 1;

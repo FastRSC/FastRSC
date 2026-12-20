@@ -1,3 +1,3 @@
-import {shared, tooltipsOnly} from "./eslint.config.base.js";
+import {shared, tooltipsOnly} from "@rsc-map-renderer/eslint-config";
 
 export default [...shared, ...tooltipsOnly];

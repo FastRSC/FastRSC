@@ -1,0 +1,7 @@
+//@file scripts/main.ts
+import {n} from "../lib/kinds";
+export function onTick(): Action {
+    return n == "1" ? idle() : done();
+}
+//@file lib/kinds.ts
+export const n = 1;

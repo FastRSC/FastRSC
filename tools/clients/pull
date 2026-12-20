@@ -2,17 +2,14 @@
 # pull <name> [<rev>]: merges upstream's <rev> (default: the branch clients/UPSTREAM.tsv names) into clients/<name>, a
 # squashed subtree, and records the upstream commit in the TSV's row. A three-way merge: our edits under clients/<name>
 # stay, and a conflict stops the merge for you to resolve and commit, as `git merge` does; run it again after, and it
-# records the commit. With no clients/<name> yet it adds the subtree instead. A row whose folder is not under clients/
-# (rsc-map-renderer) is pulled into that folder the same way.
+# records the commit. With no clients/<name> yet it adds the subtree instead.
 #
 # OpenRSC, rsc-c and APOS are pulled through a client-only cut of their history (filter-branch.sh): OpenRSC's server and
-# the others' prebuilt binaries and build output are never in this repo. rsc-map-renderer is headless-bot-java's
-# rsc-map-renderer/ folder, cut out of the bot's history the same way. The cut is deterministic, so the commit the last
-# pull merged (git-subtree-split in its squash commit) is in the new cut too.
+# the others' prebuilt binaries and build output are never in this repo. The cut is deterministic, so the commit the
+# last pull merged (git-subtree-split in its squash commit) is in the new cut too.
 #
 # <rev> is a branch, a tag or a full commit id. Run it from a clean checkout of the branch to merge into.
-# Env: CLIENT_SOURCE, a clone to fetch from instead of the row's URL (the URL is still what the TSV keeps), and the
-#      repository to fetch from where the row has no URL (-: a private one, such as headless-bot-java's);
+# Env: CLIENT_SOURCE, a clone to fetch from instead of the row's URL (the URL is still what the TSV keeps);
 #      PULL_TRAILER, a paragraph to end the merge's message with; TMPDIR, where the filtered clone goes.
 set -euo pipefail
 
@@ -23,14 +20,12 @@ cd "$top"
 here=$top/tools/clients
 tsv=clients/UPSTREAM.tsv
 
-row=$(awk -F'\t' -v n="$name" 'NR > 1 && ($1 == "clients/" n || $1 == n)' "$tsv")
-[ -n "$row" ] || { echo "$tsv has no row for clients/$name or $name" >&2; exit 1; }
+row=$(awk -F'\t' -v n="$name" 'NR > 1 && $1 == "clients/" n' "$tsv")
+[ -n "$row" ] || { echo "$tsv has no row for clients/$name" >&2; exit 1; }
 IFS=$'\t' read -r dir url branch last licence <<<"$row"
 what="Clients: $name"
-[[ $dir == clients/* ]] || what=$name
 rev=${2:-$branch}
 source=${CLIENT_SOURCE:-$url}
-[ "$source" != - ] || { echo "$tsv names no URL for $dir: give its repository, CLIENT_SOURCE=<url> $0 $name" >&2; exit 1; }
 [ -z "$(git status --porcelain --untracked-files=no)" ] || { echo "the checkout has changes: commit them first" >&2; exit 1; }
 
 # The upstream commit, by id.
@@ -56,10 +51,6 @@ case $name in
   apos)
     # The bot's jar, which its ant build writes (build.xml compile-bot).
     filter=(--invert-paths --path bot.jar) ;;
-  rsc-map-renderer)
-    # The bot's rsc-map-renderer/ folder as the root, without the viewer's demo video (24.5 MB), which only its README
-    # shows.
-    filter=(--path-regex '^rsc-map-renderer/(?!viewer/demo\.webp$)' --path-rename rsc-map-renderer/:) ;;
 esac
 if [ "$name" = openrsc ] || [ ${#filter[@]} -gt 0 ]; then
   cut=$(mktemp -d "${TMPDIR:-/tmp}/client-cut.XXXXXX")

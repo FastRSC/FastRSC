@@ -1,19 +1,11 @@
 // A paused run's edits of the bot's character: each made at the tick boundary the run is paused at and shown at once,
 // to the panel and to the bot's own client, with no tick taken; the script's first tick on resuming reads them.
 import assert from "node:assert/strict";
-import {readFileSync} from "node:fs";
 import {walkCommand} from "../../../world/play/walk.ts";
 import {REALMS} from "../lang/api.ts";
-import {compile} from "../lang/compiler.ts";
-import type {Compiled} from "../lang/ir.ts";
 import type {StaffEdit} from "../../../staff/api.ts";
 import {nodeWorldSource, worldTest} from "./nodeWorld.ts";
-import {LabSession} from "./session.ts";
-
-const LIBRARY = ((r) => {
-    if (!r.ok) throw new Error("the library does not compile");
-    return r.program;
-})(compile(readFileSync(new URL("../scripts/library.ts", import.meta.url), "utf8"), null)) satisfies Compiled;
+import {LabSession, oneFile} from "./session.ts";
 
 /** Stands still, keeping what it reads of itself. */
 const READER = `let x = 0;
@@ -37,7 +29,7 @@ for (const realm of REALMS) {
     void worldTest(
         `a paused run's edits show at once, and the script reads them on resuming, on ${realm}`,
         async () => {
-            const s = await LabSession.start(nodeWorldSource(realm), {seed: "11", source: READER}, LIBRARY);
+            const s = await LabSession.start(nodeWorldSource(realm), {seed: "11", ...oneFile(READER)});
             await s.step();
             await s.step();
             const c = s.bot.client;
@@ -45,7 +37,11 @@ for (const realm of REALMS) {
             const w = c.world;
             assert.ok(v && w, "logged in");
             const from = {x: v.self.x, y: v.self.y};
-            assert.deepEqual({x: s.script.state.x, y: s.script.state.y}, from, "the script read where it stands");
+            assert.deepEqual(
+                {x: s.script?.state["script.ts#x"], y: s.script?.state["script.ts#y"]},
+                from,
+                "the script read where it stands",
+            );
 
             // A tile it could walk to, 5 to 8 tiles off.
             let to: {x: number; y: number} | null = null;
@@ -122,7 +118,12 @@ for (const realm of REALMS) {
             await s.step();
             assert.equal(s.tick, tick + 1);
             assert.deepEqual(
-                {x: s.script.state.x, y: s.script.state.y, attack: s.script.state.attack, coins: s.script.state.coins},
+                {
+                    x: s.script?.state["script.ts#x"],
+                    y: s.script?.state["script.ts#y"],
+                    attack: s.script?.state["script.ts#attack"],
+                    coins: s.script?.state["script.ts#coins"],
+                },
                 {...to, attack: 37, coins: 50},
                 "what the script read on its first tick",
             );

@@ -1,6 +1,6 @@
-import type {WorldPools} from "@livemap";
-import {getItemDefsFull, type ItemDefFull} from "@livemap/api";
-import {type HoldingsSource, useCardHoldings} from "@livemap/holdings";
+import type {WorldPools} from "@rsc-map-renderer/livemap";
+import {getItemDefsFull, type ItemDefFull} from "@rsc-map-renderer/livemap/api.ts";
+import {type HoldingsSource, useCardHoldings} from "@rsc-map-renderer/livemap/holdings.ts";
 import {useEffect, useMemo, useState} from "react";
 import {type ClientState, nameKey} from "../own/client.ts";
 import {itemsOf, modelFromClient, modelFromRecords} from "./guiModel.ts";

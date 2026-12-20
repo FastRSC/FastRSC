@@ -5,8 +5,8 @@ plugins {
     base
 }
 
-// The Rust of rust-toolchain.toml, the same as launcher-rs's, installed by launcher-rs's task: two rustup installs at
-// once fail on each other's files.
+// The workspace's Rust (rust-toolchain.toml), installed by launcher-rs's task: two rustup installs at once fail on each
+// other's files.
 val rustToolchain = ":launcher-rs:rustToolchain"
 
 val cargoTest by tasks.registering(Exec::class) {
@@ -15,7 +15,7 @@ val cargoTest by tasks.registering(Exec::class) {
     dependsOn(rustToolchain, ":launcher-rs:cargoBuild")
     workingDir = projectDir
     commandLine("cargo", "test", "--locked")
-    environment("FASTRSC_CLI", rootProject.file("launcher-rs/target/debug/fastrsc-cli"
+    environment("FASTRSC_CLI", rootProject.file("target/debug/fastrsc-cli"
         + if (System.getProperty("os.name").startsWith("Windows")) ".exe" else "").absolutePath)
     outputs.upToDateWhen { false }
 }

@@ -30,5 +30,5 @@ tasks.register<JavaExec>("run") {
     description = "Runs the bake; pass its arguments with --args."
     classpath = sourceSets.main.get().runtimeClasspath
     mainClass = "openrsc.mapbake.MapBakeMain"
-    workingDir = rootDir
+    workingDir = projectDir.parentFile
 }

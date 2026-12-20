@@ -49,9 +49,10 @@ import org.slf4j.LoggerFactory;
 public final class CollisionMap {
 
     /**
-     * How far a trade request reaches, in tiles of truncated pythagoras.
+     * How far a trade request reaches, in tiles on each axis.
      *
      * @see <a href="https://gitlab.com/openrsc/openrsc/-/blob/df86308af/server/src/com/openrsc/server/net/rsc/handlers/PlayerTradeHandler.java#L98">PlayerTradeHandler.process</a>
+     * @see <a href="https://gitlab.com/openrsc/openrsc/-/blob/df86308af/server/src/com/openrsc/server/model/entity/Entity.java#L62-L66">Entity.withinRange</a>
      */
     public static final int TRADE_RANGE = 4;
 
@@ -689,13 +690,14 @@ public final class CollisionMap {
     }
 
     /**
-     * Whether a trade request between the two tiles carries: within {@link #TRADE_RANGE} and a clear
-     * {@link #checkPath} line both ways, since each player's side tests from its own tile.
+     * Whether a trade request between the two tiles carries: within {@link #TRADE_RANGE} tiles on each
+     * axis and a clear {@link #checkPath} line both ways, since each player's side tests from its own tile.
      *
-     * @see <a href="https://gitlab.com/openrsc/openrsc/-/blob/df86308af/server/src/com/openrsc/server/net/rsc/handlers/PlayerTradeHandler.java#L104">PlayerTradeHandler.process</a>
+     * @see <a href="https://gitlab.com/openrsc/openrsc/-/blob/df86308af/server/src/com/openrsc/server/net/rsc/handlers/PlayerTradeHandler.java#L98-L104">PlayerTradeHandler.process</a>
+     * @see <a href="https://gitlab.com/openrsc/openrsc/-/blob/df86308af/server/src/com/openrsc/server/model/entity/Entity.java#L62-L66">Entity.withinRange</a>
      */
     public boolean withinTradeRange(int fx, int fy, int tx, int ty, LocalOverlay overlay) {
-        return Point.pythagoras(fx, fy, tx, ty) <= TRADE_RANGE
+        return Point.chebyshev(fx, fy, tx, ty) <= TRADE_RANGE
                 && checkPath(fx, fy, tx, ty, overlay)
                 && checkPath(tx, ty, fx, fy, overlay);
     }
@@ -1478,10 +1480,19 @@ public final class CollisionMap {
         return false;
     }
 
-    // PathValidation.checkAdjacentDistance: the reach and line-of-sight step, which unlike the walk
-    // step can let a projectile-clip tile through and skips the diagonal pass-through test.
-    // https://gitlab.com/openrsc/openrsc/-/blob/df86308af/server/src/com/openrsc/server/model/PathValidation.java#L118
-    private boolean checkAdjacentDistance(
+    /**
+     * The server's reach and line-of-sight step from {@code (startX, startY)} to the neighbouring
+     * {@code (destX, destY)}: unlike the walk step ({@link #checkAdjacent}), a tile a projectile
+     * passes lets it through unless {@code ignoreProjectileAllowed}, and without {@code
+     * wantDiagCheck} a diagonal tests only diagonal walls and full blocks. The server asks it as
+     * (true, false) for a walk-to-mob action and following, (false, true) for a projectile's path and
+     * a ranged or magic attack, and (true, true) for a pickpocket's follow radius.
+     *
+     * @see <a href="https://gitlab.com/openrsc/openrsc/-/blob/df86308af/server/src/com/openrsc/server/model/PathValidation.java#L118">PathValidation.checkAdjacentDistance</a>
+     * @see <a href="https://gitlab.com/openrsc/openrsc/-/blob/df86308af/server/src/com/openrsc/server/model/action/WalkToMobAction.java#L44">WalkToMobAction.shouldExecuteInternal</a>
+     * @see <a href="https://gitlab.com/openrsc/openrsc/-/blob/df86308af/server/src/com/openrsc/server/net/rsc/handlers/NpcCommand.java#L38">NpcCommand.handlePacket</a>
+     */
+    public boolean checkAdjacentDistance(
             int startX,
             int startY,
             int destX,

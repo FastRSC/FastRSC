@@ -1,0 +1,7 @@
+//@file scripts/main.ts
+import {yes} from "../lib/kinds";
+export function onTick(): Action {
+    return yes + 1 > 0 ? idle() : done();
+}
+//@file lib/kinds.ts
+export const yes = true;

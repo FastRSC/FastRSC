@@ -1,6 +1,10 @@
 // Every command, with targets there, gone and not things at all; commands kept from the top level and returned later.
 
 let turn = 0;
+// A value of a type the compiler's checker cannot tell, so that what TypeScript refuses of it reaches the runtime.
+function either<T>(v: T): T | number {
+    return v;
+}
 const early = bot.walk(bot.x, bot.y);
 let saved = [idle(), early];
 let last = bot.nearestScenery([SceneryId.TREE_WILLOW]);
@@ -53,11 +57,11 @@ function act(k: number): Action {
         case 20:
             return bot.stop(`turn ${turn}`);
         case 21:
-            return bot.walk("a", 1);
+            return bot.walk(either("a"), 1);
         case 22:
             return bot.answer("x");
         case 23:
-            return [bot.withdraw(3, "y"), bot.deposit(ItemDef.byName(bot.messages.at(-1) ?? ""), 1)];
+            return [bot.withdraw(3, either("y")), bot.deposit(ItemDef.byName(bot.messages.at(-1) ?? ""), 1)];
         case 24:
             return bot.attack(bot.nearestPlayer);
         case 25:
@@ -73,7 +77,7 @@ function act(k: number): Action {
         case 30:
             return bot.interact(bot.nearestWall([WallId.DOORFRAME, WallId.DOOR]));
         case 31:
-            return [bot.interact(bot.nearestWall(WallId.DOOR), "Open"), bot.interact(bot.wallAt(bot.x, bot.y - 1))];
+            return [bot.interact(bot.nearestWall(WallId.DOOR), "Open"), bot.interact(bot.wallsAt(bot.x, bot.y - 1)[0])];
         case 32:
             return [bot.setCombatStyle("Sideways"), bot.use(5, tree)];
         case 33:

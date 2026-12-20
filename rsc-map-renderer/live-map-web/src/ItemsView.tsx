@@ -1,6 +1,6 @@
 import {memo, useMemo, useState, useDeferredValue} from "react";
 import type {ItemRow} from "./api";
-import {ClearableInput, copyWithFlash, ItemIcon} from "@world3d";
+import {ClearableInput, copyWithFlash, ItemIcon} from "@rsc-map-renderer/world3d";
 import {at} from "./lookup";
 import {ratePerHour, thousands} from "./format";
 import {VirtualRows} from "./VirtualRows";

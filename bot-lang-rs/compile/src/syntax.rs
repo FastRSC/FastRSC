@@ -40,7 +40,7 @@ pub fn parse<'a>(alloc: &'a Allocator, src: &'a str, pos: &Positions) -> Result<
         .filter(|d| r.fatal_error || !checker(src, d))
         .map(|d| {
             let (at, end) = d.labels.first().map_or((0, 0), |l| (l.offset(), l.offset() + l.len()));
-            CompileError { at: pos.utf16(at), end: pos.utf16(end), message: d.message.to_string() }
+            CompileError { file: String::new(), at: pos.utf16(at), end: pos.utf16(end), message: d.message.to_string() }
         })
         .collect();
     if !r.fatal_error {
@@ -121,7 +121,7 @@ impl Checks<'_> {
 
     fn error(&mut self, at: u32, end: u32, message: &str) {
         let (at, end) = (self.pos.utf16(at), self.pos.utf16(end));
-        self.errors.push(CompileError { at, end, message: message.to_owned() });
+        self.errors.push(CompileError { file: String::new(), at, end, message: message.to_owned() });
     }
 
     /// An assignment's target `x as T` or `x satisfies T`, from `from` on, unless it is parenthesised.

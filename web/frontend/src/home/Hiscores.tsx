@@ -1,8 +1,8 @@
 import {type CSSProperties, useEffect, useLayoutEffect, useRef, useState} from "react";
-import {NpcIcon} from "@world3d/NpcIcon";
-import {SkillIcon} from "@world3d/SkillIcon";
-import {Icon} from "@world3d/ui/icons";
-import {ClearableInput} from "@world3d/ui/ClearableInput";
+import {NpcIcon} from "@rsc-map-renderer/world3d/NpcIcon.tsx";
+import {SkillIcon} from "@rsc-map-renderer/world3d/SkillIcon.tsx";
+import {Icon} from "@rsc-map-renderer/world3d/ui/icons.tsx";
+import {ClearableInput} from "@rsc-map-renderer/world3d/ui/ClearableInput.tsx";
 import {fetchHiscores, type HiscorePage, type HiscoreTable, type Realm} from "./api";
 import {useSite} from "./boot";
 import {NPC_TABLES} from "./content";

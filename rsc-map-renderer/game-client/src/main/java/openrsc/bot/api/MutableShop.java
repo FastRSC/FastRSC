@@ -1,15 +1,15 @@
 package openrsc.bot.api;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
+import java.util.ArrayList;
+import java.util.List;
 import openrsc.bot.api.Shop.ShopNpc;
+import openrsc.bot.api.Shop.Slot;
 import org.jetbrains.annotations.Nullable;
 
 public final class MutableShop {
 
     private boolean open;
-    private final Map<Integer, Integer> stock = new LinkedHashMap<>();
-    private final Map<Integer, Integer> baseStock = new LinkedHashMap<>();
+    private final List<Slot> slots = new ArrayList<>();
     private boolean generalStore;
     private int sellModifier;
     private int buyModifier;
@@ -39,8 +39,7 @@ public final class MutableShop {
 
     public void closed() {
         open = false;
-        stock.clear();
-        baseStock.clear();
+        slots.clear();
         npc = null;
         npcFromServerChat = false;
         generalStore = false;
@@ -50,10 +49,17 @@ public final class MutableShop {
         snap = Shop.EMPTY;
     }
 
+    /** Sets the item's slot, appended after the others when the shop lists it for the first time. */
     public void stockSet(int catalogId, int amount, int baseAmount) {
         snap = null;
-        stock.put(catalogId, Math.max(0, amount));
-        baseStock.put(catalogId, baseAmount);
+        Slot s = new Slot(catalogId, Math.max(0, amount), baseAmount);
+        for (int i = 0; i < slots.size(); i++) {
+            if (slots.get(i).catalogId() == catalogId) {
+                slots.set(i, s);
+                return;
+            }
+        }
+        slots.add(s);
     }
 
     public void stockSet(int catalogId, int amount) {
@@ -62,8 +68,7 @@ public final class MutableShop {
 
     public void cleared() {
         snap = null;
-        stock.clear();
-        baseStock.clear();
+        slots.clear();
     }
 
     public boolean open() {
@@ -74,15 +79,7 @@ public final class MutableShop {
         Shop cached = snap;
         if (cached == null) {
             cached = new Shop(
-                    open,
-                    Map.copyOf(stock),
-                    Map.copyOf(baseStock),
-                    generalStore,
-                    sellModifier,
-                    buyModifier,
-                    stockSensitivity,
-                    npc,
-                    npcFromServerChat);
+                    open, slots, generalStore, sellModifier, buyModifier, stockSensitivity, npc, npcFromServerChat);
             snap = cached;
         }
         return cached;

@@ -76,7 +76,8 @@ jobs:
             ~/.gradle/caches/*/generated-gradle-jars
             ~/.gradle/caches/*/kotlin-dsl
             ~/.npm/_cacache
-          key: checks-deps-${{ hashFiles('**/*.gradle.kts', 'gradle/**', '**/gradle.properties', '**/*.versions.toml', '**/package-lock.json', 'clients/idlersc/**/*.gradle', 'clients/idlersc/gradle/wrapper/gradle-wrapper.properties') }}
+            ~/.local/share/pnpm/store
+          key: checks-deps-${{ hashFiles('**/*.gradle.kts', 'gradle/**', '**/gradle.properties', '**/*.versions.toml', 'pnpm-lock.yaml', 'clients/idlersc/**/*.gradle', 'clients/idlersc/gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: checks-deps-
       # Gradle tries a resource that answers 408, 429 or 5xx three times within 3 s, too soon for Maven Central's rate
       # limit: six tries, 5 s apart and doubling, 2.5 minutes in all. In the user home's file, which IdleRSC's own build
@@ -100,7 +101,8 @@ jobs:
             ~/.gradle/caches/*/generated-gradle-jars
             ~/.gradle/caches/*/kotlin-dsl
             ~/.npm/_cacache
-          key: checks-deps-${{ hashFiles('**/*.gradle.kts', 'gradle/**', '**/gradle.properties', '**/*.versions.toml', '**/package-lock.json', 'clients/idlersc/**/*.gradle', 'clients/idlersc/gradle/wrapper/gradle-wrapper.properties') }}
+            ~/.local/share/pnpm/store
+          key: checks-deps-${{ hashFiles('**/*.gradle.kts', 'gradle/**', '**/gradle.properties', '**/*.versions.toml', 'pnpm-lock.yaml', 'clients/idlersc/**/*.gradle', 'clients/idlersc/gradle/wrapper/gradle-wrapper.properties') }}
       # On main the check below runs the tests, strict: here only the build, for the caches.
       - name: Build
         env:
@@ -131,6 +133,7 @@ jobs:
             ~/.gradle/caches/*/generated-gradle-jars
             ~/.gradle/caches/*/kotlin-dsl
             ~/.npm/_cacache
+            ~/.local/share/pnpm/store
           key: ${{ steps.deps.outputs.cache-primary-key }}
       - name: Build cache for the checks
         if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
@@ -188,14 +191,15 @@ jobs:
             ~/.gradle/caches/*/generated-gradle-jars
             ~/.gradle/caches/*/kotlin-dsl
             ~/.npm/_cacache
-          key: checks-deps-${{ hashFiles('**/*.gradle.kts', 'gradle/**', '**/gradle.properties', '**/*.versions.toml', '**/package-lock.json', 'clients/idlersc/**/*.gradle', 'clients/idlersc/gradle/wrapper/gradle-wrapper.properties') }}
+            ~/.local/share/pnpm/store
+          key: checks-deps-${{ hashFiles('**/*.gradle.kts', 'gradle/**', '**/gradle.properties', '**/*.versions.toml', 'pnpm-lock.yaml', 'clients/idlersc/**/*.gradle', 'clients/idlersc/gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: checks-deps-
       - name: Gradle's retries
         run: |
           mkdir -p ~/.gradle
           printf '%s\n' systemProp.org.gradle.internal.repository.max.tentatives=6 \
             systemProp.org.gradle.internal.repository.initial.backoff=5000 >> ~/.gradle/gradle.properties
-      # :web:check runs the module's tests and, through :web:frontend:check, the pages' npm ci, lint, type check and
+      # :web:check runs the module's tests and, through :web:frontend:check, the pages' pnpm install, lint, type check and
       # unit tests (node --test); :web:build bundles the pages into the jar.
       - name: Build
         run: ./gradlew :web:build --continue -Pfastrsc.public
@@ -234,7 +238,8 @@ jobs:
             ~/.gradle/caches/*/generated-gradle-jars
             ~/.gradle/caches/*/kotlin-dsl
             ~/.npm/_cacache
-          key: checks-deps-${{ hashFiles('**/*.gradle.kts', 'gradle/**', '**/gradle.properties', '**/*.versions.toml', '**/package-lock.json', 'clients/idlersc/**/*.gradle', 'clients/idlersc/gradle/wrapper/gradle-wrapper.properties') }}
+            ~/.local/share/pnpm/store
+          key: checks-deps-${{ hashFiles('**/*.gradle.kts', 'gradle/**', '**/gradle.properties', '**/*.versions.toml', 'pnpm-lock.yaml', 'clients/idlersc/**/*.gradle', 'clients/idlersc/gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: checks-deps-
       - name: Gradle's retries
         run: |

@@ -7,6 +7,12 @@ const coins: Items = ItemId.COINS;
 let tally = 0;
 const home = spot();
 const limit = 10;
+const started = bot.now;
+// A number the compiler's checker cannot tell is one: compared with a boolean fact, TypeScript would refuse.
+function zeroOf(): number | undefined {
+    return 0;
+}
+const zero = zeroOf();
 
 function spot(): number {
     return bot.x * 100 + bot.y;
@@ -27,12 +33,12 @@ function score(): number {
         (npc?.hitsPercent ?? 0) > 0,
         (bot.messages.at(-1) ?? "") == "x",
         "Hi" != (bot.messages.at(-1) ?? ""),
-        bot.inCombat == 0,
+        bot.inCombat == zero,
         (bot.messages.at(-1) ?? "") != 1,
         bot.inventory.length > 2,
         bot.menu.length >= 0,
         bot.freeSlots - 1 > tally % 30,
-        bot.count([ItemId.COINS]) >= bot.now % 7,
+        bot.count([ItemId.COINS]) >= turn % 7,
         bot.nearestPlayer?.combatLevel != 40,
         (tree?.x ?? 0) - 1 < 19,
         ((turn % 2 == 0 ? tree : npc)?.x ?? 0) > 3,
@@ -47,19 +53,21 @@ function score(): number {
         bot.combatStyle == "Aggressive",
         bot.prayer(PrayerId.THICK_SKIN),
         bot.messages.length > 0,
-        bot.now - bot.heardAt("wood") < 20,
-        bot.heardAt("Please move to a new area") >= bot.movedAt,
-        bot.movedAt > turn,
+        bot.heardAt("wood")?.after(20).isAfter(bot.now) ?? false,
+        !bot.heardAt("Please move to a new area")?.isBefore(bot.movedAt),
+        bot.movedAt.isAfter(started),
+        bot.now.after(3).isBefore(bot.movedAt.after(turn % 4)),
+        bot.idleLogoutAt?.is(bot.now) ?? false,
         bot.worn.length > 0 && bot.worn[0].worn,
-        bot.now * bot.tickMs > 60000,
+        bot.now.isAfter(started.after(Math.ceil(60000 / bot.tickMs))),
         bot.idleInFights || bot.idleTimeOut > 99,
         poisoned(),
         toldToMove(),
         bot.blocked(bot.x + 1, bot.y),
-        bot.walls.length > turn % 5,
+        bot.walls().length > turn % 5,
         (bot.nearestWall(WallId.DOORFRAME)?.distance ?? 9) < 5,
         ItemId.COINS.value == 1,
-        (ItemDef.byId(bot.now % 20)?.wieldLevel ?? 0) <= bot.level("Attack"),
+        (ItemDef.byId(turn % 20)?.wieldLevel ?? 0) <= bot.level("Attack"),
         ItemDef.byId(5000 + turn) === undefined,
         (bot.item([ItemId.TROUT])?.def.heals ?? 0) > 5,
         bot.item(ItemId.BRONZE_AXE, {worn: true})?.worn ?? false,
@@ -69,7 +77,7 @@ function score(): number {
         tree?.def == SceneryId.TREE_WILLOW,
         tree && bot.sceneryAt(tree.x, tree.y)?.def == tree.def,
         bot.sceneryAt(bot.x, bot.y) ? true : false,
-        (bot.wallAt(bot.x, bot.y, WallId.DOORFRAME)?.def.id ?? -1) >= 0,
+        (bot.wallsAt(bot.x, bot.y, WallId.DOORFRAME)[0]?.def.id ?? -1) >= 0,
         npc ? npc.def.maxHit + npc.def.hits > npc.def.defense : false,
         npc?.sees(bot.x, bot.y) ?? false,
         (bot.nearestNpc(NpcId.BOB)?.shopPrice(ItemId.IRON_AXE) ?? 0) > 50,

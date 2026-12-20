@@ -1,5 +1,5 @@
 import {useState, type MouseEvent, type ReactNode} from "react";
-import {Icon} from "@world3d/ui/icons";
+import {Icon} from "@rsc-map-renderer/world3d/ui/icons.tsx";
 import {type Me, type Realm, type World} from "./api";
 import {FULL, PLAY} from "./content";
 import {RealmSwitch} from "./RealmSwitch";

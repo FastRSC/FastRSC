@@ -1,5 +1,5 @@
 import {useEffect, useRef, useState, useSyncExternalStore} from "react";
-import {Icon, Tooltip, wholeThousands} from "@world3d";
+import {Icon, Tooltip, wholeThousands} from "@rsc-map-renderer/world3d";
 import type {TickTimes} from "./tickTimes";
 import type {WorldInfo} from "./worldApi";
 import {gridLines, nextCeiling} from "./tickScale";

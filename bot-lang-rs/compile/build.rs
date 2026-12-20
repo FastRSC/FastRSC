@@ -13,18 +13,29 @@ const API: &str = "../../web/frontend/src/lab/bots/lang/api.ts";
 const DEFS: &str = "../../web/frontend/src/lab/bots/gamedata/defs.ts";
 
 /// The tables the compiler reads, by the form each has.
-const ARITIES: &[&str] = &["COMMANDS", "ENDS", "BUILTINS", "BOT_METHODS", "MEMBER_METHODS", "MATH", "DEF_LOOKUPS"];
+const ARITIES: &[&str] = &[
+    "COMMANDS",
+    "ENDS",
+    "BUILTINS",
+    "BOT_METHODS",
+    "CPU_METHODS",
+    "MEMBER_METHODS",
+    "MATH",
+    "DEF_LOOKUPS",
+    "COLLECTIONS",
+];
 const SETS: &[&str] = &["BOT_PROPS", "MEMBER_PROPS", "TYPES", "ONE_OR_MANY", "DONE_TYPES", "CONSTANTS", "DEFS"];
 
 /// Each kind of def, in api.ts's `DEF_KINDS` order: its rows, Kimchi's rows of the stock ones it changes, its
-/// constants, and whether its commands are a row's list (an item's) or its two slots.
-const KINDS: &[(&str, &str, &str, &str, bool)] = &[
-    ("item", "ITEM_ROWS", "KIMCHI_ITEM_ROWS", "ITEM_CONSTANTS", true),
-    ("npc", "NPC_ROWS", "KIMCHI_NPC_ROWS", "NPC_CONSTANTS", false),
-    ("scenery", "SCENERY_ROWS", "KIMCHI_SCENERY_ROWS", "SCENERY_CONSTANTS", false),
-    ("wall", "WALL_ROWS", "KIMCHI_WALL_ROWS", "WALL_CONSTANTS", false),
-    ("prayer", "PRAYER_ROWS", "", "PRAYER_CONSTANTS", false),
-    ("spell", "SPELL_ROWS", "", "SPELL_CONSTANTS", false),
+/// constants, whether its commands are a row's list (an item's) or its two slots, and its key in `STOCK`, where Kimchi
+/// has defs of the kind Radium has not.
+const KINDS: &[(&str, &str, &str, &str, bool, &str)] = &[
+    ("item", "ITEM_ROWS", "KIMCHI_ITEM_ROWS", "ITEM_CONSTANTS", true, "items"),
+    ("npc", "NPC_ROWS", "KIMCHI_NPC_ROWS", "NPC_CONSTANTS", false, "npcs"),
+    ("scenery", "SCENERY_ROWS", "KIMCHI_SCENERY_ROWS", "SCENERY_CONSTANTS", false, "scenery"),
+    ("wall", "WALL_ROWS", "KIMCHI_WALL_ROWS", "WALL_CONSTANTS", false, "walls"),
+    ("prayer", "PRAYER_ROWS", "", "PRAYER_CONSTANTS", false, ""),
+    ("spell", "SPELL_ROWS", "", "SPELL_CONSTANTS", false, ""),
 ];
 
 /// A table of defs.ts: its rows, each a line of JSON.
@@ -55,11 +66,23 @@ fn commands(row: &serde_json::Value, list: bool) -> Vec<String> {
     }
 }
 
+/// defs.ts's `STOCK`: of each kind, the stock game's count of defs, past which Kimchi's own are.
+fn stock(src: &str) -> serde_json::Value {
+    let line = src.lines().find_map(|l| l.strip_prefix("export const STOCK = ")).expect("defs.ts has no STOCK");
+    serde_json::from_str(line.trim_end_matches(';')).expect("defs.ts's STOCK, as JSON")
+}
+
 fn defs(src: &str) -> String {
+    let stocks = stock(src);
     let mut out = String::from("pub const DEF_TABLES: &[DefTable] = &[\n");
-    for &(kind, table, kimchi, constants, list) in KINDS {
+    for &(kind, table, kimchi, constants, list, key) in KINDS {
         let all = rows(src, table);
-        out += &format!("    DefTable {{\n        kind: {kind:?},\n        names: &[");
+        let stock = if key.is_empty() {
+            u32::MAX
+        } else {
+            stocks[key].as_u64().unwrap_or_else(|| panic!("defs.ts's STOCK has no {key}")) as u32
+        };
+        out += &format!("    DefTable {{\n        kind: {kind:?},\n        stock: {stock},\n        names: &[");
         for r in &all {
             out += &format!("{:?},", r[0].as_str().expect("a name"));
         }

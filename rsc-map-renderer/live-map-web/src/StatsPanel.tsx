@@ -1,6 +1,6 @@
 import {useState} from "react";
-import {wholeThousands} from "@world3d/numbers";
-import {SkillIcon} from "@world3d/SkillIcon";
+import {wholeThousands} from "@rsc-map-renderer/world3d/numbers.ts";
+import {SkillIcon} from "@rsc-map-renderer/world3d/SkillIcon.tsx";
 import {clientSkillNames, nextLevelAt, statsLayout} from "./statsLayout";
 import "./stats.css";
 

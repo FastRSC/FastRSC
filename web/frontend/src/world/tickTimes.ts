@@ -1,4 +1,4 @@
-import type {WireMemory, WireTickTime} from "@livemap";
+import type {WireMemory, WireTickTime} from "@rsc-map-renderer/livemap";
 
 /** The most ticks and memory records kept: more than the widest graph shows. */
 const KEPT = 512;

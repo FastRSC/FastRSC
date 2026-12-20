@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
-import openrsc.bot.api.eligibility.AccountFacts;
 import openrsc.bot.api.stats.Skill;
 import openrsc.gamedata.ServerData;
 import openrsc.gamedata.data.ItemId;
@@ -33,6 +32,8 @@ public final class GrewIslandRopeSwingTransport implements Transport, Declarativ
     public static final int ROPE_TIED_ID = 663;
 
     public static final int ROPE_ITEM_ID = ItemId.ROPE.id();
+
+    private static final List<Fare> FARE = List.of(Fare.always(new Consumed(ROPE_ITEM_ID, 1)));
     public static final int MIN_AGILITY = 30;
     private static final int ISLAND_X = 664;
 
@@ -129,8 +130,8 @@ public final class GrewIslandRopeSwingTransport implements Transport, Declarativ
     }
 
     @Override
-    public List<Consumed> consumes(AccountFacts account) {
-        return List.of(new Consumed(ItemId.getById(ROPE_ITEM_ID), 1));
+    public List<Fare> fares() {
+        return FARE;
     }
 
     @Override

@@ -18,8 +18,8 @@ import type {
     PlannerAccount,
     PlanRequest,
     PlanResponse,
-} from "@world3d/planner/plannerApi";
-import type {ServerTransport} from "@world3d/sim/demoServer";
+} from "@rsc-map-renderer/world3d/planner/plannerApi.ts";
+import type {ServerTransport} from "@rsc-map-renderer/world3d/sim/demoServer.ts";
 import type {ClientState} from "../own/client.ts";
 import type {Line, Npc, Thing} from "../own/view.ts";
 import type {Command} from "../stock/model.ts";
@@ -48,7 +48,7 @@ export interface RoutePlanner {
     preview(req: PlanRequest): Promise<PlanResponse>;
     account(req: PlanRequest): Promise<PlannerAccount>;
     serverTransports(): Promise<ServerTransport[]>;
-    /** The realm bake's `api/nav/crossings.json`. */
+    /** What the realm's walker file says of its crossings (walkFile.ts). */
     crossings(): Promise<CrossingsFile>;
 }
 
@@ -194,8 +194,8 @@ const FIGHTING = 8;
 
 // The doors and gates any player opens for good with a click, swapped for their open forms by the content plugins'
 // DoorAction.java: :268-270 and :462-464 (the doors), :1161-1170 (the bank doors) and :1199-1210 (the gates).
-const FREE_DOORS = new Set([2, 8]);
-const FREE_GATES = new Set([57, 60, 64]);
+export const FREE_DOORS = new Set([2, 8]);
+export const FREE_GATES = new Set([57, 60, 64]);
 
 /** nav's skill names, in the client's stat order (the bot API's Skill). */
 const SKILLS = [
@@ -975,13 +975,16 @@ export class WalkTo {
     }
 }
 
+/** What the doors are read from: a view's scenery and boundaries. */
+export type DoorView = Pick<WalkView, "scenery" | "boundaries">;
+
 /**
  * The closed door or gate on the step from `a` to the adjacent `b`, a diagonal step's edges included, with the click
  * that opens it (DoorOps.open). A gate's footprint is its definition's, turned by its direction, as the client's own
  * collision places it (clientWorld.ts).
  */
 export function closedDoor(
-    view: WalkView,
+    view: DoorView,
     a: Tile,
     b: Tile,
     objectSize: WalkToDeps["objectSize"],
@@ -1010,8 +1013,34 @@ export function closedDoor(
     return null;
 }
 
+/**
+ * False only where `closedDoor` finds no door: for a step from `a` to `b` none of whose tiles, nor those beside them,
+ * has a free door's boundary or lies under a free gate. Made for the view as it is, with one pass over its scenery, it
+ * spares `closedDoor`'s scenery scans on steps away from any door.
+ */
+export function doorsNear(view: DoorView, objectSize: WalkToDeps["objectSize"]): (a: Tile, b: Tile) => boolean {
+    const gated = new Set<number>();
+    for (const t of view.scenery.values()) {
+        if (!FREE_GATES.has(t.id)) continue;
+        const {w, h} = placed(objectSize(t.id), t.dir ?? 0);
+        for (let x = t.x; x < t.x + w; x++) for (let z = t.y; z < t.y + h; z++) gated.add(tileKey(x, z));
+    }
+    return (a, b) => {
+        for (let x = Math.min(a.x, b.x) - 1; x <= Math.max(a.x, b.x) + 1; x++) {
+            for (let z = Math.min(a.z, b.z) - 1; z <= Math.max(a.z, b.z) + 1; z++) {
+                if (gated.has(tileKey(x, z))) return true;
+                for (let dir = 0; dir < 4; dir++) {
+                    const wall = view.boundaries.get(tileKey(x, z) * 4 + dir);
+                    if (wall && FREE_DOORS.has(wall.id)) return true;
+                }
+            }
+        }
+        return false;
+    };
+}
+
 function onEdge(
-    view: WalkView,
+    view: DoorView,
     ax: number,
     az: number,
     bx: number,
@@ -1028,7 +1057,7 @@ function onEdge(
 }
 
 function diagonalDoorOn(
-    view: WalkView,
+    view: DoorView,
     x: number,
     z: number,
     objectSize: WalkToDeps["objectSize"],
@@ -1042,7 +1071,7 @@ function diagonalDoorOn(
 }
 
 function gateOnEdge(
-    view: WalkView,
+    view: DoorView,
     wx: number,
     wz: number,
     wdir: number,
@@ -1062,7 +1091,7 @@ function gateOnEdge(
 }
 
 /** The scenery whose footprint covers the tile. */
-function covering(view: WalkView, x: number, z: number, objectSize: WalkToDeps["objectSize"]): Thing | null {
+function covering(view: DoorView, x: number, z: number, objectSize: WalkToDeps["objectSize"]): Thing | null {
     const anchored = view.scenery.get(tileKey(x, z));
     if (anchored) return anchored;
     for (const t of view.scenery.values()) {

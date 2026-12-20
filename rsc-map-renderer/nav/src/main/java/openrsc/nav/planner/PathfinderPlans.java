@@ -391,7 +391,11 @@ public final class PathfinderPlans {
         return Math.round(nanos / 10_000.0) / 100.0;
     }
 
-    static AccountFacts probeFacts(ServerData env, AccountInput in) {
+    /**
+     * The account {@code in} describes, carrying its inventory: fresh levels where it names none, and nothing it does
+     * not name. A null {@code in} is a fresh account with nothing.
+     */
+    public static AccountFacts probeFacts(ServerData env, AccountInput in) {
         return probeFacts(env, in, in == null || in.inventory() == null ? Map.of() : in.inventory(), Set.of());
     }
 

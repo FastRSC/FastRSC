@@ -1,7 +1,6 @@
 package openrsc.nav.transports;
 
 import java.util.List;
-import openrsc.bot.api.eligibility.AccountFacts;
 import openrsc.gamedata.data.ItemId;
 import openrsc.gamedata.data.NpcId;
 import openrsc.gamedata.geometry.Point;
@@ -14,7 +13,8 @@ import openrsc.nav.eligibility.Prereq;
  * banana plantation, played by a hand-written script. Luthas pays {@link #FARE} coins for a crate
  * filled with {@link #CRATE_CAPACITY} bananas, as often as asked. The transport never moves the
  * player itself: once the fare is carried, the ships are eligible and far cheaper, and the next plan
- * takes one. Its destination is where that ship would land, one transport per ship.
+ * takes one. Its destination is where that ship would land, one transport per ship. It has no fare: it
+ * earns the coins the ship then takes, so nothing needs funding beforehand.
  *
  * @see <a href="https://gitlab.com/openrsc/openrsc/-/blob/df86308af/server/plugins/com/openrsc/server/plugins/authentic/quests/free/PiratesTreasure.java#L79">PiratesTreasure.onUseLoc</a>
  * @see <a href="https://gitlab.com/openrsc/openrsc/-/blob/df86308af/server/plugins/com/openrsc/server/plugins/authentic/quests/free/PiratesTreasure.java#L275">PiratesTreasure.luthasDialogue</a>
@@ -76,12 +76,6 @@ public final class BananaPlantationTransport implements Transport, DeclarativeTr
     @Override
     public Point destinationFrom(Point from) {
         return Point.of(destX, destY);
-    }
-
-    @Override
-    public List<Consumed> consumes(AccountFacts account) {
-        // It earns the coins the ship then takes, so nothing needs funding beforehand.
-        return List.of();
     }
 
     @Override

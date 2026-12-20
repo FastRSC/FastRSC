@@ -9,6 +9,7 @@ import openrsc.bot.api.Duel;
 import openrsc.bot.api.MutableGameState;
 import openrsc.bot.api.SessionKey;
 import openrsc.bot.api.SessionTick;
+import openrsc.bot.api.Shop;
 import openrsc.bot.api.WindowMove;
 import openrsc.bot.api.WornItem;
 import openrsc.bot.api.container.InventorySlot;
@@ -23,6 +24,8 @@ class BotLiveEncoderWindowsTest {
     private static final int COINS = 10;
     private static final int SHARK = 546;
     private static final int BRONZE_SWORD = 70;
+    private static final int TINDERBOX = 166;
+    private static final int SHOPKEEPER = 55;
 
     private static MutableGameState world() {
         MutableGameState w = new MutableGameState(
@@ -44,7 +47,7 @@ class BotLiveEncoderWindowsTest {
         MutableGameState w = world();
         w.setBankOpen(true);
         assertEquals(
-                new WindowsDto(new WindowsDto.Bank(false, true, false, false, false, false, null), null, null),
+                new WindowsDto(new WindowsDto.Bank(false, true, false, false, false, false, null), null, null, null),
                 BotLiveEncoder.windows(w.freezeTick()));
     }
 
@@ -90,6 +93,45 @@ class BotLiveEncoderWindowsTest {
         assertEquals(
                 WindowMove.PRESETS,
                 BotLiveEncoder.windows(w.freezeTick()).bank().presets().size());
+    }
+
+    @Test
+    void anOpenShopListsItsStockInOrderUnderItsKeepersNameAndIsGoneOnceClosed() {
+        MutableGameState w = world();
+        w.shop().opened(new Shop.ShopNpc(4, SHOPKEEPER, 133, 641, 1), false);
+        w.setShopHeader(true, 40, 130, 3);
+        w.setShopStock(TINDERBOX, 2, 3);
+        w.setShopStock(COINS, 0, 0);
+        w.setShopStock(SHARK, 7, 5);
+        w.setShopScreenOpen(true);
+        assertEquals(
+                new WindowsDto(
+                        null,
+                        new WindowsDto.Shop(
+                                "Shopkeeper",
+                                true,
+                                40,
+                                130,
+                                3,
+                                List.of(
+                                        new WindowsDto.ShopStack(TINDERBOX, 2, 3),
+                                        new WindowsDto.ShopStack(COINS, 0, 0),
+                                        new WindowsDto.ShopStack(SHARK, 7, 5))),
+                        null,
+                        null),
+                BotLiveEncoder.windows(w.freezeTick()));
+
+        w.setShopScreenOpen(false);
+        assertNull(BotLiveEncoder.windows(w.freezeTick()));
+    }
+
+    @Test
+    void aShopWhoseKeeperTheBotDidNotSeeHasNoName() {
+        MutableGameState w = world();
+        w.setShopHeader(false, 100, 60, 1);
+        w.setShopStock(SHARK, 7, 5);
+        w.shop().opened();
+        assertNull(BotLiveEncoder.windows(w.freezeTick()).shop().keeper());
     }
 
     @Test

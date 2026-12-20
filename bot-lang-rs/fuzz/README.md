@@ -1,12 +1,14 @@
 # The bot language's fuzz target
 
 A libFuzzer target, by [cargo-fuzz](https://github.com/rust-fuzz/cargo-fuzz), for the compiler (`../compile`): a script's
-source nobody vouches for, as the lab's editor hands it over. The body is in `src/targets.rs`; `fuzz_targets/` holds the
+files nobody vouches for, as the lab's editor hands them over. The body is in `src/targets.rs`; `fuzz_targets/` holds the
 three-line target.
 
 | Target | What it reads |
 | --- | --- |
-| `bot_compile` | a source, compiled as the library and as a script against the lab's library: no panic, every error's span inside the source and on its characters' UTF-16 boundaries, and what compiles loaded by the runtime without a panic |
+| `bot_compile` | a program's files, compiled as a module and as a script: no panic, every error in one of the files, its span inside that file and on its characters' UTF-16 boundaries, and what compiles loaded by the runtime without a panic |
+
+An input is one file, `main.ts`, or several: each after a line `//@file <path>`, the entry first.
 
 ## Running it
 
@@ -25,7 +27,7 @@ cargo +nightly fuzz run bot_compile corpus/bot_compile seeds/bot_compile -- \
 `cargo +nightly fuzz run bot_compile <file>`. Fix it so the input is refused with errors in the source, and add the input
 as a test beside the code it crashed.
 
-`seeds/bot_compile` holds the compiler snapshot's sources (`../compile/tests/snapshot.json`), which
+`seeds/bot_compile` holds the compiler snapshot's programs (`../compile/tests/snapshot.json`), which
 `../harness/compile-snapshot.ts` writes with it. `../compile/tests/fuzz_seeds.rs` runs the target over its seeds in
 `cargo test`, on the pinned Rust.
 

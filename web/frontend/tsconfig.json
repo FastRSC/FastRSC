@@ -1,6 +1,4 @@
 {
-  // The aliases @world3d and @livemap, into the rsc-map-renderer checkout Gradle names (:web:frontend:renderer).
-  "extends": "./target/renderer/tsconfig.json",
   "compilerOptions": {
     "target": "ES2022",
     "useDefineForClassFields": true,
@@ -18,9 +16,18 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
     "noImplicitOverride": true,
-    "exactOptionalPropertyTypes": false
+    "exactOptionalPropertyTypes": false,
+    // The stock game GUI's assets, which Gradle's :web:frontend:stockAssets copies there.
+    "paths": {"@stock/*": ["./target/stock/*"]}
   },
-  "include": ["src", "vite.config.ts", "renderer.ts"],
+  // The libraries' ambient declarations, which no import reaches.
+  "include": [
+    "src",
+    "vite.config.ts",
+    "labDev.ts",
+    "../../rsc-map-renderer/viewer/src/**/*.d.ts",
+    "../../rsc-map-renderer/live-map-web/src/**/*.d.ts"
+  ],
   // Bot scripts see only the bot API (their own tsconfig), not the website's types.
   "exclude": ["src/lab/bots/scripts"]
 }

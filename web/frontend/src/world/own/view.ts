@@ -167,6 +167,11 @@ const STEPS: readonly (readonly [number, number])[] = [
 
 const key = (x: number, y: number) => x * 65536 + y;
 
+/** One more change counted for a thing's id; none for no thing. */
+function changed(counts: Map<number, number>, id: number | undefined): void {
+    if (id !== undefined) counts.set(id, (counts.get(id) ?? 0) + 1);
+}
+
 /** A decoder of one view encoding: whether it read the packet as one of its own. */
 export type Decoder = (v: OwnView, opcode: number, r: Bytes) => boolean;
 
@@ -190,6 +195,11 @@ export class OwnView {
     readonly scenery = new Map<number, Thing>();
     /** By tile and direction. */
     readonly boundaries = new Map<number, Thing>();
+    /** Counts the changes to `scenery` and `boundaries`. */
+    thingsChanged = 0;
+    /** By a thing's id, counts the changes to `scenery` and to `boundaries` that put one of the id there or took one. */
+    readonly sceneryChanged = new Map<number, number>();
+    readonly boundariesChanged = new Map<number, number>();
     /** By player index, and by the client's NPC index. */
     readonly playerMarks = new Map<number, Marks>();
     readonly npcMarks = new Map<number, Marks>();
@@ -295,7 +305,13 @@ export class OwnView {
 
     /** A client sent no removals keeps the boundaries out of its grid's reach drawn no longer. */
     private pruneBoundaries(): void {
-        for (const [k, b] of this.boundaries) if (!this.withinGrid(b.x, b.y)) this.boundaries.delete(k);
+        for (const [k, b] of this.boundaries) {
+            if (!this.withinGrid(b.x, b.y)) {
+                this.boundaries.delete(k);
+                changed(this.boundariesChanged, b.id);
+                this.thingsChanged++;
+            }
+        }
     }
 
     /** A teleport bubble: whether a telegrab's, then the tile as an offset from where the client stands now. */
@@ -421,12 +437,18 @@ export class OwnView {
     /** A scenery sent: `dir` the custom client's, or null for one the client turns by its landscape's tile. */
     sceneryAt(x: number, y: number, id: number, dir: number | null): void {
         const k = key(x, y);
+        this.thingsChanged++;
+        changed(this.sceneryChanged, this.scenery.get(k)?.id);
+        changed(this.sceneryChanged, id);
         if (id === 60000) this.scenery.delete(k);
         else this.scenery.set(k, {x, y, id, dir: dir ?? tileDirection(x, y)});
     }
 
     boundaryAt(x: number, y: number, id: number, dir: number): void {
         const k = key(x, y) * 4 + (dir & 3);
+        this.thingsChanged++;
+        changed(this.boundariesChanged, this.boundaries.get(k)?.id);
+        changed(this.boundariesChanged, id);
         if (id === 60000) this.boundaries.delete(k);
         else this.boundaries.set(k, {x, y, id, dir});
     }
@@ -454,8 +476,17 @@ export class OwnView {
         const cy = y >> 3;
         const out = (t: Thing) => t.x >> 3 === cx && t.y >> 3 === cy;
         this.itemsCleared(x, y);
-        for (const [k, t] of this.scenery) if (out(t)) this.scenery.delete(k);
-        for (const [k, t] of this.boundaries) if (out(t)) this.boundaries.delete(k);
+        this.thingsChanged++;
+        for (const [k, t] of this.scenery) {
+            if (!out(t)) continue;
+            this.scenery.delete(k);
+            changed(this.sceneryChanged, t.id);
+        }
+        for (const [k, t] of this.boundaries) {
+            if (!out(t)) continue;
+            this.boundaries.delete(k);
+            changed(this.boundariesChanged, t.id);
+        }
     }
 
     /**

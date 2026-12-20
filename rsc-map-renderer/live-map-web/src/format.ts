@@ -42,4 +42,4 @@ export function dayKey(epochMillis: number): string {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-` + String(d.getDate()).padStart(2, "0");
 }
 
-export {thousands} from "@world3d/numbers";
+export {thousands} from "@rsc-map-renderer/world3d/numbers.ts";

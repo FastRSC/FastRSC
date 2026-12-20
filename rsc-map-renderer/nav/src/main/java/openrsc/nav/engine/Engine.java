@@ -44,6 +44,7 @@ import openrsc.gamedata.geometry.Point;
 import openrsc.gamedata.geometry.Rect;
 import openrsc.gamedata.world.CollisionMap;
 import openrsc.nav.BankSite;
+import openrsc.nav.Charge;
 import openrsc.nav.LoadoutSpec;
 import openrsc.nav.Manifest;
 import openrsc.nav.NavInputs;
@@ -121,6 +122,7 @@ public final class Engine implements Planner {
 
     private final int[] prereqOf;
     private final int[] bankNodes;
+    private final List<Point> bankTiles;
     private final int[] bankCosts;
     private final Map<String, Integer> bankByName;
     private final Set<String> bankNames;
@@ -149,20 +151,34 @@ public final class Engine implements Planner {
     private final ScratchPool<Scratch> scratch;
     private final AtomicReferenceArray<BatchRow> batchRows;
 
+    /** What a charged account's danger bases are multiplied by into weight. */
+    private static final int DANGER_SCALE = 100;
+
     private static final int BATCH_ROWS = 1 << 11;
     private static final int BATCH_ROW_MAX_DESTS = 256;
     private final AtomicLong metricBuilds = new AtomicLong();
     private final AtomicLong searches = new AtomicLong();
     private final String graphShape;
+    private final LegSearch search;
 
     /**
      * Builds the graph, the danger map and the routing: seconds on the full map, reported
-     * through {@link LoadProgress}.
+     * through {@link LoadProgress}. Plans price their legs with {@link #hierarchySearch}.
      *
      * @throws IllegalStateException when two banks share a name, or a bank shares one with a declared
      *     transport: a cost override names either
      */
     public Engine(NavInputs in) {
+        this(in, Engine::hierarchySearch);
+    }
+
+    /**
+     * As {@link #Engine(NavInputs)}, plans pricing their legs with the search {@code legSearch} makes.
+     *
+     * @throws IllegalStateException when two banks share a name, or a bank shares one with a declared
+     *     transport: a cost override names either
+     */
+    public Engine(NavInputs in, LegSearch.Factory legSearch) {
         this.serverData = in.serverData();
         LoadProgress.stage("mapping aggressive npcs");
         this.dangerMap = DangerMap.build(serverData.npcSpawns(), serverData::npc, serverData.collisionMap());
@@ -240,24 +256,28 @@ public final class Engine implements Planner {
             siteAt.put(b.tile(), b);
             bankNames.add(b.name());
         }
+        Point[] bankAt = new Point[bankNodes.length];
         for (int i = 0; i < bankNodes.length; i++) {
             bankNodes[i] = graph.bankNode(i);
-            BankSite site = siteAt.get(nodePoint(bankNodes[i]));
+            bankAt[i] = nodePoint(bankNodes[i]);
+            BankSite site = siteAt.get(bankAt[i]);
             if (site == null) {
-                throw new IllegalStateException("bank node " + nodePoint(bankNodes[i]) + " is no bank's stand tile");
+                throw new IllegalStateException("bank node " + bankAt[i] + " is no bank's stand tile");
             }
             bankCosts[i] = site.cost();
             if (openrsc.nav.transports.AllTransports.declares(site.name()) || bankByName.put(site.name(), i) != null) {
                 throw new IllegalStateException("bank name '" + site.name() + "' is not a unique cost-override key");
             }
         }
+        this.bankTiles = List.of(bankAt);
         long t0 = System.nanoTime();
         // Every field a metric can be customized under: each rung with avoidance on (dangerFor's key), and
         // with it off nothing is charged and the plain matrices apply. The routing keeps every arc they need.
         List<DangerField> fields = new ArrayList<>();
         for (int rung = 0; rung <= dangerMap.rungOf(Integer.MAX_VALUE); rung++) {
             int r = rung;
-            fields.add(dangerFields.computeIfAbsent(r << 11 | 100, k -> new DangerField(dangerMap, r, 100)));
+            fields.add(dangerFields.computeIfAbsent(
+                    r << 11 | DANGER_SCALE, k -> new DangerField(dangerMap, r, DANGER_SCALE)));
         }
         boolean[] gated = new boolean[transports.size()];
         for (int i = 0; i < gated.length; i++) {
@@ -292,6 +312,17 @@ public final class Engine implements Planner {
                 graphShape,
                 (System.nanoTime() - t0) / 1_000_000,
                 routing.describe());
+        this.search = legSearch.create(this);
+    }
+
+    /** The search over this engine's own graph: the hierarchy's routes, and the exact walks near a leg's start. */
+    public static LegSearch hierarchySearch(Engine engine) {
+        return engine.new HierarchySearch();
+    }
+
+    /** The banks' stand tiles, in the order per-bank answers are given in. */
+    public List<Point> bankTiles() {
+        return bankTiles;
     }
 
     ClusterGraph graph() {
@@ -304,6 +335,41 @@ public final class Engine implements Planner {
 
     DangerMap dangerMap() {
         return dangerMap;
+    }
+
+    /**
+     * One cluster of the danger map: its first tile, and per tile row by row ({@link ClusterGeometry#CLUSTER_SIZE} a
+     * side) the base a step onto it is charged, the combat level from which it is not, {@code 0} and {@code 0} for
+     * none, and the combat level from which an aggressor picks no target there, {@code 0} for none and {@code 0xFFFF}
+     * for any level, which no charge reflects.
+     *
+     * @see <a href="https://gitlab.com/openrsc/openrsc/-/blob/df86308af/server/src/com/openrsc/server/model/entity/npc/NpcBehavior.java#L387-L388">NpcBehavior.canAggro</a>
+     * @see <a href="https://gitlab.com/openrsc/openrsc/-/blob/df86308af/server/src/com/openrsc/server/model/entity/npc/NpcBehavior.java#L380-L382">NpcBehavior.aggressiveCheck</a>
+     */
+    public record DangerPlane(int x0, int y0, short[] base, short[] ceiling, short[] exposure) {}
+
+    /** The danger map's clusters that have danger or exposure, in cluster order. */
+    public List<DangerPlane> dangerPlanes() {
+        List<DangerPlane> planes = new ArrayList<>();
+        int cells = ClusterGeometry.CLUSTER_SIZE * ClusterGeometry.CLUSTER_SIZE;
+        for (int c = 0; c < dangerMap.clusterCount(); c++) {
+            short[] base = dangerMap.baseCells(c);
+            short[] exposure = dangerMap.exposureCells(c);
+            if (base != null || exposure != null) {
+                planes.add(new DangerPlane(
+                        ClusterGeometry.minX(c),
+                        ClusterGeometry.minY(c),
+                        base == null ? new short[cells] : base.clone(),
+                        base == null ? new short[cells] : dangerMap.ceilCells(c).clone(),
+                        exposure == null ? new short[cells] : exposure.clone()));
+            }
+        }
+        return planes;
+    }
+
+    /** The danger map's rung ladder: the distinct aggression thresholds, ascending. */
+    public int[] dangerLadder() {
+        return dangerMap.ladder.clone();
     }
 
     Routing routing() {
@@ -379,6 +445,11 @@ public final class Engine implements Planner {
         boolean relaxed;
 
         private Klass klassB;
+        /**
+         * The terms a plan's funded shape draws its gates' items under where a bank stop opens nothing the pack
+         * shuts, made when first asked for.
+         */
+        LegSearch.@Nullable Terms fundedTerms;
         /** Whether banking only adds transports: every one the carried class may use, the banked class may too. */
         boolean bankedSuperset;
         /**
@@ -429,6 +500,7 @@ public final class Engine implements Planner {
             bankedKnown = from.bankedKnown;
             relaxed = from.relaxed;
             klassB = from.klassB;
+            fundedTerms = from.fundedTerms;
             bankedSuperset = from.bankedSuperset;
             inventory = from.inventory;
             bank = from.bank;
@@ -947,7 +1019,7 @@ public final class Engine implements Planner {
     }
 
     private DangerField dangerFor(RouteContext facts, NavPolicy policy) {
-        int scale = policy.chargesDanger(facts.account().stats()) ? 100 : 0;
+        int scale = dangerScale(policy, facts.account().stats());
         // By rung, not level: every bot between two thresholds shares one field. Nothing is charged with
         // a policy that spares the account, so there every bot is rung 0.
         int rung = scale == 0 ? 0 : dangerMap.rungOf(facts.account().stats().combatLevel());
@@ -982,7 +1054,7 @@ public final class Engine implements Planner {
      * One leg priced through the hierarchy: its weight, the time of the route the weight chose, and
      * the query that priced it, which {@link Engine#chain(Comp)} asks again only when the steps are wanted.
      */
-    private static final class Comp {
+    private static final class Comp implements LegSearch.Priced {
         long cost = Long.MAX_VALUE;
         long time = Long.MAX_VALUE;
 
@@ -995,6 +1067,16 @@ public final class Engine implements Planner {
 
         /** The bank a leg starts or ends at, as its index into {@code bankNodes}; -1 for none. */
         int bank = -1;
+
+        @Override
+        public long weight() {
+            return cost;
+        }
+
+        @Override
+        public long time() {
+            return time;
+        }
     }
 
     /**
@@ -1030,7 +1112,7 @@ public final class Engine implements Planner {
      * and a class that held one would keep it alive. For the same reason it holds its metric only
      * weakly while the engine's store keeps metrics: the store's budget bounds them, not the memos.
      */
-    private static final class Klass {
+    private static final class Klass implements LegSearch.Terms {
         final boolean[] canUse;
         final int[] tCosts;
         final DangerField danger;
@@ -1062,6 +1144,21 @@ public final class Engine implements Planner {
             this.parent = parent;
             this.key = MetricKey.of(
                     elig, danger, tCosts, tCosts == owner.baseCosts ? owner.baseCostsHash : owner.costsHash(tCosts));
+        }
+
+        @Override
+        public boolean[] canUse() {
+            return canUse;
+        }
+
+        @Override
+        public int[] costs() {
+            return tCosts;
+        }
+
+        @Override
+        public DangerClass dangerClass() {
+            return danger.dangerClass();
         }
 
         /**
@@ -1149,14 +1246,18 @@ public final class Engine implements Planner {
         return new Klass(this, canUse, tCosts, danger);
     }
 
-    private Klass bankedKlass(Resolved r, boolean[] canUseB, int[] tCostsB, DangerField danger) {
-        Klass b = r.klassB;
-        if (b != null && b.danger == danger && Arrays.equals(b.canUse, canUseB) && Arrays.equals(b.tCosts, tCostsB)) {
+    private LegSearch.Terms fundedTerms(
+            Resolved r, boolean[] canUseB, int[] tCostsB, DangerClass danger, LegSearch.Terms carried) {
+        LegSearch.Terms b = r.fundedTerms;
+        if (b != null
+                && b.dangerClass().equals(danger)
+                && Arrays.equals(b.canUse(), canUseB)
+                && Arrays.equals(b.costs(), tCostsB)) {
             return b;
         }
-        Klass k = new Klass(this, canUseB, tCostsB, danger, r.klass);
+        LegSearch.Terms k = search.terms(canUseB, tCostsB, danger, carried);
         if (b == null) {
-            r.klassB = k;
+            r.fundedTerms = k;
         }
         return k;
     }
@@ -1637,6 +1738,136 @@ public final class Engine implements Planner {
         return s.chainToBank(m, c.bank);
     }
 
+    /** {@code raw}, a chain of a leg that starts at {@code start}, as links: each hop's entry is read off the link before. */
+    private List<LegSearch.Link> linksOf(List<int[]> raw, Point start) {
+        List<LegSearch.Link> out = new ArrayList<>(raw.size());
+        Point prev = start;
+        for (int[] link : raw) {
+            int node = link[0];
+            int tag = link[1];
+            Point at = nodePoint(node);
+            if (tag >= 0) {
+                Point entry = entryTileOf(tag, prev);
+                out.add(new LegSearch.Link(at, tag, entry, landingTileOf(tag, entry, at), null));
+            } else if (tag == TAG_BOUNDARY) {
+                out.add(new LegSearch.Link(at, LegSearch.Link.NONE, null, null, spanOf(node)));
+            } else {
+                out.add(LegSearch.Link.waypoint(at));
+            }
+            prev = at;
+        }
+        return out;
+    }
+
+    /** A direct leg: the local window's exact walk where {@code links} is empty, else the hierarchy's route. */
+    private record DirectLeg(Point from, Point goal, long weight, long time, List<LegSearch.Link> links)
+            implements LegSearch.Priced {}
+
+    /**
+     * Tile to tile: the local window's exact walk unless the hierarchy's is a different route, ranked at the lighter
+     * of the two weights, as {@link #priceTile} chooses. Null when neither reaches.
+     */
+    private @Nullable DirectLeg directLeg(Point from, Point goal, Klass k) {
+        long tileBest = Long.MAX_VALUE;
+        long tileTime = Long.MAX_VALUE;
+        LocalField local = localField(from, goal, k.danger);
+        if (local != null && local.weight(goal.x(), goal.y()) != Integer.MAX_VALUE) {
+            tileBest = local.weight(goal.x(), goal.y());
+            tileTime = local.time(goal.x(), goal.y());
+        }
+        Comp comp = tileToGoal(from, goal, k);
+        if (tileBest == Long.MAX_VALUE && comp.cost == Long.MAX_VALUE) {
+            return null;
+        }
+        boolean exact = tileBest != Long.MAX_VALUE;
+        boolean lighter = comp.cost < tileBest || (comp.cost == tileBest && comp.time < tileTime);
+        List<int[]> chain = lighter ? chain(comp) : null;
+        long different = lighter && exact ? differentRouteTime(from, goal, chain, comp.time, tileBest, k.danger) : -1;
+        if (lighter && (!exact || different >= 0)) {
+            return new DirectLeg(from, goal, comp.cost, exact ? different : comp.time, linksOf(chain, from));
+        }
+        return new DirectLeg(from, goal, Math.min(tileBest, comp.cost), tileTime, List.of());
+    }
+
+    /** The field of {@code danger}: {@code hint} when it is that field. */
+    private DangerField fieldOf(DangerClass danger, @Nullable DangerField hint) {
+        if (hint != null && hint.dangerClass().equals(danger)) {
+            return hint;
+        }
+        int rung = danger.scale() == 0 ? 0 : dangerMap.rungOf(danger.gate());
+        return dangerFields.computeIfAbsent(
+                rung << 11 | danger.scale(), k -> new DangerField(dangerMap, rung, danger.scale()));
+    }
+
+    /**
+     * The search over this engine's graph and routing. Terms are {@link Klass}es: the thread's resolved account's
+     * own where they are its, else new ones.
+     */
+    private final class HierarchySearch implements LegSearch {
+
+        @Override
+        public Terms terms(boolean[] canUse, int[] costs, DangerClass danger, @Nullable Terms from) {
+            if (from instanceof Klass parent) {
+                return new Klass(Engine.this, canUse, costs, fieldOf(danger, parent.danger), parent);
+            }
+            Resolved r = resolveTl.get().current;
+            DangerField field = fieldOf(danger, r == null ? null : r.danger);
+            if (r != null
+                    && r.klassB != null
+                    && r.klassB.canUse == canUse
+                    && r.klassB.tCosts == costs
+                    && r.klassB.danger == field) {
+                return r.klassB;
+            }
+            return klassFor(canUse, costs, field);
+        }
+
+        @Override
+        public @Nullable Point entryTile(Point from, Area area, Terms terms) {
+            Klass k = (Klass) terms;
+            return Engine.this.entryTile(from, area, k, k.danger, scratch.get().search());
+        }
+
+        @Override
+        public Priced[] fromTile(Point from, Terms terms) {
+            return tileToBanks(from, (Klass) terms);
+        }
+
+        @Override
+        public Priced[] toGoal(Point goal, Terms terms) {
+            return banksToGoal(goal, (Klass) terms);
+        }
+
+        @Override
+        public @Nullable Priced direct(Point from, Point goal, Terms terms) {
+            return directLeg(from, goal, (Klass) terms);
+        }
+
+        @Override
+        public Steps steps(Priced leg) {
+            if (leg instanceof DirectLeg d) {
+                return new Steps(d.links(), d.weight(), d.time());
+            }
+            Comp c = (Comp) leg;
+            List<int[]> raw = chain(c);
+            if (raw == null) {
+                throw new IllegalArgumentException("an unreachable leg has no steps");
+            }
+            return new Steps(linksOf(raw, c.fromTile != null ? c.fromTile : bankTiles.get(c.bank)), c.cost, c.time);
+        }
+
+        @Override
+        public long reportedTime(Priced direct, long quoted) {
+            DirectLeg d = (DirectLeg) direct;
+            // The local window's walk is reported as walked, as an estimate reports it.
+            if (!d.links().isEmpty()) {
+                return quoted;
+            }
+            long walked = plainLocalTime(d.from(), d.goal());
+            return walked != Long.MAX_VALUE ? walked : quoted;
+        }
+    }
+
     private final ConcurrentHashMap<EligKey, Boolean> eligClassesSeen = new ConcurrentHashMap<>();
 
     /** How many query scratch sets were ever made, and how many of them a thread holds outside any query. */
@@ -1741,6 +1972,56 @@ public final class Engine implements Planner {
         return resolve(account, policy).danger.rawPenaltyAt(x, y);
     }
 
+    /**
+     * The tiles {@link Planner#exposure} names for {@code account} under {@code policy}. This engine breaks no ties
+     * by them: its own {@link #exposure} is {@link Exposure#NONE}.
+     */
+    public Exposure exposureOf(AccountFacts account, NavPolicy policy) {
+        if (!dangerMap.anyExposure()) {
+            return Exposure.NONE;
+        }
+        int gate = dangerClass(account, policy).gate();
+        DangerMap map = dangerMap;
+        return new Exposure() {
+            @Override
+            public boolean at(int x, int y) {
+                int c = ClusterGeometry.clusterOf(x, y);
+                if (c < 0 || c >= map.clusterCount() || !map.exposesIn(c, gate)) {
+                    return false;
+                }
+                int idx = (y - ClusterGeometry.minY(c)) * ClusterGeometry.CLUSTER_SIZE + (x - ClusterGeometry.minX(c));
+                return map.exposesAt(c, idx, gate);
+            }
+
+            @Override
+            public boolean anyIn(Rect box) {
+                // Cluster by cluster: a floor's last row of clusters is short of the others.
+                for (int y = box.minY(); y <= box.maxY(); ) {
+                    int row = ClusterGeometry.clusterOf(box.minX(), y);
+                    for (int x = box.minX(); x <= box.maxX(); ) {
+                        int c = ClusterGeometry.clusterOf(x, y);
+                        if (c < map.clusterCount() && map.exposesIn(c, gate)) {
+                            return true;
+                        }
+                        int next = ClusterGeometry.maxX(c);
+                        if (next <= x) {
+                            break;
+                        }
+                        x = next;
+                    }
+                    int next = Math.min(
+                            ClusterGeometry.maxY(row),
+                            (Math.floorDiv(y, CollisionMap.FLOOR_HEIGHT) + 1) * CollisionMap.FLOOR_HEIGHT);
+                    if (next <= y) {
+                        break;
+                    }
+                    y = next;
+                }
+                return false;
+            }
+        };
+    }
+
     @Override
     public DangerCharge dangerCharge(AccountFacts account, NavPolicy policy) {
         DangerField danger = resolve(account, policy).danger;
@@ -1826,6 +2107,48 @@ public final class Engine implements Planner {
                             kept));
         }
         return out;
+    }
+
+    /**
+     * The landscape objects {@code statics} names as {@link #nearest}'s candidates, each by its index among every
+     * object of its ids: a function of the kind and ids alone, so one index names one object in every query.
+     */
+    public StaticCandidates staticCandidates(StaticTargets statics) {
+        return new StaticCandidates(staticTargets.select(statics));
+    }
+
+    /** The candidates of one {@link StaticTargets} query ({@link #staticCandidates}). */
+    public static final class StaticCandidates {
+        private final StaticTargetTables.Targets targets;
+
+        private StaticCandidates(StaticTargetTables.Targets targets) {
+            this.targets = targets;
+        }
+
+        /** How many objects its ids name, those it excepts too: each a candidate index below it. */
+        public int count() {
+            return targets.total();
+        }
+
+        /** The indexes of the candidates the query excepts, ascending. */
+        public int[] excepted() {
+            return targets.excluded().clone();
+        }
+
+        /** Whether the query excepts every candidate. */
+        public boolean isEmpty() {
+            return targets.isEmpty();
+        }
+
+        /** The tiles candidate {@code index} is engaged from, as {@code y * CollisionMap.WIDTH + x}. */
+        public int[] engage(int index) {
+            return targets.engage(index).clone();
+        }
+
+        /** Candidate {@code index} as {@link #nearest} answers it, reached in {@code time}. */
+        public Nearest nearest(int index, TravelTime time) {
+            return targets.nearest(index, time);
+        }
     }
 
     @Override
@@ -2542,8 +2865,10 @@ public final class Engine implements Planner {
             return -1;
         }
         // A route that takes a transport is a different route by construction.
-        if (!hopsOf(chain).isEmpty()) {
-            return chainTime;
+        for (int[] link : chain) {
+            if (link[1] >= 0) {
+                return chainTime;
+            }
         }
         int x0 = goal.x();
         int y0 = goal.y();
@@ -3178,6 +3503,11 @@ public final class Engine implements Planner {
         return new Tracer(map, graph).trace(from, route);
     }
 
+    /** {@link #trace} before its runs are pulled straight: every tile the walk through the route's steps crosses. */
+    public TracedRoute traceUnpulled(Point from, Route route) {
+        return new Tracer(map, graph).trace(from, route, false);
+    }
+
     @Override
     public @Nullable Leg walk(Point from, Area to) {
         try (ScratchPool.Lease<Scratch> lease = scratch.open()) {
@@ -3408,13 +3738,13 @@ public final class Engine implements Planner {
         }
         Area goalArea = (Area) request.dest();
         Resolved r = resolve(request.account(), request.policy());
-        Point goal = entryTile(from, goalArea, r.klass, r.danger, scratch.get().search());
+        DangerClass danger = r.danger.dangerClass();
+        Point goal = search.entryTile(from, goalArea, search.terms(r.canUse, r.tCosts, danger, null));
         if (goal == null || !map.inBounds(goal.x(), goal.y())) {
             return Ranked.none();
         }
 
         RouteContext facts = r.facts;
-        DangerField danger = r.danger;
         boolean[] canUse = r.canUse.clone();
         int[] tCosts = r.tCosts;
         LoadoutSpec loadout = request.loadout();
@@ -3438,7 +3768,8 @@ public final class Engine implements Planner {
         // Every bank shape starts with a walk to a bank under this class and a stop, so a direct route
         // lighter than the lightest such pair beats them all, whatever the rest would cost.
         boolean stopsCannotWin = directOk
-                && direct.cost < cheapestStop(from, klassFor(canUse, tCosts, danger), stopCosts(request.policy()));
+                && direct.cost
+                        < cheapestStop(from, search.terms(canUse, tCosts, danger, null), stopCosts(request.policy()));
         if (stopsCannotWin) {
             planStopSkips.incrementAndGet();
         }
@@ -3472,12 +3803,8 @@ public final class Engine implements Planner {
         if (funded != null && funded.beats(bestC)) {
             bestC = funded;
         }
-        if (bestC != null && bestC.chain.isEmpty() && bestC.bankChainIndex < 0) {
-            // The local window's walk is reported as walked, as an estimate reports it.
-            long walked = plainLocalTime(from, goal);
-            if (walked != Long.MAX_VALUE) {
-                bestC.time = walked;
-            }
+        if (bestC != null && bestC.direct != null) {
+            bestC.time = search.reportedTime(bestC.direct, bestC.time);
         }
         if (bestC != null) {
             if (bestC.time == Long.MAX_VALUE || bestC.time >= Integer.MAX_VALUE) {
@@ -3492,12 +3819,12 @@ public final class Engine implements Planner {
      * The lightest walk from {@code from} to a bank under {@code k} plus that bank's stop;
      * {@code Long.MAX_VALUE} when none.
      */
-    private long cheapestStop(Point from, Klass k, int[] stops) {
+    private long cheapestStop(Point from, LegSearch.Terms k, int[] stops) {
         long best = Long.MAX_VALUE;
-        Comp[] toBank = tileToBanks(from, k);
+        LegSearch.Priced[] toBank = search.fromTile(from, k);
         for (int i = 0; i < toBank.length; i++) {
-            if (toBank[i].cost != Long.MAX_VALUE) {
-                best = Math.min(best, toBank[i].cost + stops[i]);
+            if (toBank[i].weight() != Long.MAX_VALUE) {
+                best = Math.min(best, toBank[i].weight() + stops[i]);
             }
         }
         return best;
@@ -3517,7 +3844,10 @@ public final class Engine implements Planner {
         int bankChainIndex2 = -1;
 
         Manifest stopManifest2;
-        List<int[]> chain = new ArrayList<>();
+        List<LegSearch.Link> chain = new ArrayList<>();
+
+        /** The leg a direct shape is; null for a bank shape. */
+        LegSearch.@Nullable Priced direct;
 
         /** Where in {@link #chain} the stop is; 0 when it is the start tile, -1 for none. */
         int bankChainIndex = -1;
@@ -3532,9 +3862,9 @@ public final class Engine implements Planner {
     }
 
     /** {@code c}'s chain read off once it is whole: its hops, its ledger, and the fares of them all. */
-    private void seal(Candidate c, AccountFacts account) {
+    private void seal(Candidate c, AccountFacts account, NavPolicy policy) {
         c.hopOrder = hopsOf(c.chain);
-        c.ledger = new Ledger(c.chain, account);
+        c.ledger = new Ledger(c.chain, account, policy);
         c.debits = c.ledger.total();
     }
 
@@ -3548,14 +3878,16 @@ public final class Engine implements Planner {
      * {@code k} have paid; a stop at index 0 is the start tile, ahead of every hop, a cast from it included.
      */
     private final class Ledger {
-        private final List<int[]> chain;
+        private final List<LegSearch.Link> chain;
         private final List<Map<Integer, Long>> fares;
+        private final AccountFacts account;
 
-        Ledger(List<int[]> chain, AccountFacts account) {
+        Ledger(List<LegSearch.Link> chain, AccountFacts account, NavPolicy policy) {
             this.chain = chain;
+            this.account = account;
             this.fares = new ArrayList<>(chain.size());
-            for (int[] link : chain) {
-                fares.add(link[1] < 0 ? Map.of() : fareOf(link[1], account));
+            for (LegSearch.Link link : chain) {
+                fares.add(link.hop() ? fareOf(link.transport(), account, policy) : Map.of());
             }
         }
 
@@ -3594,8 +3926,9 @@ public final class Engine implements Planner {
             Map<Integer, Long> spent = new HashMap<>();
             for (int i = from; i < to && i < fares.size(); i++) {
                 for (Map.Entry<Integer, Long> f : fares.get(i).entrySet()) {
-                    if (spent.merge(f.getKey(), f.getValue(), Long::sum) > purse.count(f.getKey())) {
-                        return chain.get(i)[1];
+                    if (spent.merge(f.getKey(), f.getValue(), Long::sum)
+                            > Charge.held(f.getKey(), purse, account.cacheValues())) {
+                        return chain.get(i).transport();
                     }
                 }
             }
@@ -3607,7 +3940,7 @@ public final class Engine implements Planner {
             IntArrayList out = new IntArrayList();
             for (int i = 0; i < fares.size(); i++) {
                 if (fares.get(i).containsKey(id)) {
-                    out.add(chain.get(i)[1]);
+                    out.add(chain.get(i).transport());
                 }
             }
             return out;
@@ -3641,7 +3974,7 @@ public final class Engine implements Planner {
         int overdrawn = -1;
         int room = 0;
         for (int i = from; i < to && i < c.chain.size(); i++) {
-            int tag = c.chain.get(i)[1];
+            int tag = c.chain.get(i).transport();
             if (tag < 0) {
                 continue;
             }
@@ -3664,7 +3997,10 @@ public final class Engine implements Planner {
             }
             Map<Integer, Long> fare = c.ledger.fareAt(i);
             for (Map.Entry<Integer, Long> f : fare.entrySet()) {
-                if (overdrawn < 0 && pack.count(f.getKey()) < f.getValue()) {
+                int id = f.getKey();
+                long have = Charge.held(id, pack, account.cacheValues())
+                        - (Charge.of(id) != null ? c.ledger.spent(0, i).getOrDefault(id, 0L) : 0L);
+                if (overdrawn < 0 && have < f.getValue()) {
                     overdrawn = tag;
                 }
             }
@@ -3687,15 +4023,15 @@ public final class Engine implements Planner {
     private @Nullable IntSet fareViolation(
             Candidate c, RouteContext facts, Inventory pack, LoadoutSpec loadout, boolean loadoutRepairable) {
         IntSet overdrawn = new IntOpenHashSet();
-        c.debits.forEach((item, n) -> {
-            if (n > pack.count(item)) {
-                overdrawn.add((int) item);
+        c.debits.forEach((id, n) -> {
+            if (n > Charge.held(id, pack, facts.account().cacheValues())) {
+                overdrawn.add((int) id);
             }
         });
         IntSet hops = new IntOpenHashSet();
         for (int tIdx : c.hopOrder) {
             for (Transport.Consumed d : transports.get(tIdx).consumes(facts.account())) {
-                if (overdrawn.isEmpty() || overdrawn.contains(d.item().id())) {
+                if (overdrawn.isEmpty() || overdrawn.contains(d.id())) {
                     hops.add(tIdx);
                 }
             }
@@ -3716,7 +4052,7 @@ public final class Engine implements Planner {
      */
     private @Nullable Candidate repairFares(
             RouteContext facts,
-            DangerField danger,
+            DangerClass danger,
             boolean[] canUse,
             int[] tCosts,
             Point from,
@@ -3762,35 +4098,19 @@ public final class Engine implements Planner {
         return null;
     }
 
-    private Candidate directCandidate(
-            RouteContext facts, DangerField danger, boolean[] canUse, int[] tCosts, Point from, Point goal) {
-        long tileBest = Long.MAX_VALUE;
-        long tileTime = Long.MAX_VALUE;
-        LocalField local = localField(from, goal, danger);
-        if (local != null && local.weight(goal.x(), goal.y()) != Integer.MAX_VALUE) {
-            tileBest = local.weight(goal.x(), goal.y());
-            tileTime = local.time(goal.x(), goal.y());
-        }
-        Comp comp = tileToGoal(from, goal, klassFor(canUse, tCosts, danger));
-        if (tileBest == Long.MAX_VALUE && comp.cost == Long.MAX_VALUE) {
+    private @Nullable Candidate directCandidate(
+            RouteContext facts, DangerClass danger, boolean[] canUse, int[] tCosts, Point from, Point goal) {
+        LegSearch.Priced leg = search.direct(from, goal, search.terms(canUse, tCosts, danger, null));
+        if (leg == null) {
             return null;
         }
+        LegSearch.Steps steps = search.steps(leg);
         Candidate c = new Candidate();
-        // The same choice priceTile makes: the exact walk unless the hierarchy's is a different route, ranked
-        // at the lighter of the two weights, the regime every shape is ranked in.
-        boolean exact = tileBest != Long.MAX_VALUE;
-        boolean lighter = comp.cost < tileBest || (comp.cost == tileBest && comp.time < tileTime);
-        List<int[]> chain = lighter ? chain(comp) : null;
-        long different = lighter && exact ? differentRouteTime(from, goal, chain, comp.time, tileBest, danger) : -1;
-        if (lighter && (!exact || different >= 0)) {
-            c.cost = (int) comp.cost;
-            c.time = exact ? different : comp.time;
-            c.chain = chain;
-        } else {
-            c.cost = (int) Math.min(tileBest, comp.cost);
-            c.time = tileTime;
-        }
-        seal(c, facts.account());
+        c.cost = (int) steps.weight();
+        c.time = steps.time();
+        c.chain = steps.links();
+        c.direct = leg;
+        seal(c, facts.account(), facts.policy());
         return c;
     }
 
@@ -3814,7 +4134,16 @@ public final class Engine implements Planner {
         }
         List<LoadoutSpec.Requirement> out =
                 new ArrayList<>(loadout.requirements().size());
-        Map<Integer, Long> owed = new LinkedHashMap<>(debits);
+        Map<Integer, Long> owed = new LinkedHashMap<>();
+        debits.forEach((id, n) -> {
+            // A charge is paid from the item that holds it, which no band counts it in.
+            if (Charge.of(id) == null) {
+                owed.put(id, n);
+            }
+        });
+        if (owed.isEmpty()) {
+            return loadout;
+        }
         for (LoadoutSpec.Requirement r : loadout.requirements()) {
             // A fare is paid in the item, never in its notes.
             if (r instanceof LoadoutSpec.Item it && !it.noted()) {
@@ -3846,7 +4175,7 @@ public final class Engine implements Planner {
     private Candidate fundedCandidate(
             PlanRequest request,
             Resolved r,
-            DangerField danger,
+            DangerClass danger,
             boolean[] canUse,
             int[] tCosts,
             Point from,
@@ -3861,15 +4190,15 @@ public final class Engine implements Planner {
         if (!r.relaxed && !fareStarved) {
             return null;
         }
-        Klass klassB;
+        LegSearch.Terms carried = search.terms(canUse, tCosts, danger, null);
+        LegSearch.Terms klassB;
         if (r.relaxed) {
-            klassB = r.klassB;
+            klassB = search.terms(r.klassB.canUse, r.klassB.tCosts, danger, null);
         } else {
             boolean[] canUseB = r.canUseBanked.clone();
-            klassB = bankedKlass(r, canUseB, costsFor(request.policy(), canUseB), danger);
+            klassB = fundedTerms(r, canUseB, costsFor(request.policy(), canUseB), danger, carried);
         }
-        Klass carried = klassFor(canUse, tCosts, danger);
-        Comp[] toBank0 = tileToBanks(from, carried);
+        LegSearch.Priced[] toBank0 = search.fromTile(from, carried);
         int[] stops = stopCosts(request.policy());
 
         PriorityQueue<Attempt> open = new PriorityQueue<>(Attempt.LIGHTEST);
@@ -3945,7 +4274,8 @@ public final class Engine implements Planner {
      *
      * @param open the carried class's vector as the account has it, which decides which hops need a grant
      */
-    private record Attempt(Closures closed, boolean[] open, Klass carried, Klass granted, BankPair pair) {
+    private record Attempt(
+            Closures closed, boolean[] open, LegSearch.Terms carried, LegSearch.Terms granted, BankPair pair) {
         static final Comparator<Attempt> LIGHTEST =
                 Comparator.<Attempt>comparingLong(a -> a.pair.weight()).thenComparingLong(a -> a.pair.time());
     }
@@ -3954,28 +4284,28 @@ public final class Engine implements Planner {
             Closures closed,
             boolean[] canUse0,
             int[] tCosts,
-            Klass carried0,
-            Klass granted0,
-            DangerField danger,
+            LegSearch.Terms carried0,
+            LegSearch.Terms granted0,
+            DangerClass danger,
             Point from,
             Point goal,
-            Comp[] toBank0,
+            LegSearch.Priced[] toBank0,
             int[] stops) {
         boolean[] canUse = canUse0;
-        Klass carried = carried0;
-        Comp[] toBank = toBank0;
+        LegSearch.Terms carried = carried0;
+        LegSearch.Priced[] toBank = toBank0;
         boolean[] narrowed = narrowed(canUse0, closed.carried());
         if (narrowed != null) {
             canUse = narrowed;
-            carried = new Klass(this, canUse, tCosts, danger, carried0);
-            toBank = tileToBanks(from, carried);
+            carried = search.terms(canUse, tCosts, danger, carried0);
+            toBank = search.fromTile(from, carried);
         }
-        Klass granted = granted0;
-        narrowed = narrowed(granted0.canUse, closed.granted());
+        LegSearch.Terms granted = granted0;
+        narrowed = narrowed(granted0.canUse(), closed.granted());
         if (narrowed != null) {
-            granted = new Klass(this, narrowed, granted0.tCosts, danger, granted0);
+            granted = search.terms(narrowed, granted0.costs(), danger, granted0);
         }
-        BankPair pair = bestBankPair(toBank, banksToGoal(goal, granted), stops);
+        BankPair pair = bestBankPair(toBank, search.toGoal(goal, granted), stops);
         return pair == null ? null : new Attempt(closed, canUse0, carried, granted, pair);
     }
 
@@ -4021,14 +4351,9 @@ public final class Engine implements Planner {
      * the gated section. Where it fails, it names what to close.
      */
     private Repair repairFunded(
-            PlanRequest request, Resolved r, DangerField danger, Attempt a, Point from, Point goal) {
+            PlanRequest request, Resolved r, DangerClass danger, Attempt a, Point from, Point goal) {
         RouteContext facts = r.facts;
-        Candidate c = assemble(
-                a.pair().weight(),
-                a.pair().time(),
-                request.account(),
-                chain(a.pair().to()),
-                chain(a.pair().on()));
+        Candidate c = assemble(quote(a.pair(), stopCosts(request.policy())), request);
         Inventory pack = request.account().inventory();
         Bank bank = request.account().bank();
 
@@ -4051,6 +4376,10 @@ public final class Engine implements Planner {
         }
         for (Map.Entry<Integer, Long> e : c.debits.entrySet()) {
             int id = e.getKey();
+            if (Charge.of(id) != null) {
+                // A stop draws no charge: the leg in pays from the pack, the walk past the stop from what it leaves.
+                continue;
+            }
             // The fare and the loadout's own floor for the item, from what the bank has left after the gates'.
             long shortfall =
                     e.getValue() + loadoutMin(request.loadout(), id) - pack.count(id) - grants.getOrDefault(id, 0L);
@@ -4372,7 +4701,7 @@ public final class Engine implements Planner {
     private Candidate depositShape(
             PlanRequest request,
             Resolved r,
-            DangerField danger,
+            DangerClass danger,
             Attempt a,
             Inventory pack,
             Bank bank,
@@ -4393,18 +4722,18 @@ public final class Engine implements Planner {
         List<Inventory> classPacks = new ArrayList<>(3);
         classPacks.add(withFareFloat(leaves, pack, bank, request.account()));
         classPacks.add(owed);
-        Comp[] midComp = tileToBanks(nodePoint(bankNodes[withdraw.bank()]), a.granted());
+        LegSearch.Priced[] midComp = search.fromTile(bankTiles.get(withdraw.bank()), a.granted());
         int[] stops = stopCosts(request.policy());
         BankPair deposit = null;
-        Comp[] backComp = null;
+        LegSearch.Priced[] backComp = null;
         for (int k = 0; k < classPacks.size(); k++) {
             Inventory classPack = classPacks.get(k);
-            Klass settled = settledKlass(r, request.policy(), danger, classPack, a.carried());
-            boolean[] narrowed = narrowed(settled.canUse, a.closed().granted());
+            LegSearch.Terms settled = settledTerms(r, request.policy(), danger, classPack, a.carried());
+            boolean[] narrowed = narrowed(settled.canUse(), a.closed().granted());
             if (narrowed != null) {
-                settled = new Klass(this, narrowed, settled.tCosts, danger, settled);
+                settled = search.terms(narrowed, settled.costs(), danger, settled);
             }
-            backComp = banksToGoal(goal, settled);
+            backComp = search.toGoal(goal, settled);
             deposit = bestBankPair(midComp, backComp, stops);
             if (deposit != null) {
                 break;
@@ -4421,15 +4750,15 @@ public final class Engine implements Planner {
         if (deposit == null) {
             return null;
         }
-        long toWithdraw = withdraw.to().cost + stops[withdraw.bank()];
-        long toWithdrawTime = withdraw.to().time + stops[withdraw.bank()];
+        LegSearch.Steps in = search.steps(withdraw.to());
+        Quote on = quote(deposit, stops);
         Candidate c = assemble(
-                toWithdraw + deposit.weight(),
-                toWithdrawTime + deposit.time(),
-                request.account(),
-                chain(withdraw.to()),
-                chain(deposit.to()),
-                chain(deposit.on()));
+                in.weight() + stops[withdraw.bank()] + on.weight(),
+                in.time() + stops[withdraw.bank()] + on.time(),
+                request,
+                in.links(),
+                on.to().links(),
+                on.on().links());
         if (deposit.bank() == withdraw.bank()) {
             // Both stops at one booth are one visit to it.
             c.cost -= stops[deposit.bank()];
@@ -4437,13 +4766,16 @@ public final class Engine implements Planner {
         }
         LinkedHashMap<Integer, Long> grants = new LinkedHashMap<>();
         for (int i = c.bankChainIndex + 1; i <= c.bankChainIndex2; i++) {
-            int tag = c.chain.get(i)[1];
+            int tag = c.chain.get(i).transport();
             if (tag >= 0 && !canUse[tag] && !grantFor(tag, facts, pack, bank, grants)) {
                 return null;
             }
         }
         Map<Integer, Long> debits = c.debits;
         for (Map.Entry<Integer, Long> e : debits.entrySet()) {
+            if (Charge.of(e.getKey()) != null) {
+                continue;
+            }
             long have = pack.count(e.getKey()) + grants.getOrDefault(e.getKey(), 0L);
             long shortfall = e.getValue() - have;
             if (shortfall > 0) {
@@ -4508,12 +4840,13 @@ public final class Engine implements Planner {
      * whose stop settles the arrival loadout with the fares still owed folded in.
      */
     private @Nullable Candidate depositOnly(
-            PlanRequest request, Attempt a, Inventory pack, Bank bank, Point from, Comp[] backComp) {
-        BankPair pair = bestBankPair(tileToBanks(from, a.carried()), backComp, stopCosts(request.policy()));
+            PlanRequest request, Attempt a, Inventory pack, Bank bank, Point from, LegSearch.Priced[] backComp) {
+        int[] stops = stopCosts(request.policy());
+        BankPair pair = bestBankPair(search.fromTile(from, a.carried()), backComp, stops);
         if (pair == null) {
             return null;
         }
-        Candidate c = assemble(pair.weight(), pair.time(), request.account(), chain(pair.to()), chain(pair.on()));
+        Candidate c = assemble(quote(pair, stops), request);
         if (c.ledger.firstOverdrawn(0, pastStop(c.bankChainIndex), pack) >= 0) {
             return null;
         }
@@ -4531,7 +4864,10 @@ public final class Engine implements Planner {
         LinkedHashSet<Integer> fares = new LinkedHashSet<>();
         for (Transport t : transports) {
             for (Transport.Consumed d : t.consumes(account)) {
-                fares.add(d.item().id());
+                // A charge is not an item a stop can hold more of.
+                if (d.charge() == null) {
+                    fares.add(d.id());
+                }
             }
         }
         return fareFloat(settled, pack, bank, fares, serverData);
@@ -4596,7 +4932,7 @@ public final class Engine implements Planner {
         boolean melee = false;
         boolean meals = false;
         for (int i = from; i < to && i < c.chain.size(); i++) {
-            int tag = c.chain.get(i)[1];
+            int tag = c.chain.get(i).transport();
             if (tag < 0) {
                 continue;
             }
@@ -4762,7 +5098,7 @@ public final class Engine implements Planner {
         IntArrayList hops = new IntArrayList();
         int free = 30 - leaving.usedSlots();
         for (int i = chainIndex <= 0 ? 0 : chainIndex + 1; i < c.chain.size(); i++) {
-            int tag = c.chain.get(i)[1];
+            int tag = c.chain.get(i).transport();
             if (tag < 0 || hops.contains(tag)) {
                 continue;
             }
@@ -4926,7 +5262,7 @@ public final class Engine implements Planner {
     private Candidate bankViaCandidate(
             PlanRequest request,
             Resolved r,
-            DangerField danger,
+            DangerClass danger,
             boolean[] canUse,
             int[] tCosts,
             Point from,
@@ -4936,14 +5272,14 @@ public final class Engine implements Planner {
             return null;
         }
         // The leg on is priced under the class of the pack the stop leaves: banking a credential closes its gates.
-        Klass outbound = klassFor(canUse, tCosts, danger);
-        Klass settled = settledKlass(r, request.policy(), danger, settle.projected(), outbound);
-        BankPair pair =
-                bestBankPair(tileToBanks(from, outbound), banksToGoal(goal, settled), stopCosts(request.policy()));
+        LegSearch.Terms outbound = search.terms(canUse, tCosts, danger, null);
+        LegSearch.Terms settled = settledTerms(r, request.policy(), danger, settle.projected(), outbound);
+        int[] stops = stopCosts(request.policy());
+        BankPair pair = bestBankPair(search.fromTile(from, outbound), search.toGoal(goal, settled), stops);
         if (pair == null) {
             return null;
         }
-        Candidate c = assemble(pair.weight(), pair.time(), request.account(), chain(pair.to()), chain(pair.on()));
+        Candidate c = assemble(quote(pair, stops), request);
         Inventory pack = request.account().inventory();
         if (c.ledger.firstOverdrawn(0, pastStop(c.bankChainIndex), pack) < 0) {
             Inventory atStop = projectPack(pack, Map.of(), c.ledger.before(c.bankChainIndex));
@@ -4961,20 +5297,31 @@ public final class Engine implements Planner {
     }
 
     /** A bank, the lightest leg to it and on from it, and the weight and time of both with its stop. */
-    private record BankPair(int bank, Comp to, Comp on, long weight, long time) {}
+    private record BankPair(int bank, LegSearch.Priced to, LegSearch.Priced on, long weight, long time) {}
+
+    /** A chosen pair's legs as walked, and their weight and time with the stop: what the shape quotes. */
+    private record Quote(LegSearch.Steps to, LegSearch.Steps on, long weight, long time) {}
+
+    /** {@code pair} quoted at its legs' own prices, which {@link LegSearch#steps} reads off their routes. */
+    private Quote quote(BankPair pair, int[] stops) {
+        LegSearch.Steps to = search.steps(pair.to());
+        LegSearch.Steps on = search.steps(pair.on());
+        int stop = stops[pair.bank()];
+        return new Quote(to, on, to.weight() + stop + on.weight(), to.time() + stop + on.time());
+    }
 
     /**
      * The lightest of every bank's leg in, stop and leg on, the quicker on a tie; null when no bank has
      * both legs. The legs are index-aligned with {@code bankNodes}.
      */
-    private static @Nullable BankPair bestBankPair(Comp[] to, Comp[] on, int[] stops) {
+    private static @Nullable BankPair bestBankPair(LegSearch.Priced[] to, LegSearch.Priced[] on, int[] stops) {
         BankPair best = null;
         for (int i = 0; i < to.length; i++) {
-            if (to[i].cost == Long.MAX_VALUE || on[i].cost == Long.MAX_VALUE) {
+            if (to[i].weight() == Long.MAX_VALUE || on[i].weight() == Long.MAX_VALUE) {
                 continue;
             }
-            long weight = to[i].cost + stops[i] + on[i].cost;
-            long time = to[i].time + stops[i] + on[i].time;
+            long weight = to[i].weight() + stops[i] + on[i].weight();
+            long time = to[i].time() + stops[i] + on[i].time();
             if (best == null || weight < best.weight() || (weight == best.weight() && time < best.time())) {
                 best = new BankPair(i, to[i], on[i], weight, time);
             }
@@ -4982,19 +5329,23 @@ public final class Engine implements Planner {
         return best;
     }
 
+    private Candidate assemble(Quote q, PlanRequest request) {
+        return assemble(q.weight(), q.time(), request, q.to().links(), q.on().links());
+    }
+
     /**
      * A candidate over {@code legs}, each starting at the bank the one before ends at: the first join is
      * its stop, the second its second stop.
      */
     @SafeVarargs
-    private Candidate assemble(long cost, long time, AccountFacts account, List<int[]>... legs) {
+    private Candidate assemble(long cost, long time, PlanRequest request, List<LegSearch.Link>... legs) {
         Candidate c = new Candidate();
         c.cost = (int) cost;
         c.time = time;
         c.chain.addAll(legs[0]);
-        if (c.chain.size() == 1 && c.chain.getFirst()[1] >= 0) {
+        if (c.chain.size() == 1 && c.chain.getFirst().hop()) {
             // A leg in that is one cast landing on the bank: index 0 is the start tile, so the stop gets its own.
-            c.chain.add(new int[] {c.chain.getFirst()[0], -1});
+            c.chain.add(LegSearch.Link.waypoint(c.chain.getFirst().at()));
         }
         for (int l = 1; l < legs.length; l++) {
             if (l == 1) {
@@ -5004,7 +5355,7 @@ public final class Engine implements Planner {
             }
             appendLeg(c.chain, legs[l]);
         }
-        seal(c, account);
+        seal(c, request.account(), request.policy());
         return c;
     }
 
@@ -5013,21 +5364,22 @@ public final class Engine implements Planner {
      * the leg in: only the facts that read the pack are read again. An all-eligible probe bypasses the
      * gates here as on the leg in.
      */
-    private Klass settledKlass(Resolved r, NavPolicy policy, DangerField danger, Inventory projected, Klass parent) {
+    private LegSearch.Terms settledTerms(
+            Resolved r, NavPolicy policy, DangerClass danger, Inventory projected, LegSearch.Terms parent) {
         if (policy.assumeAllEligible()) {
             boolean[] all = allEligible(policy);
-            return new Klass(this, all, costsFor(policy, all), danger, parent);
+            return search.terms(all, costsFor(policy, all), danger, parent);
         }
         RouteContext settledFacts = r.facts.withAccount(r.facts.account().withInventory(projected));
         ClassEntry c = classOfFacts(packFactBits(settledFacts, r.factBits));
         if (!policy.costOverrides().isEmpty()) {
             boolean[] canUse2 = c.canUse().clone();
-            return new Klass(this, canUse2, costsFor(policy, canUse2), danger, parent);
+            return search.terms(canUse2, costsFor(policy, canUse2), danger, parent);
         }
-        if (c.canUse() == parent.canUse) {
+        if (c.canUse() == parent.canUse()) {
             return parent;
         }
-        return new Klass(this, c.canUse(), baseCosts, danger, c.elig(), parent);
+        return search.terms(c.canUse(), baseCosts, danger, parent);
     }
 
     /**
@@ -5035,19 +5387,19 @@ public final class Engine implements Planner {
      * it repeats that node; a head that opens with a cast from that tile, or that is another node the
      * search seeded from it, is kept.
      */
-    private static void appendLeg(List<int[]> chain, List<int[]> leg) {
-        int[] head = leg.getFirst();
-        boolean repeats = head[1] < 0 && head[0] == chain.getLast()[0];
+    private static void appendLeg(List<LegSearch.Link> chain, List<LegSearch.Link> leg) {
+        LegSearch.Link head = leg.getFirst();
+        boolean repeats = !head.hop() && head.at().equals(chain.getLast().at());
         for (int i = repeats ? 1 : 0; i < leg.size(); i++) {
             chain.add(leg.get(i));
         }
     }
 
-    private List<Integer> hopsOf(List<int[]> chain) {
+    private static List<Integer> hopsOf(List<LegSearch.Link> chain) {
         List<Integer> hops = new ArrayList<>();
-        for (int[] link : chain) {
-            if (link[1] >= 0) {
-                hops.add(link[1]);
+        for (LegSearch.Link link : chain) {
+            if (link.hop()) {
+                hops.add(link.transport());
             }
         }
         return hops;
@@ -5072,6 +5424,7 @@ public final class Engine implements Planner {
         AccountFacts account = request.account();
         NavPolicy policy = request.policy();
         Map<Integer, Long> drawn = new HashMap<>();
+        Map<Integer, Long> charged = new HashMap<>();
         for (Route.Step step : route.steps()) {
             Inventory pack = step.pack();
             if (step instanceof Route.Hop hop) {
@@ -5079,6 +5432,16 @@ public final class Engine implements Planner {
                     return hop.transport() + " is shut to its pack " + pack.slots();
                 }
                 for (Map.Entry<Integer, Long> fare : hop.fare().entrySet()) {
+                    Charge charge = Charge.of(fare.getKey());
+                    if (charge != null) {
+                        long left = charge.held(pack, account.cacheValues()) - charged.getOrDefault(fare.getKey(), 0L);
+                        if (left < fare.getValue()) {
+                            return hop.transport() + " costs " + fare.getValue() + " " + Charge.nameOf(fare.getKey())
+                                    + ", its pack holds " + left;
+                        }
+                        charged.merge(fare.getKey(), fare.getValue(), Long::sum);
+                        continue;
+                    }
                     if (pack.count(NoteForm.UNNOTED, fare.getKey()) < fare.getValue()) {
                         return hop.transport() + " costs " + fare.getValue() + " of item " + fare.getKey()
                                 + ", the pack holds " + pack.count(NoteForm.UNNOTED, fare.getKey());
@@ -5125,12 +5488,31 @@ public final class Engine implements Planner {
      * a plain trip over them enters its plans.
      *
      * @param canUse per transport, in registry order, whether the account may take it
-     * @param danger whether its plans charge danger
      * @param priced whether the policy prices a transport or a bank stop apart from its own cost
      * @param canUseBanked per transport, what it may take after a stop at a bank, where that opens one its pack shuts;
      *     else null
+     * @param danger what its walks are charged for danger
      */
-    public record RoutingClass(boolean[] canUse, boolean danger, boolean priced, boolean @Nullable [] canUseBanked) {}
+    public record RoutingClass(
+            boolean[] canUse, boolean priced, boolean @Nullable [] canUseBanked, DangerClass danger) {}
+
+    /**
+     * A walk's danger class: a tile threatens the account where the tile's ceiling is above {@code gate}, the least
+     * combat level of its rung ({@link #dangerPlanes}), and a step onto such a tile is charged the tile's base times
+     * {@code scale} in weight, deci-ticks; 0 charges nothing.
+     */
+    public record DangerClass(int gate, int scale) {}
+
+    /** {@code account}'s danger class under {@code policy}: its own rung, whether it is charged or not. */
+    public DangerClass dangerClass(AccountFacts account, NavPolicy policy) {
+        Stats stats = account.stats();
+        return new DangerClass(
+                dangerMap.representativeCl(dangerMap.rungOf(stats.combatLevel())), dangerScale(policy, stats));
+    }
+
+    private static int dangerScale(NavPolicy policy, Stats stats) {
+        return policy.chargesDanger(stats) ? DANGER_SCALE : 0;
+    }
 
     /**
      * Per tile of {@code banks}, the deci-ticks a stop at the bank standing there takes under no cost overrides; -1 for
@@ -5139,7 +5521,7 @@ public final class Engine implements Planner {
     public int[] stopCostsAt(List<Point> banks) {
         Map<Point, Integer> at = new HashMap<>();
         for (int i = 0; i < bankNodes.length; i++) {
-            at.put(nodePoint(bankNodes[i]), bankCosts[i]);
+            at.put(bankTiles.get(i), bankCosts[i]);
         }
         int[] out = new int[banks.size()];
         for (int i = 0; i < out.length; i++) {
@@ -5156,16 +5538,35 @@ public final class Engine implements Planner {
     /** The routing class of {@code account} under {@code policy}. */
     public RoutingClass routingClass(AccountFacts account, NavPolicy policy) {
         Resolved r = resolve(account, policy);
-        boolean opens = false;
+        boolean[] banked = null;
         if (bankNodes.length > 0 && !policy.assumeAllEligible()) {
             ensureBanked(r, policy);
-            opens = r.relaxed;
+            if (r.relaxed) {
+                // What the bank opens, under the policy's prohibits and lifts as the account's own set is.
+                boolean[] b = r.canUseBanked.clone();
+                costsFor(policy, b);
+                for (int i = 0; i < b.length && banked == null; i++) {
+                    if (b[i] && !r.canUse[i]) {
+                        banked = b;
+                    }
+                }
+            }
         }
-        return new RoutingClass(
-                r.canUse.clone(),
-                r.danger.anyDanger(),
-                !policy.costOverrides().isEmpty(),
-                opens ? r.canUseBanked.clone() : null);
+        return new RoutingClass(r.canUse.clone(), priced(policy), banked, dangerClass(account, policy));
+    }
+
+    /**
+     * Whether {@code policy} prices a transport or a bank stop off its base cost; a prohibit or a lift does not. A
+     * lookup once the policy's overrides were read.
+     *
+     * @throws IllegalArgumentException where {@link #check} would
+     */
+    public boolean priced(NavPolicy policy) {
+        if (policy.costOverrides().isEmpty()) {
+            return false;
+        }
+        Overrides ov = overridesOf(policy.costOverrides());
+        return ov.costs() != baseCosts || ov.stops() != bankCosts;
     }
 
     /** A place on a route another planner found over this engine's transports, for {@link #assemble}. */
@@ -5194,7 +5595,7 @@ public final class Engine implements Planner {
             switch (w) {
                 case Waypoint.Walk(Point at) -> steps.add(new Route.Cross(Rect.of(at, at), pack));
                 case Waypoint.Take(int tag, Point entry, Point landing) -> {
-                    Map<Integer, Long> fare = fareOf(tag, request.account());
+                    Map<Integer, Long> fare = fareOf(tag, request.account(), request.policy());
                     Set<Integer> wears = transports.get(tag).wornGate(pack, serverData);
                     pack = Packs.wear(pack, wears, serverData);
                     steps.add(new Route.Hop(names[tag], entry, landing, fare, wears, pack));
@@ -5219,47 +5620,33 @@ public final class Engine implements Planner {
             if (stop2AtStart) {
                 leaving = Packs.apply(leaving, c.stopManifest2, serverData);
             }
-            addStop(steps, new Route.BankStop(nodePoint(c.chain.get(0)[0]), pack, leaving));
+            addStop(steps, new Route.BankStop(c.chain.get(0).at(), pack, leaving));
             pack = leaving;
         }
         // A cast from the start tile rides on the chain's root, which the loop below never visits either.
-        int[] seed = c.chain.isEmpty() ? null : c.chain.get(0);
-        if (seed != null && seed[1] >= 0) {
-            int tag0 = seed[1];
-            Map<Integer, Long> fare0 = fareOf(tag0, request.account());
-            Point from0 = request.from();
+        LegSearch.Link seed = c.chain.isEmpty() ? null : c.chain.get(0);
+        if (seed != null && seed.hop()) {
+            int tag0 = seed.transport();
+            Map<Integer, Long> fare0 = fareOf(tag0, request.account(), request.policy());
             Set<Integer> wears0 = transports.get(tag0).wornGate(pack, serverData);
             pack = Packs.wear(pack, wears0, serverData);
-            steps.add(new Route.Hop(
-                    names[tag0], from0, landingTileOf(tag0, from0, nodePoint(seed[0])), fare0, wears0, pack));
+            steps.add(new Route.Hop(names[tag0], seed.entry(), seed.landing(), fare0, wears0, pack));
             pack = Packs.consume(pack, fare0, serverData);
         }
         for (int i = 1; i < c.chain.size(); i++) {
-            int[] link = c.chain.get(i);
-            int node = link[0];
-            int tag = link[1];
+            LegSearch.Link link = c.chain.get(i);
+            int tag = link.transport();
             boolean stop1 = c.bankChainIndex >= 0 && i == c.bankChainIndex && c.stopManifest != null;
             boolean stop2 = c.bankChainIndex2 >= 0 && i == c.bankChainIndex2 && c.stopManifest2 != null;
-            if (tag < 0 && tag != TAG_BOUNDARY && !stop1 && !stop2) {
-                continue;
-            }
             if (tag >= 0) {
-                Point hopEntry = entryTileOf(tag, nodePoint(prevNode(c, i)));
-                Map<Integer, Long> fare = fareOf(tag, request.account());
+                Map<Integer, Long> fare = fareOf(tag, request.account(), request.policy());
                 // The hop's pack wears the crossing's gate, so a step says what is on the body.
                 Set<Integer> wears = transports.get(tag).wornGate(pack, serverData);
                 pack = Packs.wear(pack, wears, serverData);
-                steps.add(new Route.Hop(
-                        names[tag],
-                        hopEntry,
-                        landingTileOf(tag, hopEntry, nodePoint(c.chain.get(i)[0])),
-                        fare,
-                        wears,
-                        pack));
+                steps.add(new Route.Hop(names[tag], link.entry(), link.landing(), fare, wears, pack));
                 pack = Packs.consume(pack, fare, serverData);
-            } else if (tag == TAG_BOUNDARY) {
-                // A seam crossing; a move inside a cluster is the hierarchy's scaffolding, not a waypoint.
-                steps.add(new Route.Cross(spanOf(node), pack));
+            } else if (link.span() != null) {
+                steps.add(new Route.Cross(link.span(), pack));
             }
             if (stop1 || stop2) {
                 Inventory leaving = pack;
@@ -5269,7 +5656,7 @@ public final class Engine implements Planner {
                 if (stop2) {
                     leaving = Packs.apply(leaving, c.stopManifest2, serverData);
                 }
-                addStop(steps, new Route.BankStop(nodePoint(node), pack, leaving));
+                addStop(steps, new Route.BankStop(link.at(), pack, leaving));
                 pack = leaving;
             }
         }
@@ -5317,16 +5704,21 @@ public final class Engine implements Planner {
         return nodeFallback;
     }
 
-    private Map<Integer, Long> fareOf(int tIdx, AccountFacts account) {
+    /**
+     * What one use of transport {@code tIdx} spends from {@code account}, per id. A charge is left out where
+     * {@code policy} opens the transport whatever its gate says: the gate is what holds the item, and so the
+     * charges.
+     */
+    private Map<Integer, Long> fareOf(int tIdx, AccountFacts account, NavPolicy policy) {
         Map<Integer, Long> fare = new LinkedHashMap<>();
+        boolean opened = policy.assumeAllEligible() || lifted(policy, tIdx);
         for (Transport.Consumed d : transports.get(tIdx).consumes(account)) {
-            fare.merge(d.item().id(), d.count(), Long::sum);
+            if (opened && d.charge() != null) {
+                continue;
+            }
+            fare.merge(d.id(), d.count(), Long::sum);
         }
         return fare;
-    }
-
-    private int prevNode(Candidate c, int i) {
-        return c.chain.get(i - 1)[0];
     }
 
     private Point nodePoint(int node) {

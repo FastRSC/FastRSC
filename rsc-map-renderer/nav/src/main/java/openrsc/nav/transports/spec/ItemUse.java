@@ -3,7 +3,6 @@ package openrsc.nav.transports.spec;
 import java.util.ArrayList;
 import java.util.List;
 import openrsc.gamedata.ServerData;
-import openrsc.gamedata.data.ItemId;
 import openrsc.gamedata.geometry.Point;
 import openrsc.gamedata.geometry.Rect;
 import openrsc.gamedata.world.CollisionMap;
@@ -61,7 +60,7 @@ public record ItemUse(
                         cost,
                         gate,
                         List.of(),
-                        consumed ? List.of(new Transport.Consumed(ItemId.getById(itemId), 1)) : List.of())
+                        consumed ? List.of(new Transport.Consumed(itemId, 1)) : List.of())
                 .withPlacement(id));
     }
 }

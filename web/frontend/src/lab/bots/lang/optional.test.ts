@@ -1,26 +1,27 @@
 import assert from "node:assert/strict";
 import {test} from "node:test";
-import {readFileSync} from "node:fs";
 import {fileURLToPath} from "node:url";
 import ts from "typescript";
 import type {Packet} from "../world.ts";
-import {compile} from "./compiler.ts";
+import {compileModules} from "./compiler.ts";
 import type {Compiled} from "./ir.ts";
 import {defName} from "../gamedata/index.ts";
-import {start, tick, type Handle, type Host, type TickResult, type Value} from "./run.ts";
+import {start, tick} from "./machine.ts";
+import type {Handle, Host, TickResult, Value} from "./value.ts";
+
+/** `src` compiled as a script alone. */
+const alone = (src: string) => compileModules(new Map([["script.ts", src]]), "script.ts");
 
 const SCRIPTS = new URL("../scripts/", import.meta.url);
 
-function compiled(src: string, lib: Compiled | null): Compiled {
-    const r = compile(src, lib);
+function compiled(src: string): Compiled {
+    const r = alone(src);
     if (!r.ok) assert.fail(r.errors.map((e) => `${src.slice(e.at, e.end)}: ${e.message}`).join("\n"));
     return r.program;
 }
 
-const LIB = compiled(readFileSync(new URL("library.ts", SCRIPTS), "utf8"), null);
-
 function refused(src: string): string[] {
-    const r = compile(src, LIB);
+    const r = alone(src);
     return r.ok ? [] : r.errors.map((e) => `${src.slice(e.at, e.end)}: ${e.message}`);
 }
 
@@ -74,11 +75,11 @@ function hostOf(trees: Seen[], menu: string[]): Host {
 
 /** Ticks of `src` over the same world: what each sent, or its fault, and each warning's why. */
 function run(src: string, trees: Seen[], menu: string[] = [], ticks = 1): string[] {
-    const p = compiled(src, LIB);
+    const p = compiled(src);
     const host = hostOf(trees, menu);
-    const s = start(p, LIB, host);
+    const s = start(p, host);
     const out: string[] = [];
-    for (let i = 0; i < ticks; i++) out.push(said(tick(p, LIB, s.state, s.consts, host)));
+    for (let i = 0; i < ticks; i++) out.push(said(tick(p, s.state, s.consts, host)));
     return out;
 }
 
@@ -96,7 +97,7 @@ const TREES = [
 
 const BEST = `export function onTick(): Action {
     let best: Scenery | undefined = undefined;
-    for (const s of bot.scenery) if (best == undefined || s.distance < best.distance) best = s;
+    for (const s of bot.scenery()) if (best == undefined || s.distance < best.distance) best = s;
     return best ? bot.interact(best) : done(WARNING);
 }
 `;
@@ -110,7 +111,7 @@ const KEPT = `let kept: Scenery | undefined;
 let ticks = 0;
 function nearest(): Scenery | undefined {
     let best: Scenery | undefined;
-    for (const s of bot.scenery) if (!best || s.distance < best!.distance) best = s;
+    for (const s of bot.scenery()) if (!best || s.distance < best!.distance) best = s;
     return best;
 }
 export function onTick(): Action {
@@ -149,8 +150,8 @@ void test("an option menu's choice kept as text, or undefined", () => {
 });
 
 const CHAIN = `export function onTick(): Action {
-    const far = bot.scenery.at(3);
-    const near = bot.scenery.at(1);
+    const far = bot.scenery().at(3);
+    const near = bot.scenery().at(1);
     return (far?.distance ?? 9) > 5 && near?.distance == 2 ? bot.interact(near!) : done(WARNING);
 }
 `;
@@ -194,7 +195,7 @@ void test("undefined faults where TypeScript would throw, and where == and === w
 
 void test("the forms that stay refused say what to write", () => {
     const wrap = (body: string, more = "") => `${more}export function onTick(): Action {\n${body}\n}\n`;
-    assert.deepEqual(refused(wrap("const s = bot.scenery;\nreturn s?.[0] ? done() : done();")), [
+    assert.deepEqual(refused(wrap("const s = bot.scenery();\nreturn s?.[0] ? done() : done();")), [
         "s?.[0]: Write a?.at(i) for a?.[i].",
     ]);
     assert.deepEqual(refused(wrap("return bot?.x == 1 ? done() : done();")), [
@@ -230,7 +231,7 @@ function typeErrors(sources: string[]): string[] {
         noEmit: true,
         types: [],
     };
-    const p = ts.createProgram([...files.keys(), `${dir}fastrsc.d.ts`], options, host);
+    const p = ts.createProgram([...files.keys(), `${dir}bot.d.ts`], options, host);
     return ts.getPreEmitDiagnostics(p).map((d) => ts.flattenDiagnosticMessageText(d.messageText, "\n"));
 }
 

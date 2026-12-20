@@ -5,9 +5,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import openrsc.bot.api.eligibility.AccountFacts;
 import openrsc.bot.api.stats.Skill;
-import openrsc.gamedata.data.ItemId;
 import openrsc.gamedata.geometry.Point;
 import openrsc.nav.Transport;
 import openrsc.nav.eligibility.EligibilityInputs.Fact;
@@ -90,10 +88,10 @@ public final class SpellLocTransport implements Transport, DeclarativeTransport 
     }
 
     @Override
-    public List<Consumed> consumes(AccountFacts account) {
-        var out = new ArrayList<Consumed>(runes.size());
+    public List<Fare> fares() {
+        var out = new ArrayList<Fare>(runes.size());
         for (var e : runes.entrySet()) {
-            out.add(new Consumed(ItemId.getById(e.getKey()), e.getValue()));
+            out.add(Fare.always(new Consumed(e.getKey(), e.getValue())));
         }
         return out;
     }

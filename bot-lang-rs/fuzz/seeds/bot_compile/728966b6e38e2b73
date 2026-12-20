@@ -1,0 +1,4 @@
+export const scriptConfig = {lab: {start: {x: 1, y: 2}, kimchi: {bank: [{item: ItemId.DRAGON_WOODCUTTING_AXE, amount: 1}]}}};
+export function onTick(): Action {
+    return idle();
+}

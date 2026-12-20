@@ -1,0 +1,11 @@
+//@file scripts/main.ts
+import {s, add} from "../lib/kinds";
+export function onTick(): Action {
+    return add() ? idle() : done();
+}
+//@file lib/kinds.ts
+export let s = "a";
+export function add(): boolean {
+    s += 1;
+    return true;
+}

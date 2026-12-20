@@ -20,6 +20,7 @@ export type IconName =
     | "npc"
     | "pin"
     | "cube"
+    | "eye"
     | "alert"
     | "chat";
 
@@ -98,6 +99,12 @@ const PATHS: Record<IconName, ReactElement> = {
         <>
             <path d="M8 2 13.5 5v6L8 14 2.5 11V5z" />
             <path d="M2.5 5 8 8l5.5-3M8 8v6" />
+        </>
+    ),
+    eye: (
+        <>
+            <path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z" />
+            <circle cx="8" cy="8" r="2" />
         </>
     ),
     alert: (

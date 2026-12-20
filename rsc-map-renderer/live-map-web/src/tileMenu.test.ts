@@ -23,18 +23,20 @@ void test("a tile menu opens the menu with a bot selected or none, the bot's act
     assert.equal(botMenu({selectedBot: "a", useItem: {id: 1}}), true);
 });
 
-void test("a tile menu is asked for the tile with its z absolute, its entries yellow and after the bot's", () => {
-    const asked: {x: number; z: number; floor: number}[] = [];
+void test("a tile menu is asked for the tile with its z absolute and what is on it, its entries yellow and after the bot's", () => {
+    const asked: unknown[] = [];
+    const ghost = {kind: "npc", name: "Man", npcId: 11, serverIndex: 7, inCombat: false, ghost: true};
     const entries = tileMenuEntries(
-        (tile) => {
-            asked.push(tile);
+        (tile, under) => {
+            asked.push(tile, under);
             return teleport();
         },
         120,
         500,
         2,
+        ghost,
     );
-    assert.deepEqual(asked, [{x: 120, z: 500 + 2 * 944, floor: 2}]);
+    assert.deepEqual(asked, [{x: 120, z: 500 + 2 * 944, floor: 2}, ghost]);
     assert.deepEqual(entries, [{verb: "Teleport", target: "here", tcolor: "#ff0", prio: TILE_MENU_PRIO, run}]);
-    assert.deepEqual(tileMenuEntries(undefined, 120, 500, 0), []);
+    assert.deepEqual(tileMenuEntries(undefined, 120, 500, 0, null), []);
 });

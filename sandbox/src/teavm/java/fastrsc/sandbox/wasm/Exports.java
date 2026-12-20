@@ -218,6 +218,42 @@ public final class Exports {
         });
     }
 
+    /** The NPC at {@code index} killed by no player's hand: {@code {}} or {@code {"refused"}}. */
+    @JSExport
+    public static JSPromise<JSString> labKillNpc(int index) {
+        return JSPromise.callAsync(() -> {
+            try {
+                return JSString.valueOf(world().labKillNpc(index));
+            } catch (java.util.concurrent.TimeoutException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+    }
+
+    /** The NPC at {@code index}, waiting to respawn, respawned now: {@code {}} or {@code {"refused"}}. */
+    @JSExport
+    public static JSPromise<JSString> labRespawnNpc(int index) {
+        return JSPromise.callAsync(() -> {
+            try {
+                return JSString.valueOf(world().labRespawnNpc(index));
+            } catch (java.util.concurrent.TimeoutException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+    }
+
+    /** The NPCs waiting to respawn, as JSON ({@link fastrsc.server.GameServer#labRespawns}). */
+    @JSExport
+    public static JSPromise<JSString> labRespawns() {
+        return JSPromise.callAsync(() -> {
+            try {
+                return JSString.valueOf(world().labRespawns());
+            } catch (java.util.concurrent.TimeoutException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+    }
+
     /** The quests a character's stages are of, as JSON ({@link fastrsc.server.player.LabCharacter#quests}). */
     @JSExport
     public static String labQuests() {

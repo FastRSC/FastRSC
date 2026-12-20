@@ -1,8 +1,10 @@
 package openrsc.nav;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import openrsc.bot.api.Nullable;
 import openrsc.bot.api.container.Inventory;
@@ -14,6 +16,7 @@ import openrsc.gamedata.geometry.TeleportRegion;
 import openrsc.gamedata.world.CollisionMap;
 import openrsc.nav.eligibility.EligibilityInputs;
 import openrsc.nav.eligibility.Prereq;
+import openrsc.nav.eligibility.RouteContext;
 import openrsc.nav.transports.EngageSpec;
 
 /**
@@ -26,8 +29,68 @@ import openrsc.nav.transports.EngageSpec;
  */
 public interface Transport {
 
-    /** {@code count} of {@code item}, taken by one use. */
-    record Consumed(ItemId item, long count) {}
+    /**
+     * {@code count} of what {@code id} names, taken by one use: an item id, or a {@link Charge}'s
+     * negative {@link Charge#id()}.
+     */
+    record Consumed(int id, long count) {
+
+        public Consumed(ItemId item, long count) {
+            this(item.id(), count);
+        }
+
+        public Consumed(Charge charge, long count) {
+            this(charge.id(), count);
+        }
+
+        /** The item it takes, or null for a charge. */
+        public @Nullable ItemId item() {
+            return id >= 0 ? ItemId.getById(id) : null;
+        }
+
+        /** The charge it takes, or null for an item. */
+        public @Nullable Charge charge() {
+            return Charge.of(id);
+        }
+
+        @Override
+        public String toString() {
+            Charge c = charge();
+            return c != null
+                    ? "Consumed[charge=" + c + ", count=" + count + "]"
+                    : "Consumed[item=" + item() + ", count=" + count + "]";
+        }
+    }
+
+    /**
+     * One clause of a fare: {@code spent} whenever {@code when} holds for the account. A fare's clauses add
+     * up. {@code when} reads the account alone, never the caller's policy.
+     */
+    record Fare(Prereq when, Consumed spent) {
+
+        public Fare {
+            for (EligibilityInputs.Fact f : when.facts()) {
+                if (f.kind() == EligibilityInputs.Fact.Kind.TELEPORT_SPELLS_ALLOWED
+                        || f.kind() == EligibilityInputs.Fact.Kind.TELEPORT_JEWELLERY_ALLOWED) {
+                    throw new IllegalArgumentException("a fare reads the account, not the policy: " + f);
+                }
+            }
+        }
+
+        /** {@code spent} on every use. */
+        public static Fare always(Consumed spent) {
+            return new Fare(Prereq.ALWAYS, spent);
+        }
+
+        /** Each of {@code spent} on every use. */
+        public static List<Fare> always(List<Consumed> spent) {
+            List<Fare> out = new ArrayList<>(spent.size());
+            for (Consumed c : spent) {
+                out.add(always(c));
+            }
+            return List.copyOf(out);
+        }
+    }
 
     /** Whether it may be taken from {@code (x, y)}: one of its entries, or a tile of its region. */
     boolean isEntry(int x, int y);
@@ -143,12 +206,37 @@ public interface Transport {
     }
 
     /**
-     * What one use takes from the pack: fares, tolls, runes, a charge. Judged against
-     * {@code account} as it stands on reaching this transport, after earlier hops' fares, and read
-     * like {@link #prereq()}: only the declared facts.
+     * What one use takes from the pack, as clauses that add up: fares, tolls, runes, keys, charges. Plain
+     * data, so a walker file can carry it; {@link #consumes} is what they come to for an account.
+     */
+    default List<Fare> fares() {
+        return List.of();
+    }
+
+    /**
+     * What one use takes from {@code account}: the {@link #fares()} whose condition holds for it, read as a
+     * gate is, summed per id, in the order the clauses first name each. A condition that wants what a bank
+     * stop could draw reads {@link EligibilityInputs.Fact.Kind#OWNED_AT_LEAST}. An implementation declares
+     * {@link #fares()} and leaves this alone.
      */
     default List<Consumed> consumes(AccountFacts account) {
-        return List.of();
+        List<Fare> fares = fares();
+        if (fares.isEmpty()) {
+            return List.of();
+        }
+        RouteContext ctx = null;
+        Map<Integer, Long> sum = new LinkedHashMap<>();
+        for (Fare f : fares) {
+            if (f.when() != Prereq.ALWAYS && ctx == null) {
+                ctx = new RouteContext(account, NavPolicy.DEFAULT, account.serverData());
+            }
+            if (f.when() == Prereq.ALWAYS || f.when().test(ctx)) {
+                sum.merge(f.spent().id(), f.spent().count(), Long::sum);
+            }
+        }
+        List<Consumed> out = new ArrayList<>(sum.size());
+        sum.forEach((id, n) -> out.add(new Consumed(id, n)));
+        return List.copyOf(out);
     }
 
     /**

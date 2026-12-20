@@ -35,6 +35,8 @@ export interface PickedEntity {
     /** A player's appearance token. */
     appearance?: string | null;
     skulled?: boolean;
+    /** An NPC spawn drawn as a ghost: no NPC of it is seen. */
+    ghost?: boolean;
 }
 
 /** One labelled line of a card; a click copies `value`. */

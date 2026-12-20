@@ -1,0 +1,49 @@
+# Every Rust crate of the repository, one workspace: one Cargo.lock, one target/ (docs/monorepo.md). The fuzz crates
+# (bot-lang-rs/fuzz, launcher-rs/fuzz) are cargo-fuzz's, each a workspace of its own.
+# The walker (bot-lang-rs/walk) and the script ruler on it (bot-lang-rs/ruler) are private: a fastrsc snapshot has
+# neither, and tools/publish-fastrsc drops their lines here and their packages from Cargo.lock.
+[workspace]
+resolver = "3"
+members = [
+    "bot-lang-rs",
+    "bot-lang-rs/compile",
+    "launcher-rs",
+    "launcher-gui-rs",
+]
+exclude = ["bot-lang-rs/fuzz", "launcher-rs/fuzz"]
+
+[profile.release]
+debug = 1
+
+# The launcher's binaries as they ship (tools/launcher/cli-build, gui-build): whole-program optimised, stripped.
+[profile.dist]
+inherits = "release"
+opt-level = 3
+lto = true
+codegen-units = 1
+debug = 0
+strip = true
+
+# The modules the lab's pages load (bot-lang-rs/build.gradle.kts): the bot language's compiler, small, with the runtime
+# in it fast; the walker fast. With WebAssembly's SIMD (.cargo/config.toml), which every browser runs.
+[profile.wasm]
+inherits = "release"
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+debug = 0
+strip = true
+
+[profile.wasm.package.fastrsc-bot-lang]
+opt-level = 3
+
+[profile.wasm.package.fastrsc-walk]
+opt-level = 3
+
+[profile.bench]
+debug = 1
+
+# The bot language's tests read a large corpus: its parser optimised.
+[profile.dev.package.serde_json]
+opt-level = 3

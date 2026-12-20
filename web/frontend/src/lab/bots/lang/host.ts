@@ -14,19 +14,46 @@ import {
     spell as spellData,
     wall as wallData,
 } from "../gamedata/index.ts";
-import type {ClientView, DefRef, Fact, NumOp, Packet, Ref} from "../world.ts";
+import type {ClientView, DefRef, Fact, NumOp, Packet, Ref, ViewOperand} from "../world.ts";
 import type {DefKind, Realm} from "./api.ts";
-import {defValue, isDef, type CompareOp, type Def, type Handle, type Host, type Value} from "./run.ts";
+import {defValue, isDef, type CompareOp, type Def, type Handle, type Host, type Operand, type Value} from "./value.ts";
 
 const text = (v: Value): string => (typeof v === "string" ? v : "");
 const number = (v: Value): number => (typeof v === "number" ? v : NaN);
+
+/**
+ * The most waypoints a walk packet carries: the custom client's frame has a u16 length counting the opcode
+ * (FrameReader.java's custom framing), and the packet takes the opcode, the first tile's two u16s and two bytes for each
+ * later one (Parser.java WALK_TO_POINT).
+ */
+export const MAX_WAYPOINTS = 1 + Math.floor((0xffff - 1 - 4) / 2);
+
+/**
+ * A walk's waypoints as its packet carries them, or why no packet does: the first tile two u16s, each later one its
+ * offset from the first, a signed byte an axis, as the server reads them (Parser.java WALK_TO_POINT).
+ */
+export function waypoints(tiles: readonly {x: number; y: number}[]): {x: number; y: number}[] | string {
+    if (tiles.length === 0) return "a walk of no tiles";
+    if (tiles.length > MAX_WAYPOINTS) return `a walk of ${tiles.length} tiles, past a packet's ${MAX_WAYPOINTS}`;
+    const [first] = tiles;
+    for (const t of tiles) {
+        if (!Number.isInteger(t.x) || !Number.isInteger(t.y) || t.x < 0 || t.y < 0 || t.x > 0xffff || t.y > 0xffff)
+            return `no tile (${t.x}, ${t.y})`;
+        const dx = t.x - first.x;
+        const dy = t.y - first.y;
+        if (dx < -128 || dx > 127 || dy < -128 || dy > 127)
+            return `(${t.x}, ${t.y}) is ${dx}, ${dy} from the walk's first tile: a packet carries -128 to 127 an axis`;
+    }
+    return tiles.map((t) => ({x: t.x, y: t.y}));
+}
 
 const isRef = (x: unknown): x is Ref => typeof x === "object" && x != null && "kind" in x && "id" in x;
 const isDefRef = (x: unknown): x is DefRef => typeof x === "object" && x != null && "def" in x && "id" in x;
 
 /** A view's fact as a script's value: what it sees, as handles, and undefined where it found none; a def as its value. */
 function value(f: Fact): Value {
-    if (Array.isArray(f)) return f.map((x: string | Ref) => (isRef(x) ? handle(x) : x));
+    if (typeof f === "object" && "tick" in f) return Number.isNaN(f.tick) ? undefined : f;
+    if (Array.isArray(f)) return (f as (string | boolean | Ref)[]).map((x) => (isRef(x) ? handle(x) : x));
     if (isDefRef(f)) return defValue(f.def, f.id);
     if (isRef(f)) return f.id < 0 ? undefined : handle(f);
     return f;
@@ -177,8 +204,22 @@ export function hostOf(v: ClientView, realm: Realm): Host {
         const on = <P extends Packet>(r: Ref | string, make: (r: Ref) => P): P | string =>
             typeof r === "string" ? r : make(r);
         switch (fn) {
-            case "walk":
-                return {k: "walk", x: number(a[0]), y: number(a[1])};
+            case "walk": {
+                let tiles: {x: number; y: number}[];
+                if (a.length >= 2) tiles = [{x: number(a[0]), y: number(a[1])}];
+                else {
+                    const list = a[0];
+                    if (!Array.isArray(list)) return "no tiles";
+                    tiles = [];
+                    for (const t of list) {
+                        const r = refOf(t, ["tile", "scenery", "wall", "npc", "player", "ground"]);
+                        if (!r || v.of(r, "present", null) !== true) return "a tile of the walk is gone";
+                        tiles.push({x: Number(v.of(r, "x", null)), y: Number(v.of(r, "y", null))});
+                    }
+                }
+                const w = waypoints(tiles);
+                return typeof w === "string" ? w : {k: "walk", tiles: w};
+            }
             case "interact": {
                 const r = target(["scenery", "wall", "npc"], "target");
                 if (typeof r === "string") return r;
@@ -288,10 +329,14 @@ export function hostOf(v: ClientView, realm: Realm): Host {
         const p = packet(fn, a);
         if (typeof p === "string") return {warn: p};
         if ("fault" in p) return p;
-        return {packet: p, why: p.k === "idle" ? "idle" : describe(p, v, realm)};
+        // The trace's words are no part of what the command reads: its target's place in them changes no packet.
+        const words = () => describe(p, v, realm);
+        return {packet: p, why: p.k === "idle" ? "idle" : v.quiet ? v.quiet(words) : words()};
     };
 
     return {
+        meter: (m) => v.meter?.(m),
+        ...(v.watched && v.version ? {watched: v.watched, version: v.version} : {}),
         bot: (name, args) => value(v.me(name, args)),
         member: (on, name, args) => {
             if (!isRef(on.of)) throw new Error(`a ${on.handle}'s ${name}`);
@@ -309,6 +354,33 @@ export function hostOf(v: ClientView, realm: Realm): Host {
             const r = on ? on.of : null;
             if (r !== null && !isRef(r)) return null;
             return v.test(r, name, args.length ? args : null, OPS[op], rhs);
+        },
+        tested: (t, holds) => {
+            if (t === null || v.tested === undefined) return false;
+            const operand = (o: Operand): ViewOperand | null => {
+                const r = o.on ? o.on.of : null;
+                return r !== null && !isRef(r) ? null : {ref: r, name: o.name, args: o.args, lin: o.lin};
+            };
+            const a = operand(t.a);
+            if (a === null) return false;
+            if (t.k === "truthy") return v.tested({k: "truthy", a}, holds);
+            const b = typeof t.b === "number" ? t.b : operand(t.b);
+            return b !== null && v.tested({k: "compare", a, op: OPS[t.op], b}, holds);
+        },
+        shown: (x) => {
+            if (isDef(x)) return defFact(x, "name", realm) as string;
+            if (typeof x !== "object" || x === null || Array.isArray(x) || !("handle" in x) || !isRef(x.of))
+                return null;
+            const r = x.of;
+            const words = () => {
+                if (x.handle === "player") {
+                    const name = v.of(r, "name", null);
+                    return typeof name === "string" ? name : null;
+                }
+                const d = value(v.of(r, "def", null));
+                return isDef(d) ? (defFact(d, "name", realm) as string) : null;
+            };
+            return v.quiet ? v.quiet(words) : words();
         },
     };
 }
@@ -329,8 +401,12 @@ function describe(p: Packet, v: ClientView, realm: Realm): string {
         r.kind === "slot" ? name(r) : `${name(r)} (${text(v.of(r, "x", null))}, ${text(v.of(r, "y", null))})`;
     const itemName = (id: number) => defName("item", id);
     switch (p.k) {
-        case "walk":
-            return `to (${p.x}, ${p.y})`;
+        case "walk": {
+            const last = p.tiles[p.tiles.length - 1];
+            return p.tiles.length === 1
+                ? `to (${last.x}, ${last.y})`
+                : `to (${last.x}, ${last.y}) by ${p.tiles.length} tiles`;
+        }
         case "interact": {
             const d = defOf(p.ref);
             const cs = d ? (defFact(defValue(d.def, d.id), "commands", realm) as string[]) : [];

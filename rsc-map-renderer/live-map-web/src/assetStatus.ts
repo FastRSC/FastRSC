@@ -1,6 +1,6 @@
 import {useSyncExternalStore} from "react";
 import {reloadOnce} from "./pageReload";
-import {REQUIRED_BAKE_VERSION, asset, fetchWorldMeshManifest} from "@world3d";
+import {REQUIRED_BAKE_VERSION, asset, fetchWorldMeshManifest} from "@rsc-map-renderer/world3d";
 
 export interface AssetStatus {
     bakeVersion: number | null;

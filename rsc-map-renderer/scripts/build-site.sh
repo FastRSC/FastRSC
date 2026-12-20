@@ -98,7 +98,7 @@ if [[ -f "$OUT/api/world3d/manifest.json" ]]; then
   stamped=("$OUT/api/world3d/manifest.json" "${stamped[@]}")
 fi
 BAKE="$(cat "${stamped[@]}" | sha256sum | cut -c1-16)"
-( cd "$ROOT/viewer" && npm ci --no-audit --no-fund && VITE_BAKE="$BAKE" npm run build )
+( cd "$ROOT/viewer" && pnpm install --frozen-lockfile && VITE_BAKE="$BAKE" pnpm run build )
 
 echo "==> [5/5] assembling site"
 cp -r "$ROOT/viewer/dist/." "$OUT/"

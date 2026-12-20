@@ -6,20 +6,24 @@
 // The fog is tuned to a flat magenta for the run (the fog tuner's stored look, `?fog-tune`, which a page served from
 // 127.0.0.1 honours), so a fog pixel cannot be mistaken for the ground.
 //
-//   PAGE=world BASE=/map/ WEB=http://127.0.0.1:<the website's port> npm run dev   # the world map's page, against it
+//   PAGE=world BASE=/map/ WEB=http://127.0.0.1:<the website's port> pnpm run dev   # the world map's page, against it
 //   node e2e/fogThroughCameraMoves.mjs [page url] [--at x,z] [--only compass,zoom-out,...]
 //
 // The page url may be the website's own, http://127.0.0.1:<port>/map.
 //
 // `--at` is a tile in the wilderness to start over. The browser is as `cdp.mjs` says.
 
-import {pathToFileURL} from "node:url";
-import {RENDERER} from "../renderer.ts";
-
-// The libraries' browser helper, from the rsc-map-renderer checkout (renderer.ts).
-const {browser, connect, endOfFrame, HEIGHT, openMap, option, sleep, WIDTH} = await import(
-    pathToFileURL(`${RENDERER}/live-map-web/e2e/cdp.mjs`).href
-);
+// The libraries' browser helper.
+import {
+    browser,
+    connect,
+    endOfFrame,
+    HEIGHT,
+    openMap,
+    option,
+    sleep,
+    WIDTH,
+} from "@rsc-map-renderer/livemap/e2e/cdp.mjs";
 
 const args = process.argv.slice(2);
 const at = option(args, "--at", "190,250").split(",").map(Number);

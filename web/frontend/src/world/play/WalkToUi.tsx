@@ -1,7 +1,7 @@
 import {useCallback, useMemo, useSyncExternalStore} from "react";
 import type L from "leaflet";
-import {enginePlanPoints, type RoutePoint} from "@world3d";
-import {RouteLine} from "@livemap";
+import {enginePlanPoints, type RoutePoint} from "@rsc-map-renderer/world3d";
+import {RouteLine} from "@rsc-map-renderer/livemap";
 import {gameTile, gameTileText} from "../gameTile.ts";
 import type {WalkTo, WalkToStatus} from "./walkTo.ts";
 

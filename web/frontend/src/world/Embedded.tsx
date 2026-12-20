@@ -1,7 +1,7 @@
 import "leaflet/dist/leaflet.css";
-import "@livemap/livemap.css";
+import "@rsc-map-renderer/livemap/livemap.css";
 import "./world.css";
-import type {SharedCamera} from "@world3d";
+import type {SharedCamera} from "@rsc-map-renderer/world3d";
 import App from "./App";
 import type {GameTile} from "./gameTile";
 import type {Realm} from "./realms";

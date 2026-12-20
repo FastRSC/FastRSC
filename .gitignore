@@ -1,9 +1,8 @@
 .gradle/
 .kotlin/
 build/
-/launcher-rs/target/
+/target/
 /launcher-gui-rs/target/
-/bot-lang-rs/target/
 .idea/
 *.iml
 
@@ -12,3 +11,4 @@ create_db.log
 create_db_error.log
 /logs/
 __pycache__/
+/node_modules/

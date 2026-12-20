@@ -240,33 +240,28 @@ branch_id() {
 src_name() { echo lab; }
 src_commit() { local id=${1#src/}; echo "${id:0:7}"; }
 
-# send_tree <tree> <id> <message>: the tree (no history) to src/<id>, its submodules' files in it (archive-tree) unless
-# SEND_SUBMODULES is 0; prints the branch.
-send_tree() {
-  local tmp
-  tmp=$(mktemp -d -p "$SCRATCH") || die "no scratch directory"
-  # Called in a command substitution, where errexit is off: each step fails the send itself.
-  if [ "${SEND_SUBMODULES:-1}" = 0 ]; then
-    git archive --format=tar --prefix=tree/ "$1" | xz -T0 -6 > "$tmp/tree.tar" || die "the tree $1 did not pack"
-  else
-    "$(dirname "${BASH_SOURCE[0]}")/archive-tree" "$1" tree/ | xz -T0 -6 > "$tmp/tree.tar" || die "the tree $1 did not pack"
-  fi
-  push_private "src/$2" "$3" "tree.tar=$tmp/tree.tar" >&2 || die "the tree $1 was not sent"
-  echo "src/$2"
-}
+# The folders send_tree packs as tars of their own: each file GitHub takes is at most 100 MB, and the whole tree packs
+# to more. open-recordings unpacks every tar it is sent into the one tree.
+SEND_PARTS=(hbj)
 
-# submodules_ready <top> <tree>: dies unless each submodule of the tree is either initialised here (its checkout a
-# repository of its own) or not checked out at all (an empty directory, which archive-tree fetches by its commit). A
-# half-made one (a gitfile whose repository is missing) makes `git add -A` fail, and the tree would lose it.
-submodules_ready() {
-  local top=$1 tree=$2 meta path
-  while IFS=$'\t' read -r -d '' meta path; do
-    [ "${meta%% *}" = 160000 ] || continue
-    [ -d "$top/$path" ] || continue
-    [ -z "$(ls -A "$top/$path")" ] && continue
-    [ "$(git -C "$top/$path" rev-parse --show-toplevel 2>/dev/null)" = "$top/$path" ] ||
-      die "submodule $path is not initialised here: git submodule update --init $path (or empty the directory)"
-  done < <(git -C "$top" ls-tree -r -z "$tree")
+# send_tree <tree> <id> <message>: the tree (no history) to src/<id>, without the folders SEND_EXCLUDE (an array)
+# names; prints the branch.
+send_tree() {
+  local tmp spec=(.) d files=()
+  tmp=$(mktemp -d -p "$SCRATCH") || die "no scratch directory"
+  for d in ${SEND_EXCLUDE[@]+"${SEND_EXCLUDE[@]}"}; do spec+=(":(exclude)$d"); done
+  # Called in a command substitution, where errexit is off: each step fails the send itself.
+  for d in "${SEND_PARTS[@]}"; do
+    spec+=(":(exclude)$d")
+    [[ " ${SEND_EXCLUDE[*]-} " != *" $d "* ]] && git cat-file -e "$1:$d" 2> /dev/null || continue
+    git archive --format=tar --prefix=tree/ "$1" -- "$d" | xz -T0 -6 > "$tmp/$d.tar" ||
+      die "the tree $1's $d did not pack"
+    files+=("$d.tar=$tmp/$d.tar")
+  done
+  git archive --format=tar --prefix=tree/ "$1" -- "${spec[@]}" | xz -T0 -6 > "$tmp/tree.tar" ||
+    die "the tree $1 did not pack"
+  push_private "src/$2" "$3" "tree.tar=$tmp/tree.tar" "${files[@]}" >&2 || die "the tree $1 was not sent"
+  echo "src/$2"
 }
 
 # same_as_checkout <top> <tree>: dies unless the tree holds exactly the checkout's files as they are: the tracked ones
@@ -340,7 +335,6 @@ send_worktree() {
   local name idx tree top
   name=$(git symbolic-ref --short -q HEAD || echo detached)
   top=$(git rev-parse --show-toplevel) || die "not in a checkout"
-  submodules_ready "$top" HEAD
   idx=$(mktemp -p "$SCRATCH") || die "no scratch directory"
   rm -f "$idx"
   cp "$(git -C "$top" rev-parse --path-format=absolute --git-path index)" "$idx" ||

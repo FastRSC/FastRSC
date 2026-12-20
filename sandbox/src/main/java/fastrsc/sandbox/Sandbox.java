@@ -102,13 +102,14 @@ public final class Sandbox implements AutoCloseable {
 
     /**
      * What a bot reads of the world's rules, as JSON: {@code tickMs}, the game tick; {@code idleTimeOut}, the ticks from
-     * the warning to stand still no longer to the time-out; {@code idleInFights}, whether a fight's ticks count to it.
+     * the warning to stand still no longer to the time-out; {@code idleInFights}, whether a fight's ticks count to it;
+     * {@code walk}, what a walker reads of the world's NPCs ({@link GameServer#labWalkNpcs}).
      */
     public String serverTraits() {
         var game = server.config().game();
         var idle = fastrsc.server.player.PlayerEvents.idleTimer(game.gameTick(), game.idleTimer());
         return "{\"tickMs\":" + game.gameTick() + ",\"idleTimeOut\":" + idle.timeOutTicks() + ",\"idleInFights\":"
-                + idle.countsFights() + "}";
+                + idle.countsFights() + ",\"walk\":" + server.labWalkNpcs() + "}";
     }
 
     /** The connections made so far. */
@@ -163,6 +164,21 @@ public final class Sandbox implements AutoCloseable {
     /** NPC {@code id} spawned at a tile for {@code minutes}, never respawning ({@link GameServer#labSpawnNpc}). */
     public String labSpawnNpc(int id, int x, int y, int radius, int minutes) throws TimeoutException {
         return server.labSpawnNpc(id, x, y, radius, minutes);
+    }
+
+    /** The NPC at {@code index} killed by no player's hand ({@link GameServer#labKillNpc}). */
+    public String labKillNpc(int index) throws TimeoutException {
+        return server.labKillNpc(index);
+    }
+
+    /** The NPC at {@code index}, waiting to respawn, respawned now ({@link GameServer#labRespawnNpc}). */
+    public String labRespawnNpc(int index) throws TimeoutException {
+        return server.labRespawnNpc(index);
+    }
+
+    /** The NPCs waiting to respawn, as JSON ({@link GameServer#labRespawns}). */
+    public String labRespawns() throws TimeoutException {
+        return server.labRespawns();
     }
 
     /** The digest's entities as JSON (record/replay §10.6), the last tick's. */

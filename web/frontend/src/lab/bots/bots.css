@@ -21,7 +21,7 @@ body {
 }
 
 /* The lab's own controls; the character's panels keep the site's (staff.css). */
-:is(.bl-bar, .bl-prog, .bl-map, .bl-inject, .bl-tabs) :is(button, select, input) {
+:is(.bl-bar, .bl-prog, .bl-map, .bl-tabs) :is(button, select, input) {
     font: inherit;
     color: var(--ov-text);
     background: var(--ov-raised);
@@ -30,13 +30,24 @@ body {
     height: 26px;
     padding: 0 8px;
 }
-:is(.bl-bar, .bl-prog, .bl-map, .bl-inject, .bl-tabs) select {
+:is(.bl-bar, .bl-prog, .bl-map, .bl-tabs) select {
     field-sizing: content;
 }
-:is(.bl-bar, .bl-prog, .bl-map, .bl-inject, .bl-tabs) button:hover:not(:disabled) {
+.bl-bar :is(.bl-realm, .bl-runconfig) {
+    field-sizing: fixed;
+    max-width: 100%;
+    text-overflow: ellipsis;
+}
+.bl-bar .bl-realm {
+    width: 7rem;
+}
+.bl-bar .bl-runconfig {
+    width: 16rem;
+}
+:is(.bl-bar, .bl-prog, .bl-map, .bl-tabs) button:hover:not(:disabled) {
     background: var(--ov-hover);
 }
-:is(.bl-bar, .bl-prog, .bl-map, .bl-inject, .bl-tabs) button:disabled {
+:is(.bl-bar, .bl-prog, .bl-map, .bl-tabs) button:disabled {
     opacity: 0.4;
 }
 .bl :focus-visible {
@@ -68,6 +79,7 @@ body {
     font-weight: 600;
     margin-right: 8px;
 }
+/* A row of buttons, one of them on: the speeds. */
 .bl-speed {
     display: inline-flex;
 }
@@ -102,15 +114,22 @@ body {
     color: var(--ov-text-2);
 }
 
-/* The script, the world and the bot's character side by side, each the window's height. */
+/*
+ * The script, the world and the bot's character, the window's height. The script's column is the tree and an editor
+ * of 80 columns of its 13px code and its gutter, whatever the width; the world takes what is left. The character is
+ * the game's sidebar, as wide as its inventory's five slots, and as tall as its stats. Wide, the three stand side by
+ * side; narrower, the character goes under the world, with the bot's status, state and log beside it; narrower still,
+ * those go under the script.
+ */
 .bl-main {
     flex: 1 1 0;
     min-height: 0;
     display: grid;
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) var(--bl-char-w);
-    gap: var(--ov-gap);
+    gap: 8px var(--ov-gap);
     padding: var(--ov-edge);
-    --bl-char-w: clamp(440px, 33vw, 540px);
+    --bl-tree-w: clamp(136px, 10vw, 180px);
+    --bl-char-w: 250px;
+    --bl-char-h: 404px;
 }
 .bl-main > section {
     min-width: 0;
@@ -119,12 +138,108 @@ body {
     flex-direction: column;
     gap: 8px;
 }
+@media (min-width: 761px) {
+    .bl-main {
+        grid-template-columns: max-content minmax(0, 1fr) var(--bl-char-w);
+        grid-template-rows: minmax(0, 1fr) auto auto;
+        grid-template-areas:
+            "prog map char"
+            "prog status char"
+            "prog side char";
+    }
+    .bl-main > .bl-world {
+        display: contents;
+    }
+    .bl-prog {
+        grid-area: prog;
+    }
+    .bl-main:has(.bl-tree[hidden]) > .bl-prog {
+        width: calc(83ch + 35px + var(--bl-cost-col) + var(--bl-note-room));
+    }
+    .bl-map {
+        grid-area: map;
+    }
+    .bl-status {
+        grid-area: status;
+    }
+    .bl-side {
+        grid-area: side;
+        min-height: 0;
+    }
+    .bl-char {
+        grid-area: char;
+        width: var(--bl-char-w);
+    }
+}
+@media (min-width: 761px) and (max-width: 1559px) {
+    .bl-main {
+        grid-template-columns: max-content var(--bl-char-w) minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr) auto calc(var(--bl-char-h) - 35px);
+        grid-template-areas:
+            "prog map map"
+            "prog char status"
+            "prog char side";
+    }
+    .bl-side > .bl-log {
+        flex: 1 1 0;
+        height: auto;
+    }
+}
+@media (min-width: 761px) and (max-width: 1359px) {
+    .bl-main {
+        grid-template-columns: max-content minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr) calc(var(--bl-char-h) - 195px) auto 152px;
+        grid-template-areas:
+            "prog map"
+            "prog char"
+            "status char"
+            "side char";
+    }
+}
 
-/* The script: its editor, or its chart, fills what is left of the column. */
-.bl-prog > .bl-code {
+/*
+ * The files' tree, then the script: its editor, or its chart, fills what is left of the column. The column's width is
+ * counted in the editor's own characters: 80 of them, 3 more for the line numbers, and the gutter's pixels, the costs'
+ * column's among them, the room for a note after a line of 80 (code.css), and the scrollbar's.
+ */
+.bl-main > .bl-prog {
+    flex-direction: row;
+    width: calc(var(--bl-tree-w) + 8px + 83ch + 35px + var(--bl-cost-col) + var(--bl-note-room));
+    font-family: var(--ov-mono);
+    font-size: 13px;
+}
+.bl-prog > * {
+    font-family: var(--ov-font);
+    font-size: var(--ov-fs-body);
+}
+.bl-script {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.bl-script > .bl-code {
     flex: 1 1 0;
 }
-.bl-prog > .sc {
+/* The tree's toggle, then the running chain. */
+.bl-head {
+    display: flex;
+    gap: 8px;
+}
+.bl-head > .bl-crumbs {
+    flex: 1 1 0;
+    min-width: 0;
+}
+.bl .bl-tree-toggle {
+    flex: none;
+    height: 30px;
+}
+.bl .bl-tree-toggle.on {
+    background: var(--ov-selected);
+    color: var(--ov-accent-text);
+}
+.bl-script > .sc {
     flex: 1 1 0;
     min-height: 0;
     overflow-y: auto;
@@ -142,27 +257,444 @@ body {
     color: var(--ov-text-2);
     font-variant-numeric: tabular-nums;
 }
-.bl-cells {
-    display: inline-flex;
-    gap: 2px;
+.bl-quota,
+.bl-prof {
+    --bl-q-interpreter: var(--ov-accent);
+    --bl-q-host: #3fb950;
+    --bl-q-plan: #a371f7;
 }
-.bl-cells i {
-    width: 5px;
-    height: 14px;
-    border-radius: 1px;
-    background: var(--ov-line-strong);
+.bl-quota {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 6px 16px;
+    font-size: var(--ov-fs-meta);
+    color: var(--ov-text-2);
+}
+.bl-quota-now {
+    flex: 1 1 240px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.bl-bucket {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.bl-quota-label {
+    color: var(--ov-text-3);
+}
+.bl-bucket-bar {
+    width: 158px;
+    height: 12px;
+    border-radius: 2px;
+    outline: 1px solid var(--ov-line-strong);
+    outline-offset: -1px;
+    overflow: hidden;
+}
+.bl-bucket-bar b {
+    display: block;
+    height: 100%;
+    background: var(--ov-live);
+    transition: width 0.12s linear;
+}
+.bl-bucket.empty .bl-bucket-bar {
+    outline-color: var(--ov-danger);
+    animation: bl-bucket-empty 0.5s ease-out;
+}
+@keyframes bl-bucket-empty {
+    from {
+        background: var(--ov-danger);
+    }
+    to {
+        background: transparent;
+    }
+}
+.bl-bucket.empty .n,
+.bl-bucket.empty .u {
+    color: var(--ov-danger);
+}
+.bl-quota-strip {
+    width: 100%;
+    height: 56px;
+    border: 1px solid var(--ov-line);
+    border-radius: 2px;
+    background: var(--ov-raised);
+}
+.bl-quota-chart {
+    flex: 1;
+    display: flex;
+    gap: 4px;
+}
+/* The scale's labels, beside the strip: its top, what a tick earns, its foot. */
+.bl-quota-axis {
+    position: relative;
+    flex: none;
+    width: 5ch;
+    margin: 1px 0;
+    font-size: 10px;
+    line-height: 1;
+    color: var(--ov-text-3);
+    font-variant-numeric: tabular-nums;
+}
+/* The scale of the line of what each tick had, on the strip's other side, in the bucket's colour. */
+.bl-quota-axis.had {
+    color: var(--ov-live);
+}
+.bl-quota-axis.had span {
+    right: auto;
+    left: 0;
+}
+.bl-quota-axis span {
+    position: absolute;
+    right: 0;
+    white-space: nowrap;
+    translate: 0 -50%;
+}
+.bl-quota-axis span:first-child {
+    translate: 0 0;
+}
+.bl-quota-axis span:last-child {
+    translate: 0 -100%;
+}
+.bl-quota-plot {
+    position: relative;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+/* As tall as the numbers beside it, from their first row down. */
+.bl-quota-plot .bl-quota-strip {
+    display: block;
+    flex: 1;
+    height: auto;
+    min-height: 56px;
+}
+.bl-quota-strip.picks {
+    cursor: pointer;
+}
+.bl-quota-strip .hover {
+    fill: var(--ov-text);
+    opacity: 0.1;
+}
+.bl-quota-strip .pin {
+    fill: var(--ov-accent-text);
+    opacity: 0.25;
+}
+.bl-quota-strip .pin-mark {
+    fill: none;
+    stroke: var(--ov-accent-text);
+    stroke-width: 1.5px;
+    vector-effect: non-scaling-stroke;
+}
+.bl-quota-tip {
+    position: absolute;
+    top: calc(100% + 4px);
+    white-space: nowrap;
+}
+.bl-quota-tip .bad {
+    color: var(--ov-danger);
+}
+.bl-quota-tip .bl-quota-nums td.n {
+    min-width: 0;
+}
+.bl-quota-strip .q-interpreter,
+.bl-quota-nums i.q-interpreter {
+    fill: var(--bl-q-interpreter);
+    background: var(--bl-q-interpreter);
+}
+.bl-quota-strip .q-host,
+.bl-quota-nums i.q-host {
+    fill: var(--bl-q-host);
+    background: var(--bl-q-host);
+}
+.bl-quota-strip .q-plan,
+.bl-quota-nums i.q-plan {
+    fill: var(--bl-q-plan);
+    background: var(--bl-q-plan);
+}
+.bl-quota-strip .skipped,
+.bl-quota-nums i.skipped {
+    fill: var(--ov-danger);
+    background: var(--ov-danger);
+}
+.bl-quota-strip .skipped {
     opacity: 0.6;
 }
-.bl-cells i.on {
-    background: var(--ov-accent);
-    opacity: 1;
+/* Sitting out until the bucket holds a whole tick's: the same red, hatched thin. */
+.bl-quota-strip .sat {
+    fill: var(--ov-danger);
+    opacity: 0.22;
 }
-.bl-cells i.empty {
-    background: transparent;
-    outline: 1px solid var(--ov-line);
-    outline-offset: -1px;
+.bl-quota-strip .earned {
+    stroke: var(--ov-text-3);
+    stroke-width: 1px;
+    stroke-dasharray: 3 3;
+    opacity: 0.6;
+    vector-effect: non-scaling-stroke;
+}
+.bl-quota-strip .had {
+    fill: none;
+    stroke: var(--ov-live);
+    stroke-width: 1.5px;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+    opacity: 0.85;
+}
+.bl-quota-strip .idle {
+    fill: var(--ov-text-3);
+    opacity: 0.55;
+}
+.bl-quota-strip .over {
+    fill: var(--ov-danger);
+}
+.bl-quota-strip .waited,
+.bl-quota-nums i.waited {
+    fill: var(--ov-text);
+    background: var(--ov-text);
+}
+.bl-quota-nums {
+    flex: none;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.3;
+}
+.bl-quota-nums th {
+    padding: 0 10px 0 0;
+    font-weight: 400;
+    text-align: left;
+    white-space: nowrap;
+}
+.bl-quota-nums thead th {
+    color: var(--ov-text-3);
+}
+.bl-quota-nums thead th + th {
+    padding: 0 0 0 14px;
+    text-align: right;
+}
+.bl-quota-nums td.n {
+    /* Fixed, so that numbers and units changing width move nothing. */
+    width: 4ch;
+    min-width: 4ch;
+    padding: 0 0 0 14px;
+    text-align: right;
+    color: var(--ov-text);
+}
+.bl-quota-nums td.u {
+    width: 4.5ch;
+    min-width: 4.5ch;
+    padding: 0 0 0 4px;
+    text-align: left;
+    white-space: nowrap;
+}
+.bl-quota-nums td.of {
+    padding: 0 0 0 4px;
+    color: var(--ov-text-3);
+}
+.bl-bucket .bl-quota-nums td.n {
+    padding-left: 0;
+}
+.bl-quota-nums i {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 6px;
+    border-radius: 1px;
+    vertical-align: baseline;
+}
+.bl-quota-nums code {
+    font-family: var(--ov-mono);
+    color: var(--ov-text);
+}
+.bl-quota-nums .bad td {
+    color: var(--ov-danger);
 }
 .bl-dim {
+    color: var(--ov-text-3);
+}
+/* A tick looked at: where its CPU went, in a box of its own height that scrolls. */
+.bl-prof {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: var(--ov-fs-meta);
+    color: var(--ov-text-2);
+}
+.bl-prof-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.bl-prof-head button {
+    min-height: 22px;
+    padding: 0 8px;
+}
+.bl-prof-total {
+    font-variant-numeric: tabular-nums;
+}
+.bl-prof-body {
+    height: 200px;
+    overflow: auto;
+    scrollbar-width: thin;
+    border: 1px solid var(--ov-line);
+    border-radius: 2px;
+    background: var(--ov-raised);
+}
+.bl-prof-rows.lines {
+    width: 100%;
+}
+.bl-prof-rows thead th,
+.bl-prof-rows thead th + th {
+    position: sticky;
+    top: 0;
+    background: var(--ov-raised);
+    padding: 2px 10px 2px 0;
+    text-align: left;
+}
+.bl-prof-rows thead th.num {
+    text-align: right;
+}
+.bl-prof-rows td {
+    padding: 1px 10px 1px 0;
+    white-space: nowrap;
+}
+.bl-prof-rows td.n {
+    padding-left: 8px;
+}
+.bl-prof-rows td.u {
+    padding-right: 10px;
+}
+.bl-prof-rows td.runs {
+    text-align: right;
+    color: var(--ov-text-3);
+}
+.bl-prof-rows td.at {
+    color: var(--ov-text-3);
+}
+.bl-prof-rows td.code {
+    width: 100%;
+    max-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-family: var(--ov-mono);
+    color: var(--ov-text);
+}
+.bl-prof-rows tr.total td {
+    color: var(--ov-text);
+    border-bottom: 1px solid var(--ov-line);
+}
+.bl-prof-rows tr.go {
+    cursor: pointer;
+}
+.bl-prof-rows tr.go:hover {
+    background: var(--ov-hover, var(--ov-selected));
+}
+.bl-prof-frames {
+    padding: 0 4px 4px;
+}
+.bl-prof-hover {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    height: 20px;
+    line-height: 20px;
+    background: var(--ov-raised);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-variant-numeric: tabular-nums;
+}
+.bl-prof-hover i {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 6px;
+    border-radius: 1px;
+}
+.bl-prof-hover b {
+    font-weight: 600;
+    color: var(--ov-text);
+}
+.bl-prof-plot {
+    position: relative;
+}
+.bl-prof-frame {
+    position: absolute;
+    height: 16px;
+    box-sizing: border-box;
+    min-width: 1px;
+    padding: 0 3px;
+    border-right: 1px solid var(--ov-raised);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-family: var(--ov-mono);
+    font-size: 11px;
+    line-height: 16px;
+    color: #0d1117;
+    cursor: pointer;
+}
+.bl-prof-frame:hover {
+    filter: brightness(1.2);
+}
+.bl-prof .q-interpreter {
+    background: var(--bl-q-interpreter);
+}
+.bl-prof .q-host {
+    background: var(--bl-q-host);
+}
+.bl-prof .q-plan {
+    background: var(--bl-q-plan);
+}
+
+/* The tick looked at, in place of the latest. */
+.bl-look {
+    display: inline-flex;
+    align-items: stretch;
+    border-radius: var(--ov-r-ctl);
+    background: var(--ov-selected);
+    color: var(--ov-accent-text);
+    font-weight: 600;
+}
+.bl-look-tick {
+    align-self: center;
+    padding: 0 8px;
+}
+.bl .bl-look button {
+    min-height: 0;
+    padding: 1px 8px;
+}
+.bl .bl-look button + button {
+    margin-left: 1px;
+}
+/* A replay catching up: how far, of the tick it goes to. */
+.bl-look.replaying {
+    align-items: center;
+}
+.bl-replay-bar {
+    width: 120px;
+    height: 6px;
+    margin: 0 8px 0 0;
+    border-radius: 3px;
+    background: var(--ov-line-strong);
+    overflow: hidden;
+}
+.bl-replay-bar b {
+    display: block;
+    height: 100%;
+    background: var(--ov-accent-text);
+}
+.bl-replay-n {
+    min-width: 92px;
+    padding-right: 8px;
+    text-align: right;
+    font-weight: 400;
+}
+.bl-look-map {
+    margin-left: auto;
     color: var(--ov-text-3);
 }
 .bl-remember {
@@ -217,25 +749,6 @@ body {
     color: var(--ov-text-2);
 }
 
-.bl-inject {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-}
-.bl-die {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-}
-.bl-die label {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    color: var(--ov-text-2);
-}
-.bl-die input {
-    width: 60px;
-}
 .bl-status {
     padding: 4px 8px;
     border-radius: var(--ov-r-ctl);
@@ -250,8 +763,9 @@ body {
  * The bot's character as the staff page shows one: its facts, its one strip of tabs filling the column, and what the
  * world made of the last edit at its foot. A tab whose content is long scrolls in its pane.
  */
-.bl-facts {
+.ov .bl-facts {
     flex: none;
+    gap: 6px 16px;
     padding: 0 4px;
 }
 .bl-panels {
@@ -267,14 +781,23 @@ body {
 }
 .bl-panels .cd-tabs {
     flex: none;
-    margin: 0 12px;
+    margin: 0 4px;
 }
-/* Each tab as wide as its name, what is left shared between them. */
+/* Each tab as wide as its icon or its name, what is left shared between them. */
 .bl-panels .cd-tab {
     flex: 1 1 auto;
     gap: 4px;
-    padding: 0;
+    padding: 0 4px;
     white-space: nowrap;
+}
+.bl-tab-icon {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    image-rendering: pixelated;
 }
 .ov .bl-panels .st-panes {
     flex: 1 1 0;
@@ -287,7 +810,7 @@ body {
 .ov .bl-panels .st-panes > .cd-pane.on {
     flex: 1 1 0;
     min-height: 0;
-    padding: 0 12px 12px;
+    padding: 0 2px 8px;
     overflow-y: auto;
     scrollbar-width: thin;
 }
@@ -302,6 +825,24 @@ body {
 /* Quests and cache: their rows scroll under their head, from edge to edge of the card. */
 .ov .bl-panels .st-panes > .cd-more.on {
     padding: 0;
+}
+/* At the sidebar's width the quest's name and the cache's key and value take what the narrow columns leave, wrapping. */
+.ov .bl-panels :is(.st-thead, .st-row) {
+    gap: 6px;
+    padding: 0 6px;
+}
+.ov .bl-panels .st-quests {
+    grid-template-columns: minmax(0, 1fr) 22px 76px;
+}
+.ov .bl-panels .st-cache {
+    grid-template-columns: minmax(0, 1fr) 48px minmax(0, 1fr);
+}
+.ov .bl-panels .st-row:is(.st-quests, .st-cache) > :not(.r) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.ov .bl-panels .st-row:is(.st-quests, .st-cache) {
+    padding-block: 4px;
 }
 .bl-panels .cd-more .st-thead {
     position: sticky;
@@ -355,6 +896,19 @@ body {
     background: var(--ov-raised);
     border-radius: var(--ov-r-ctl);
     font-size: var(--ov-fs-meta);
+}
+/* A "no route" line's hint: opens the Route panel on its tick's state. */
+.bl-log .bl-hint {
+    padding: 0;
+    border: none;
+    background: none;
+    height: auto;
+    color: var(--ov-accent-text);
+    font: inherit;
+    cursor: pointer;
+}
+.bl-log .bl-hint:hover {
+    text-decoration: underline;
 }
 .bl-t {
     color: var(--ov-text-3);
@@ -562,11 +1116,24 @@ body {
         grid-template-columns: minmax(0, 1fr);
         padding: 8px 8px 64px;
     }
+    .bl-main > .bl-prog {
+        width: auto;
+    }
     .bl-main.pane-prog > :is(.bl-world, .bl-char),
     .bl-main.pane-world > .bl-prog {
         display: none;
     }
-    .bl-prog > .bl-code,
+    .bl-main > .bl-prog {
+        flex-direction: column;
+    }
+    .bl-tree {
+        width: auto;
+        max-height: 30dvh;
+    }
+    .bl-tree .bl-tree-list {
+        flex: 0 1 auto;
+    }
+    .bl-script > .bl-code,
     .bl-map {
         flex: none;
     }
@@ -602,4 +1169,454 @@ body {
         color: var(--ov-accent-text);
         box-shadow: inset 0 2px 0 var(--ov-accent);
     }
+}
+
+/* The files' tree, as an editor's explorer: each file's kind a badge, the script running lit; only the list scrolls. */
+.bl-tree {
+    flex: none;
+    width: var(--bl-tree-w);
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--ov-line);
+    border-radius: var(--ov-r-panel);
+    font: 12px var(--ov-mono);
+}
+.bl-tree[hidden] {
+    display: none;
+}
+.bl-tree-head,
+.bl-tree-acts {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 6px;
+}
+.bl-tree-head {
+    border-bottom: 1px solid var(--ov-line);
+}
+.bl-tree-acts {
+    border-top: 1px solid var(--ov-line);
+}
+.bl .bl-tree :is(.bl-tree-head, .bl-tree-acts, .asking) button {
+    height: 22px;
+    padding: 0 6px;
+    font-size: 12px;
+    white-space: nowrap;
+}
+.bl-tree-list {
+    flex: 1 1 0;
+    min-height: 0;
+    margin: 0;
+    padding: 4px 0;
+    list-style: none;
+    overflow: auto;
+    scrollbar-width: thin;
+}
+.bl-tree-list.drop,
+.bl-tree-row.drop {
+    background: var(--ov-selected);
+}
+.bl-tree-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 22px;
+    padding-right: 6px;
+    white-space: nowrap;
+    color: var(--ov-text-2);
+    cursor: pointer;
+    user-select: none;
+}
+.bl-tree-row:hover {
+    background: var(--ov-hover);
+}
+.bl-tree-row.selected,
+.bl-tree-row.on {
+    background: var(--ov-raised);
+}
+.bl-tree-row.script .bl-tree-name {
+    color: var(--ov-text);
+}
+.bl-tree-row.conflict .bl-tree-name {
+    color: var(--ov-warn);
+}
+.bl-tree-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+/* An icon, a folder's or a file's kind, and the gap after it take 18px, FileTree's indent: a child's icon starts where its
+   folder's name does. */
+.bl-tree-icon {
+    flex: none;
+    width: 12px;
+    margin-right: 2px;
+    text-align: center;
+    color: var(--ov-text-3);
+}
+/* A file's kind: a script's a round badge in the accent, a library file's a square one, the API's square and dim. */
+.bl-tree-kind {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 12px;
+    height: 12px;
+    margin-right: 2px;
+    font: 700 8px/1 var(--ov-font);
+}
+.bl-tree-kind.script {
+    border-radius: 50%;
+    background: var(--ov-accent);
+    color: var(--ov-on-accent);
+}
+.bl-tree-kind:is(.lib, .api) {
+    border: 1px solid currentcolor;
+    border-radius: 2px;
+    color: var(--ov-text-2);
+}
+.bl-tree-kind.api {
+    color: var(--ov-text-3);
+}
+.bl-tree-row.running .bl-tree-name {
+    color: rgb(90 200 120);
+}
+.bl-tree-dot {
+    flex: none;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: rgb(90 200 120);
+}
+.bl-tree-row.builtin .bl-tree-name {
+    color: var(--ov-text-2);
+}
+.bl .bl-tree .bl-tree-input {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 20px;
+    padding: 0 4px;
+    font: inherit;
+}
+.bl-tree-row.asking {
+    flex-wrap: wrap;
+    height: auto;
+    padding-top: 2px;
+    padding-bottom: 4px;
+    cursor: default;
+}
+.bl-tree-row.asking .bl-tree-name {
+    flex-basis: 100%;
+    white-space: normal;
+}
+.bl .bl-tree .bl-tree-danger {
+    color: var(--ov-danger);
+}
+.bl-tree-error {
+    flex: none;
+    margin: 0;
+    padding: 4px 6px;
+    border-top: 1px solid var(--ov-line);
+    color: var(--ov-danger);
+    font-family: var(--ov-font);
+}
+/* Recenter, while a drag has let go of the bot: in the world view's corner, under the compass's side. */
+.bl-recenter {
+    position: absolute;
+    left: 8px;
+    bottom: 8px;
+    z-index: 1;
+}
+
+/* Spawn NPC…'s picker, in the look of the world view's menu. */
+.bl-picker {
+    position: absolute;
+    left: 8px;
+    top: 8px;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    width: 240px;
+    max-height: calc(100% - 16px);
+    padding: 2px 6px 4px 4px;
+    background: rgba(208, 208, 208, 0.63);
+    font: bold 12px sans-serif;
+    text-shadow:
+        1px 0 #000,
+        0 1px #000;
+    color: #fff;
+}
+.bl-picker-head {
+    color: #0ff;
+}
+.bl-picker .bl-picker-input {
+    margin: 2px 0;
+    padding: 1px 3px;
+    height: auto;
+    border: 1px solid #000;
+    border-radius: 0;
+    outline: none;
+    box-shadow: none;
+    background: rgba(0, 0, 0, 0.6);
+    color: #fff;
+    font: inherit;
+    text-shadow: none;
+}
+.bl-picker-list {
+    overflow-y: auto;
+    min-height: 0;
+}
+.bl-picker-row {
+    color: #ff0;
+    line-height: 15px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.bl-picker-row.on {
+    color: #f80;
+}
+.bl-picker-none {
+    color: #fff;
+}
+
+/* The route planner's panel over the world view; the button that opens it on the view's left. */
+.bl-route-open {
+    position: absolute;
+    left: 8px;
+    top: 8px;
+    z-index: 1;
+}
+.bl-route {
+    position: absolute;
+    right: 8px;
+    top: 8px;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 440px;
+    max-height: calc(100% - 16px);
+    padding: 6px 8px 8px;
+    background: var(--ov-surface-solid);
+    border: 1px solid var(--ov-line-strong);
+    border-radius: var(--ov-r-panel);
+    box-shadow: var(--ov-shadow-2);
+    font-size: var(--ov-fs-body);
+}
+.bl-route-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-weight: 600;
+}
+.bl-map .bl-route .bl-route-close {
+    border: none;
+    background: none;
+    height: 22px;
+    padding: 0 6px;
+    font-size: 16px;
+}
+.bl-route-end {
+    display: grid;
+    grid-template-columns: 40px 1fr auto;
+    align-items: center;
+    gap: 6px;
+}
+.bl-route-label {
+    color: var(--ov-text-2);
+}
+.bl-route-tile {
+    font-variant-numeric: tabular-nums;
+}
+.bl-map .bl-route button.on {
+    background: var(--ov-selected);
+}
+.bl-route-out {
+    min-height: 0;
+    overflow-y: auto;
+    border-top: 1px solid var(--ov-line);
+    padding-top: 4px;
+}
+.bl-route-said {
+    margin: 0;
+    color: var(--ov-text-2);
+}
+.bl-route-sum {
+    display: flex;
+    gap: 12px;
+    margin: 0 0 4px;
+    font-variant-numeric: tabular-nums;
+}
+.bl-route-sum span:first-child {
+    font-weight: 600;
+}
+.bl-route-hops {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.bl-route-hops li {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+        "name ticks"
+        "where ticks";
+    column-gap: 8px;
+    padding: 3px 0;
+    border-top: 1px solid var(--ov-line);
+}
+/* A transport's name and its tiles go to it on the map. */
+.bl-map .bl-route .bl-route-go {
+    height: auto;
+    padding: 0;
+    border: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.bl-map .bl-route .bl-route-go:hover {
+    text-decoration: underline;
+}
+.bl-route-name {
+    grid-area: name;
+    overflow-wrap: anywhere;
+}
+.bl-route-where {
+    grid-area: where;
+    color: var(--ov-text-3);
+    font-variant-numeric: tabular-nums;
+}
+.bl-route-ticks {
+    grid-area: ticks;
+    align-self: center;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+/* Every route the hosted world knows: a line a route (its number, ticks, coins, needs), the state's own marked; a route
+   hint's state named over it. */
+.bl-route-hint {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 2px 6px;
+    border-radius: var(--ov-r-ctl);
+    background: color-mix(in srgb, var(--ov-warn) 18%, transparent);
+    font-variant-numeric: tabular-nums;
+}
+.bl-route-out.busy :is(.bl-routes, .bl-route-hops, .bl-route-mismatch, .bl-route-why) {
+    opacity: 0.45;
+}
+.bl-route-busy {
+    color: var(--ov-text-2);
+}
+.bl-route-mismatch {
+    margin: 0 0 4px;
+    padding: 4px 6px;
+    border-radius: var(--ov-r-ctl);
+    background: var(--ov-danger);
+    color: #fff;
+    font-weight: 600;
+}
+.bl-route-why {
+    margin: 0 0 4px;
+    color: var(--ov-danger);
+}
+.bl-routes {
+    display: grid;
+    grid-template-columns: 20px 48px 48px 1fr;
+    margin-bottom: 4px;
+}
+.bl-routes-head,
+.bl-routes-row {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    column-gap: 8px;
+    align-items: baseline;
+}
+.bl-routes-head {
+    color: var(--ov-text-3);
+    font-size: var(--ov-fs-meta);
+}
+.bl-routes-head span:nth-child(2),
+.bl-routes-head span:nth-child(3) {
+    text-align: right;
+}
+.bl-routes-row {
+    padding: 3px 0;
+    border-top: 1px solid var(--ov-line);
+    border-left: 3px solid transparent;
+    cursor: pointer;
+}
+.bl-routes-row:hover {
+    background: var(--ov-hover);
+}
+.bl-routes-row.sel {
+    background: var(--ov-selected);
+}
+.bl-routes-row.pick {
+    border-left-color: var(--ov-accent);
+}
+.bl-routes-row.no .bl-routes-n {
+    color: var(--ov-danger);
+}
+.bl-routes-n {
+    color: var(--ov-text-3);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+.bl-routes-num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+.bl-routes-num.met {
+    color: var(--ov-live);
+}
+.bl-routes-num.unmet {
+    color: var(--ov-danger);
+}
+.bl-routes-num.when {
+    text-decoration: underline dotted;
+}
+.bl-routes-needs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+}
+/* What the planner treats as open though the game needs it: under the requirements, not among them. */
+.bl-routes-ignored {
+    grid-column: 4;
+    color: var(--ov-text-3);
+    font-size: var(--ov-fs-meta);
+}
+.bl-chip {
+    padding: 0 5px;
+    border-radius: 4px;
+    border: 1px solid var(--ov-line-strong);
+    font-size: var(--ov-fs-meta);
+    line-height: 17px;
+    overflow-wrap: anywhere;
+}
+.bl-chip.met {
+    border-color: color-mix(in srgb, var(--ov-live) 60%, transparent);
+    color: var(--ov-live);
+}
+.bl-chip.unmet {
+    border-color: color-mix(in srgb, var(--ov-danger) 60%, transparent);
+    color: var(--ov-danger);
+}
+.bl-memory {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.bl-memory header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
 }

@@ -1,0 +1,4 @@
+import {east} from "lodash";
+export function onTick(): Action {
+    return idle();
+}

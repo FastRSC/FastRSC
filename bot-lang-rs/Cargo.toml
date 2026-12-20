@@ -4,23 +4,28 @@ version = "0.0.0"
 edition = "2024"
 publish = false
 license = "AGPL-3.0-only"
-description = "The bot language's runtime: the lab's TypeScript interpreter (web/frontend/src/lab/bots/lang/run.ts), in Rust"
-
-[workspace]
-members = ["compile"]
-# The walker (walk/), a private submodule, is a workspace of its own.
-exclude = ["walk"]
+description = "The bot language's runtime: runs a bot's compiled script, a tick at a time"
 
 [lib]
 name = "bot_lang"
 path = "src/lib.rs"
+
+[features]
+# Where a run's time goes (src/measure.rs), for the ruler's measurements alone: the kinds a measurement names, and with
+# `measure-nodes` each node the runtime evaluates counted and marked as running.
+measure = []
+measure-nodes = ["measure"]
 
 [dependencies]
 # The compiler's IR arrives as JSON (lang/export.ts).
 serde_json = { version = "1", default-features = false, features = ["std", "float_roundtrip"] }
 
 [dev-dependencies]
+# benches/nodes.rs compiles its scripts.
+bot_lang_compile = { package = "fastrsc-bot-lang-compile", path = "compile" }
 flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+# The tests read the corpus's recordings one at a time (tests/replay).
+serde_json = { version = "1", default-features = false, features = ["std", "float_roundtrip", "raw_value"] }
 
 [[bench]]
 name = "tick"
@@ -30,22 +35,6 @@ harness = false
 name = "skip"
 harness = false
 
-[profile.release]
-debug = 1
-
-# The compiler as the lab's pages load it: small.
-[profile.wasm]
-inherits = "release"
-opt-level = "z"
-lto = true
-codegen-units = 1
-panic = "abort"
-debug = 0
-strip = true
-
-[profile.bench]
-debug = 1
-
-# The tests read a large corpus: its parser optimised, the runtime as it is.
-[profile.dev.package.serde_json]
-opt-level = 3
+[[bench]]
+name = "nodes"
+harness = false

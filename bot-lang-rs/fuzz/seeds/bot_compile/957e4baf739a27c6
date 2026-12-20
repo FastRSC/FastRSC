@@ -1,0 +1,11 @@
+function pick(n: number): boolean {
+    switch (n) {
+        case "1":
+            return true;
+    }
+    return false;
+}
+
+export function onTick(): Action {
+    return pick(1) ? idle() : done();
+}

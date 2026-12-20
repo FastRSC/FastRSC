@@ -1,7 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readdirSync, readFileSync} from "node:fs";
-import type {MapEntity, WorldPools} from "@livemap";
+import type {MapEntity, WorldPools} from "@rsc-map-renderer/livemap";
 import {chatBoxLines, drawnBubbles, drawnShots, drawnWorld} from "../ownWorld.ts";
 import {decoderOf} from "./streams.ts";
 import {readSeed} from "./seed.ts";

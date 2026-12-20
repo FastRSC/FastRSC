@@ -54,6 +54,24 @@ export function ViewToggle({
     );
 }
 
+/** The 3D view's free camera switch, for a rail group's `buttons`: pressed while the camera flies free. */
+export function FreeCameraButton({on, onToggle}: {on: boolean; onToggle: () => void}) {
+    return (
+        <Tooltip content="Free camera" placement="left">
+            <button
+                type="button"
+                className={"btn" + (on ? " on" : "")}
+                aria-pressed={on}
+                aria-label="Free camera"
+                data-control="free-camera"
+                onClick={onToggle}
+            >
+                <Icon name="eye" />
+            </button>
+        </Tooltip>
+    );
+}
+
 /**
  * The camera's controls, for a grid's rail region (overlay.css `.r-rail`): the compass's host at the top in 3D, then
  * `top` (a view toggle, say) and one group under the compass of the Layers button, when `onLayers` is given, and the

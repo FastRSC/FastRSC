@@ -13,6 +13,11 @@
     gap: 2px;
     padding: 4px 6px 0;
     border-bottom: 1px solid var(--ov-line);
+    overflow: hidden;
+}
+.bl-files > * {
+    flex: none;
+    white-space: nowrap;
 }
 .bl .bl-files button {
     height: 26px;
@@ -51,8 +56,50 @@
     color: var(--ov-text-3);
     opacity: 0.4;
 }
-.bl .bl-files button.on {
+/* The tabs: as many as fit, the rest scrolled to; a tab's × shown on the one picked and the one under the mouse. */
+.bl-files > .bl-tabstrip {
+    position: relative;
+    flex: 0 1 auto;
+    min-width: 0;
+    display: flex;
+    gap: 2px;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+.bl-tab {
+    flex: none;
+    display: flex;
+    align-items: center;
+    border-radius: var(--ov-r-ctl) var(--ov-r-ctl) 0 0;
+}
+.bl-tab:hover {
+    background: var(--ov-hover);
+}
+.bl-tab.on {
     background: var(--ov-raised);
+}
+/* The tab's background is its buttons': the bar's hover on a button is not theirs. */
+.bl .bl-files .bl-tab button:is(*, :hover) {
+    background: transparent;
+}
+.bl-tab.dragged {
+    opacity: 0.5;
+}
+.bl .bl-files .bl-tab .bl-tab-name {
+    padding-right: 2px;
+}
+.bl-tab.on .bl-tab-name {
+    color: var(--ov-text);
+}
+.bl .bl-files .bl-tab .bl-tab-close {
+    width: 18px;
+    padding: 0;
+    opacity: 0;
+}
+.bl .bl-files .bl-tab:is(.on, :hover) .bl-tab-close {
+    opacity: 1;
+}
+.bl .bl-files .bl-tab .bl-tab-close:hover {
     color: var(--ov-text);
 }
 .bl-monaco {
@@ -117,4 +164,119 @@
 }
 .bl-tracenote.error {
     color: var(--ov-danger);
+}
+/*
+ * A line's notes, after its last character and outside its text (traceMarks.ts), on the code's baseline: the code's
+ * font sets the line's height and baseline, the notes' smaller lines inside it. Cut at the view's edge, with "…" in the
+ * cut note's colour; a cut one takes the pointer, for its hover.
+ */
+.bl-code .bl-notes-at {
+    pointer-events: none;
+}
+.bl-code .bl-notes {
+    height: 20px;
+    line-height: 12px;
+    white-space: pre;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
+    user-select: none;
+}
+.bl-code .bl-notes::before {
+    content: "";
+    font: 13px/20px var(--ov-mono);
+}
+.bl-code .bl-notes.cut {
+    pointer-events: auto;
+}
+/*
+ * What each line took of the tick, in a column of its own between the line numbers and the folding arrows, as wide with
+ * any value: the value right-aligned in room for the widest a line can take, "999.9" (a tick stops at its limit, 336
+ * CPU, with a plan's 168 beside it), and the unit after it in room for " mCPU", Noto Sans' 28.1px and 34.8px at 11px.
+ * The column, --bl-cost-col, is 4px before the cell and the cell, its 3px of padding each side with the two; the
+ * folding arrows' room follows it.
+ * And after a line of 80 columns, room for a cut note's "  …" (Noto Sans' 15.7px at 12px) and the 2px between the
+ * notes and the scrollbar (traceMarks.ts), less the 2px Monaco keeps there for the caret, a pixel to spare: --bl-note-room.
+ */
+.bl {
+    --bl-cost-value: 29px;
+    --bl-cost-unit: 35px;
+    --bl-cost-col: 74px;
+    --bl-note-room: 17px;
+}
+.bl-code .monaco-editor .margin-view-overlays .cldr.bl-cost {
+    width: var(--bl-cost-col) !important;
+    box-sizing: border-box;
+    padding-left: 4px;
+    font: 13px/20px var(--ov-mono);
+    white-space: nowrap;
+    color: var(--ov-text-3);
+}
+/* On the code's baseline, as the line numbers are: the code's font sets the row's baseline, as in a note. */
+.bl-code .monaco-editor .margin-view-overlays .cldr.bl-cost::before,
+.bl-code .monaco-editor .margin-view-overlays .cldr.bl-cost::after {
+    display: inline-block;
+    padding: 1px 0;
+    font: 11px/15px var(--ov-font);
+    font-variant-numeric: tabular-nums;
+    white-space: pre;
+    background: var(--bl-heat, transparent);
+}
+.bl-code .monaco-editor .margin-view-overlays .cldr.bl-cost::before {
+    width: var(--bl-cost-value);
+    padding-left: 3px;
+    border-radius: 3px 0 0 3px;
+    text-align: right;
+}
+.bl-code .monaco-editor .margin-view-overlays .cldr.bl-cost::after {
+    width: var(--bl-cost-unit);
+    padding-right: 3px;
+    border-radius: 0 3px 3px 0;
+}
+/* The folding arrows, after the costs' column. */
+.bl-code .monaco-editor .margin-view-overlays .cldr.codicon {
+    width: 16px !important;
+    margin-left: calc(var(--bl-cost-col) + 2px);
+}
+/* The line's part of the tick, as heat behind its cost: none for a line among the others. */
+.bl-code .monaco-editor .margin-view-overlays .cldr.bl-cost.heat1 {
+    --bl-heat: rgb(210 153 34 / 0.2);
+    color: #d5c9a6;
+}
+.bl-code .monaco-editor .margin-view-overlays .cldr.bl-cost.heat2 {
+    --bl-heat: rgb(219 109 40 / 0.38);
+    color: #f3e3d3;
+}
+.bl-code .monaco-editor .margin-view-overlays .cldr.bl-cost.heat3 {
+    --bl-heat: rgb(218 54 51 / 0.45);
+    color: #fff;
+}
+/* A file changed elsewhere while it had edits here: the two sides, until one is chosen. */
+.bl-conflict {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 8px;
+    background: rgb(210 153 34 / 0.15);
+    color: var(--ov-warn);
+    font-size: var(--ov-fs-meta);
+}
+.bl-conflict span {
+    margin-right: auto;
+    white-space: nowrap;
+}
+.bl .bl-conflict button {
+    height: 22px;
+    white-space: nowrap;
+}
+.bl .bl-conflict button.on {
+    background: var(--ov-selected);
+}
+/* The files rewritten for the current bot API as the page loaded, and those that could not be. */
+.bl-upgrade span {
+    white-space: normal;
+}
+.bl-upgrade .bl-upgrade-stuck {
+    flex-basis: 100%;
 }

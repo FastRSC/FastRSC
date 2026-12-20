@@ -13,12 +13,11 @@ java {
 dependencies {
     // The bake itself, and under it the world's data, the planner's snapshot (world3d-bake) and its transports (nav).
     // Without the BOM it enforces on itself, which here only recommends, as in web.
-    implementation("openrsc.bot:map-bake") {
+    implementation(project(":map-bake")) {
         exclude(group = "org.springframework.boot", module = "spring-boot-dependencies")
     }
-    implementation(platform(map.spring.boot.bom))
+    implementation(platform(libs.spring.boot.bom))
 
-    testImplementation(project(":test-inputs"))
     testImplementation(platform("org.junit:junit-bom:5.11.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
@@ -37,4 +36,74 @@ tasks.test {
         .withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.file(rootDir.resolve("web/frontend/src/lab/bots/gamedata/realms.json")).withPropertyName("realms")
         .withPathSensitivity(PathSensitivity.NONE)
+}
+
+// The walker's tools (:bot-lang-rs:walkerTools), which make the hosted planner's files of a walker file
+// (PlannerFiles): an empty folder in a build without the walker.
+val walkerToolsScope = configurations.dependencyScope("walkerTools")
+val walkerToolsFiles = configurations.resolvable("walkerToolsFiles") { extendsFrom(walkerToolsScope.get()) }
+dependencies {
+    "walkerTools"(project(":bot-lang-rs", "walkerTools"))
+}
+
+// The bot lab's tests' routing files, a realm's walker file and the hosted planner's files of it (LabNav), over the
+// test data root: what the lab's worlds on Node route with (web/frontend's lab/bots/game/nodeWorld.ts), as the page's
+// do with its bake's.
+fun labNav(realm: String, conf: String) = tasks.register<JavaExec>("labNav${realm.replaceFirstChar { it.uppercase() }}") {
+    description = "Writes the bot lab's tests' $realm routing files: $conf on the test data root."
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass = "fastrsc.tools.realmbake.LabNav"
+    fastrsc.gradle.TestInputs.declare(this, "fastrsc.dataRoot") { withPathSensitivity(PathSensitivity.RELATIVE) }
+    val root = fastrsc.gradle.TestInputs.path(project, "fastrsc.dataRoot")
+    val out = layout.buildDirectory.dir("lab-nav/$realm")
+    inputs.files(walkerToolsFiles).withPropertyName("walkerTools").withPathSensitivity(PathSensitivity.RELATIVE)
+    argumentProviders.add(CommandLineArgumentProvider {
+        val tools = walkerToolsFiles.get().singleFile
+        listOf(root?.path ?: "", conf, out.get().asFile.path) +
+            (if (tools.resolve("table").isFile) listOf(tools.path) else listOf())
+    })
+    inputs.property("conf", conf)
+    outputs.dir(out).withPropertyName("nav")
+    outputs.cacheIf { true }
+    val publicMode = fastrsc.gradle.TestInputs.publicMode(project)
+    inputs.property("public", publicMode)
+    doFirst {
+        out.get().asFile.deleteRecursively()
+        // In the public mode, with no test data root, the lab's tests that boot a world skip (nodeWorld.ts).
+        if (publicMode && root?.isDirectory != true) throw StopExecutionException("no test data root (-Pfastrsc.public)")
+        check(root != null && root.isDirectory) { "no test data root: -Pfastrsc.dataRoot=<dir>" }
+    }
+    maxHeapSize = "2g"
+}
+val labNavs = listOf(labNav("radium", "uranium.conf"), labNav("kimchi", "rsccoleslaw.conf"))
+
+configurations.consumable("labNav")
+artifacts {
+    add("labNav", layout.buildDirectory.dir("lab-nav")) { builtBy(labNavs) }
+}
+
+// What bot-lang-rs's script ruler puts in its worlds (RulerWorld), a realm's on the test data root, beside its walker
+// file: build/ruler-world/<realm>.tsv.
+fun rulerWorld(realm: String, conf: String) =
+    tasks.register<JavaExec>("rulerWorld${realm.replaceFirstChar { it.uppercase() }}") {
+        description = "Writes the script ruler's $realm world: $conf on the test data root."
+        classpath = sourceSets.main.get().runtimeClasspath
+        mainClass = "fastrsc.tools.realmbake.RulerWorld"
+        fastrsc.gradle.TestInputs.declare(this, "fastrsc.dataRoot") { withPathSensitivity(PathSensitivity.RELATIVE) }
+        val root = fastrsc.gradle.TestInputs.path(project, "fastrsc.dataRoot")
+        val out = layout.buildDirectory.file("ruler-world/$realm.tsv")
+        argumentProviders.add(CommandLineArgumentProvider { listOf(root?.path ?: "", conf, out.get().asFile.path) })
+        inputs.property("conf", conf)
+        outputs.file(out).withPropertyName("world")
+        outputs.cacheIf { true }
+        doFirst {
+            check(root != null && root.isDirectory) { "no test data root: -Pfastrsc.dataRoot=<dir>" }
+        }
+        maxHeapSize = "2g"
+    }
+val rulerWorlds = listOf(rulerWorld("radium", "uranium.conf"), rulerWorld("kimchi", "rsccoleslaw.conf"))
+
+configurations.consumable("rulerWorld")
+artifacts {
+    add("rulerWorld", layout.buildDirectory.dir("ruler-world")) { builtBy(rulerWorlds) }
 }

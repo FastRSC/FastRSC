@@ -17,6 +17,7 @@ import openrsc.bot.api.GroundItem;
 import openrsc.bot.api.Npc;
 import openrsc.bot.api.Player;
 import openrsc.bot.api.ProjectileEvent;
+import openrsc.bot.api.Shop;
 import openrsc.bot.api.TradeView;
 import openrsc.bot.api.WallObject;
 import openrsc.bot.api.WindowMove;
@@ -116,7 +117,7 @@ public final class BotLiveEncoder {
         return opts == null || opts.isEmpty() ? null : opts;
     }
 
-    /** The bank, trade or duel screen on screen; null when there is none. */
+    /** The bank, shop, trade or duel screen on screen; null when there is none. */
     public static @Nullable WindowsDto windows(GameState bot) {
         WindowsDto.Trade trade = trade(bot);
         WindowsDto.Duel duel = duel(bot);
@@ -131,7 +132,26 @@ public final class BotLiveEncoder {
                         rules.customBanks(),
                         WindowMove.presets(rules, 0) ? presets(bot) : null)
                 : null;
-        return bank != null || trade != null || duel != null ? new WindowsDto(bank, trade, duel) : null;
+        WindowsDto.Shop shop = shop(bot);
+        return bank != null || shop != null || trade != null || duel != null
+                ? new WindowsDto(bank, shop, trade, duel)
+                : null;
+    }
+
+    private static WindowsDto.@Nullable Shop shop(GameState bot) {
+        Shop s = bot.shop();
+        if (!s.open()) {
+            return null;
+        }
+        Shop.ShopNpc npc = s.npc();
+        NpcDefs defs = bot.serverData().npcDefs();
+        String keeper = npc == null || defs == null ? null : defs.nameOf(npc.npcId());
+        List<WindowsDto.ShopStack> items = new ArrayList<>(s.slots().size());
+        for (Shop.Slot slot : s.slots()) {
+            items.add(new WindowsDto.ShopStack(slot.catalogId(), slot.amount(), slot.baseAmount()));
+        }
+        return new WindowsDto.Shop(
+                keeper, s.generalStore(), s.sellModifier(), s.buyModifier(), s.stockSensitivity(), items);
     }
 
     private static WindowsDto.@Nullable Trade trade(GameState bot) {

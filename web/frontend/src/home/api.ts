@@ -1,4 +1,4 @@
-import type {FloorsResponse} from "@livemap/api";
+import type {FloorsResponse} from "@rsc-map-renderer/livemap/api.ts";
 import {noteAnswer} from "../pageState";
 import type {ClientFlags} from "../world/stock/model";
 

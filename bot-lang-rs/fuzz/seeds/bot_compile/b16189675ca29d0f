@@ -1,0 +1,7 @@
+//@file scripts/main.ts
+import {n} from "../lib/kinds";
+export function onTick(): Action {
+    return Math.floor(bot.x / n) > 0 ? idle() : done();
+}
+//@file lib/kinds.ts
+export const n = 1;

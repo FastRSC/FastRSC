@@ -1,5 +1,5 @@
 import {memo, useCallback, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore} from "react";
-import {stripRscMarkup} from "@world3d";
+import {stripRscMarkup} from "@rsc-map-renderer/world3d";
 import {
     BottomRows,
     ChatEmpty,
@@ -12,7 +12,7 @@ import {
     RowMenu,
     RscText,
     useToday,
-} from "@livemap";
+} from "@rsc-map-renderer/livemap";
 import type {ChatFeed, ChatLines} from "./chatFeed";
 import type {WorldChatLine} from "./worldApi";
 

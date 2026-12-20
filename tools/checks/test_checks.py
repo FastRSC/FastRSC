@@ -178,17 +178,20 @@ class AwaitRunTest(unittest.TestCase):
         return not os.path.exists(os.path.join(self.state, 'calls'))
 
     def test_help_prints_the_usage_and_starts_nothing(self):
-        for args in (['--help'], ['-h'], ['help'], ['run', '--help'], ['run', '-h'], ['run', '--shards', '2', '--help'],
-                     ['fetch', '--help']):
+        for args in (['--help'], ['-h'], ['help'], ['full', '--help'], ['full', '-h'], ['full', '--shards', '2', '--help'],
+                     ['quick', '--help'], ['fetch', '--help']):
             out = self.gh_check(*args)
             self.assertEqual(0, out.returncode, (args, out.stderr))
-            self.assertIn('gh-check run [--shards N]', out.stdout, args)
+            self.assertIn('gh-check full [--shards N]', out.stdout, args)
         self.assertTrue(self.no_calls())
 
     def test_run_refuses_an_option_it_does_not_know_before_it_starts_anything(self):
-        for args, why in ((['run', '--bogus', 'build'], 'unknown option --bogus'),
-                          (['run', '--offline'], 'unknown option --offline'),
-                          (['run', '--tests'], '--tests takes a value')):
+        for args, why in ((['full', '--bogus', 'build'], 'unknown option --bogus'),
+                          (['full', '--offline'], 'unknown option --offline'),
+                          (['full', '--tests'], '--tests takes a value'),
+                          (['quick', '--bogus', 'build'], 'unknown option --bogus'),
+                          (['quick', '--shards', '2'], "--shards is not the quick check's"),
+                          (['quick', '--all'], "--all is not the quick check's")):
             out = self.gh_check(*args)
             self.assertEqual(1, out.returncode, args)
             self.assertIn(why, out.stderr)
@@ -263,6 +266,31 @@ class FailedTest(unittest.TestCase):
             with open(os.path.join(shard, 'gradle.log'), 'w') as f:
                 f.write("Execution failed for task ':web:frontend:lint'.\\nExecution failed for task ':server:test'.\\n")
             self.assertEqual([':server:test', '--tests', 'a.BTest', ':web:frontend:lint'], checks.failed(d))
+
+
+class DealtApartTest(unittest.TestCase):
+    def shards(self, d, *deals):
+        out = []
+        for n, deal in enumerate(deals):
+            shard = os.path.join(d, f'shard-{n}')
+            os.makedirs(shard)
+            with open(os.path.join(shard, 'deal.tsv'), 'w') as f:
+                f.write(''.join(f'{s}\t{unit}\t1.0\t0.5\n' for s, unit in deal))
+            out.append(shard)
+        return out
+
+    def test_shards_that_dealt_alike_pass(self):
+        with tempfile.TemporaryDirectory() as d:
+            deal = [(0, ':a:test x/ATest'), (1, ':a:test x/BTest')]
+            self.assertEqual([], checks.dealt_apart(self.shards(d, deal, deal)))
+
+    def test_shards_that_dealt_apart_name_what_ran_nowhere_and_twice(self):
+        with tempfile.TemporaryDirectory() as d:
+            lines = checks.dealt_apart(self.shards(
+                d, [(0, ':a:test x/ATest'), (1, ':a:test x/BTest'), (1, ':b -')],
+                [(1, ':a:test x/ATest'), (0, ':a:test x/BTest'), (1, ':b -')]))
+            self.assertEqual(['the shards dealt the work 2 ways: each ran what its own deal gave it',
+                              ':a:test x/ATest: run by shards 0, 1', ':a:test x/BTest: run by no shard'], lines)
 
 
 class SameAsCheckoutTest(unittest.TestCase):

@@ -20,7 +20,8 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * The bot lab's calls on a character, each made between ticks: the lab's pokes as the website's staff edits make them
  * (coins as an inventory spawn, a teleport as the tile's edit), a kill as the engine's death with no opponent, a spawn as
- * {@code ::spawnnpc}'s. Only under the test capability. Needs {@code -Dfastrsc.dataRoot}.
+ * {@code ::spawnnpc}'s, an NPC's kill as a death to no player's hand and its respawn as its event's. Only under the test
+ * capability. Needs {@code -Dfastrsc.dataRoot}.
  */
 @SuppressWarnings("try")
 class LabCallsLiveTest {
@@ -78,6 +79,38 @@ class LabCallsLiveTest {
             boolean waits = world.call(() -> world.server.world().events.tracked().stream().anyMatch(e -> e.name().equals("Spawn NPC Command")));
             assertTrue(waits, "its removal waits");
             assertTrue(world.server.labSpawnNpc(-1, 125, 651, 1, 5).startsWith("{\"refused\":"), "no such NPC");
+
+            // A spawn's NPC killed by no one's hand: gone, nothing dropped, its respawn counting down; then back at once.
+            Npc man = world.call(() -> {
+                var w = world.server.world();
+                for (int i = 0; i < w.npcCount; i++) {
+                    Npc n = w.npcs[i];
+                    if (n != null && n.shouldRespawn && n.def.respawnTime() > 0 && !n.killed && !n.removed) {
+                        return n;
+                    }
+                }
+                return null;
+            });
+            assertNotNull(man, "an NPC that respawns");
+            int groundBefore = world.call(() -> world.server.world().ground.at(man.x, man.y).size());
+            assertEquals("[]", world.server.labRespawns(), "none waiting");
+            assertEquals("{}", world.server.labKillNpc(man.index));
+            assertTrue(world.call(() -> man.killed && man.removed && man.respawning), "removed, waiting to respawn");
+            assertEquals(groundBefore, world.call(() -> world.server.world().ground.at(man.x, man.y).size()), "nothing dropped");
+            String waiting = world.server.labRespawns();
+            assertTrue(waiting.startsWith("[{\"index\":" + man.index + ",\"id\":" + man.id + ",\"x\":" + man.loc.startX() + ",\"y\":"
+                    + man.loc.startY() + ",\"ticks\":"), waiting);
+            assertTrue(world.server.labKillNpc(man.index).startsWith("{\"refused\":"), "dead already");
+            world.ticks(1);
+            assertEquals("{}", world.server.labRespawnNpc(man.index));
+            assertEquals(List.of(false, false, false, man.loc.startX(), man.loc.startY()),
+                    world.call(() -> List.of(man.killed, man.removed, man.respawning, man.x, man.y)), "back at its spawn");
+            assertEquals("[]", world.server.labRespawns(), "none waiting once back");
+            boolean stale = world.call(() -> world.server.world().events.tracked().stream()
+                    .anyMatch(e -> e.name().equals("Respawn NPC") && e.running()));
+            assertFalse(stale, "its respawn's event stopped");
+            assertTrue(world.server.labRespawnNpc(man.index).startsWith("{\"refused\":"), "alive");
+            assertTrue(world.server.labKillNpc(-1).startsWith("{\"refused\":"), "no NPC there");
         }
     }
 
@@ -86,6 +119,9 @@ class LabCallsLiveTest {
         try (LiveWorld world = LiveWorld.boot(dir, "uranium.conf", Map.of())) {
             assertThrows(IllegalStateException.class, () -> world.server.labKill("labbot"));
             assertThrows(IllegalStateException.class, () -> world.server.labSpawnNpc(MUGGER, 125, 651, 1, 5));
+            assertThrows(IllegalStateException.class, () -> world.server.labKillNpc(0));
+            assertThrows(IllegalStateException.class, () -> world.server.labRespawnNpc(0));
+            assertThrows(IllegalStateException.class, world.server::labRespawns);
             assertThrows(IllegalStateException.class, () -> world.server.labEdit("labbot", "{\"kind\":\"location\",\"x\":125,\"y\":650}"));
             assertThrows(IllegalStateException.class, world.server::labShow);
         }

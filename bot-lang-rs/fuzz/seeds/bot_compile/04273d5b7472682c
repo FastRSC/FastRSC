@@ -1,0 +1,9 @@
+//@file scripts/main.ts
+import {half} from "../lib/kinds";
+export function onTick(): Action {
+    return half("2") > 0 ? idle() : done();
+}
+//@file lib/kinds.ts
+export function half(n: number): number {
+    return n / 2;
+}

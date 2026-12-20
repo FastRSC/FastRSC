@@ -1,4 +1,4 @@
-import type {PickedEntity} from "@world3d";
+import type {PickedEntity} from "@rsc-map-renderer/world3d";
 
 /** The URL's parameter for a selected thing that never moves: `<kind>:<x>,<z>`, an object's or boundary's id and dir after. */
 export const THING_PARAM = "thing";

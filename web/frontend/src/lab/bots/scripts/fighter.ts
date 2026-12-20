@@ -1,11 +1,12 @@
-// Fights goblins, takes their coins and buries their bones, after CombatTrainerV2.
+// Fights goblins, takes their coins and buries their bones, after
+// CombatTrainerV2.
 
-import {breakOff, eat, have, lowHP, pickUp, walkNear, walkTo} from "@fastrsc/library";
+import {eat, have, lowHP, pickUp, walkNear, walkTo} from "@fastrsc/library";
 
 export const scriptConfig: ScriptConfig = {
     lab: {
         // The goblins east of Lumbridge's river.
-        start: {x: 114, y: 634},
+        start: {x: 114, y: 632},
         stats: {Attack: 20, Defense: 20, Strength: 20, Hits: 25},
         inventory: [
             {item: ItemId.IRON_SCIMITAR, amount: 1, worn: true},
@@ -22,31 +23,64 @@ const campX = 114;
 const campY = 632;
 const campRadius = 5;
 
+// The fight is tested by `bot.opponent`, not `bot.inCombat`: the tick its
+// opponent dies the bot still shows the fight, which the game ends before it
+// reads the bot's next clicks.
+
 export function onTick(): Action {
-    return lootFirst() ?? ambushed() ?? fighting() ?? heal() ?? bury() ?? hunt() ?? walkTo(campX, campY);
+    return (
+        lootFirst() ??
+        ambushed() ??
+        fighting() ??
+        heal() ??
+        bury() ??
+        hunt() ??
+        walkTo(campX, campY)
+    );
 }
 
-/** Out of a fight, the kills' drops come first: another player may take them once they are no longer ours alone. */
+/**
+ * Out of a fight, the kills' drops come first: another player may take them
+ * once they are no longer ours alone.
+ */
 function lootFirst(): Action {
-    return bot.inCombat ? done() : pickUp(loot, campX, campY, campRadius);
+    return bot.opponent ? done() : pickUp(loot, campX, campY, campRadius);
 }
 
-/** In a fight with anything but a goblin, walks back to the camp, eating meanwhile when low. */
+/**
+ * In a fight with anything but a goblin, walks back to the camp, eating
+ * meanwhile when low.
+ */
 function ambushed(): Action {
-    if (!bot.inCombat || fightingTarget()) return done();
-    return [inDanger() ? eat(food) : done(), breakOff(campX, campY)];
+    const foe = bot.opponent;
+    if (!foe || list(targets).includes(foe.def)) return done();
+    return [inDanger() ? eat(food) : done(), walkTo(campX, campY)];
 }
 
-/** A goblin's fight is fought out, eating when in danger, or leaving for the bank with nothing to eat. */
+/**
+ * A goblin's fight is fought out, eating when in danger, or leaving for the
+ * bank with nothing to eat.
+ */
 function fighting(): Action {
-    if (!bot.inCombat) return done();
-    if (inDanger()) return eat(food) ?? breakOff(219, 637);
+    if (!bot.opponent) return done();
+    if (inDanger())
+        return (
+            eat(food) ??
+            walkTo(219, 637)
+        );
     return idle();
 }
 
-/** Eats when low; with no food carried, fetches some from the bank while it may have some. */
+/**
+ * Eats when low; with no food carried, fetches some from the bank while it may
+ * have some.
+ */
 function heal(): Action {
-    if (bot.count(food) == 0 && bot.banked(food) != 0) return walkNear(NpcId.BANKER, 219, 637) ?? have(5, food, false);
+    if (bot.count(food) == 0 && bot.banked(food) != 0)
+        return (
+            walkNear(NpcId.BANKER, 219, 637) ??
+            have(5, food, false)
+        );
     return lowHP() ? eat(food) : done();
 }
 
@@ -63,13 +97,9 @@ function hunt(): Action {
 }
 
 function atCamp(npc: Npc): boolean {
-    return Math.max(Math.abs(npc.x - campX), Math.abs(npc.y - campY)) <= campRadius;
-}
-
-/** The bot's fight is with a goblin. */
-function fightingTarget(): boolean {
-    const foe = bot.opponent;
-    return foe != undefined && list(targets).includes(foe.def);
+    return (
+        Math.max(Math.abs(npc.x - campX), Math.abs(npc.y - campY)) <= campRadius
+    );
 }
 
 /** Below half its hits, or one of the opponent's best hits from dying. */

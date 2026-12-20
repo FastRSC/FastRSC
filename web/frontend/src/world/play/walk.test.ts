@@ -147,6 +147,34 @@ for (const scene of golden.scenes) {
     });
 }
 
+/** The packets that put up the stock client's own screens: death, appearance, recovery, contact. */
+const SCREENS = [83, 59, 224, 232];
+
+for (const name of ["death", "appearance"]) {
+    void test(`a client without the stock screens takes clicks all through the ${name} scene`, () => {
+        const scene = golden.scenes.find((s) => s.name === name);
+        assert.ok(scene, name);
+        const world = new ClientWorld(collisionOf(scene.landscape), 4, false);
+        let screens = 0;
+        for (const [n, step] of scene.steps.entries()) {
+            if ("frames" in step) {
+                for (let k = 0; k < step.frames; k++) assert.ok(world.update());
+            } else if ("packet" in step && !("walk" in step)) {
+                const [opcode, ...payload] = step.packet;
+                world.receive(opcode, Uint8Array.from(payload));
+                assert.ok(world.update(), `step ${n}`);
+                if (SCREENS.includes(opcode)) {
+                    screens++;
+                    assert.ok(world.worldDrawn(), `step ${n}: drawn after packet ${opcode}`);
+                }
+            }
+        }
+        assert.ok(screens > 0, "the scene puts up a screen");
+        assert.ok(world.worldDrawn(), "drawn at the end");
+        assert.deepEqual([world.midRegionBaseX, world.midRegionBaseZ], scene.base, "the region's base");
+    });
+}
+
 const walks = golden.scenes.flatMap((s) => s.steps.filter((t) => "walk" in t));
 
 void test("the golden walks cover what the client does", () => {

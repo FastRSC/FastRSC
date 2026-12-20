@@ -1,0 +1,9 @@
+//@file scripts/main.ts
+import {onTick as other} from "./other";
+export function onTick(): Action {
+    return other();
+}
+//@file scripts/other.ts
+export function onTick(): Action {
+    return idle();
+}

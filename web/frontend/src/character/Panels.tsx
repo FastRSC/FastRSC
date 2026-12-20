@@ -1,10 +1,11 @@
-import {type ReactNode, useMemo, useState} from "react";
-import {BankGrid} from "@livemap/BankGrid";
-import {EquipmentDoll} from "@livemap/EquipmentDoll";
-import {InventoryGrid, type ItemFacts, type PackCell} from "@livemap/ItemGrid";
-import {PanelTabIcon} from "@livemap/PanelTabIcon";
-import type {StatsSkill} from "@livemap/StatsPanel";
-import {WORN_SLOTS, type WornSlot} from "@world3d/wornSlots";
+import {memo, type MouseEvent, type ReactNode, useCallback, useMemo, useState} from "react";
+import {BankGrid} from "@rsc-map-renderer/livemap/BankGrid.tsx";
+import {EquipmentDoll} from "@rsc-map-renderer/livemap/EquipmentDoll.tsx";
+import {InventoryGrid, type ItemFacts, type PackCell} from "@rsc-map-renderer/livemap/ItemGrid.tsx";
+import {PanelTabIcon} from "@rsc-map-renderer/livemap/PanelTabIcon.tsx";
+import type {StatsSkill} from "@rsc-map-renderer/livemap/StatsPanel.tsx";
+import {Tooltip} from "@rsc-map-renderer/world3d/ui/Tooltip.tsx";
+import {WORN_SLOTS, type WornSlot} from "@rsc-map-renderer/world3d/wornSlots.ts";
 import {skillNames} from "../home/logic";
 import {wornItems} from "../itemFacts";
 import type {Box} from "../staff/api";
@@ -56,6 +57,7 @@ export interface PanelMore {
 }
 
 const NO_MORE: readonly PanelMore[] = [];
+const NO_ICONS: Readonly<Record<string, ReactNode>> = {};
 
 const NO_ITEM: ItemRule = {stackable: false, slot: null, blocks: []};
 
@@ -82,7 +84,8 @@ export function draftRules(facts: ItemFacts | undefined, equipmentTab: boolean):
 
 /**
  * The game's own panels of the character, as `view` shows it and as its realm (`traits`) has them: the equipment tab
- * only where `equipment`, then `more`'s tabs.
+ * only where `equipment`, then `more`'s tabs. A tab with an icon in `tabIcons`, by its key, shows only that, as the
+ * game's tabs do, named in a tip.
  */
 export function Panels({
     view,
@@ -93,6 +96,7 @@ export function Panels({
     edit,
     equipment = true,
     more = NO_MORE,
+    tabIcons = NO_ICONS,
 }: {
     view: Shown;
     questPoints: number;
@@ -102,81 +106,82 @@ export function Panels({
     edit: Editing | null;
     equipment?: boolean;
     more?: readonly PanelMore[];
+    tabIcons?: Readonly<Record<string, ReactNode>>;
 }) {
     const [picked, setPicked] = useState<string>("stats");
     const tab = picked === "equipment" && !equipment ? "inventory" : picked;
-    const skills = useMemo<StatsSkill[]>(() => {
-        const names = skillNames(view.skills.length);
-        return view.skills.map((k, i) => ({
-            key: names[i] ?? `skill${i}`,
-            level: k.current,
-            maxLevel: k.max,
-            xp: k.experience,
-        }));
-    }, [view]);
+    // Each part drawn from the part of `view` it shows, so a part that did not change is not drawn again.
+    const {skills: viewSkills, inventory: viewInventory, bank: viewBank, equipment: viewEquipment} = view;
+    const names = useMemo(() => skillNames(viewSkills.length), [viewSkills]);
+    const skills = useMemo<StatsSkill[]>(
+        () =>
+            viewSkills.map((k, i) => ({
+                key: names[i] ?? `skill${i}`,
+                level: k.current,
+                maxLevel: k.max,
+                xp: k.experience,
+            })),
+        [viewSkills, names],
+    );
     const fatigue = view.fatigue;
     const inventory = useMemo<PackCell[]>(
-        () => view.inventory.map((h) => ({id: h.item, amount: h.amount, worn: h.worn, noted: h.noted})),
-        [view],
+        () => viewInventory.map((h) => ({id: h.item, amount: h.amount, worn: h.worn, noted: h.noted})),
+        [viewInventory],
     );
-    const bank = useMemo(() => view.bank.map((h, slot) => ({slot, id: h.item, amount: h.amount})), [view]);
+    const bank = useMemo(() => viewBank.map((h, slot) => ({slot, id: h.item, amount: h.amount})), [viewBank]);
     const worn = useMemo(
         () =>
             wornItems(
-                [...inventory.filter((c) => c.worn), ...view.equipment.map((e) => ({id: e.item, amount: e.amount}))],
+                [...inventory.filter((c) => c.worn), ...viewEquipment.map((e) => ({id: e.item, amount: e.amount}))],
                 facts,
             ),
-        [inventory, view, facts],
+        [inventory, viewEquipment, facts],
     );
-    const itemName = (id: number) => facts?.[String(id)]?.name ?? "Item";
-    const names = useMemo(() => skillNames(view.skills.length), [view]);
+    const itemName = useCallback((id: number) => facts?.[String(id)]?.name ?? "Item", [facts]);
     const packCells = useMemo<EditCell[]>(
         () => inventory.map((c, slot) => ({slot, item: c.id, amount: c.amount, noted: c.noted, worn: c.worn})),
         [inventory],
     );
     const wornCells = useMemo<EditCell[]>(
-        () => view.equipment.map((e) => ({slot: e.slot, item: e.item, amount: e.amount, noted: e.noted})),
-        [view],
+        () => viewEquipment.map((e) => ({slot: e.slot, item: e.item, amount: e.amount, noted: e.noted})),
+        [viewEquipment],
     );
     // What the doll's slot shows, as `worn` puts it there: the last worn stack whose item names the slot.
-    const wornAt = (slot: WornSlot): {box: Box; cell: EditCell} | null => {
-        const all: {box: Box; cell: EditCell}[] = [
-            ...packCells.filter((_, i) => inventory[i]?.worn).map((cell) => ({box: "inventory" as const, cell})),
-            ...wornCells.map((cell) => ({box: "equipment" as const, cell})),
-        ];
-        return all.filter((w) => facts?.[String(w.cell.item)]?.slot === slot).at(-1) ?? null;
-    };
+    const wornAt = useCallback(
+        (slot: WornSlot): {box: Box; cell: EditCell} | null => {
+            const all: {box: Box; cell: EditCell}[] = [
+                ...packCells.filter((_, i) => inventory[i]?.worn).map((cell) => ({box: "inventory" as const, cell})),
+                ...wornCells.map((cell) => ({box: "equipment" as const, cell})),
+            ];
+            return all.filter((w) => facts?.[String(w.cell.item)]?.slot === slot).at(-1) ?? null;
+        },
+        [packCells, wornCells, inventory, facts],
+    );
+    const packAt = useMemo(() => packCellAt(packCells), [packCells]);
+    const bankAt = useMemo(() => bankCellAt(bank), [bank]);
+    const packGrid = useCallback(
+        (open: ((e: MouseEvent<HTMLElement>) => void) | undefined) => (
+            <InventoryGrid items={inventory} defs={facts} name={itemName} onClick={open} />
+        ),
+        [inventory, facts, itemName],
+    );
+    const doll = useCallback(
+        (open: ((e: MouseEvent<HTMLElement>, slot: WornSlot) => void) | undefined) => (
+            <EquipmentDoll worn={worn} defs={facts} onClick={open} />
+        ),
+        [worn, facts],
+    );
+    const bankGrid = useCallback(
+        (open: ((e: MouseEvent<HTMLElement>) => void) | undefined) => (
+            <BankGrid bank={bank} defs={facts} name={itemName} onClick={open} />
+        ),
+        [bank, facts, itemName],
+    );
     const items = edit?.powers.items === true;
     const spawn = edit?.powers.spawn === true;
     return (
         <section className="card st-card st-panels">
-            <div className="cd-tabs" role="tablist" aria-label="Panels">
-                {PANELS.filter((t) => equipment || t.key !== "equipment").map((t) => (
-                    <button
-                        type="button"
-                        key={t.key}
-                        role="tab"
-                        aria-selected={tab === t.key}
-                        className={"cd-tab" + (tab === t.key ? " on" : "")}
-                        onClick={() => setPicked(t.key)}
-                    >
-                        <PanelTabIcon kind={t.key} box={18} />
-                        {t.label}
-                    </button>
-                ))}
-                {more.map((t) => (
-                    <button
-                        type="button"
-                        key={t.key}
-                        role="tab"
-                        aria-selected={tab === t.key}
-                        className={"cd-tab" + (tab === t.key ? " on" : "")}
-                        onClick={() => setPicked(t.key)}
-                    >
-                        {t.label}
-                    </button>
-                ))}
-            </div>
+            <PanelTabs tab={tab} equipment={equipment} more={more} tabIcons={tabIcons} onPick={setPicked} />
             <div className="cd-panes st-panes">
                 <section className={"cd-pane" + (tab === "stats" ? " on" : "")} aria-label="Stats">
                     <h3 className="cd-pane-title">Stats</h3>
@@ -195,14 +200,14 @@ export function Panels({
                     <h3 className="cd-pane-title">Inventory</h3>
                     <GridEdit
                         box="inventory"
-                        cellAt={packCellAt(packCells)}
+                        cellAt={packAt}
                         spawn={spawn}
                         facts={facts}
                         online={edit?.online === true}
                         editor={items ? edit.editor : null}
                         force={edit?.powers.forceEquip === true}
                     >
-                        {(open) => <InventoryGrid items={inventory} defs={facts} name={itemName} onClick={open} />}
+                        {packGrid}
                     </GridEdit>
                 </section>
                 {equipment && (
@@ -218,7 +223,7 @@ export function Panels({
                             editor={items ? edit.editor : null}
                             force={edit?.powers.forceEquip === true}
                         >
-                            {(open) => <EquipmentDoll worn={worn} defs={facts} onClick={open} />}
+                            {doll}
                         </DollEdit>
                     </section>
                 )}
@@ -226,13 +231,13 @@ export function Panels({
                     <h3 className="cd-pane-title">Bank</h3>
                     <GridEdit
                         box="bank"
-                        cellAt={bankCellAt(bank)}
+                        cellAt={bankAt}
                         spawn={spawn}
                         facts={facts}
                         online={edit?.online === true}
                         editor={items ? edit.editor : null}
                     >
-                        {(open) => <BankGrid bank={bank} defs={facts} name={itemName} onClick={open} />}
+                        {bankGrid}
                     </GridEdit>
                 </section>
                 {more.map((t) => (
@@ -249,3 +254,52 @@ export function Panels({
         </section>
     );
 }
+
+/** The panels' tabs: a tab with an icon in `tabIcons` shows only that, named in a tip. */
+const PanelTabs = memo(function PanelTabs({
+    tab,
+    equipment,
+    more,
+    tabIcons,
+    onPick,
+}: {
+    tab: string;
+    equipment: boolean;
+    more: readonly PanelMore[];
+    tabIcons: Readonly<Record<string, ReactNode>>;
+    onPick: (key: string) => void;
+}) {
+    return (
+        <div className="cd-tabs" role="tablist" aria-label="Panels">
+            {[
+                ...PANELS.filter((t) => equipment || t.key !== "equipment").map((t) => ({
+                    ...t,
+                    plain: <PanelTabIcon kind={t.key} box={18} />,
+                })),
+                ...more.map((t) => ({key: t.key, label: t.label, plain: null})),
+            ].map((t) => {
+                const icon = Object.hasOwn(tabIcons, t.key) ? tabIcons[t.key] : undefined;
+                return (
+                    <Tooltip key={t.key} content={icon === undefined ? null : t.label}>
+                        <button
+                            type="button"
+                            role="tab"
+                            aria-selected={tab === t.key}
+                            className={
+                                "cd-tab" + (icon === undefined ? "" : " cd-tab-icon") + (tab === t.key ? " on" : "")
+                            }
+                            onClick={() => onPick(t.key)}
+                        >
+                            {icon ?? t.plain}
+                            {icon === undefined && t.plain === null ? (
+                                t.label
+                            ) : (
+                                <span className="cd-tab-label">{t.label}</span>
+                            )}
+                        </button>
+                    </Tooltip>
+                );
+            })}
+        </div>
+    );
+});

@@ -2569,6 +2569,86 @@ public final class GameServer implements AutoCloseable {
         }, 60_000);
     }
 
+    /**
+     * The lab's kill of the NPC at {@code index}, made at this tick boundary as a death to a killer that is no player's
+     * (Npc.java:309-315): cured, its death listeners dropped, and removed, its respawn's countdown started where it
+     * respawns; nothing dropped and no one's kill. {@code {}}, or {@code {"refused"}} with why.
+     */
+    public String labKillNpc(int index) throws TimeoutException {
+        requireTestCapability();
+        return call(() -> {
+            Npc n = labNpc(index);
+            if (n == null || n.killed || n.removed || n.unregistering) {
+                return refusal("no NPC " + index + " alive");
+            }
+            fastrsc.server.combat.Poison.cure(n);
+            n.deathListeners.clear();
+            world.removeNpc(n);
+            return "{}";
+        }, 60_000);
+    }
+
+    /**
+     * The lab's respawn of the NPC at {@code index} now: its "Respawn NPC" event (Npc.java:840-860) run at this tick
+     * boundary instead of at its turn. {@code {}}, or {@code {"refused"}} with why.
+     */
+    public String labRespawnNpc(int index) throws TimeoutException {
+        requireTestCapability();
+        return call(() -> {
+            Npc n = labNpc(index);
+            return n != null && world.respawnNow(n) ? "{}" : refusal("no NPC " + index + " waiting to respawn");
+        }, 60_000);
+    }
+
+    /**
+     * What a walker reads of the world's NPCs, as JSON: {@code npc_blocking} ({@code "blocking"}), and by def id
+     * ({@code "npcs"}) whether it is attackable and aggressive and its combat level, as
+     * {@code [attackable, aggressive, level]} with the flags 0 or 1; null for an id with no def.
+     */
+    public String labWalkNpcs() {
+        var defs = world.image.definitions();
+        StringBuilder o = new StringBuilder("{\"blocking\":").append(config().custom().npcBlocking()).append(",\"npcs\":[");
+        for (int id = 0; id < defs.npcs().size(); id++) {
+            if (id > 0) {
+                o.append(',');
+            }
+            var d = defs.npc(id);
+            if (d == null) {
+                o.append("null");
+                continue;
+            }
+            o.append('[').append(d.attackable() ? 1 : 0).append(',').append(d.aggressive() ? 1 : 0).append(',')
+                    .append(d.combatLevel()).append(']');
+        }
+        return o.append("]}").toString();
+    }
+
+    /** The NPCs waiting to respawn, as JSON: {@code [{"index","id","x","y","ticks"}]}, at their spawns' tiles. */
+    public String labRespawns() throws TimeoutException {
+        requireTestCapability();
+        return call(() -> {
+            StringBuilder o = new StringBuilder("[");
+            for (int i = 0; i < world.npcCount; i++) {
+                Npc n = world.npcs[i];
+                long ticks = n == null ? -1 : world.respawnTicks(n);
+                if (ticks < 0) {
+                    continue;
+                }
+                if (o.length() > 1) {
+                    o.append(',');
+                }
+                o.append("{\"index\":").append(n.index).append(",\"id\":").append(n.id).append(",\"x\":").append(n.loc.startX())
+                        .append(",\"y\":").append(n.loc.startY()).append(",\"ticks\":").append(ticks).append('}');
+            }
+            return o.append(']').toString();
+        }, 60_000);
+    }
+
+    private Npc labNpc(int index) {
+        Npc n = index >= 0 && index < world.npcCount ? world.npcs[index] : null;
+        return n != null && n.index == index ? n : null;
+    }
+
     private static String refusal(String why) {
         return "{\"refused\":" + jsonText(why) + "}";
     }

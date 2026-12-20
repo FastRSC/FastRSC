@@ -1,0 +1,9 @@
+let s = "a";
+function add(): boolean {
+    s += 1;
+    return true;
+}
+
+export function onTick(): Action {
+    return add() ? idle() : done();
+}

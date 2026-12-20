@@ -1,0 +1,7 @@
+function counted() {
+    return "1";
+}
+
+export function onTick(): Action {
+    return counted() > 0 ? idle() : done();
+}

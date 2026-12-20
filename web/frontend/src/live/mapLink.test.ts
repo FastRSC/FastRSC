@@ -1,6 +1,6 @@
 import {afterEach, beforeEach, mock, test} from "node:test";
 import assert from "node:assert/strict";
-import type {LiveFeedHandler} from "@livemap";
+import type {LiveFeedHandler} from "@rsc-map-renderer/livemap";
 import {
     followCharacter,
     type FollowState,

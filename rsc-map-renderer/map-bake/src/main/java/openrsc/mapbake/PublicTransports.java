@@ -277,7 +277,8 @@ public final class PublicTransports {
         return label;
     }
 
-    // What one use takes from a fresh account standing at the entry: its fare in the world's items.
+    // What one use takes from a fresh account standing at the entry: its fare in the world's items. A charge
+    // takes no item.
     private Map<Integer, Long> fare(Transport t, Point entry) {
         AccountFacts fresh = new AccountFacts.Snapshot(
                 data,
@@ -288,7 +289,9 @@ public final class PublicTransports {
                 entry);
         Map<Integer, Long> out = new LinkedHashMap<>();
         for (Transport.Consumed c : t.consumes(fresh)) {
-            out.merge(c.item().id(), c.count(), Long::sum);
+            if (c.charge() == null) {
+                out.merge(c.id(), c.count(), Long::sum);
+            }
         }
         return out;
     }

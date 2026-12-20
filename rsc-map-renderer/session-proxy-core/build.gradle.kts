@@ -62,5 +62,5 @@ tasks.register<JavaExec>("run") {
     description = "Runs the session proxy; pass its options with --args."
     classpath = sourceSets.main.get().runtimeClasspath
     mainClass = "openrsc.sessionproxy.SessionProxyMain"
-    workingDir = rootDir
+    workingDir = projectDir.parentFile
 }

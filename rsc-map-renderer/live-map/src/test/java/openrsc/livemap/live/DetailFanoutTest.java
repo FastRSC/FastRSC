@@ -70,7 +70,7 @@ class DetailFanoutTest {
                 "alice",
                 1,
                 "banking",
-                new WindowsDto(new WindowsDto.Bank(false, true, false, false, false, false, null), null, null))));
+                new WindowsDto(new WindowsDto.Bank(false, true, false, false, false, false, null), null, null, null))));
         assertEquals(
                 json("[{\"username\":\"alice\",\"serverTick\":1,\"description\":\"banking\","
                         + "\"windows\":{\"bank\":{\"notes\":false,\"wornDeposits\":true,\"depositAll\":false,"
@@ -79,6 +79,26 @@ class DetailFanoutTest {
 
         fanout.flush(List.of(bot("alice", 2, "banking")));
         assertEquals(json("[{\"username\":\"alice\",\"serverTick\":2,\"windows\":null}]"), v.next("bx"));
+    }
+
+    @Test
+    void anOpenShopGoesAsTheMapReadsItItsUnseenKeeperLeftOut() throws Exception {
+        Viewer v = new Viewer(true);
+        fanout.interest(v.client, Set.of("alice"), Set.of());
+        fanout.flush(List.of(bot(
+                "alice",
+                1,
+                "shopping",
+                new WindowsDto(
+                        null,
+                        new WindowsDto.Shop(null, true, 40, 130, 3, List.of(new WindowsDto.ShopStack(166, 2, 3))),
+                        null,
+                        null))));
+        assertEquals(
+                json("[{\"username\":\"alice\",\"serverTick\":1,\"description\":\"shopping\","
+                        + "\"windows\":{\"shop\":{\"general\":true,\"sellModifier\":40,\"buyModifier\":130,"
+                        + "\"sensitivity\":3,\"items\":[{\"id\":166,\"amount\":2,\"base\":3}]}}}]"),
+                v.next("bx"));
     }
 
     @Test

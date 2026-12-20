@@ -9,22 +9,25 @@ import type {LabBot, Script, Setup} from "../game/lab.ts";
 import {bootLabWorld, NO_WORLD, worldTest} from "../game/nodeWorld.ts";
 import {BANK, EAST, ready, WILLOWS} from "../game/ready.ts";
 import {Stage} from "../game/stage.ts";
-import {compile} from "./compiler.ts";
+import {compileModules} from "./compiler.ts";
+import {irJson, irOfJson} from "./export.ts";
 import {marksOn} from "./code.ts";
 import {hostOf} from "./host.ts";
 import type {Compiled} from "./ir.ts";
-import {defValue, start, tick, type TickResult} from "./run.ts";
+import {start, tick} from "./machine.ts";
+import {defValue, type TickResult} from "./value.ts";
+
+/** `src` compiled as a script alone. */
+const alone = (src: string) => compileModules(new Map([["script.ts", src]]), "script.ts");
 
 const SCRIPTS = new URL("../scripts/", import.meta.url);
 const source = (name: string) => readFileSync(new URL(name, SCRIPTS), "utf8");
 
-function compiled(src: string, lib: Compiled | null): Compiled {
-    const r = compile(src, lib);
+function compiled(src: string): Compiled {
+    const r = alone(src);
     if (!r.ok) assert.fail(r.errors.map((e) => `${src.slice(e.at, e.end)}: ${e.message}`).join("\n"));
     return r.program;
 }
-
-const LIB = compiled(source("library.ts"), null);
 
 // One world for the file, booted before its tests: each test stages its own bot in it.
 let stage: Stage;
@@ -56,21 +59,21 @@ async function staged<T>(setup: Omit<Setup, "name">, body: (b: LabBot) => T | Pr
 const hostFor = (b: LabBot) => hostOf(clientView(b.client, b.refs, b.followed), b.client.realm);
 
 function script(name: string, b: LabBot): Script {
-    return scriptOf(compiled(source(name), LIB), b);
+    return scriptOf(compiled(source(name)), b);
 }
 
 function scriptOf(program: Compiled, b: LabBot): Script {
-    return {program, library: LIB, ...start(program, LIB, hostFor(b))};
+    return {program, ...start(program, hostFor(b))};
 }
 
 /** The errors a script gets, each as the code it points at and the message. */
 function refused(src: string): string[] {
-    const r = compile(src, LIB);
+    const r = alone(src);
     return r.ok ? [] : r.errors.map((e) => `${src.slice(e.at, e.end)}: ${e.message}`);
 }
 
 /** One tick of the script, the world not moving. */
-const once = (s: Script, b: LabBot): TickResult => tick(s.program, s.library, s.state, s.consts, hostFor(b));
+const once = (s: Script, b: LabBot): TickResult => tick(s.program, s.state, s.consts, hostFor(b));
 
 /** The script's part of a game tick, as the lab runs it, then the world's tick. */
 async function step(s: Script, b: LabBot): Promise<void> {
@@ -129,14 +132,18 @@ void test("the library and the templates compile", () => {
         (f) => f.endsWith(".ts") && !f.endsWith(".d.ts") && f !== "library.ts",
     );
     assert.equal(templates.length, 12);
-    for (const name of templates) compiled(source(name), LIB);
+    for (const name of templates) compiled(source(name));
 });
 
 void worldTest("a compiled script is plain data", async () => {
-    const p = compiled(source("woodcutter.ts"), LIB);
+    const p = compiled(source("woodcutter.ts"));
     await staged(ready(WILLOWS), (bot) => {
         const a = scriptOf(p, bot);
-        const b = scriptOf(JSON.parse(JSON.stringify(p)) as Compiled, bot);
+        const b = scriptOf(irOfJson(irJson(p), p.sources), bot);
+        // A question asked again in the tick costs less than its first ask, and a variable written again with what it
+        // holds changes nothing: each runs once first.
+        once(a, bot);
+        once(b, bot);
         assert.deepEqual(once(b, bot), once(a, bot));
     });
 });
@@ -167,7 +174,7 @@ void test("anything outside the subset is an error at its code", () => {
         "type Action: Action is built in: no import needed.",
     ]);
     assert.deepEqual(refused(`import {walkTo} from "@fastrsc/kimchi";\n${wrap("return done();")}`), [
-        '"@fastrsc/kimchi": A bot imports from "@fastrsc/library" only: the game\'s names are built in.',
+        '"@fastrsc/kimchi": A bot imports from "@fastrsc/library" and its own files only: the game\'s names are built in.',
     ]);
     assert.deepEqual(refused(`const list = 1;\n${wrap("return done();")}`), [
         "list: `list` is built in: name it otherwise.",
@@ -183,7 +190,7 @@ void test("anything outside the subset is an error at its code", () => {
         "fly: @fastrsc/library has no `fly`.",
     ]);
     assert.deepEqual(refused(`import {walkTo} from "./library";\n${wrap("return done();")}`), [
-        '"./library": A bot imports from "@fastrsc/library" only: the game\'s names are built in.',
+        '"./library": There is no file library.ts.',
     ]);
 });
 
@@ -217,7 +224,6 @@ void worldTest(
             wrap(
                 "let n = 0;\nfor (const f of list(food)) n += bot.count(f);\nreturn n == bot.count(food) && list([ItemId.TROUT, ItemId.COINS]).length == 2 ? done() : bot.x == 3 ? done() : done();",
             ),
-            LIB,
         );
         await staged(ready(BANK), (b) => {
             assert.equal(once(scriptOf(p, b), b).error, null);
@@ -277,10 +283,10 @@ function third(): Action {
     return bot.x > ${WILLOWS.x} ? idle() : done(WARNING);
 }`;
         await staged(ready(WILLOWS), async (bot) => {
-            const b = scriptOf(compiled(src, LIB), bot);
+            const b = scriptOf(compiled(src), bot);
             let r = once(b, bot);
             const east = `X ≤ ${String(WILLOWS.x)}`;
-            assert.deepEqual(sent(r), [{k: "walk", x: 1, y: 2}]);
+            assert.deepEqual(sent(r), [{k: "walk", tiles: [{x: 1, y: 2}]}]);
             assert.deepEqual(warnings(r), ["second: Too far east (X > 10)", `third: ${east}`]);
             assert.deepEqual(notes(r), ["first: Nothing first"]);
             const steps = r.marks.flatMap((m) => (m.k === "step" && !m.source ? [`${m.fn}: ${m.state} ${m.why}`] : []));
@@ -289,7 +295,10 @@ function third(): Action {
                 "second: warn Too far east (X > 10)",
                 `third: warn ${east}`,
             ]);
-            const lines = marksOn(src, r, [], b.program).notes.map((n) => `${n.line} ${n.cls} ${n.text}`);
+            const marks = marksOn(src, r, [], b.program);
+            const sentTints = marks.tints.filter((t) => t.cls === "sent").map((t) => src.slice(t.at, t.end));
+            assert.deepEqual(sentTints, ["bot.walk"], "a command's call is marked by its whole name");
+            const lines = marks.notes.map((n) => `${n.line} ${n.cls} ${n.text}`);
             assert.deepEqual(lines, [
                 "4 info Nothing first",
                 "1 info Nothing first",
@@ -328,7 +337,7 @@ void worldTest("WARNING is done's first argument and nothing else; a text there 
     return done((WARNING as DoneType), \`\${bot.x}\`);
 }`;
     assert.deepEqual(refused(typed), []);
-    const note = compiled(wrap('return done("warning");'), LIB);
+    const note = compiled(wrap('return done("warning");'));
     await staged(ready(WILLOWS), (b) => {
         const r = once(scriptOf(note, b), b);
         assert.deepEqual([warnings(r), notes(r)], [[], ["onTick: warning"]]);
@@ -347,13 +356,13 @@ void worldTest(
 function several(b: LabBot) {
     const run = (list: string) => {
         const src = `export function onTick(): Action {\n    return ${list};\n}`;
-        return {src, r: tick(compiled(src, LIB), LIB, {}, {}, hostFor(b))};
+        return {src, r: once(scriptOf(compiled(src), b), b)};
     };
     const {r} = run("[bot.walk(1, 1), [done(), bot.walk(2, 2)], done(WARNING), bot.walk(3, 3)]");
     assert.deepEqual(sent(r), [
-        {k: "walk", x: 1, y: 1},
-        {k: "walk", x: 2, y: 2},
-        {k: "walk", x: 3, y: 3},
+        {k: "walk", tiles: [{x: 1, y: 1}]},
+        {k: "walk", tiles: [{x: 2, y: 2}]},
+        {k: "walk", tiles: [{x: 3, y: 3}]},
     ]);
     const five = run("[bot.walk(1, 1), bot.walk(2, 2), bot.walk(3, 3), bot.walk(4, 4), bot.walk(5, 5)]");
     assert.equal(five.r.error?.message, "More than 4 commands in one tick.");
@@ -374,9 +383,9 @@ export function onTick(): Action {
     return grid[0][1] == 2 ? idle() : done();
 }`;
         await staged(ready(WILLOWS), (bot) => {
-            const b = scriptOf(compiled(src, LIB), bot);
+            const b = scriptOf(compiled(src), bot);
             assert.deepEqual(sent(once(b, bot)), [{k: "idle"}]);
-            assert.deepEqual(b.state.grid, [[1, 2], [3, 4], [5]]);
+            assert.deepEqual(b.state["script.ts#grid"], [[1, 2], [3, 4], [5]]);
             const r = once(b, bot);
             assert.equal(r.error?.message, "Not an action: [[1, 2], [3, 4], [5], [5]].");
             assert.equal(src.slice(r.error.at, r.error.end), "return grid;");
@@ -395,7 +404,7 @@ function inventoryFull() {
     return bot.x == ${WILLOWS.x};
 }`;
         await staged(ready(WILLOWS), async (bot) => {
-            const b = scriptOf(compiled(src, LIB), bot);
+            const b = scriptOf(compiled(src), bot);
             assert.equal(
                 chain(once(b, bot)),
                 "gather › interact",
@@ -419,11 +428,11 @@ void worldTest("a full pack is counted once and banked through the banker, until
     await staged(ready(WILLOWS, 24, true), async (bot) => {
         const b = script("woodcutter.ts", bot);
         let r = once(b, bot);
-        assert.equal(b.state.trips, 1);
-        assert.equal(b.state.banking, true);
+        assert.equal(b.state["script.ts#trips"], 1);
+        assert.equal(b.state["script.ts#banking"], true);
         assert.equal(chain(r), "bank › bankDeposit › openBank › talkTo", "a banker in view: banking through it");
         once(b, bot);
-        assert.equal(b.state.trips, 1, "not counted again while the pack stays full");
+        assert.equal(b.state["script.ts#trips"], 1, "not counted again while the pack stays full");
         // As the lab runs it: the banker's menu answered, the bank opened, every kind of log deposited in one tick.
         const runs: TickResult[] = [];
         const banked = await stepUntil(
@@ -449,44 +458,68 @@ void worldTest("a full pack is counted once and banked through the banker, until
             "every kind of log in one tick",
         );
         r = once(b, bot);
-        assert.equal(b.state.banking, false);
+        assert.equal(b.state["script.ts#banking"], false);
         assert.equal(chain(r).split(" › ")[0], "gather", "back to the willows");
         await stage.edit(bot, {kind: "spawn", to: "inventory", item: itemId("Willow Logs"), noted: false, amount: 25});
         assert.equal(bot.client.view?.client.inventory.length, 30);
         once(b, bot);
-        assert.equal(b.state.trips, 2, "counted again once the pack fills again");
-    });
-});
-
-void worldTest("a fight interrupts banking, which resumes afterwards", async () => {
-    // Strong enough to see the mugger off, and low enough a level for it to attack.
-    const fighter = {0: 12, 1: 12, 2: 12, 3: 15};
-    await staged({...ready(WILLOWS, 25), levels: {...ready(WILLOWS).levels, ...fighter}}, async (bot) => {
-        const b = script("woodcutter.ts", bot);
-        once(b, bot);
-        assert.equal(b.state.trips, 1);
-        await stage.attack(bot);
-        const fighting = () => (bot.client.view?.self.sprite ?? 0) >= 8;
-        assert.ok(await waitUntil(fighting, 20), "the mugger attacks");
-        let r = once(b, bot);
-        assert.equal(chain(r), "fight › idle");
-        assert.ok(await waitUntil(() => !fighting(), 200), "the fight ends");
-        r = once(b, bot);
-        assert.equal(chain(r).split(" › ")[0], "bank");
-        assert.equal(b.state.trips, 1);
+        assert.equal(b.state["script.ts#trips"], 2, "counted again once the pack fills again");
     });
 });
 
 void worldTest(
-    "with no way to the willows, each way is noted with its reason, and the bot stops after 5 minutes",
+    "attacked on its way to the bank, the woodcutter walks on once the game lets it, and banks the trip",
     async () => {
-        // Lumbridge, where a death leaves it: no willow in view, and the willows not within the client's region.
-        await staged(ready({x: 120, y: 648}), async (bot) => {
+        // Strong enough to live through the mugger, and low enough a level for it to attack.
+        const fighter = {0: 12, 1: 12, 2: 12, 3: 15};
+        await staged({...ready(WILLOWS, 25), levels: {...ready(WILLOWS).levels, ...fighter}}, async (bot) => {
+            const b = script("woodcutter.ts", bot);
+            const logs = () => held(bot, "Willow Logs");
+            const fighting = () => (bot.client.view?.self.sprite ?? 0) >= 8;
+            const toBank = () => {
+                const me = bot.client.view?.self;
+                return me ? Math.max(Math.abs(me.x - 501), Math.abs(me.y - 450)) : NaN;
+            };
+            await step(b, bot);
+            assert.equal(b.state["script.ts#trips"], 1);
+            const from = toBank();
+            await stage.attack(bot);
+            assert.ok(await waitUntil(fighting, 20), "the mugger attacks");
+            const seen: string[] = [];
+            let fights = 1;
+            let was = true;
+            for (let i = 0; i < 400 && logs() > 0; i++) {
+                const rounds = bot.followed.rounds;
+                await step(b, bot);
+                const c = `${String(rounds)}: ${bot.run ? chain(bot.run) : ""}`;
+                if (was && seen.at(-1) !== c) seen.push(c);
+                if (fighting() && !was) fights++;
+                was = fighting();
+            }
+            // A walk on each round, which ends the fight once the game lets it; the mugger does not come after it.
+            assert.deepEqual(seen, [
+                "0: fight › walkTo › walk",
+                "1: fight › walkTo › walk",
+                "2: fight › walkTo › walk",
+            ]);
+            assert.equal(fights, 1, "no fight again");
+            assert.equal(logs(), 0, "banked");
+            assert.ok(toBank() < from, "walked on toward the bank");
+            assert.equal(b.state["script.ts#trips"], 1);
+        });
+    },
+);
+
+void worldTest(
+    "with no way to the willows, each way is noted with its reason, and the bot waits on, its script run only on a change",
+    async () => {
+        // Crandor, which the bot has no way off: no willow in view, and no route to them.
+        await staged(ready({x: 418, y: 630}), async (bot) => {
             const b = script("woodcutter.ts", bot);
             const r = once(b, bot);
-            assert.deepEqual(warnings(r), ["gather: No target", "walkTo: Not reachable 506, 440"]);
-            await stepUntil(b, bot, () => bot.stopped !== null, 1000);
-            assert.equal(bot.stopped, "No logs for 5 minutes");
+            assert.deepEqual(warnings(r), ["gather: No target", "walkTo: No route"]);
+            // Over 5 minutes (469 ticks) of it.
+            assert.equal(await stepUntil(b, bot, () => bot.stopped !== null, 500), false, `stopped: ${bot.stopped}`);
             const ran = bot.evals.filter((e) => e.why != null).length;
             assert.ok(ran < 10, `ran on ${ran} of the last ${bot.evals.length} ticks`);
         });
@@ -499,7 +532,7 @@ export function onTick(): Action {
     return bot.wearing([ItemId.RUNE_AXE]) ? done() : have(1, [ItemId.RUNE_AXE], true);
 }`;
     await staged({...ready(WILLOWS), inventory: []}, async (bot) => {
-        const b = scriptOf(compiled(src, LIB), bot);
+        const b = scriptOf(compiled(src), bot);
         // It opens the bank to look, and finds none there.
         const seen = await stepUntil(b, bot, () => bot.client.bankSeen !== null, 40);
         assert.ok(
@@ -523,8 +556,8 @@ function both(): Action {
 }`;
     const either = src.replace("if (inventoryFull()) return done(WARNING);", "return both();");
     await staged(ready(WILLOWS, 25), (b) => {
-        assert.deepEqual(warnings(once(scriptOf(compiled(src, LIB), b), b)), ["onTick: Inventory full"]);
-        assert.deepEqual(warnings(once(scriptOf(compiled(either, LIB), b), b)), ["both: Low hp || inventory full"]);
+        assert.deepEqual(warnings(once(scriptOf(compiled(src), b), b)), ["onTick: Inventory full"]);
+        assert.deepEqual(warnings(once(scriptOf(compiled(either), b), b)), ["both: Low hp || inventory full"]);
     });
 });
 
@@ -536,9 +569,9 @@ export function onTick(): Action {
     if (lowHP()) return idle();
 }`;
         await staged(ready(WILLOWS), (b) => {
-            const r = tick(compiled(src, LIB), LIB, {}, {}, hostFor(b));
+            const r = once(scriptOf(compiled(src), b), b);
             assert.equal(r.error?.message, "onTick returned no action.");
-            assert.deepEqual([r.error.at, r.error.end, r.error.lib], [src.length - 1, src.length, false]);
+            assert.deepEqual([r.error.at, r.error.end, r.error.file], [src.length - 1, src.length, 0]);
         });
     },
 );
@@ -554,14 +587,14 @@ export function onTick(): Action {
     return early == 3 ? done() : idle();
 }`;
     await staged(ready(WILLOWS), (bot) => {
-        const b = scriptOf(compiled(src, LIB), bot);
+        const b = scriptOf(compiled(src), bot);
         const r = once(b, bot);
         assert.equal(r.error, null);
         assert.deepEqual(sent(r), [{k: "idle"}], "a variable read before its value is set is undefined");
         assert.deepEqual(Object.entries(b.state), [
-            ["early", undefined],
-            ["__proto__", 2],
-            ["constructor", 5],
+            ["script.ts#early", undefined],
+            ["script.ts#__proto__", 2],
+            ["script.ts#constructor", 5],
         ]);
     });
 });
@@ -573,8 +606,11 @@ void worldTest("a function of any name is the script's own, __proto__ too", asyn
 export function onTick(): Action {
     return __proto__();
 }`;
-    const p = compiled(src, LIB);
-    assert.deepEqual(Object.keys(p.fns), ["__proto__", "onTick"]);
+    const p = compiled(src);
+    assert.deepEqual(
+        p.fns.map((f) => f.name),
+        ["__proto__", "onTick"],
+    );
     await staged(ready(WILLOWS), (b) => {
         assert.deepEqual(sent(once(scriptOf(p, b), b)), [{k: "idle"}]);
     });
@@ -582,9 +618,9 @@ export function onTick(): Action {
 
 void worldTest("a tick that never ends is stopped with an error at the loop", async () => {
     const src = `export function onTick(): Action {\n    while (true) {}\n}`;
-    const p = compiled(src, LIB);
+    const p = compiled(src);
     await staged(ready(WILLOWS), (b) => {
-        const r = tick(p, LIB, {}, {}, hostFor(b));
+        const r = once(scriptOf(p, b), b);
         assert.equal(src.slice(r.error?.at, r.error?.end), "while (true) {}");
     });
 });
@@ -615,8 +651,8 @@ void worldTest(
 function unused(): Action {
     return done();
 }`;
-        const program = compiled(src, LIB);
-        const r = await staged(ready(WILLOWS), (b) => tick(program, LIB, {}, {}, hostFor(b)));
+        const program = compiled(src);
+        const r = await staged(ready(WILLOWS), (b) => once(scriptOf(program, b), b));
         const m = marksOn(src, r, [], program);
         const lines = src.split("\n");
         const counts = m.notes.filter((n) => n.cls === "info").map((n) => `${lines[n.line].trim()} ${n.text}`);
@@ -635,10 +671,10 @@ void worldTest("the library's code is marked as the script's is, each in its own
 export function onTick(): Action {
     return gather(SceneryId.TREE_WILLOW);
 }`;
-    const program = compiled(src, LIB);
-    const r = await staged(ready(WILLOWS), (b) => tick(program, LIB, {}, {}, hostFor(b)));
+    const program = compiled(src);
+    const r = await staged(ready(WILLOWS), (b) => once(scriptOf(program, b), b));
     const libSrc = source("library.ts");
-    const m = marksOn(libSrc, r, [], LIB, true);
+    const m = marksOn(libSrc, r, [], program, program.files.indexOf("@fastrsc/library"));
     const text = (cls: string) => m.tints.filter((t) => t.cls === cls).map((t) => libSrc.slice(t.at, t.end));
     assert.ok(text("acting").includes("bot.interact(target)"), text("acting").join(" | "));
     const faded = text("faded").map((t) => t.split("\n")[0]);
@@ -666,8 +702,8 @@ void worldTest("a declaration not reached is faded whole, from its keyword to it
     let a = 1, b = 2;
     return tree ? done() : idle();
 }`;
-    const program = compiled(src, LIB);
-    const r = await staged(ready(WILLOWS), (b) => tick(program, LIB, {}, {}, hostFor(b)));
+    const program = compiled(src);
+    const r = await staged(ready(WILLOWS), (b) => once(scriptOf(program, b), b));
     const faded = marksOn(src, r, [], program)
         .tints.filter((t) => t.cls === "faded")
         .map((t) => src.slice(t.at, t.end));
@@ -686,10 +722,13 @@ void test("a def is named by its constant or looked up; what is known as it comp
     assert.deepEqual(refused(wrap('return ItemDef.byName("Coinz") ? done() : idle();')), [
         'ItemDef.byName("Coinz"): No item is named "Coinz".',
     ]);
+    assert.deepEqual(refused(wrap("return ItemId.BONECRUSHER ? done() : idle();")), [
+        "ItemId.BONECRUSHER: BONECRUSHER is Kimchi only; this runs on Radium.",
+    ]);
     assert.deepEqual(
-        refused(wrap("return ItemId.BONECRUSHER ? done() : idle();")),
+        refused(wrap('return bot.realm == "kimchi" && ItemId.BONECRUSHER ? done() : idle();')),
         [],
-        "Kimchi's, named on either realm",
+        "Kimchi's, named where Kimchi alone runs it",
     );
     assert.deepEqual(refused(wrap('return bot.interact(bot.nearestNpc(NpcId.BANKER), "Talk");')), [
         '"Talk": NpcId.BANKER has no command "Talk": its commands are "Bank", "Collect".',
@@ -723,8 +762,8 @@ void worldTest("a lookup's options reach the host in order: the command, then in
     await staged(ready(BANK), (b) => {
         const calls: unknown[][] = [];
         const host = hostFor(b);
-        const s = scriptOf(compiled(src, LIB), b);
-        tick(s.program, s.library, s.state, s.consts, {
+        const s = scriptOf(compiled(src), b);
+        tick(s.program, s.state, s.consts, {
             ...host,
             bot: (name, args) => {
                 if (name.startsWith("nearest")) calls.push([name, ...(args ?? []).slice(1)]);
@@ -741,7 +780,7 @@ void worldTest("a lookup the script makes as it runs finds undefined for a name 
     return named === undefined && ItemDef.byId(-1) === undefined ? done(WARNING, "none") : idle();
 }`;
     await staged(ready(WILLOWS), (b) => {
-        const r = once(scriptOf(compiled(src, LIB), b), b);
+        const r = once(scriptOf(compiled(src), b), b);
         assert.equal(r.error, null);
         assert.ok(r.marks.some((m) => m.k === "step" && m.state === "warn" && m.why.startsWith("none")));
     });

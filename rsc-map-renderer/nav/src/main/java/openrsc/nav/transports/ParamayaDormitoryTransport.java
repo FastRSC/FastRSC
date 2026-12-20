@@ -4,7 +4,6 @@ import static openrsc.nav.transports.spec.Rows.to;
 
 import java.util.ArrayList;
 import java.util.List;
-import openrsc.bot.api.eligibility.AccountFacts;
 import openrsc.gamedata.ServerData;
 import openrsc.gamedata.data.ItemId;
 import openrsc.gamedata.data.NpcId;
@@ -39,6 +38,8 @@ public final class ParamayaDormitoryTransport implements Transport, DeclarativeT
      * @see <a href="https://gitlab.com/openrsc/openrsc/-/blob/df86308af/server/plugins/com/openrsc/server/plugins/authentic/npcs/shilo/Kaleb.java#L54">Kaleb.onTalkNpc</a>
      */
     public static final int TICKET_PRICE = 35;
+
+    private static final List<Fare> FARE = List.of(Fare.always(new Consumed(ItemId.COINS, TICKET_PRICE)));
 
     private static final int TALK_COST = 150;
 
@@ -97,8 +98,8 @@ public final class ParamayaDormitoryTransport implements Transport, DeclarativeT
     }
 
     @Override
-    public List<Consumed> consumes(AccountFacts account) {
-        return List.of(new Consumed(ItemId.COINS, TICKET_PRICE));
+    public List<Fare> fares() {
+        return FARE;
     }
 
     @Override

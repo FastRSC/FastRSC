@@ -9,7 +9,7 @@ import {
     WILDERNESS_LINE_X,
     wildernessLevelEdges,
     wildernessStrideFor,
-} from "@world3d";
+} from "@rsc-map-renderer/world3d";
 import {useFogLook} from "./Clouds2D";
 
 // The word under the client's PK skull, once the sprite sheet gives it; the word alone until then.

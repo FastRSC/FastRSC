@@ -1,5 +1,5 @@
 import {memo, useState} from "react";
-import {type MapEntity, VirtualRows} from "@livemap";
+import {type MapEntity, VirtualRows} from "@rsc-map-renderer/livemap";
 
 function rowHeight(): number {
     if (typeof getComputedStyle !== "function") return 32;

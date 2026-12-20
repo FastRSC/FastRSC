@@ -25,8 +25,8 @@ export interface TextEdit {
 const importOf = (from: string) =>
     new RegExp(`^import \\{([^}]*)\\} from "${from.replace(/[/@]/g, "\\$&")}";[ \\t]*$`, "m");
 
-/** The repository's .prettierrc, as the editor's Format applies it. */
-export const PRETTIER = {printWidth: 120, tabWidth: 4, bracketSpacing: false};
+/** The repository's .prettierrc for the scripts, 80 columns wide, as the editor's Format applies it. */
+export const PRETTIER = {printWidth: 80, tabWidth: 4, bracketSpacing: false};
 
 /** What `text` imports from `from`, as written: `type ` before a type. */
 function entries(text: string, from: string): string[] {

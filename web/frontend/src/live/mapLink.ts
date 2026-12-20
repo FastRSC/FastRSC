@@ -1,4 +1,4 @@
-import type {LiveFeedHandler, LiveTransport} from "@livemap";
+import type {LiveFeedHandler, LiveTransport} from "@rsc-map-renderer/livemap";
 import {
     commandFrame,
     CONTROLLED,

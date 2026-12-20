@@ -1,8 +1,8 @@
 // The stock GUI's model from what the page holds of a character: its stream's client state when the page has its stream
 // (own/client.ts), and what the map's records say it holds (the inspector's holdings) otherwise
 // (docs/2026-12-09-map-client.md §13.7, §13.8).
-import type {ItemDefFull} from "@livemap/api";
-import {HELD_NOTED, HELD_WIELDED, type Held} from "@livemap/holdings";
+import type {ItemDefFull} from "@rsc-map-renderer/livemap/api.ts";
+import {HELD_NOTED, HELD_WIELDED, type Held} from "@rsc-map-renderer/livemap/holdings.ts";
 import {friendWorldIsStatus, type ClientState, QUEST, type Shown} from "../own/client.ts";
 import {QUESTS} from "./quests.ts";
 import {

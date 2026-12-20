@@ -1,5 +1,5 @@
 import {useState} from "react";
-import {Icon} from "@world3d";
+import {Icon} from "@rsc-map-renderer/world3d";
 import {errorMessage} from "./errors";
 
 /** One field of a {@link LoginForm}: the key its value is submitted under, its label and its input's kind. */

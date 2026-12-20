@@ -8,7 +8,9 @@
         A fetched run (gh-check fetch): DIR/shard-<n>/ each shard's tree of results. Prints each test task's counts
         across the shards, then each failed test with the first lines of its failure, and the shards whose Gradle
         failed (DIR/shard-<n>/gradle.rc). A test task split by class (each shard's split.txt) that ran no test on any
-        shard fails too, as Gradle fails a task that finds none. Exits 1 on any failure.
+        shard fails too, as Gradle fails a task that finds none; so do shards whose deals (deal.tsv) differ, as each
+        runs what its own deal gives it, naming the units that no shard ran or that more than one did. Exits 1 on any
+        failure.
     checks.py args JSON GRADLE FETCH
         The decrypted `args` input, {"gradle": [...], "fetch": [...]}: its Gradle arguments to GRADLE and the paths in
         the tree to bring back to FETCH, each NUL-terminated.
@@ -31,6 +33,9 @@
     checks.py estimate TREE ARGS...
         "shards seconds" for a run of ARGS, from TREE's test-times.tsv: one shard with --tests, else about
         SHARD_SECONDS of work a shard, at most MAX_SHARDS.
+    checks.py needs TREE DIR ARGS...
+        Exits 0 when the Gradle arguments ARGS name a task of a project under DIR (or a task of every project, such as
+        `build`), else 1: gh-check sends the tree without the bot (hbj/) to a run that needs none of it.
     checks.py failed DIR
         The arguments that run again what failed in a fetched run, NUL-joined: each failed top-level test class after
         its task's --tests, and each task that failed without a failed test.
@@ -153,6 +158,9 @@ def report(directory, tree_for_names=None):
         if per_task.get(t, [0])[0] == 0:
             print(f'{t}: split across the shards, and no shard ran a test of it')
             bad += 1
+    for line in dealt_apart(shard_dirs):
+        print(line)
+        bad += 1
     total = [sum(n[i] for n in per_task.values()) for i in range(4)]
     print(f'total: tests {total[0]}, failures {total[1]}, errors {total[2]}, skipped {total[3]}')
     for t, name, kind, msg in failures:
@@ -164,6 +172,28 @@ def report(directory, tree_for_names=None):
             print(f'{os.path.basename(d)}: Gradle exit {code} (its log: {os.path.join(d, "gradle.log")})')
             bad += 1
     return 1 if bad or failures else 0
+
+
+def dealt_apart(shard_dirs):
+    """A line for each unit that the shards' own deals gave to no shard or to more than one, when they differ."""
+    own = {}
+    deals = set()
+    for d in shard_dirs:
+        p = os.path.join(d, 'deal.tsv')
+        if not os.path.isfile(p):
+            continue
+        shard = os.path.basename(d).rsplit('-', 1)[1]
+        rows = [line.rstrip('\n').split('\t')[:2] for line in open(p, encoding='utf-8') if '\t' in line]
+        deals.add(tuple(map(tuple, rows)))
+        for s, unit in rows:
+            own.setdefault(unit, []).extend([shard] if s == shard else [])
+    if len(deals) < 2:
+        return []
+    out = [f'the shards dealt the work {len(deals)} ways: each ran what its own deal gave it']
+    for unit in sorted(own):
+        if len(own[unit]) != 1:
+            out.append(f'{unit}: run by ' + (f"shards {', '.join(own[unit])}" if own[unit] else 'no shard'))
+    return out
 
 
 def times(directory, tree, paths):
@@ -335,46 +365,57 @@ def place(run, top):
 
 
 # What a change reaches (gh-check suggest, run --auto): the projects whose directories it changes, the projects whose
-# build files name one of those (project(":x"), the map renderer's openrsc.bot:<name>) or a path it changes, and so on
+# build files name one of those (project(":x"), a task path) or a path it changes, and so on
 # up; each reached project's `build`, and the test tasks the full check names beside `build`. A change to the build
 # itself (FULL_PATHS) reaches everything; one outside every project and every path a build file names reaches nothing.
 FULL_PATHS = ('build.gradle.kts', 'settings.gradle.kts', 'gradle.properties', 'gradle/', 'buildSrc/',
-              'rsc-map-renderer/build-logic/', 'rsc-map-renderer/gradle/', 'rsc-map-renderer/settings.gradle.kts',
-              'rsc-map-renderer/gradle.properties', 'ops/test-inputs.properties', 'ops/inputs.tsv', '.tool-versions')
+              'rsc-map-renderer/build-logic/', 'rsc-map-renderer/gradle/', 'hbj/build-logic/', 'hbj/gradle/',
+              'ops/test-inputs.properties', 'ops/inputs.tsv', '.tool-versions')
+# The cargo workspace's own files (Cargo.toml, buildSrc's Cargo): they reach the projects that run cargo.
+CARGO_PATHS = ('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/')
+CARGO_PROJECTS = (':bot-lang-rs', ':launcher-rs', ':launcher-gui-rs', ':nav-rust')
+# The pnpm workspace's own files and its lint rules: they reach the projects that install and build its packages.
+PNPM_PATHS = ('pnpm-workspace.yaml', 'pnpm-lock.yaml', 'package.json', 'rsc-map-renderer/eslint-config/')
+PNPM_PROJECTS = (':live-map-web', ':frontend', ':web:frontend')
+# The map renderer's and the bot's projects (their projects.settings.gradle.kts), each a project of the root build, and
+# :hbj, the bot's folder, whose source checks (spotless) cover all of their Java.
+SCRIPTS = (('rsc-map-renderer/gradle/projects.settings.gradle.kts', 'rsc-map-renderer'),
+           ('hbj/gradle/projects.settings.gradle.kts', 'hbj'))
+SOURCE_CHECKED = ('hbj/', 'rsc-map-renderer/')
 # Beside a reached project's `build`: what the full check names on its own.
 EXTRA_TASKS = {':server': [':server:differentialTest'], ':world': [':world:differentialTest']}
 TEST_READS = 'gradle/test-reads.tsv'
-MAP_RENDERER = 'rsc-map-renderer'
 STRING = re.compile(r'"([^"$\n]*)"')
 
 
 def all_projects(tree):
-    """Project directory (relative) -> project path: settings.gradle.kts's includes and the clients' loop."""
+    """Project directory (relative) -> project path: settings.gradle.kts's includes, the clients' loop, and the map
+    renderer's and the bot's projects (SCRIPTS)."""
     out = {d: p for d, p in projects(tree).items() if '$' not in d}
     text = open(os.path.join(tree, 'settings.gradle.kts'), encoding='utf-8').read()
     loop = re.search(r'for \(\(client, dir\) in listOf\((.*?)\)\)', text, re.S)
     if loop:
         for client, d in re.findall(r'"([\w-]+)" to "([\w-]+)"', loop.group(1)):
             out[f'clients/{d}/{client}'] = f':clients:{client}'
+    for script, base in SCRIPTS:
+        f = os.path.join(tree, script)
+        if not os.path.isfile(f):
+            continue
+        body = open(f, encoding='utf-8').read()
+        for names in re.findall(r'listOf\((.*?)\)', body, re.S):
+            for name in re.findall(r'"([\w-]+)"', names):
+                out[f'{base}/{name}'] = f':{name}'
+        for name, d in re.findall(r'\bbot\("([\w-]+)"(?:, "([^"]+)")?\)', body):
+            out[f'{base}/{d or name}'] = f':{name}'
     out[''] = ':'
     return out
-
-
-def map_projects(tree):
-    """The map renderer's project directories (relative to the tree) -> its project names."""
-    s = os.path.join(tree, MAP_RENDERER, 'settings.gradle.kts')
-    if not os.path.isfile(s):
-        return {}
-    names = re.findall(r'"(:[\w-]+)"', open(s, encoding='utf-8').read())
-    return {f'{MAP_RENDERER}/{n[1:]}': 'mr' + n for n in names}
 
 
 def project_graph(tree):
     """(dirs, users, reads): each project's directory; for each project, the projects whose build files name it; for
     each project, the tree paths its build file names outside its own directory."""
-    dirs = {**all_projects(tree), **map_projects(tree)}
+    dirs = all_projects(tree)
     by_path = {p: d for d, p in dirs.items()}
-    mr_names = {p[len('mr:'):]: p for p in by_path if p.startswith('mr:')}
     users = {p: set() for p in by_path}
     reads = {p: set() for p in by_path}
     for d, p in dirs.items():
@@ -383,17 +424,10 @@ def project_graph(tree):
             continue
         text = open(f, encoding='utf-8').read()
         for ref in re.findall(r'"(:[\w:-]+)"', text):
-            ref = ('mr' + ref) if p.startswith('mr:') else ref
             while ref and ref not in users:
                 ref = ref.rpartition(':')[0]
-            if ref and ref not in (p, 'mr', ':'):
+            if ref and ref not in (p, ':'):
                 users[ref].add(p)
-        for name in re.findall(r'openrsc\.bot:([\w-]+)', text):
-            if name in mr_names:
-                users[mr_names[name]].add(p)
-        for name in re.findall(r'includedBuild\("rsc-map-renderer"\)\.task\(":([\w-]+):', text):
-            if name in mr_names:
-                users[mr_names[name]].add(p)
         if 'projects.map' in text and ':map' in users:
             users[':map'].add(p)
         for s in STRING.findall(text):
@@ -446,6 +480,12 @@ def affected(tree, paths):
     hit, alone, why = set(), set(), {}
     for p in paths:
         reached, mine_only = set(), set()
+        if any(p == c or (c.endswith('/') and p.startswith(c)) for c in CARGO_PATHS):
+            reached.update(q for q in CARGO_PROJECTS if q in users)
+        if any(p == c or (c.endswith('/') and p.startswith(c)) for c in PNPM_PATHS):
+            reached.update(q for q in PNPM_PROJECTS if q in users)
+        if p.endswith('.java') and p.startswith(SOURCE_CHECKED) and ':hbj' in users:
+            mine_only.add(':hbj')
         o = owner(dirs, p)
         if o and o != ':':
             d = next(d for d, q in dirs.items() if q == o)
@@ -466,7 +506,7 @@ def affected(tree, paths):
             if u not in hit:
                 hit.add(u)
                 todo.append(u)
-    mine = sorted(p for p in hit | alone if not p.startswith('mr:') and p != ':')
+    mine = sorted(p for p in hit | alone if p != ':')
     tasks = []
     for p in mine:
         tasks.append(f'{p}:build')
@@ -540,6 +580,31 @@ def estimate(tree, gradle_args):
 FAILED_TASK = re.compile(r"Execution failed for task '(:[^']+)'")
 
 
+VALUED = ('-x', '--exclude-task', '--tests', '--init-script')
+
+
+def needs(tree, directory, gradle_args):
+    """Whether the Gradle arguments name a task of a project under directory, or one of every project's."""
+    dirs = {p: d for d, p in all_projects(tree).items()}
+    skip = False
+    for a in gradle_args:
+        if skip:
+            skip = False
+            continue
+        if a in VALUED:
+            skip = True
+            continue
+        if a.startswith('-'):
+            continue
+        if not a.startswith(':'):
+            return True
+        project = a.rpartition(':')[0] or ':'
+        d = dirs.get(project)
+        if d is None or d == '' or d == directory or d.startswith(directory.rstrip('/') + '/'):
+            return d != ''
+    return False
+
+
 def failed(directory):
     """The Gradle arguments that run again what failed in a fetched run: each failed test class with --tests after its
     task, and each task that failed without a failed test (a compile, a lint)."""
@@ -585,6 +650,8 @@ def main():
         work, shards = estimate(a[1], a[2:])
         print(f'{shards} {work:.0f}')
         return
+    if a[:1] == ['needs'] and len(a) >= 3:
+        sys.exit(0 if needs(a[1], a[2], a[3:]) else 1)
     if a[:1] == ['failed'] and len(a) == 2:
         print('\0'.join(failed(a[1])))
         return

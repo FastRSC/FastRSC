@@ -14,7 +14,7 @@ java {
 }
 
 dependencies {
-    implementation("openrsc.bot:client-render")
+    implementation(project(":client-render"))
 }
 
 // The OpenRSC client's classes, which the bake loads in a class loader of their own.

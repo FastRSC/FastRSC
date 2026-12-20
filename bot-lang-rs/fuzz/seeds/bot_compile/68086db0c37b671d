@@ -1,0 +1,5 @@
+const axes: Items =
+    bot.realm == "radium" ? [ItemId.DRAGON_WOODCUTTING_AXE] : [];
+export function onTick(): Action {
+    return idle();
+}

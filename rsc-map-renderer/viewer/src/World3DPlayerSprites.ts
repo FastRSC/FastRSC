@@ -3,7 +3,7 @@ import {freezeTransform} from "./staticTransform";
 import {uploadPrefix, uploadQuads} from "./bufferUpload";
 import {classOfSlot, cropIndex, loadPlayerLayerAtlas, palClamp, type PlayerLayerAtlas} from "./playerLayerAtlas";
 import {need} from "./need";
-import {anchorDepth, combatShift, DEPTH_FROM_ANCHOR} from "./spriteDepth";
+import {anchorDepth, combatShift, DEPTH_FROM_ANCHOR, marksFigure} from "./spriteDepth";
 import {SPRITE_RECT, SPRITE_SAMPLE_GLSL, writeSpriteRect} from "./spriteFilter";
 import type {InView} from "./viewCull";
 
@@ -241,7 +241,10 @@ export class PlayerSpriteLayer {
         const NO_FLAT = new THREE.Vector4(0, 0, 0, 0);
         // Transparent to be ordered after the opaque pass, so the glow behind it rings it instead of covering
         // it. forceSinglePass: a DoubleSide transparent draw is otherwise split into two passes per frame.
-        this.solid = new THREE.Mesh(this.geo, make({transparent: true, forceSinglePass: true}, 1, NO_FLAT));
+        this.solid = new THREE.Mesh(
+            this.geo,
+            marksFigure(make({transparent: true, forceSinglePass: true}, 1, NO_FLAT)),
+        );
         this.solid.renderOrder = 12;
         this.ghost = new THREE.Mesh(
             this.ghostGeo,

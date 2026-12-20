@@ -1,8 +1,8 @@
 // The page playing one of the owner's characters (docs/2026-11-24-world-map.md §7.8): its control over the map link,
 // the controller every GUI and world command goes through, what a click on a view names, and the GUI's hooks for it.
 import entitiesUrl from "@stock/entities.json?url";
-import type {WorldPools} from "@livemap";
-import {DEFAULT_POLICY, footprint, type PickedEntity} from "@world3d";
+import type {WorldPools} from "@rsc-map-renderer/livemap";
+import {DEFAULT_POLICY, footprint, type PickedEntity} from "@rsc-map-renderer/world3d";
 import {useCallback, useEffect, useMemo, useRef, useState} from "react";
 import {MAP_PLAY} from "../../live/mapLink";
 import {applyOption, showMessage} from "../own/client";
@@ -147,9 +147,12 @@ export function usePlay({
     told,
     initial,
     root,
+    realmKey,
 }: {
     /** The realm's bake root, whose nav files the Walk to planner reads. */
     root: string;
+    /** The realm's key, which names its walker file there. */
+    realmKey: string;
     world: number | null;
     flags: ClientFlags | undefined;
     streams: OwnStreams;
@@ -486,7 +489,7 @@ export function usePlay({
             const trip = new WalkTo(
                 {x, z},
                 {
-                    planner: pagePlanner(root),
+                    planner: pagePlanner(root, realmKey),
                     walk: (t) => {
                         const w = clientWorldRef.current;
                         return w ? walkCommand(w, t) : null;
@@ -505,7 +508,7 @@ export function usePlay({
                 return trip;
             });
         },
-        [root],
+        [root, realmKey],
     );
     useEffect(() => {
         if (walk && view && !walk.done) walk.tick(view);

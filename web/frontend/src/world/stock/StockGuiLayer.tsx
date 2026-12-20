@@ -1,4 +1,4 @@
-import {wholeThousands} from "@world3d/numbers";
+import {wholeThousands} from "@rsc-map-renderer/world3d/numbers.ts";
 import {useEffect, useRef, useState} from "react";
 import {crownsOf, type StockAssets} from "./assets.ts";
 import type {ChatTab} from "./chatBox.ts";

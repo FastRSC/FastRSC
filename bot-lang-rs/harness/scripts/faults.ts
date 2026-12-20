@@ -4,8 +4,13 @@ import {lowHP} from "@fastrsc/library";
 
 let turn = 0;
 const nums = [1, 2, 3];
-const word = "abc";
-const five = 5;
+// Values of types the compiler's checker cannot tell, so that what TypeScript refuses of them reaches the runtime.
+function either<T>(v: T): T | number {
+    return v;
+}
+const word = either("abc");
+const yes = either(true);
+const five = either(5);
 
 function deep(n: number): number {
     return n > 1000 ? n : deep(n + 1);
@@ -30,7 +35,7 @@ export function onTick(): Action {
         case 4:
             return word * 2 > 1 ? done() : idle();
         case 5:
-            return true < 1 ? done() : idle();
+            return yes < 1 ? done() : idle();
         case 6:
             for (const x of five) turn += x;
             return done();
@@ -59,7 +64,7 @@ export function onTick(): Action {
         case 17:
             return nums.at("a") == 1 ? done() : idle();
         case 18: {
-            let t = "a";
+            let t = either("a");
             t -= 1;
             return done();
         }

@@ -16,7 +16,7 @@ there's nothing to command — so the demo is purely a viewer.
 **The living-world demo.** With the **Simulation** switch in the Layers panel on (default)
 the page plays the server (`viewer/src/sim/demoServer.ts`): **every** NPC spawn
 roams its box, aggroes, chases and fights by the stock server's rules, over the
-pathfinder's own walk graph, and a few players wander Lumbridge. With a route
+pathfinder's own walk graph. With a route
 planned, a **route bot** walks it live — the pathfinder in its worker is the bot,
 told each tick what it sees and answering what it sends. Switch it off to drop
 the living world and reveal the raw `/api/world/npc-spawns.json` spawn table
@@ -285,7 +285,7 @@ exported for wrapping the component.
 | `sharedView`                                 | Mutable camera box shared with a 2D map: the active view writes on pan, the newly revealed view reads once to re-centre.                                                                                                                                                                                                                                                                                                |
 
 Plus small knobs — `selectedBot`/`onSelectBot`, `focus`, `onFlyingChange`,
-`layerSwitches`, `hideSight` — documented inline.
+`onFreeCameraChange`, `layerSwitches`, `hideSight` — documented inline.
 
 **One-shot commands go through a ref**, not through props carrying a nonce you
 bump to re-fire:
@@ -297,7 +297,13 @@ const view = useRef<World3DHandle>(null);
 view.current?.panTo({x, z, floor});  // search hit, chat jump, "locate"
 view.current?.snapNext();            // the next update is a jump in time, not motion
 view.current?.toggleFly();           // start/stop the flyby (`onFlyingChange` reports it)
+view.current?.toggleFreeCamera();    // free camera on/off (`onFreeCameraChange` reports it)
 ```
+
+The free camera (the eye button on the view's rail) is a perspective eye that flies
+anywhere: a drag looks around, W/A/S/D or the arrows fly, E or Space rises, Q or C
+sinks, Shift flies faster, and the wheel flies toward the cursor. It stays over the
+ground, and `eye=` in the URL keeps it across a reload.
 
 `snapNext` is latched rather than immediate: the data for a new instant lands
 well after the request, so it marks whichever update carries it. `scrubbing`

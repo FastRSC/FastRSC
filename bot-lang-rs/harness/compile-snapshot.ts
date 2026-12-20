@@ -1,5 +1,5 @@
 // The compiler's snapshot, for bot-lang-rs/compile's test (tests/snapshot.rs): what the compiler gives for each of a
-// curated set of sources, the IR or the errors, and the fuzz target's seeds (bot-lang-rs/fuzz), the same sources.
+// curated set of programs, the IR or the errors, and the fuzz target's seeds (bot-lang-rs/fuzz), the same programs.
 // The compiler is its own reference: a change to what it gives shows up in the snapshot's diff.
 //
 //   cd web/frontend && node ../../bot-lang-rs/harness/compile-snapshot.ts
@@ -7,17 +7,16 @@
 // It compiles with the lab's compiler.ts, the compiler built for WebAssembly, and the lab's tests boot the world's
 // module on the lab's bundle: build those first (`:web:frontend:compilerWasm`, `:web:frontend:worldModule`,
 // `:web:frontend:labBundle`). The sources: the library, the lab's scripts and every script the runtime's corpus runs
-// (sources.ts); every source the lab's tests compile, taken as they run; and a catalogue reaching every error the
-// compiler makes and the TypeScript it reads otherwise than TypeScript's own parser would.
+// (sources.ts); every program the lab's tests compile, taken as they run; programs of several files; and a catalogue
+// reaching every error the compiler makes and the TypeScript it reads otherwise than TypeScript's own parser would.
 
 import {createHash} from "node:crypto";
 import {mkdirSync, readdirSync, rmSync, writeFileSync} from "node:fs";
 import {registerHooks} from "node:module";
 import {run} from "node:test";
-import {compile} from "../../web/frontend/src/lab/bots/lang/compiler.ts";
+import {compileModule, compileModules} from "../../web/frontend/src/lab/bots/lang/compiler.ts";
 import {irJson} from "../../web/frontend/src/lab/bots/lang/export.ts";
-import type {Compiled} from "../../web/frontend/src/lab/bots/lang/ir.ts";
-import {CLICKER, edgeScripts, LANG, labScripts, source} from "./sources.ts";
+import {CLICKER, edgeScripts, LANG, labScripts, MODULES_ENTRY, modulesProgram, source} from "./sources.ts";
 
 const FRONTEND = new URL("../../web/frontend/", import.meta.url);
 const COMPILER = new URL("src/lab/bots/lang/compiler.ts", FRONTEND).href;
@@ -25,35 +24,38 @@ const SNAPSHOT = new URL("../compile/tests/snapshot.json", import.meta.url);
 const SEEDS = new URL("../fuzz/seeds/bot_compile/", import.meta.url);
 
 const LIBRARY = source("library.ts");
-const LIB = (() => {
-    const r = compile(LIBRARY, null);
-    if (!r.ok) throw new Error("the library does not compile");
-    return r.program;
-})();
-const LIB_JSON = irJson(LIB);
 
-/** Each source once, in order: what it is, the text, and whether it is compiled against the library. */
+/** The file a source alone is, as the lab's tests compile one. */
+const SCRIPT = "script.ts";
+
+/** Each program once, in order: what it is, its files, its entry, and whether it is run (needs onTick). */
 interface Source {
     name: string;
-    src: string;
-    lib: boolean;
+    files: Map<string, string>;
+    entry: string;
+    run: boolean;
 }
 const sources = new Map<string, Source>();
-/** Sources with lone surrogates aside: the Rust compiler takes UTF-8, as the page hands it over. */
-const add = (name: string, src: string, lib = true) => {
-    const key = `${lib ? 1 : 0}${src}`;
-    if (src.isWellFormed() && !sources.has(key)) sources.set(key, {name, src, lib});
+/** Programs with lone surrogates aside: the Rust compiler takes UTF-8, as the page hands it over. */
+const addFiles = (name: string, files: ReadonlyMap<string, string>, entry: string, run = true) => {
+    const key = JSON.stringify([run, entry, [...files]]);
+    if ([...files.values()].every((t) => t.isWellFormed()) && !sources.has(key)) {
+        sources.set(key, {name, files: new Map(files), entry, run});
+    }
 };
+/** A source alone, script.ts: run, needing onTick, or not, as a library file is. */
+const add = (name: string, src: string, run = true) => addFiles(name, new Map([[SCRIPT, src]]), SCRIPT, run);
 
 add("library.ts", LIBRARY, false);
 for (const [name, src] of labScripts()) add(name, src);
 add("corpus: clicker", CLICKER);
 for (const [name, src] of Object.entries(LANG)) add(`corpus: ${name}`, src);
 for (const [name, src] of edgeScripts()) add(`corpus: scripts/${name}.ts`, src);
+addFiles("corpus: modules", modulesProgram(), MODULES_ENTRY);
 
-// The lab's tests, run here with their compiler tapped: every source they compile, with its library. The tap is a
-// module of its own (`tap:`), which the tests import in compiler.ts's place.
-const tapped: {src: string; library: Compiled | null}[] = [];
+// The lab's tests, run here with their compiler tapped: every program they compile. The tap is a module of its own
+// (`tap:`), which the tests import in compiler.ts's place.
+const tapped: {files: Map<string, string>; entry: string; run: boolean}[] = [];
 (globalThis as {tapped?: typeof tapped}).tapped = tapped;
 const TAP = "tap:compiler";
 registerHooks({
@@ -64,17 +66,26 @@ registerHooks({
     },
     load(url, context, next) {
         if (url !== TAP) return next(url, context);
-        const body = `import {compile as compiled} from ${JSON.stringify(COMPILER)};
-export function compile(src, library) {
-    globalThis.tapped.push({src, library});
-    return compiled(src, library);
+        const body = `import {compileModule as module, compileModules as modules} from ${JSON.stringify(COMPILER)};
+export {checkModule, isRunnable, LIBRARY_SOURCE} from ${JSON.stringify(COMPILER)};
+export function compileModule(files, path) {
+    globalThis.tapped.push({files: new Map(files), entry: path, run: false});
+    return module(files, path);
+}
+export function compileModules(files, entry) {
+    globalThis.tapped.push({files: new Map(files), entry, run: true});
+    return modules(files, entry);
 }`;
         return {format: "module", source: body, shortCircuit: true};
     },
 });
-const tests = ["lang/lang.test.ts", "lang/export.test.ts", "lang/imports.test.ts", "lang/optional.test.ts"].map(
-    (f) => new URL(`src/lab/bots/${f}`, FRONTEND).pathname,
-);
+const tests = [
+    "lang/lang.test.ts",
+    "lang/export.test.ts",
+    "lang/imports.test.ts",
+    "lang/optional.test.ts",
+    "lang/link.test.ts",
+].map((f) => new URL(`src/lab/bots/${f}`, FRONTEND).pathname);
 let failed = 0;
 // Every test enqueued has ended: the run does not, while lang.test.ts's world keeps Node running.
 let open = 0;
@@ -85,12 +96,13 @@ for await (const event of run({files: tests, isolation: "none"})) {
     if (event.type === "test:complete") ended++;
     if (ended > 0 && ended === open) break;
 }
-if (failed > 0) throw new Error(`${failed} of the lab's tests failed`);
-if (tapped.length === 0) throw new Error("no source tapped from the lab's tests");
-for (const t of tapped) {
-    if (t.library != null && irJson(t.library) !== LIB_JSON) throw new Error("a test compiled with another library");
-    add("the lab's tests", t.src, t.library != null);
+if (failed > 0) {
+    // Thrown, it would leave Node running on the world's timers, saying nothing.
+    console.error(`${failed} of the lab's tests failed`);
+    process.exit(1);
 }
+if (tapped.length === 0) throw new Error("no source tapped from the lab's tests");
+for (const t of tapped) addFiles("the lab's tests", t.files, t.entry, t.run);
 
 // The catalogue: a script per error the compiler makes, and the TypeScript oxc's tree has otherwise than TypeScript's.
 const LIBS = 'import {gather, inventoryFull, lowHP, walkTo} from "@fastrsc/library";\n';
@@ -100,7 +112,7 @@ const fn = (body: string) => tick("return done();", `function f(n: number): Acti
 const TOPS = [
     "",
     "export function onTick() { return 1; }",
-    'export function onTick() { return walk(1, 2); }',
+    "export function onTick() { return walk(1, 2); }",
     "export function onTick() { return bot.walk; }",
     "export function onTick() { return bot.fly(1); }",
     "export function onTick() { return bot.idle(); }",
@@ -209,6 +221,45 @@ const TOPS = [
     "debugger;",
 ];
 const STATEMENTS = [
+    // Sets and Maps: made with new, read and changed.
+    "const s = new Set([n]);\nif (s.has(n)) n = s.size;",
+    "const m = new Map([[n, 1]]);\nn = m.get(n) ?? 0;",
+    "for (const k of new Set([n]).keys()) n = k;",
+    "const s = new Set([n]);\ns.add(2);",
+    "const m = new Map([[n, 1]]);\nm.set(n, 2);",
+    "const m = new Map();\nm.clear();",
+    "const s = new Set();\ns.delete(1);",
+    "const s = new Set([n]);\ns.forEach(n);",
+    "const s = new Set([n]);\ns.has(n);",
+    // Lists changed in place.
+    "const a = [n];\na.push(1, 2);\na.unshift(0);",
+    "const a = [n];\nn = a.pop() ?? a.shift() ?? 0;",
+    "const a = [n];\na[0] = 1;\na[n] += 2;\na[1]++;",
+    "const a = [[n]];\na[0][0] = 1;",
+    "const a = [n];\n(a)[0] = 1;",
+    "const a = [n];\na?.[0] = 1;",
+    "const a = [n];\na.length = 0;",
+    "const w = new WeakMap();",
+    "const w = new WeakSet();",
+    "const d = new Date();",
+    "const s = new bot.Set();",
+    "const s = Set([n]);",
+    "const s = Map;",
+    "const s = new Set([1], [2]);",
+    "const Set = 1;",
+    // A Tick: compared and moved by its methods alone.
+    "n = bot.now + 1;",
+    "n = -bot.movedAt;",
+    "n = +bot.now;",
+    "if (bot.now < bot.movedAt) n = 1;",
+    "if (bot.now == bot.movedAt) n = 1;",
+    "if (bot.now === bot.movedAt) n = 1;",
+    "switch (bot.now) { default: n = 1; }",
+    "n = bot.now.ticks;",
+    "if (bot.now.isAfter(1)) n = 1;",
+    "const t: Tick = bot.now; if (t.after(2).isBefore(bot.movedAt) || t.is(bot.movedAt.before(n))) n = 1;",
+    "if (bot.heardAt('x')?.after(3).isAfter(bot.now) || bot.idleLogoutAt !== undefined) n = 1;",
+    "const r = bot.route(1, 2); if (r?.arrives?.isBefore(bot.now.after(5))) n = `${bot.now}`.length;",
     "for (let i = 0; i < 3; i++) {}",
     "for (const k in [1]) {}",
     "do {} while (false);",
@@ -647,8 +698,17 @@ for (const s of [
     "return bot.nearestWall(WallId.DOOR, {['command']: 'Open'}) ? done() : idle();",
     "return bot.nearestNpc(NpcId.BANKER, {command: 'Talk'}, 1) ? done() : idle();",
     "return bot.itemCommand(bot.item(ItemId.TROUT), 'Eat');",
+    "return bot.seenBy(1, 2) ? done() : idle();",
+    "return bot.seenBy(1, 2, {npcIds: NpcId.BAKER, range: 8}) ? done() : idle();",
+    "return bot.seenBy([[1, 2], [3, 4]], {range: 5}).at(0) ? done() : idle();",
+    "return bot.seenBy([[1, 2]], {npcs: bot.npcs(), npcIds: [NpcId.BAKER]}).length > 0 ? done() : idle();",
+    "return bot.seenBy([[1, 2]], {}).length > 0 ? done() : idle();",
+    "return bot.seenBy(1, 2, 3) ? done() : idle();",
+    "return bot.seenBy(1, 2, {range: 1}, 4) ? done() : idle();",
+    "return bot.seenBy(1, {range: 1}) ? done() : idle();",
+    "return bot.seenBy([[1, 2]], {sees: true}).length > 0 ? done() : idle();",
     "return bot.sceneryAt(1, 2, SceneryId.TREE_WILLOW)?.def == SceneryId.TREE_WILLOW ? done() : idle();",
-    "return bot.wallAt(1, 2) === undefined ? done() : idle();",
+    "return bot.wallsAt(1, 2).length === 0 ? done() : idle();",
     "return (bot.nearestNpc(NpcId.BANKER) ?? bot.opponent)?.sees(1, 2) ? done() : idle();",
     "return (ItemDef.byId(bot.x)?.value ?? 0) > 1 ? done() : idle();",
     "return bot.inventory?.[0] ? done() : idle();",
@@ -716,10 +776,223 @@ for (const c of [
 
 // Where UTF-16 offsets and UTF-8 offsets part: characters of one, two, three and four bytes before the code.
 for (const prefix of ["// é\n", "// 日本\n", "// 😀😀\n", "/* 𐐨 */ ", "﻿", "//  \n"]) {
-    for (const s of ["return bot.walk(1);", "return q;", "return [1, , 2];", "let v = 1;\n(v) = 2;", "return '😀' + n;"]) {
+    for (const s of [
+        "return bot.walk(1);",
+        "return q;",
+        "return [1, , 2];",
+        "let v = 1;\n(v) = 2;",
+        "return '😀' + n;",
+    ]) {
         add("catalogue, positions", prefix + tick(`let n = 1;\n${s}`));
     }
 }
+
+// Programs of several files: how files import each other, and every error of it.
+const ON_TICK = "export function onTick(): Action {\n    return idle();\n}\n";
+const MOVES = "export function east(): Action {\n    return bot.walk(bot.x + 1, 0);\n}\n";
+const program = (main: string, more: Record<string, string> = {}) =>
+    new Map([["scripts/main.ts", main], ...Object.entries(more)]);
+const MODULES: [string, Map<string, string>][] = [
+    [
+        "a library file",
+        program('import {east} from "../lib/moves";\nexport function onTick(): Action {\n    return east();\n}\n', {
+            "lib/moves.ts": MOVES,
+        }),
+    ],
+    [
+        "with .ts",
+        program('import {east} from "./moves.ts";\nexport function onTick(): Action {\n    return east();\n}\n', {
+            "scripts/moves.ts": MOVES,
+        }),
+    ],
+    [
+        "renamed",
+        program('import {east as go} from "./moves";\nexport function onTick(): Action {\n    return go();\n}\n', {
+            "scripts/moves.ts": MOVES,
+        }),
+    ],
+    [
+        "renamed, not returned",
+        program(
+            'import {east as go} from "./moves";\nexport function onTick(): Action {\n    go();\n    return idle();\n}\n',
+            {"scripts/moves.ts": MOVES},
+        ),
+    ],
+    ["no file", program(`import {east} from "./nope";\n${ON_TICK}`)],
+    ["outside", program(`import {east} from "../../nope";\n${ON_TICK}`)],
+    ["a package", program(`import {east} from "lodash";\n${ON_TICK}`)],
+    [
+        "no name",
+        program(`import {west} from "./moves";\n${ON_TICK}`, {
+            "scripts/moves.ts": MOVES,
+        }),
+    ],
+    ["no name in the library", program(`import {nope} from "@fastrsc/library";\n${ON_TICK}`)],
+    [
+        "a default import",
+        program(`import east from "./moves";\n${ON_TICK}`, {
+            "scripts/moves.ts": MOVES,
+        }),
+    ],
+    [
+        "a namespace import",
+        program(`import * as moves from "./moves";\n${ON_TICK}`, {
+            "scripts/moves.ts": MOVES,
+        }),
+    ],
+    [
+        "a string name",
+        program(`import {"east" as e} from "./moves";\n${ON_TICK}`, {
+            "scripts/moves.ts": MOVES,
+        }),
+    ],
+    ["a side effect", program(`import "./moves";\n${ON_TICK}`, {"scripts/moves.ts": MOVES})],
+    ["export list", program(`function f(): Action {\n    return idle();\n}\nexport {f};\n${ON_TICK}`)],
+    [
+        "re-export",
+        program(`export {east} from "./moves";\n${ON_TICK}`, {
+            "scripts/moves.ts": MOVES,
+        }),
+    ],
+    [
+        "re-export all",
+        program(`export * from "./moves";\n${ON_TICK}`, {
+            "scripts/moves.ts": MOVES,
+        }),
+    ],
+    ["export default", program("export default function onTick(): Action {\n    return idle();\n}\n")],
+    [
+        "two names",
+        program(`import {east} from "./moves";\nimport {east} from "./other";\n${ON_TICK}`, {
+            "scripts/moves.ts": MOVES,
+            "scripts/other.ts": MOVES,
+        }),
+    ],
+    [
+        "its own name",
+        program(`import {east} from "./moves";\nfunction east(): Action {\n    return idle();\n}\n${ON_TICK}`, {
+            "scripts/moves.ts": MOVES,
+        }),
+    ],
+    [
+        "state, read",
+        program(
+            'import {level} from "../lib/level";\nexport function onTick(): Action {\n    return bot.walk(level, 0);\n}\n',
+            {"lib/level.ts": "export let level = 3;\n"},
+        ),
+    ],
+    [
+        "state, set",
+        program(
+            'import {level} from "../lib/level";\nexport function onTick(): Action {\n    level = 1;\n    return idle();\n}\n',
+            {"lib/level.ts": "export let level = 3;\n"},
+        ),
+    ],
+    [
+        "types",
+        program(
+            `import {type Spot, at} from "../lib/spot";\nimport type {Plan} from "../lib/spot";\nimport type {Nope} from "../lib/spot";\n${ON_TICK}`,
+            {
+                "lib/spot.ts":
+                    "export type Plan = number;\nexport interface Spot {\n    x: number;\n}\nexport function at(): number {\n    return 1;\n}\n",
+            },
+        ),
+    ],
+    [
+        "a type as a value",
+        program(
+            'import {Plan} from "../lib/spot";\nexport function onTick(): Action {\n    return Plan ? idle() : idle();\n}\n',
+            {"lib/spot.ts": "export type Plan = number;\n"},
+        ),
+    ],
+    [
+        "a script's config",
+        program(
+            'import {scriptConfig as base} from "./base";\nexport const scriptConfig = {lab: {...base.lab, stats: {Woodcut: 30}}, ...{}};\n' +
+                ON_TICK,
+            {
+                "scripts/base.ts": "export const scriptConfig = {lab: {start: {x: 1, y: 2}}};\n",
+            },
+        ),
+    ],
+    [
+        "a script's config, spread wrong",
+        program(
+            'import {scriptConfig as base} from "./base";\nexport const scriptConfig = {...base.lab};\n' + ON_TICK,
+            {
+                "scripts/base.ts": "export const scriptConfig = {lab: {start: {x: 1, y: 2}}};\n",
+            },
+        ),
+    ],
+    [
+        "a script's config, no field",
+        program(
+            'import {scriptConfig as base} from "./base";\nexport const scriptConfig = {lab: base.lab.nope};\n' +
+                ON_TICK,
+            {
+                "scripts/base.ts": "export const scriptConfig = {lab: {start: {x: 1, y: 2}}};\n",
+            },
+        ),
+    ],
+    [
+        "a script's config, read",
+        program(
+            'import {scriptConfig as base} from "./base";\nexport function onTick(): Action {\n    return base ? idle() : idle();\n}\n',
+            {"scripts/base.ts": "export const scriptConfig = {lab: {}};\n"},
+        ),
+    ],
+    ["a script's config, itself", program(`export const scriptConfig = {lab: scriptConfig.lab};\n${ON_TICK}`)],
+    [
+        "a script's onTick",
+        program(
+            'import {onTick as other} from "./other";\nexport function onTick(): Action {\n    return other();\n}\n',
+            {"scripts/other.ts": ON_TICK},
+        ),
+    ],
+    [
+        "functions in a cycle",
+        program(
+            'import {isEven} from "./even";\nexport function onTick(): Action {\n    return isEven(2) ? idle() : idle();\n}\n',
+            {
+                "scripts/even.ts":
+                    'import {isOdd} from "./odd";\nexport const zero = 0;\nexport function isEven(n: number): boolean {\n    return n == zero ? true : isOdd(n - 1);\n}\n',
+                "scripts/odd.ts":
+                    'import {isEven, zero} from "./even";\nexport function isOdd(n: number): boolean {\n    return n == zero ? false : isEven(n - 1);\n}\n',
+            },
+        ),
+    ],
+    [
+        "a cycle read as it starts",
+        program('import {both} from "./b";\nexport function onTick(): Action {\n    return bot.walk(both(), 0);\n}\n', {
+            "scripts/a.ts": 'import {B} from "./b";\nexport const A = B + 1;\n',
+            "scripts/b.ts":
+                'import {A} from "./a";\nexport const B = 2;\nexport function both(): number {\n    return A + B;\n}\n',
+        }),
+    ],
+    [
+        "a cycle read through a function",
+        program('import {both} from "./b";\nexport function onTick(): Action {\n    return bot.walk(both(), 0);\n}\n', {
+            "scripts/a.ts": 'import {getB} from "./b";\nexport const A = getB();\n',
+            "scripts/b.ts":
+                'import {A} from "./a";\nconst B = 2;\nexport function getB(): number {\n    return B;\n}\nexport function both(): number {\n    return A + B;\n}\n',
+        }),
+    ],
+    [
+        "configs in a cycle",
+        program('import {scriptConfig as other} from "./b";\nexport const scriptConfig = other;\n' + ON_TICK, {
+            "scripts/b.ts": 'import {scriptConfig as other} from "./main";\nexport const scriptConfig = other;\n',
+        }),
+    ],
+    [
+        "an imported file's errors",
+        program('import {east} from "./moves";\nexport function onTick(): Action {\n    return east();\n}\n', {
+            "scripts/moves.ts": "export function east(): Action {\n    return bot.walk(;\n}\n",
+        }),
+    ],
+    ["no onTick", program(MOVES)],
+    ["onTick not exported", program("function onTick(): Action {\n    return idle();\n}\n")],
+];
+for (const [name, files] of MODULES) addFiles(`catalogue, modules: ${name}`, files, "scripts/main.ts");
 
 /**
  * JSON laid out to be read and diffed: a value on one line when it fits in 120 columns, else its items or fields one a
@@ -735,10 +1008,19 @@ function layout(v: unknown, indent = ""): string {
 }
 
 let ok = 0;
-const entries = [...sources.values()].map(({name, src, lib}) => {
-    const r = compile(src, lib ? LIB : null);
-    const of = {name, lib, src: src.split("\n")};
-    if (!r.ok) return {...of, errors: r.errors.map((e) => [e.at, e.end, e.message])};
+const entries = [...sources.values()].map(({name, files, entry, run}) => {
+    const r = run ? compileModules(files, entry) : compileModule(files, entry);
+    const of = {
+        name,
+        files: Object.fromEntries([...files].map(([p, t]) => [p, t.split("\n")])),
+        entry,
+        run,
+    };
+    if (!r.ok)
+        return {
+            ...of,
+            errors: r.errors.map((e) => [e.file, e.at, e.end, e.message]),
+        };
     ok++;
     return {...of, ir: JSON.parse(irJson(r.program)) as unknown};
 });
@@ -746,12 +1028,19 @@ writeFileSync(SNAPSHOT, `${layout(entries)}\n`);
 
 rmSync(SEEDS, {recursive: true, force: true});
 mkdirSync(SEEDS, {recursive: true});
-for (const {src} of sources.values()) {
-    const name = createHash("sha256").update(src).digest("hex").slice(0, 16);
-    writeFileSync(new URL(name, SEEDS), src);
+for (const {files, entry} of sources.values()) {
+    // The fuzz target's form: the files, each after a line `//@file <path>`, the entry first; a file alone as it is.
+    const seed =
+        files.size === 1
+            ? (files.get(entry) ?? "")
+            : [entry, ...[...files.keys()].filter((p) => p !== entry)]
+                  .map((p) => `//@file ${p}\n${files.get(p)}`)
+                  .join("");
+    const name = createHash("sha256").update(seed).digest("hex").slice(0, 16);
+    writeFileSync(new URL(name, SEEDS), seed);
 }
 console.log(
-    `${entries.length} sources (${tapped.length} compiles tapped from the lab's tests), ${ok} of them compiled, in ` +
+    `${entries.length} programs (${tapped.length} compiles tapped from the lab's tests), ${ok} of them compiled, in ` +
         `${SNAPSHOT.pathname}; ${readdirSync(SEEDS).length} seeds in ${SEEDS.pathname}`,
 );
 // lang.test.ts's world keeps Node running.

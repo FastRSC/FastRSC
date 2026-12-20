@@ -1,4 +1,5 @@
 import {
+    memo,
     type KeyboardEvent,
     type MouseEvent,
     type ReactNode,
@@ -7,10 +8,10 @@ import {
     useRef,
     useState,
 } from "react";
-import type {ItemFacts} from "@livemap/ItemGrid";
-import {StatsPanel, type StatsSkill} from "@livemap/StatsPanel";
-import {statsLayout} from "@livemap/statsLayout";
-import type {WornSlot} from "@world3d/wornSlots";
+import type {ItemFacts} from "@rsc-map-renderer/livemap/ItemGrid.tsx";
+import {StatsPanel, type StatsSkill} from "@rsc-map-renderer/livemap/StatsPanel.tsx";
+import {statsLayout} from "@rsc-map-renderer/livemap/statsLayout.ts";
+import type {WornSlot} from "@rsc-map-renderer/world3d/wornSlots.ts";
 import {num} from "../home/numbers";
 import type {Box, StaffEdit} from "../staff/api";
 import {BOX_NAME, type EditCell, type Editor, Spawn, whole} from "./Edits";
@@ -46,6 +47,25 @@ function usePlaced(wrap: HTMLElement, put: () => void) {
             window.removeEventListener("resize", again);
         };
     }, [wrap]);
+}
+
+/** The placings asked for since the last frame: each reads the layout, then hands back what it writes. */
+let placing: Set<RefObject<() => () => void>> | null = null;
+
+/**
+ * `measure` run at the next frame with every other placing asked for by then, each once: all of them read the layout
+ * before any writes, so the layout is worked out once for them all, not once for each.
+ */
+function placeSoon(measure: RefObject<() => () => void>) {
+    if (placing === null) {
+        const all = new Set<RefObject<() => () => void>>();
+        placing = all;
+        requestAnimationFrame(() => {
+            placing = null;
+            for (const write of [...all].map((m) => m.current())) write();
+        });
+    }
+    placing.add(measure);
 }
 
 /** `rect` in the coordinates of `wrap`'s padding box, which its absolutely placed children are in. */
@@ -200,17 +220,24 @@ function Hit({
     onOpen: () => void;
 }) {
     const ref = useRef<HTMLSpanElement>(null);
+    // It shows nothing, so it is placed with the frame's other placings, not at once.
+    const measureRef = useRef<() => () => void>(() => () => undefined);
     usePlaced(wrap, () => {
-        const el = ref.current;
-        const spot = locate();
-        if (!el) return;
-        el.style.visibility = spot ? "" : "hidden";
-        if (!spot) return;
-        const at = within(wrap, spot.rect);
-        el.style.left = `${at.left}px`;
-        el.style.top = `${at.top}px`;
-        el.style.width = `${spot.rect.width}px`;
-        el.style.height = `${spot.rect.height}px`;
+        measureRef.current = () => {
+            const el = ref.current;
+            const spot = el ? locate() : null;
+            const at = spot ? within(wrap, spot.rect) : null;
+            return () => {
+                if (!el) return;
+                el.style.visibility = spot ? "" : "hidden";
+                if (!spot || !at) return;
+                el.style.left = `${at.left}px`;
+                el.style.top = `${at.top}px`;
+                el.style.width = `${spot.rect.width}px`;
+                el.style.height = `${spot.rect.height}px`;
+            };
+        };
+        placeSoon(measureRef);
     });
     return (
         <span
@@ -261,7 +288,7 @@ const experienceTyped = (text: string): number | null => {
  * the client shows them. A number clicked, or a skill's line given Enter (its current level), or the Total
  * xp line given Enter, is a field over it; Enter or leaving it stages the edit, Escape drops it.
  */
-export function StatsEdit({
+export const StatsEdit = memo(function StatsEdit({
     skills,
     names,
     questPoints,
@@ -480,7 +507,7 @@ export function StatsEdit({
             )}
         </div>
     );
-}
+});
 
 function stageFatigue(editor: Editor, percent: number, n: number) {
     editor.stage({edit: {kind: "fatigue", percent: n}, what: "Fatigue", before: `${percent}%`, after: `${n}%`});
@@ -1082,7 +1109,7 @@ function CellEdit({
  * where the count is, and its ops under it ({@link CellEdit}); with `spawn`, an empty slot clicked opens a new stack's
  * search under it. `cellAt` names the stack of a cell's `data-slot`.
  */
-export function GridEdit({
+export const GridEdit = memo(function GridEdit({
     box,
     cellAt,
     facts,
@@ -1149,7 +1176,7 @@ export function GridEdit({
             )}
         </div>
     );
-}
+});
 
 /** The inventory's stack of a cell's slot: the grid lays them out in order. */
 export const packCellAt = (cells: readonly EditCell[]) => (slot: number) => cells[slot] ?? null;
@@ -1167,7 +1194,7 @@ export const bankCellAt =
  * slot clicked, or given Enter, opens its amount over the slot's top and its ops under it, as a grid's stack does
  * ({@link CellEdit}). `wornAt` names the stack a slot shows and the container it is in.
  */
-export function DollEdit({
+export const DollEdit = memo(function DollEdit({
     wornAt,
     facts,
     online,
@@ -1205,4 +1232,4 @@ export function DollEdit({
             )}
         </div>
     );
-}
+});

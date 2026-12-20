@@ -13,7 +13,7 @@ java {
     }
 }
 
-val mapRenderer = rootProject.layout.projectDirectory.dir(providers.gradleProperty("fastrsc.mapRenderer").get())
+val mapRenderer = rootProject.layout.projectDirectory.dir("rsc-map-renderer")
 val worldWireSources = tasks.register<Sync>("worldWireSources") {
     description = "Copies the map renderer's WorldWire, the map's frames, into this module's sources."
     from(mapRenderer.file("live-map/src/main/java/openrsc/livemap/live/WorldWire.java")) { into("openrsc/livemap/live") }
@@ -37,8 +37,8 @@ dependencies {
     // The hidden area the public map leaves out (HiddenArea), and the client's walk the website's cards step (MobGait).
     // Without the Spring Boot BOM they enforce on themselves, which would move the versions of what the world and the
     // website run on (the website's backbone pins).
-    for (library in listOf("openrsc.bot:game-data", "openrsc.bot:client-render")) {
-        api(library) {
+    for (library in listOf(":game-data", ":client-render")) {
+        api(project(library)) {
             exclude(group = "org.springframework.boot", module = "spring-boot-dependencies")
         }
     }

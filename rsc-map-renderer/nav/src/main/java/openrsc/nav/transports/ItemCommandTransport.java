@@ -4,7 +4,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import openrsc.bot.api.Nullable;
-import openrsc.bot.api.eligibility.AccountFacts;
 import openrsc.gamedata.geometry.Point;
 import openrsc.gamedata.geometry.TeleportRegion;
 import openrsc.nav.Transport;
@@ -27,15 +26,15 @@ public final class ItemCommandTransport implements Transport, DeclarativeTranspo
     private final int price;
     private final Prereq prereq;
     private final List<String[]> menus;
-    private final List<Consumed> consumes;
+    private final List<Fare> fares;
     private final boolean regional;
 
     private String note;
 
     /** Fired anywhere in {@link TeleportRegion#ITEMS}, at {@code price} a use ({@link Transport#price}). */
     public static ItemCommandTransport teleport(
-            int itemId, Point to, int cost, int price, Prereq prereq, List<String[]> menus) {
-        return new ItemCommandTransport(itemId, true, List.of(), to, cost, price, prereq, menus, List.of());
+            int itemId, Point to, int cost, int price, Prereq prereq, List<String[]> menus, List<Consumed> consumes) {
+        return new ItemCommandTransport(itemId, true, List.of(), to, cost, price, prereq, menus, consumes);
     }
 
     /** Fired only from {@code entries}, spending {@code consumes} on each use; throws when {@code entries} are empty. */
@@ -72,12 +71,12 @@ public final class ItemCommandTransport implements Transport, DeclarativeTranspo
         this.price = price;
         this.prereq = prereq;
         this.menus = List.copyOf(menus);
-        this.consumes = List.copyOf(consumes);
+        this.fares = Fare.always(consumes);
     }
 
     @Override
-    public List<Consumed> consumes(AccountFacts account) {
-        return consumes;
+    public List<Fare> fares() {
+        return fares;
     }
 
     @Override

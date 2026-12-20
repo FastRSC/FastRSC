@@ -1,6 +1,6 @@
 import {useState} from "react";
-import {Icon} from "@world3d/ui/icons";
-import {Tooltip} from "@world3d";
+import {Icon} from "@rsc-map-renderer/world3d/ui/icons.tsx";
+import {Tooltip} from "@rsc-map-renderer/world3d";
 import {ago, lasted, sortClick, type Sort} from "../home/logic";
 import {PhoneSort, SortHead} from "../home/SortHead";
 import {num} from "../home/numbers";

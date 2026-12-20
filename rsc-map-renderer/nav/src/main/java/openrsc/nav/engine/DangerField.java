@@ -18,6 +18,7 @@ final class DangerField {
 
     private final int gateCl;
     private final int scale;
+    private final Engine.DangerClass dangerClass;
     private final int signature;
     private final int[] clusterPenalty;
     private final boolean[] charges;
@@ -34,6 +35,7 @@ final class DangerField {
 
         this.gateCl = map.representativeCl(rung);
         this.scale = clampWeight(weight);
+        this.dangerClass = new Engine.DangerClass(gateCl, scale);
         this.signature = (rung + 1) << SCALE_BITS | this.scale;
         int total = map.clusterCount();
         int[] pen = new int[total];
@@ -69,6 +71,10 @@ final class DangerField {
         }
         this.dangerIntra = any ? new AtomicReferenceArray<>(ClusterGeometry.TOTAL_CLUSTERS) : null;
         this.dangerIntraTimes = any ? new AtomicReferenceArray<>(ClusterGeometry.TOTAL_CLUSTERS) : null;
+    }
+
+    Engine.DangerClass dangerClass() {
+        return dangerClass;
     }
 
     /** The danger class as a key: (rung, scale), the same in every run, and never 0, which keys use for none. */

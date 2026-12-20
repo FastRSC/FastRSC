@@ -4,6 +4,7 @@ import {uploadPrefix} from "./bufferUpload";
 import type {GameFont, OverheadText} from "./World3DChatFont";
 import {OverheadAtlas} from "./World3DOverheadAtlas";
 import {stackOverheads} from "./overheadStack";
+import {respawnSuffix} from "./respawnLabel";
 import {RSC_OVERHEAD_COLOR} from "./rscMarkup";
 import {fetchSpriteSheet, type SpriteSheet} from "./api";
 import {hitsShare, OVERHEAD_MS, shownUntil} from "./overheadTiming";
@@ -515,7 +516,7 @@ export class EntityLayer {
     /**
      * Glides every entity to `now`, writes the rings and places the overlays. `toWorld` maps a tile to its ground
      * position; `canvasW` and `canvasH` are CSS pixels; `zoomTiles` the view's height in tiles, which gates the
-     * nameplates. An entity `view` rules out gets neither. The overlays reach `margin` of the canvas's half-size past
+     * nameplates (through a perspective camera, the view's height at each entity's depth). An entity `view` rules out gets neither. The overlays reach `margin` of the canvas's half-size past
      * each edge, for a {@link pan} that far to bring in.
      */
     frame(
@@ -533,8 +534,12 @@ export class EntityLayer {
         const edge = 1.05 + margin;
         camera.updateMatrixWorld();
         const oc = camera as THREE.OrthographicCamera;
-        const pxPerUnit = oc.isOrthographicCamera ? canvasW / Math.max(1, oc.right - oc.left) : 0;
-        this.ringPad.value = pxPerUnit > 0 ? 1.5 / pxPerUnit : 0;
+        const orthoPxPerUnit = oc.isOrthographicCamera ? canvasW / Math.max(1, oc.right - oc.left) : 0;
+        this.ringPad.value = orthoPxPerUnit > 0 ? 1.5 / orthoPxPerUnit : 0;
+        // In perspective a unit spans the more pixels the nearer it is: half the canvas's height times the projection's
+        // vertical scale, over the depth.
+        const pc = camera as THREE.PerspectiveCamera;
+        const perspScale = pc.isPerspectiveCamera ? (canvasH / 2) * pc.projectionMatrix.elements[5] : 0;
         const m = new THREE.Matrix4();
         const q = new THREE.Quaternion();
         const sc = new THREE.Vector3();
@@ -626,6 +631,10 @@ export class EntityLayer {
             const dims = t.kind === "npc" && t.npcId != null ? this.npcDims?.(t.npcId) : null;
             const spriteH = dims ? dims.h : t.appearance ? 220 : 130;
             // Overlays hang off the projected feet by screen pixels, since sprites stand along screen-vertical.
+            const pxPerUnit =
+                perspScale > 0
+                    ? perspScale / Math.max(1, -_feet.copy(p).applyMatrix4(camera.matrixWorldInverse).z)
+                    : orthoPxPerUnit;
             const feet = _feet.copy(p).project(camera);
             const feetX = (feet.x * 0.5 + 0.5) * canvasW;
             const feetY = (-feet.y * 0.5 + 0.5) * canvasH;
@@ -637,21 +646,19 @@ export class EntityLayer {
             const plateText =
                 !onView ||
                 (!t.tagAlways &&
-                    (!this.showPlates || zoomTiles > plateZoomMax || (this.plateFor != null && !this.plateFor(t))))
+                    (!this.showPlates ||
+                        // In perspective, the view's height in tiles where the entity stands.
+                        (perspScale > 0 ? canvasH / pxPerUnit / 128 : zoomTiles) > plateZoomMax ||
+                        (this.plateFor != null && !this.plateFor(t))))
                     ? null
                     : t.kind === "player"
                       ? (t.name ?? (this.plainPlates ? "Player" : "player")) + (t.combatLvl ? ` (${t.combatLvl})` : "")
                       : t.kind === "bot"
                         ? (t.name ?? "player") + (t.offline ? " · off" : "")
                         : t.npcId != null && this.plainPlates
-                          ? (t.name ?? "NPC")
+                          ? (t.name ?? "NPC") + respawnSuffix(t)
                           : t.npcId != null
-                            ? `${t.name ?? "npc"} (${t.npcId}) #${t.key.slice(4)}` +
-                              (t.ghost && t.respawnTicks != null
-                                  ? (t.respawnTicksMin != null && t.respawnTicksMin !== t.respawnTicks
-                                        ? ` · ${t.respawnTicksMin}–${t.respawnTicks}t`
-                                        : ` · ${t.respawnTicks}t`) + (t.respawnAssumed ? "?" : "")
-                                  : "")
+                            ? `${t.name ?? "npc"} (${t.npcId}) #${t.key.slice(4)}` + respawnSuffix(t)
                             : null;
             if (plateText) {
                 platesUsed.add(t.key);
@@ -1017,6 +1024,7 @@ export class EntityLayer {
         x: number;
         z: number;
         inCombat?: boolean;
+        ghost?: boolean;
     } | null {
         let best: Tracked | null = null;
         let bestD = maxTiles;
@@ -1039,6 +1047,7 @@ export class EntityLayer {
                   x: best.curX,
                   z: best.curZ,
                   inCombat: best.inCombat,
+                  ghost: best.ghost,
               }
             : null;
     }
@@ -1082,6 +1091,7 @@ export class EntityLayer {
         x: number;
         z: number;
         inCombat?: boolean;
+        ghost?: boolean;
     }[] {
         const out = [];
         for (const t of this.tracked.values()) {
@@ -1095,6 +1105,7 @@ export class EntityLayer {
                 x: now === undefined ? t.curX : t.fromX + (t.toX - t.fromX) * Math.min(1, (now - t.t0) / this.lerpMs),
                 z: now === undefined ? t.curZ : t.fromZ + (t.toZ - t.fromZ) * Math.min(1, (now - t.t0) / this.lerpMs),
                 inCombat: t.inCombat,
+                ghost: t.ghost,
             });
         }
         return out;

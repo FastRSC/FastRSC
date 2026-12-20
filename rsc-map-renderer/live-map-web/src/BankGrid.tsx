@@ -1,5 +1,5 @@
 import {memo, type MouseEvent, useLayoutEffect, useMemo, useRef, useState} from "react";
-import {ClearableInput} from "@world3d/ui/ClearableInput";
+import {ClearableInput} from "@rsc-map-renderer/world3d/ui/ClearableInput.tsx";
 import type {BankSlot} from "./api";
 import {thousands} from "./format";
 import {type ItemFacts, ItemSlot, SLOT_ASPECT, SlotTips, useItemAtlas} from "./ItemGrid";

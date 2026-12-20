@@ -1,4 +1,4 @@
-import type {MapEntity, WorldPools} from "@livemap";
+import type {MapEntity, WorldPools} from "@rsc-map-renderer/livemap";
 import type {StreamLine} from "./chatFeed.ts";
 import {type Look, type Marks, type Mob, type OwnView, VIEW_RETRO} from "./own/view.ts";
 
@@ -15,6 +15,8 @@ export const MOB_VIEW = 15;
 export interface DrawnView {
     view: OwnView;
     tickOffset: number;
+    /** The view's mob indices are the server's, its world the only one (the lab's): each mob drawn under its own. */
+    serverIndices?: boolean;
 }
 
 /** A scenery or boundary as the bake places it, `z` absolute (the floor's rows added). */
@@ -106,13 +108,20 @@ const NPC_KEY = -2_000_000;
 const THING_KEY = -20_000_000;
 
 /** The key a view's player `m` is drawn under: the public row's on its tile, else one of its own. */
-function playerKey(world: WorldPools, m: Mob): {key: number; pub: MapEntity | null} {
+function playerKey(world: WorldPools, m: Mob, own = false): {key: number; pub: MapEntity | null} {
+    if (own) return {key: m.index, pub: null};
     const pub = borrowed(world.players, m.x, m.y);
     return {key: pub?.serverIndex ?? PLAYER_KEY - m.index, pub};
 }
 
 /** The key a view's NPC `n` is drawn under: the public row of its id on its tile, else one of its viewer's. */
-function npcKey(world: WorldPools, v: OwnView, n: Mob & {id: number}): {key: number; pub: MapEntity | null} {
+function npcKey(
+    world: WorldPools,
+    v: OwnView,
+    n: Mob & {id: number},
+    own = false,
+): {key: number; pub: MapEntity | null} {
+    if (own) return {key: n.index, pub: null};
     const pub = borrowed(world.npcs, n.x, n.y, n.id);
     return {key: pub?.serverIndex ?? NPC_KEY - (v.self.index * 4096 + n.index), pub};
 }
@@ -144,13 +153,13 @@ export function drawnWorld(world: WorldPools, views: readonly DrawnView[], baked
         dir,
     });
 
-    for (const {view: v, tickOffset} of views) {
+    for (const {view: v, tickOffset, serverIndices: own} of views) {
         const retro = v.layout.view === VIEW_RETRO;
         for (const m of [v.self, ...v.players]) {
             if (seenPlayers.has(m.index)) continue;
             seenPlayers.add(m.index);
             const look = v.lookOf(m.index);
-            const {key, pub} = playerKey(world, m);
+            const {key, pub} = playerKey(world, m, own);
             players.push({
                 ...pub,
                 serverIndex: key,
@@ -168,7 +177,7 @@ export function drawnWorld(world: WorldPools, views: readonly DrawnView[], baked
             });
         }
         for (const n of v.npcs) {
-            const {key, pub} = npcKey(world, v, n);
+            const {key, pub} = npcKey(world, v, n, own);
             if (seenNpcs.has(key)) continue;
             seenNpcs.add(key);
             npcs.push({

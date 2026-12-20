@@ -3,9 +3,7 @@ package openrsc.nav.transports;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import openrsc.bot.api.eligibility.AccountFacts;
 import openrsc.gamedata.ServerData;
-import openrsc.gamedata.data.ItemId;
 import openrsc.gamedata.geometry.Point;
 import openrsc.nav.Transport;
 import openrsc.nav.eligibility.Prereq;
@@ -31,7 +29,7 @@ public final class NpcTalkTransport implements Transport, DeclarativeTransport {
     private final int cost;
     private int price;
     private final String note;
-    private List<Consumed> consumes = List.of();
+    private List<Fare> fares = List.of();
     private int useItemId = -1;
     private EngageSpec.Action.NpcCommand npcCommand;
 
@@ -60,7 +58,7 @@ public final class NpcTalkTransport implements Transport, DeclarativeTransport {
     }
 
     public NpcTalkTransport consuming(int itemId, int count) {
-        this.consumes = List.of(new Consumed(ItemId.getById(itemId), count));
+        this.fares = List.of(Fare.always(new Consumed(itemId, count)));
         return this;
     }
 
@@ -122,8 +120,8 @@ public final class NpcTalkTransport implements Transport, DeclarativeTransport {
     }
 
     @Override
-    public List<Consumed> consumes(AccountFacts account) {
-        return consumes;
+    public List<Fare> fares() {
+        return fares;
     }
 
     @Override

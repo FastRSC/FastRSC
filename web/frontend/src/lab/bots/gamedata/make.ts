@@ -1,5 +1,5 @@
 // Writes the game's data the bot language reads: gamedata/defs.ts, the tables, and the scripts' types of them: a file a
-// kind of def in scripts/defs/, both realms' defs, built in as the API is (scripts/fastrsc.d.ts). Run it again when the
+// kind of def in scripts/defs/, both realms' defs, built in as the API is (scripts/bot.d.ts). Run it again when the
 // defs change:
 //
 //   node web/frontend/src/lab/bots/gamedata/make.ts <upstream checkout>
@@ -254,14 +254,16 @@ const out = [
 writeFileSync(new URL("./defs.ts", import.meta.url), out);
 
 // The scripts' types: each def's constant typed with its values, as the bot reads them (defFact), and the names
-// `byName` takes; a file a kind in scripts/defs/, global, as the API is. Where Kimchi's conf changes a stock def, a value
-// is either realm's; a def only Kimchi has says so.
+// `byName` takes; global, as the API is. A kind's stock defs, which both realms have, are a file in scripts/defs/; the
+// defs only Kimchi has, and their names, are a file in scripts/defs/kimchi/ that adds to its interfaces. Where Kimchi's
+// conf changes a stock def, a value is either realm's: one property has one type, whichever files declare it.
 const {defFact} = await import("../lang/host.ts");
-const {defValue} = await import("../lang/run.ts");
+const {defValue} = await import("../lang/value.ts");
+const {ANSWER_ITEM, STEP} = await import("../lang/costs.ts");
 
 type Kind = keyof typeof kinds | "prayer" | "spell";
 type Realm = "radium" | "kimchi";
-/** The fields a kind's def declares (scripts/fastrsc.d.ts), in its order; defTypes.test.ts checks them against it. */
+/** The fields a kind's def declares (scripts/bot.d.ts), in its order; defTypes.test.ts checks them against it. */
 const FIELDS: Record<Kind, readonly string[]> = {
     item: ["id", "name", "commands", "stackable", "members", "value", "heals", "wearable", "wieldLevel", "wieldSkill"],
     npc: ["id", "name", "commands", "combatLevel", "maxHit", "attack", "strength", "defense", "hits"],
@@ -322,53 +324,105 @@ function literal(v: unknown): string {
     return `ItemIds[${json(n)}]`;
 }
 /**
- * A def's type: its kind's brand and its values, either realm's where they differ, one object type, which is its
- * kind's def with its commands. An intersection with the def's interface would say the same, but costs the checker each
+ * A def's type's fields: its values, either realm's where they differ, then its kind's brand; one object type, which is
+ * its kind's def with its commands. An intersection with the def's interface would say the same, but costs the checker each
  * property it reads.
  */
-function typeOf(kind: Kind, id: number): string {
+function typeOf(kind: Kind, id: number): string[] {
     const kimchi = facts(kind, id, "kimchi");
     const radium = id < stockOf(kind) ? facts(kind, id, "radium") : kimchi;
     const values = FIELDS[kind].map((f, i) => {
         const [r, k] = [literal(radium[i]), literal(kimchi[i])];
         return `${f}: ${r === k ? r : `${r} | ${k}`}`;
     });
-    return `{${values.join("; ")}; [defKind]: ${json(kind)}}`;
+    return [...values, `[defKind]: ${json(kind)}`];
 }
-/** A union of names, sorted, as prettier writes one. */
-const union = (doc: string, name: string, names: string[]) =>
-    `/** ${doc} */\ntype ${name} =\n${[...new Set(names)]
+/** The names, sorted, as an interface's keys: `byName` takes its keys, and a realm's file adds to them. */
+const keys = (name: string, names: string[]) => [
+    `interface ${name}s {`,
+    ...[...new Set(names)]
         .filter((n) => n.trim() !== "")
         .sort()
-        .map((n) => `    | ${json(n)}`)
-        .join("\n")};\n`;
+        .map((n) => `    readonly ${json(n)}: true;`),
+    "}",
+];
 /** How a def only Kimchi has says so. */
 const KIMCHI_ONLY = "    /** Kimchi only: on Radium, using it stops the bot. */";
-const constant = (kind: Kind, name: string, id: number) => [
-    ...(id >= stockOf(kind) ? [KIMCHI_ONLY] : []),
-    `    readonly ${name}: ${typeOf(kind, id)};`,
-];
+/** A def's constant, its type's fields on one line, or one a line where that is wider than the scripts' 80 columns. */
+const constant = (kind: Kind, name: string, id: number) => {
+    const fields = typeOf(kind, id);
+    const line = `    readonly ${name}: {${fields.join("; ")}};`;
+    return [
+        ...(id >= stockOf(kind) ? [KIMCHI_ONLY] : []),
+        ...(line.length <= 80 ? [line] : [`    readonly ${name}: {`, ...fields.flatMap(fieldLines), "    };"]),
+    ];
+};
+/** A def's field on a line of its own, or a list one item a line where that is wider than 80 columns. */
+const fieldLines = (f: string) => {
+    const m = /^(\w+): \[(.*)\]$/.exec(f);
+    if (`        ${f};`.length <= 80 || !m) return [`        ${f};`];
+    return [`        ${m[1]}: [`, ...m[2].split(", ").map((x) => `            ${x},`), "        ];"];
+};
 const ALL: readonly Kind[] = ["item", "npc", "scenery", "wall", "prayer", "spell"];
 const stockOf = (kind: Kind) => (kind === "prayer" || kind === "spell" ? Infinity : kinds[kind].stock);
 const namesOf = (kind: Kind, ids: number[]) => ids.map((id) => defFact(defValue(kind, id), "name", "kimchi") as string);
+/** What reading a kind's defs costs, as the interpreter charges it (bot.d.ts's def types say each field's). */
+const costLines = (kind: Kind) => {
+    const lists = FIELDS[kind].filter((f) => f === "commands" || f.startsWith("gives"));
+    return lists.length === 0
+        ? [`// @cost ${String(STEP)} mCPU to name a def or read one of its fields.`]
+        : [
+              `// @cost ${String(STEP)} mCPU to name a def or read one of its fields; a list field`,
+              `// (${lists.map((f) => `\`${f}\``).join(", ")}) +${String(ANSWER_ITEM)} mCPU per item.`,
+          ];
+};
 const range = (from: number, to: number) => Array.from({length: to - from}, (_, i) => from + i);
 const countOf = (kind: Kind) =>
     kind === "prayer" ? prayerNames.length : kind === "spell" ? spellNames.length : kinds[kind].rows.length;
 
 for (const kind of ALL) {
+    const stock = Math.min(stockOf(kind), countOf(kind));
+    const shared = namesOf(kind, range(0, stock));
     const out = [
-        `// The ${PLURAL[kind]} of both realms, with their values: generated by gamedata/make.ts.`,
+        `// The ${PLURAL[kind]} both realms have, with their values: generated by gamedata/make.ts.`,
+        "// A value Kimchi's conf changes is either realm's.",
+        ...(stock < countOf(kind) ? [`// Kimchi's own are in @fastrsc/kimchi's defs/${FILES[kind]}.d.ts.`] : []),
+        ...costLines(kind),
         "",
-        union(DOCS[kind], NAMES[kind], namesOf(kind, range(0, countOf(kind)))),
+        `/** ${DOCS[kind]} */`,
+        // `& string` changes no value, but TypeScript shows a bare `keyof` alias as `keyof ...` in hovers and errors.
+        `type ${NAMES[kind]} = keyof ${NAMES[kind]}s & string;`,
+        "",
+        `/** The names of the ${PLURAL[kind]}. */`,
+        ...keys(NAMES[kind], shared),
+        "",
         `/** The ${PLURAL[kind]} by the server's names for them. */`,
         `declare const ${CONSTS[kind]}: ${CONSTS[kind]}s;`,
         "",
         `interface ${CONSTS[kind]}s {`,
-        ...CONSTANTS[kind].flatMap(([n, id]) => constant(kind, n, id)),
+        ...CONSTANTS[kind].filter(([, id]) => id < stock).flatMap(([n, id]) => constant(kind, n, id)),
         "}",
         "",
     ];
     writeFileSync(new URL(`../scripts/defs/${FILES[kind]}.d.ts`, import.meta.url), out.join("\n"));
+    if (stock === countOf(kind)) continue;
+    const known = new Set(shared);
+    const kimchi = [
+        `// The ${PLURAL[kind]} only Kimchi has, added to those both realms have`,
+        `// (@fastrsc/radium's defs/${FILES[kind]}.d.ts): generated by gamedata/make.ts.`,
+        ...costLines(kind),
+        "",
+        ...keys(
+            NAMES[kind],
+            namesOf(kind, range(stock, countOf(kind))).filter((n) => !known.has(n)),
+        ),
+        "",
+        `interface ${CONSTS[kind]}s {`,
+        ...CONSTANTS[kind].filter(([, id]) => id >= stock).flatMap(([n, id]) => constant(kind, n, id)),
+        "}",
+        "",
+    ];
+    writeFileSync(new URL(`../scripts/defs/kimchi/${FILES[kind]}.d.ts`, import.meta.url), kimchi.join("\n"));
 }
 console.log(
     `${items.rows.length} items, ${npcs.rows.length} NPCs, ${scenery.rows.length} scenery, ${walls.rows.length} walls`,

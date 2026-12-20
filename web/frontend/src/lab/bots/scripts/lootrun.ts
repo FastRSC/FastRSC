@@ -1,10 +1,12 @@
-// Walks to a spot, picks up what is worth taking around it, and stops, after LootRunV2.
+// Walks to a spot, picks up what is worth taking around it, and stops, after
+// LootRunV2.
 
 import {inventoryFull, pickUp, walkTo} from "@fastrsc/library";
 
 export const scriptConfig: ScriptConfig = {
     lab: {
-        // The coins that lie north of Edgeville, in the wilderness: levels its skeletons leave be.
+        // The coins that lie north of Edgeville, in the wilderness: levels its
+        // skeletons leave be.
         start: {x: 216, y: 410},
         stats: {Attack: 40, Defense: 40, Strength: 40, Hits: 40},
         inventory: [{item: ItemId.COINS, amount: 1}],

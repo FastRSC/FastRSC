@@ -3,15 +3,17 @@ import {readFileSync} from "node:fs";
 import {test} from "node:test";
 import {isDeepStrictEqual} from "node:util";
 import {REALMS} from "../lang/api.ts";
-import {compile} from "../lang/compiler.ts";
+import {compileModule, compileModules} from "../lang/compiler.ts";
 import type {Compiled} from "../lang/ir.ts";
 import {nodeWorldSource, worldTest} from "./nodeWorld.ts";
-import {LabSession} from "./session.ts";
+import {LabSession, oneFile} from "./session.ts";
 import {StartRefused, startOf} from "./start.ts";
+
+/** `src` compiled as a script alone. */
+const alone = (src: string) => compileModules(new Map([["script.ts", src]]), "script.ts");
 
 const SCRIPTS = new URL("../scripts/", import.meta.url);
 const text = (name: string) => readFileSync(new URL(name, SCRIPTS), "utf8");
-const LIBRARY = compiled(text("library.ts"), null);
 const TEMPLATES = [
     "woodcutter.ts",
     "powerchopper.ts",
@@ -27,20 +29,19 @@ const TEMPLATES = [
     "processor.ts",
 ];
 
-function compiled(src: string, lib: Compiled | null): Compiled {
-    const r = compile(src, lib);
+function compiled(src: string): Compiled {
+    const r = alone(src);
     if (!r.ok) assert.fail(r.errors.map((e) => e.message).join("\n"));
     return r.program;
 }
 
-const configured = (lab: string) =>
+const configured = (lab: string, realms = "") =>
     compiled(
-        `export const scriptConfig: ScriptConfig = {lab: ${lab}};\nexport function onTick(): Action {\n    return idle();\n}\n`,
-        LIBRARY,
+        `export const scriptConfig: ScriptConfig = {${realms}lab: ${lab}};\nexport function onTick(): Action {\n    return idle();\n}\n`,
     );
 
 void test("each template says where its bot starts and what it has there, the realms' own fields in place of the shared", () => {
-    const of = (file: string) => compiled(text(file), LIBRARY).config;
+    const of = (file: string) => compiled(text(file)).config;
     const differ = new Set(["woodcutter.ts", "miner.ts", "oreminer.ts", "fisher.ts", "fishcook.ts"]);
     for (const file of TEMPLATES) {
         const radium = startOf(of(file), "radium");
@@ -85,9 +86,8 @@ void test("a realm's fields replace the shared ones on that realm only, and are 
     });
     assert.deepEqual(startOf(p.config, "kimchi").setup, {x: 1, y: 2, levels: {19: 7}});
     const refused = (lab: string) => {
-        const r = compile(
+        const r = alone(
             `export const scriptConfig = {lab: ${lab}};\nexport function onTick(): Action {\n    return idle();\n}\n`,
-            LIBRARY,
         );
         return r.ok ? [] : r.errors.map((e) => e.message);
     };
@@ -95,16 +95,17 @@ void test("a realm's fields replace the shared ones on that realm only, and are 
         "scriptConfig.lab.kimchi has no `radium`: its fields are start, stats, inventory, bank, quests, cache.",
     ]);
     assert.deepEqual(refused("{start: {x: 1, y: 2}, kimchi: {stats: {Woodcut: bot.x}}}"), [
-        "scriptConfig is written out: numbers, texts, true or false, defs (ItemId.COINS), lists and objects; nothing worked out.",
+        "scriptConfig is written out: numbers, texts, true or false, defs (ItemId.COINS), lists and objects, and another file's scriptConfig; nothing worked out.",
     ]);
     assert.deepEqual(refused("{start: {x: 1, y: 2}, radium: 1}"), [
         "scriptConfig.lab.radium is an object: {start, stats, inventory, bank, quests, cache}.",
     ]);
-    const r = compile(
+    const r = alone(
         "export const scriptConfig = {kimchi: {}};\nexport function onTick(): Action {\n    return idle();\n}\n",
-        LIBRARY,
     );
-    assert.deepEqual(r.ok ? [] : r.errors.map((e) => e.message), ["scriptConfig has no `kimchi`: its fields are lab."]);
+    assert.deepEqual(r.ok ? [] : r.errors.map((e) => e.message), [
+        "scriptConfig has no `kimchi`: its fields are realms, lab.",
+    ]);
 });
 
 void test("a pack's stack is one slot, what does not stack a slot each; a script without a start starts in Lumbridge", () => {
@@ -116,30 +117,44 @@ void test("a pack's stack is one slot, what does not stack a slot each; a script
         {id: 373, amount: 1, w: false},
         {id: 373, amount: 1, w: false},
     ]);
-    const none = compiled("export function onTick(): Action {\n    return idle();\n}\n", LIBRARY);
+    const none = compiled("export function onTick(): Action {\n    return idle();\n}\n");
     assert.equal(none.config, undefined);
     assert.deepEqual(startOf(none.config, "kimchi"), {setup: {x: 120, y: 648}, quests: [], cache: []});
 });
 
 void test("Kimchi's items and skills start a bot on Kimchi; on Radium the run is refused, saying which", () => {
-    const item = configured("{start: {x: 1, y: 2}, bank: [{item: ItemId.BONECRUSHER, amount: 1}]}");
+    const KIMCHI = 'realms: ["kimchi"], ';
+    const item = configured("{start: {x: 1, y: 2}, bank: [{item: ItemId.BONECRUSHER, amount: 1}]}", KIMCHI);
     assert.deepEqual(startOf(item.config, "kimchi").setup.bank, [{id: 1560, amount: 1}]);
     assert.throws(() => startOf(item.config, "radium"), {
         name: "Error",
         message: "scriptConfig.lab.bank[0].item: Bonecrusher is Kimchi's, and this is Radium.",
     });
-    const skill = configured("{start: {x: 1, y: 2}, stats: {Runecraft: 20}}");
+    const skill = configured("{start: {x: 1, y: 2}, stats: {Runecraft: 20}}", KIMCHI);
     assert.deepEqual(startOf(skill.config, "kimchi").setup.levels, {18: 20});
     assert.throws(() => startOf(skill.config, "radium"), StartRefused);
+    // A script of both realms gives them in lab.kimchi alone.
+    const both = (lab: string) => {
+        const src = `export const scriptConfig = {lab: ${lab}};\nexport function onTick(): Action {\n    return idle();\n}\n`;
+        const r = alone(src);
+        return r.ok ? [] : r.errors.map((e) => `${src.slice(e.at, e.end)}: ${e.message}`);
+    };
+    assert.deepEqual(both("{start: {x: 1, y: 2}, bank: [{item: ItemId.BONECRUSHER, amount: 1}]}"), [
+        "ItemId.BONECRUSHER: BONECRUSHER is Kimchi only; this sets up Radium too: give it in lab.kimchi.",
+    ]);
+    assert.deepEqual(both("{start: {x: 1, y: 2}, stats: {Runecraft: 20}}"), [
+        "Runecraft: Runecraft is Kimchi only; this sets up Radium too: give it in lab.kimchi.",
+    ]);
+    assert.deepEqual(both("{start: {x: 1, y: 2}, kimchi: {stats: {Runecraft: 20}}}"), []);
 });
 
 void test("scriptConfig is a literal the compiler reads: anything worked out is an error at its code", () => {
     const refused = (src: string) => {
-        const r = compile(`${src}\nexport function onTick(): Action {\n    return idle();\n}\n`, LIBRARY);
+        const r = alone(`${src}\nexport function onTick(): Action {\n    return idle();\n}\n`);
         return r.ok ? [] : r.errors.map((e) => `${src.slice(e.at, e.end)}: ${e.message}`);
     };
     const literal =
-        "scriptConfig is written out: numbers, texts, true or false, defs (ItemId.COINS), lists and objects; nothing worked out.";
+        "scriptConfig is written out: numbers, texts, true or false, defs (ItemId.COINS), lists and objects, and another file's scriptConfig; nothing worked out.";
     assert.deepEqual(refused("export const scriptConfig: ScriptConfig = {lab: {start: {x: bot.x, y: 2}}};"), [
         `bot.x: ${literal}`,
     ]);
@@ -158,13 +173,15 @@ void test("scriptConfig is a literal the compiler reads: anything worked out is 
     assert.deepEqual(refused("export const scriptConfig = {lab: {start: {x: 1.5, y: 2}}};"), [
         "1.5: scriptConfig's numbers are whole.",
     ]);
-    assert.deepEqual(refused("export const scriptConfig = {lab: {start: {x: 1, y: 2}}};\nexport const other = 1;"), [
-        "export const other = 1;: A variable is not exported.",
-    ]);
-    const r = compile("export const scriptConfig = {};", null);
-    assert.deepEqual(r.ok ? [] : r.errors.map((e) => e.message), [
-        "The library has no scriptConfig: a script's is its own.",
-    ]);
+    assert.deepEqual(
+        refused("export const scriptConfig = {lab: {start: {x: 1, y: 2}}};\nexport const other = 1;"),
+        [],
+        "a file exports what it likes beside its scriptConfig",
+    );
+    assert.ok(
+        compileModule(new Map([["base.ts", "export const scriptConfig = {};"]]), "base.ts").ok,
+        "a script imported, not run, keeps its scriptConfig",
+    );
 });
 
 for (const realm of REALMS) {
@@ -183,7 +200,7 @@ export function onTick(): Action {
     return idle();
 }
 `;
-            const s = await LabSession.start(nodeWorldSource(realm), {seed: "7", source}, LIBRARY);
+            const s = await LabSession.start(nodeWorldSource(realm), {seed: "7", ...oneFile(source)});
             const c = await s.character();
             assert.ok(c, "the bot's character");
             assert.deepEqual([c.x, c.y], [122, 647]);
@@ -198,11 +215,10 @@ export function onTick(): Action {
                 ],
             );
             await assert.rejects(
-                LabSession.start(
-                    nodeWorldSource(realm),
-                    {seed: "7", source: source.replace("Black knight's fortress", "No such quest")},
-                    LIBRARY,
-                ),
+                LabSession.start(nodeWorldSource(realm), {
+                    seed: "7",
+                    ...oneFile(source.replace("Black knight's fortress", "No such quest")),
+                }),
                 {message: "scriptConfig.lab.quests: there is no quest No such quest."},
             );
         },

@@ -2,8 +2,6 @@ package openrsc.nav.transports;
 
 import java.util.ArrayList;
 import java.util.List;
-import openrsc.bot.api.eligibility.AccountFacts;
-import openrsc.gamedata.data.ItemId;
 import openrsc.gamedata.geometry.Point;
 import openrsc.nav.Transport;
 import openrsc.nav.eligibility.Prereq;
@@ -29,7 +27,7 @@ public final class MenuDoorTransport implements Transport, DeclarativeTransport 
 
     private final int cost;
     private final String note;
-    private List<Consumed> consumes = List.of();
+    private List<Fare> fares = List.of();
 
     public MenuDoorTransport(
             int boundaryId,
@@ -59,7 +57,7 @@ public final class MenuDoorTransport implements Transport, DeclarativeTransport 
     }
 
     public MenuDoorTransport consuming(int itemId, int count) {
-        this.consumes = List.of(new Consumed(ItemId.getById(itemId), count));
+        this.fares = List.of(Fare.always(new Consumed(itemId, count)));
         return this;
     }
 
@@ -125,8 +123,8 @@ public final class MenuDoorTransport implements Transport, DeclarativeTransport 
     }
 
     @Override
-    public List<Consumed> consumes(AccountFacts account) {
-        return consumes;
+    public List<Fare> fares() {
+        return fares;
     }
 
     @Override

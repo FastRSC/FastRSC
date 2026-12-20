@@ -1,5 +1,5 @@
-// A bot script, compiled: plain data the interpreter runs. Every node keeps its span in the source, so the trace and the
-// editor point at the code.
+// A bot script and the files it imports, compiled and linked: plain data the interpreter runs. Every node keeps its span
+// in its file's source, so the trace and the editor point at the code.
 
 import type {DefKind} from "./api.ts";
 
@@ -20,12 +20,13 @@ export type Expr = Span &
         | {k: "spread"; e: Expr}
         | {k: "tmpl"; head: string; parts: {e: Expr; text: string}[]}
         | {k: "local"; slot: number; name: string}
-        | {k: "global"; name: string}
+        /** A top-level variable or constant of any file of the program: its index in `globals`, and its name. */
+        | {k: "global"; g: number; name: string}
         | {k: "un"; op: "!" | "-" | "+"; e: Expr}
         | {k: "bin"; op: BinOp; l: Expr; r: Expr}
         | {k: "cond"; c: Expr; t: Expr; f: Expr}
-        /** A call of a function of the script or the library; `imported` when from the library, in a script. */
-        | {k: "call"; fn: string; args: Expr[]; imported: boolean}
+        /** A call of a function of the program: its index in `fns`, and its name. */
+        | {k: "call"; f: number; fn: string; args: Expr[]}
         /** A command of bot's: a packet, sent when the tick returns it. */
         | {k: "cmd"; fn: string; args: Expr[]}
         /**
@@ -54,7 +55,7 @@ export type Expr = Span &
 /** A call the chart shows as a step: a command, or a function of the script's or the library's. */
 export type Call = Expr & {k: "call" | "cmd"};
 
-export type Target = {k: "local"; slot: number; name: string} | {k: "global"; name: string};
+export type Target = {k: "local"; slot: number; name: string} | {k: "global"; g: number; name: string};
 
 export type Stmt = Span &
     (
@@ -71,6 +72,8 @@ export type Stmt = Span &
     );
 
 export interface Fn extends Span {
+    /** Its file, by its index in `files`: whose source its spans are in. */
+    file: number;
     name: string;
     /** It returns an action: a command or done(), or what a function that does returns. */
     acts: boolean;
@@ -78,24 +81,26 @@ export interface Fn extends Span {
     /** Its locals, parameters first. */
     slots: number;
     body: Stmt[];
-    /** The library's: its spans are in the library's source. */
-    library: boolean;
-    /** The library's, exported: a script may import it. */
-    exported: boolean;
 }
 
 export interface Global extends Span {
+    file: number;
     name: string;
     mutable: boolean;
     init: Expr;
 }
 
 export interface Compiled {
-    source: string;
-    /** Top-level `let`s and `const`s, in order: the `let`s are the bot's state. */
+    /** Its files' paths, the entry's first; `@fastrsc/library` for the built-in library. */
+    files: string[];
+    /** Each file's source, by its index in `files`. */
+    sources: string[];
+    /** Every file's top-level `let`s and `const`s, in the order they start: the `let`s are the bot's state. */
     globals: Global[];
-    fns: Record<string, Fn>;
-    /** scriptConfig's value, where the script exports one: its ticks never read it. */
+    fns: Fn[];
+    /** The entry's onTick, by its index in `fns`; -1 for a file compiled not to be run. */
+    main: number;
+    /** The entry's scriptConfig's value, where it exports one: its ticks never read it. */
     config?: ConfigValue;
 }
 
@@ -109,4 +114,9 @@ export interface DefRef {
 
 export interface CompileError extends Span {
     message: string;
+}
+
+/** An error in a file of a program: its path. */
+export interface FileError extends CompileError {
+    file: string;
 }

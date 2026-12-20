@@ -1,6 +1,17 @@
-// Chops willows and drops the logs where it stands, after WoodcutterV2 with its logs dropped.
+// Chops willows and drops the logs where it stands, after WoodcutterV2 with its
+// logs dropped.
 
-import {buyOne, eat, gather, have, lowHP, sleep, walkNear, walkTo} from "@fastrsc/library";
+import {
+    buyOne,
+    eat,
+    gather,
+    have,
+    lowHP,
+    moveOn,
+    sleep,
+    walkNear,
+    walkTo,
+} from "@fastrsc/library";
 
 export const scriptConfig: ScriptConfig = {
     lab: {
@@ -25,7 +36,15 @@ const trees: SceneryDefs = SceneryId.TREE_WILLOW;
 
 export function onTick(): Action {
     return (
-        heal() ?? fight() ?? getAxe() ?? have(1, axes, true) ?? sleep() ?? shed() ?? gather(trees) ?? walkTo(506, 440)
+        heal() ??
+        getAxe() ??
+        have(1, axes, true) ??
+        fight() ??
+        sleep() ??
+        moveOn() ??
+        shed() ??
+        gather(trees) ??
+        walkTo(506, 440)
     );
 }
 
@@ -34,25 +53,34 @@ function heal(): Action {
     return lowHP() ? eat(food) : done();
 }
 
-/** A fight is fought out: the game does not let the bot walk away for its first rounds. */
+/**
+ * A fight is broken off by walking on to the willows once the game lets it.
+ * One for coins for an axe is its own.
+ */
 function fight(): Action {
-    return bot.inCombat ? idle() : done();
+    return (bot.opponent ?? bot.playerOpponent) ? walkTo(506, 440) : done();
 }
 
 /** An axe: from the bank when it may have one, else bought from Bob. */
 function getAxe(): Action {
     if (bot.count(axes) > 0) return done();
-    if (bot.banked(axes) != 0) return walkNear(NpcId.BANKER, 501, 450) ?? have(1, axes, false);
+    if (bot.banked(axes) != 0)
+        return (
+            walkNear(NpcId.BANKER, 501, 450) ??
+            have(1, axes, false)
+        );
     return buyOne(axes, NpcId.BOB, 124, 669);
 }
 
 /**
- * Drops up to three logs, the last first so the others keep their slots, then clicks the tree: a busy player's drops
- * and clicks are refused alike, so they all land the tick a batch ends.
+ * Drops up to three logs, the last first so the others keep their slots, then
+ * clicks the tree. A busy player's drops and clicks are refused alike: while a
+ * batch runs it sends nothing, and waits for it to end.
  */
 function shed(): Action {
     const held = bot.count(logs);
     if (held == 0) return done();
+    if (bot.batching) return idle();
     let seen = 0;
     let drops: Action[] = [];
     for (const slot of bot.inventory) {

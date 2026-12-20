@@ -67,7 +67,7 @@ final class PlanCases {
                 }
             }
             for (Transport.Consumed c : t.consumes(probe)) {
-                palette.add(c.item().id());
+                palette.add(c.charge() != null ? c.charge().item().id() : c.id());
             }
             if (interesting && !t.entries().isEmpty()) {
                 gated.add(t);

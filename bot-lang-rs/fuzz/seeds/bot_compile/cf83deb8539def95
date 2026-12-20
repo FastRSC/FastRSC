@@ -1,0 +1,5 @@
+const word = "a";
+
+export function onTick(): Action {
+    return word + 1 == "a1" ? idle() : done();
+}

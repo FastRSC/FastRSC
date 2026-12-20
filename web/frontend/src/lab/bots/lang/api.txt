@@ -1,0 +1,435 @@
+version 3
+Array.[Symbol.iterator]	[Symbol.iterator](): IterableIterator<T>;
+Array.[]	[n: number]: T;
+Array.at	at(index: number): T | undefined;
+Array.includes	includes(item: T): boolean;
+Array.indexOf	indexOf(item: T): number;
+Array.length	readonly length: number;
+Array.pop	pop(): T | undefined;
+Array.push	push(...items: T[]): number;
+Array.shift	shift(): T | undefined;
+Array.unshift	unshift(...items: T[]): number;
+Bot.answer	answer(option: number | string): Action;
+Bot.answerSleep	answerSleep(): Action;
+Bot.attack	attack(npc: Npc): Action;
+Bot.bankOpen	readonly bankOpen: boolean;
+Bot.banked	banked(items: Items): number;
+Bot.batching	readonly batching: boolean;
+Bot.blocked	blocked(x: number, y: number): boolean;
+Bot.buy	buy(item: ItemDef): Action;
+Bot.cast	cast(spell: SpellDef, on?: Npc | Player | InventoryItem | GroundItem | Scenery): Action;
+Bot.closeBank	closeBank(): Action;
+Bot.closeShop	closeShop(): Action;
+Bot.combatLevel	readonly combatLevel: number;
+Bot.combatRounds	readonly combatRounds: number;
+Bot.combatStyle	readonly combatStyle: CombatStyle;
+Bot.count	count(items: Items, options?: { worn?: boolean; }): number;
+Bot.cpu	readonly cpu: { remaining(n: number): boolean; used(): number; };
+Bot.deaths	readonly deaths: number;
+Bot.deposit	deposit(item: ItemDef, amount: number): Action;
+Bot.depositWorn	depositWorn(item?: InventoryItem): Action;
+Bot.drop	drop(item: InventoryItem): Action;
+Bot.equip	equip(item: InventoryItem): Action;
+Bot.equipFromBank	equipFromBank(item: ItemDef): Action;
+Bot.fatigue	readonly fatigue: number;
+Bot.freeSlots	readonly freeSlots: number;
+Bot.groundItems	groundItems<D extends ItemDef = ItemDef>(items?: OneOrMany<D>): readonly GroundItem<D>[];
+Bot.groundItemsAt	groundItemsAt<D extends ItemDef = ItemDef>(x: number, y: number, items?: OneOrMany<D>): readonly GroundItem<D>[];
+Bot.heardAt	heardAt(text: string): Tick | undefined;
+Bot.idleInFights	readonly idleInFights: boolean;
+Bot.idleLogoutAt	readonly idleLogoutAt: Tick | undefined;
+Bot.idleTimeOut	readonly idleTimeOut: number;
+Bot.inCombat	readonly inCombat: boolean;
+Bot.interact	interact<T extends Scenery | Wall | Npc>(target: T, command?: CommandOf<T["def"]>): Action;
+Bot.inventory	readonly inventory: readonly InventoryItem[];
+Bot.item	item<D extends ItemDef>(items: OneOrMany<D>, options?: { worn?: boolean; }): InventoryItem<D> | undefined;
+Bot.itemCommand	itemCommand<T extends InventoryItem>(item: T, command?: CommandOf<T["def"]>): Action;
+Bot.level	level(skill: Skill): number;
+Bot.logout	logout(): Action;
+Bot.maxLevel	maxLevel(skill: Skill): number;
+Bot.memory	readonly memory: BotMemory;
+Bot.menu	readonly menu: readonly string[];
+Bot.messages	readonly messages: readonly string[];
+Bot.movedAt	readonly movedAt: Tick;
+Bot.nearestGroundItem	nearestGroundItem<D extends ItemDef>(items: OneOrMany<D>): GroundItem<D> | undefined;
+Bot.nearestNpc	nearestNpc<D extends NpcDef>(defs: OneOrMany<D>, options?: { command?: CommandOf<D>; inCombat?: boolean; index?: readonly number[]; }): Npc<D> | undefined;
+Bot.nearestPlayer	readonly nearestPlayer: Player | undefined;
+Bot.nearestScenery	nearestScenery<D extends SceneryDef>(defs: OneOrMany<D>, options?: { command?: CommandOf<D>; }): Scenery<D> | undefined;
+Bot.nearestWall	nearestWall<D extends WallDef>(defs: OneOrMany<D>, options?: { command?: CommandOf<D>; }): Wall<D> | undefined;
+Bot.now	readonly now: Tick;
+Bot.npc	npc(index: number): Npc | undefined;
+Bot.npcs	npcs<D extends NpcDef = NpcDef>(defs?: OneOrMany<D>): readonly Npc<D>[];
+Bot.npcs	npcs(indices: readonly number[]): readonly Npc[];
+Bot.npcsAt	npcsAt<D extends NpcDef = NpcDef>(x: number, y: number, defs?: OneOrMany<D>): readonly Npc<D>[];
+Bot.opponent	readonly opponent: Npc | undefined;
+Bot.player	player(name: string): Player | undefined;
+Bot.playerOpponent	readonly playerOpponent: Player | undefined;
+Bot.players	players(): readonly Player[];
+Bot.players	players(names: readonly string[]): readonly Player[];
+Bot.playersAt	playersAt(x: number, y: number): readonly Player[];
+Bot.prayer	prayer(prayer: PrayerDef): boolean;
+Bot.prayerOff	prayerOff(prayer: PrayerDef): Action;
+Bot.prayerOn	prayerOn(prayer: PrayerDef): Action;
+Bot.reachable	reachable(x: number, y: number): boolean;
+Bot.realm	readonly realm: Realm;
+Bot.route	route(x: number, y: number): RouteStep | undefined;
+Bot.scenery	scenery<D extends SceneryDef = SceneryDef>(defs?: OneOrMany<D>): readonly Scenery<D>[];
+Bot.sceneryAt	sceneryAt<D extends SceneryDef = SceneryDef>(x: number, y: number, defs?: OneOrMany<D>): Scenery<D> | undefined;
+Bot.seenBy	seenBy(x: number, y: number, options?: SeenByOptions | readonly SeenByOptions[]): boolean;
+Bot.seenBy	seenBy(tiles: readonly (readonly [ number, number ])[], options?: SeenByOptions | readonly SeenByOptions[]): readonly boolean[];
+Bot.sell	sell(item: ItemDef): Action;
+Bot.setCombatStyle	setCombatStyle(style: CombatStyle): Action;
+Bot.shopOpen	readonly shopOpen: boolean;
+Bot.shopPrice	shopPrice(item: ItemDef): number;
+Bot.shopStock	shopStock(item: ItemDef): number;
+Bot.sleeping	readonly sleeping: boolean;
+Bot.stop	stop(why: string): Command;
+Bot.take	take(item: GroundItem): Action;
+Bot.talkTo	talkTo(npc: Npc): Action;
+Bot.tickMs	readonly tickMs: number;
+Bot.unequip	unequip(item: InventoryItem): Action;
+Bot.use	use(item: InventoryItem, on: InventoryItem | GroundItem | Scenery | Wall | Npc | Player): Action;
+Bot.walk	walk(tiles: readonly Tile[]): Action;
+Bot.walk	walk(x: number, y: number): Action;
+Bot.walking	readonly walking: boolean;
+Bot.walls	walls<D extends WallDef = WallDef>(defs?: OneOrMany<D>): readonly Wall<D>[];
+Bot.wallsAt	wallsAt<D extends WallDef = WallDef>(x: number, y: number, defs?: OneOrMany<D>): readonly Wall<D>[];
+Bot.wearing	wearing(items: Items): boolean;
+Bot.withdraw	withdraw(item: ItemDef, amount: number): Action;
+Bot.worn	readonly worn: readonly InventoryItem[];
+Bot.x	readonly x: number;
+Bot.y	readonly y: number;
+BotMemory.clear	clear(): void;
+BotMemory.delete	delete(key: string): boolean;
+BotMemory.get	get<T extends Storable = Storable>(key: string): T | undefined;
+BotMemory.has	has(key: string): boolean;
+BotMemory.keys	keys(prefix?: string): readonly string[];
+BotMemory.set	set(key: string, value: Storable): this;
+BotMemory.size	readonly size: number;
+Command.command	readonly command: string;
+Defs.byId	byId(id: number): D | undefined;
+Defs.byName	byName(name: N): D;
+Defs.byName	byName(name: string): D | undefined;
+DoneType.[doneType]	readonly [doneType]: "warning";
+GroundItem.amount	readonly amount: number;
+GroundItem.def	readonly def: D;
+Infinity	Infinity: number
+InventoryItem.amount	readonly amount: number;
+InventoryItem.def	readonly def: D;
+InventoryItem.worn	readonly worn: boolean;
+ItemDef	ItemDef: Defs<ItemDef, ItemName>
+ItemDef.[defKind]	readonly [defKind]: "item";
+ItemDef.commands	readonly commands: readonly C[];
+ItemDef.heals	readonly heals: number;
+ItemDef.id	readonly id: number;
+ItemDef.members	readonly members: boolean;
+ItemDef.name	readonly name: string;
+ItemDef.stackable	readonly stackable: boolean;
+ItemDef.value	readonly value: number;
+ItemDef.wearable	readonly wearable: boolean;
+ItemDef.wieldLevel	readonly wieldLevel: number;
+ItemDef.wieldSkill	readonly wieldSkill: Skill | "";
+Iterable.[Symbol.iterator]	[Symbol.iterator](): Iterator<T, TReturn, TNext>;
+IterableIterator.[Symbol.iterator]	[Symbol.iterator](): IterableIterator<T, TReturn, TNext>;
+Iterator.next	next(...value: [ ] | [ TNext ]): IteratorResult<T>;
+Iterator.return	return?(value?: TReturn): IteratorResult<T>;
+IteratorResult.done	done?: boolean;
+IteratorResult.value	value: T;
+LabFields.bank	readonly bank?: readonly { readonly item: ItemDef; readonly amount: number; }[];
+LabFields.cache	readonly cache?: { readonly [key: string]: number | string | boolean; };
+LabFields.inventory	readonly inventory?: readonly { readonly item: ItemDef; readonly amount: number; readonly worn?: boolean; }[];
+LabFields.quests	readonly quests?: { readonly [quest: string]: number; };
+LabFields.start	readonly start?: { readonly x: number; readonly y: number; };
+LabFields.stats	readonly stats?: { readonly [S in Skill]?: number; };
+LabStart.kimchi	readonly kimchi?: LabFields;
+LabStart.radium	readonly radium?: LabFields;
+LabStart.start	readonly start: { readonly x: number; readonly y: number; };
+Map	Map: MapConstructor
+Map.clear	clear(): void;
+Map.delete	delete(key: K): boolean;
+Map.set	set(key: K, value: V): this;
+MapConstructor.new	new <K, V>(entries?: Iterable<readonly [ K, V ]>): Map<K, V>;
+Math	Math: Math
+Math.abs	abs(x: number): number;
+Math.ceil	ceil(x: number): number;
+Math.floor	floor(x: number): number;
+Math.max	max(...values: number[]): number;
+Math.min	min(...values: number[]): number;
+Math.round	round(x: number): number;
+Math.sqrt	sqrt(x: number): number;
+Memory.of	of(name: string): PeerMemory | undefined;
+Memory.user	readonly user: UserMemory;
+Memory.world	readonly world: WorldMemory;
+MemoryReads.get	get<T extends Storable = Storable>(key: string): T | undefined;
+MemoryReads.has	has(key: string): boolean;
+MemoryReads.keys	keys(prefix?: string): readonly string[];
+MemoryReads.size	readonly size: number;
+MemoryRequest.done	readonly done: boolean;
+MemoryRequest.ok	readonly ok: boolean | undefined;
+MemoryRequest.value	readonly value: T | undefined;
+Npc.def	readonly def: D;
+Npc.hitsPercent	readonly hitsPercent: number;
+Npc.inCombat	readonly inCombat: boolean;
+Npc.index	readonly index: number;
+Npc.sees	sees(x: number, y: number): boolean;
+Npc.shopPrice	shopPrice(item: ItemDef): number;
+NpcDef	NpcDef: Defs<NpcDef, NpcName>
+NpcDef.[defKind]	readonly [defKind]: "npc";
+NpcDef.attack	readonly attack: number;
+NpcDef.combatLevel	readonly combatLevel: number;
+NpcDef.commands	readonly commands: readonly C[];
+NpcDef.defense	readonly defense: number;
+NpcDef.hits	readonly hits: number;
+NpcDef.id	readonly id: number;
+NpcDef.maxHit	readonly maxHit: number;
+NpcDef.name	readonly name: string;
+NpcDef.strength	readonly strength: number;
+Player.combatLevel	readonly combatLevel: number;
+Player.name	readonly name: string;
+PrayerDef	PrayerDef: Defs<PrayerDef, PrayerName>
+PrayerDef.[defKind]	readonly [defKind]: "prayer";
+PrayerDef.id	readonly id: number;
+PrayerDef.level	readonly level: number;
+PrayerDef.name	readonly name: string;
+Promise	Promise: PromiseConstructor
+Promise.then	then<R>(done: (value: T) => R | PromiseLike<R>): Promise<R>;
+PromiseLike.then	then<R>(done: (value: T) => R | PromiseLike<R>): PromiseLike<R>;
+ReadonlyArray.[Symbol.iterator]	[Symbol.iterator](): IterableIterator<T>;
+ReadonlyArray.[]	readonly [n: number]: T;
+ReadonlyArray.at	at(index: number): T | undefined;
+ReadonlyArray.includes	includes(item: T): boolean;
+ReadonlyArray.indexOf	indexOf(item: T): number;
+ReadonlyArray.length	readonly length: number;
+ReadonlyMap.[Symbol.iterator]	[Symbol.iterator](): IterableIterator<[ K, V ]>;
+ReadonlyMap.entries	entries(): IterableIterator<[ K, V ]>;
+ReadonlyMap.get	get(key: K): V | undefined;
+ReadonlyMap.has	has(key: K): boolean;
+ReadonlyMap.keys	keys(): IterableIterator<K>;
+ReadonlyMap.size	readonly size: number;
+ReadonlyMap.values	values(): IterableIterator<V>;
+ReadonlySet.[Symbol.iterator]	[Symbol.iterator](): IterableIterator<T>;
+ReadonlySet.entries	entries(): IterableIterator<[ T, T ]>;
+ReadonlySet.has	has(value: T): boolean;
+ReadonlySet.keys	keys(): IterableIterator<T>;
+ReadonlySet.size	readonly size: number;
+ReadonlySet.values	values(): IterableIterator<T>;
+RouteAnswer.option	readonly option: number;
+RouteCast.on	readonly on: Scenery | undefined;
+RouteCast.spell	readonly spell: SpellDef;
+RouteEquip.item	readonly item: InventoryItem;
+RouteInteract.command	readonly command: string;
+RouteInteract.target	readonly target: Scenery | Wall | Npc;
+RouteItemCommand.command	readonly command: string;
+RouteItemCommand.item	readonly item: InventoryItem;
+RouteNpcBlocking.def	readonly def: NpcDef;
+RouteNpcBlocking.npc	readonly npc: Npc;
+RouteStepOf.arrives	readonly arrives: Tick | undefined;
+RouteStepOf.kind	readonly kind: K;
+RouteTalk.npc	readonly npc: Npc;
+RouteUnequip.item	readonly item: InventoryItem;
+RouteUse.item	readonly item: InventoryItem;
+RouteUse.on	readonly on: Scenery | Wall | Npc;
+RouteWalk.command	readonly command: string;
+RouteWalk.door	readonly door: Scenery | Wall | undefined;
+RouteWalk.tiles	readonly tiles: readonly Tile[];
+RouteWalk.x	readonly x: number;
+RouteWalk.y	readonly y: number;
+Scenery.def	readonly def: D;
+SceneryDef	SceneryDef: Defs<SceneryDef, SceneryName>
+SceneryDef.[defKind]	readonly [defKind]: "scenery";
+SceneryDef.commands	readonly commands: readonly C[];
+SceneryDef.gives	readonly gives: readonly ItemDef[];
+SceneryDef.gives2	readonly gives2: readonly ItemDef[];
+SceneryDef.height	readonly height: number;
+SceneryDef.id	readonly id: number;
+SceneryDef.level	readonly level: number;
+SceneryDef.level2	readonly level2: number;
+SceneryDef.name	readonly name: string;
+SceneryDef.width	readonly width: number;
+ScriptConfig.lab	readonly lab?: LabStart;
+ScriptConfig.realms	readonly realms?: readonly Realm[];
+Seen.distance	readonly distance: number;
+Seen.x	readonly x: number;
+Seen.y	readonly y: number;
+SeenByOptions.npcIds	npcIds?: NpcDefs;
+SeenByOptions.npcs	npcs?: readonly Npc[];
+SeenByOptions.range	range?: number;
+Set	Set: SetConstructor
+Set.add	add(value: T): this;
+Set.clear	clear(): void;
+Set.delete	delete(value: T): boolean;
+SetConstructor.new	new <T>(items?: Iterable<T>): Set<T>;
+Skills.Agility	readonly Agility: true;
+Skills.Attack	readonly Attack: true;
+Skills.Cooking	readonly Cooking: true;
+Skills.Crafting	readonly Crafting: true;
+Skills.Defense	readonly Defense: true;
+Skills.Firemaking	readonly Firemaking: true;
+Skills.Fishing	readonly Fishing: true;
+Skills.Fletching	readonly Fletching: true;
+Skills.Herblaw	readonly Herblaw: true;
+Skills.Hits	readonly Hits: true;
+Skills.Magic	readonly Magic: true;
+Skills.Mining	readonly Mining: true;
+Skills.Prayer	readonly Prayer: true;
+Skills.Ranged	readonly Ranged: true;
+Skills.Smithing	readonly Smithing: true;
+Skills.Strength	readonly Strength: true;
+Skills.Thieving	readonly Thieving: true;
+Skills.Woodcut	readonly Woodcut: true;
+SpellDef	SpellDef: Defs<SpellDef, SpellName>
+SpellDef.[defKind]	readonly [defKind]: "spell";
+SpellDef.id	readonly id: number;
+SpellDef.level	readonly level: number;
+SpellDef.name	readonly name: string;
+String.includes	includes(text: string): boolean;
+String.indexOf	indexOf(text: string): number;
+String.length	readonly length: number;
+Symbol	Symbol: SymbolConstructor
+SymbolConstructor.iterator	readonly iterator: unique symbol;
+Tick.after	after(n: number): Tick;
+Tick.before	before(n: number): Tick;
+Tick.is	is(t: Tick): boolean;
+Tick.isAfter	isAfter(t: Tick): boolean;
+Tick.isBefore	isBefore(t: Tick): boolean;
+Tile.x	readonly x: number;
+Tile.y	readonly y: number;
+UserMemory.clear	clear(): MemoryRequest<boolean>;
+UserMemory.compareAndSet	compareAndSet(key: string, expected: Storable, value: Storable): MemoryRequest<boolean>;
+UserMemory.delete	delete(key: string): MemoryRequest<boolean>;
+UserMemory.getAndAdd	getAndAdd(key: string, n: number): MemoryRequest<number>;
+UserMemory.getAndIncrement	getAndIncrement(key: string): MemoryRequest<number>;
+UserMemory.getAndSet	getAndSet<T extends Storable = Storable>(key: string, value: Storable): MemoryRequest<T | undefined>;
+UserMemory.incrementAndGet	incrementAndGet(key: string): MemoryRequest<number>;
+UserMemory.set	set(key: string, value: Storable): MemoryRequest<boolean>;
+UserMemory.setIfAbsent	setIfAbsent(key: string, value: Storable): MemoryRequest<boolean>;
+WARNING	WARNING: DoneType
+Wall.def	readonly def: D;
+WallDef	WallDef: Defs<WallDef, WallName>
+WallDef.[defKind]	readonly [defKind]: "wall";
+WallDef.commands	readonly commands: readonly C[];
+WallDef.id	readonly id: number;
+WallDef.name	readonly name: string;
+WorldMemory.clear	clear(): void;
+WorldMemory.compareAndSet	compareAndSet(key: string, expected: Storable, value: Storable): boolean;
+WorldMemory.delete	delete(key: string): boolean;
+WorldMemory.getAndAdd	getAndAdd(key: string, n: number): number;
+WorldMemory.getAndIncrement	getAndIncrement(key: string): number;
+WorldMemory.getAndSet	getAndSet<T extends Storable = Storable>(key: string, value: Storable): T | undefined;
+WorldMemory.incrementAndGet	incrementAndGet(key: string): number;
+WorldMemory.set	set(key: string, value: Storable): this;
+WorldMemory.setIfAbsent	setIfAbsent(key: string, value: Storable): boolean;
+bot	bot: Bot
+defKind	defKind: unique symbol
+done	declare function done(note?: string): null;
+done	declare function done(type: DoneType, why?: string): null;
+doneType	doneType: unique symbol
+idle	declare function idle(): Command;
+interface Array	interface Array<T> { }
+interface Boolean	interface Boolean { }
+interface Bot	interface Bot { }
+interface BotMemory	interface BotMemory { }
+interface CallableFunction	interface CallableFunction extends Function { }
+interface Command	interface Command { }
+interface Defs	interface Defs<D, N extends string> { }
+interface DoneType	interface DoneType { }
+interface Function	interface Function { }
+interface GroundItem	interface GroundItem<D extends ItemDef = ItemDef> extends Seen { }
+interface IArguments	interface IArguments { }
+interface InventoryItem	interface InventoryItem<D extends ItemDef = ItemDef> { }
+interface ItemDef	interface ItemDef<C extends string = string> { }
+interface Iterable	interface Iterable<T, TReturn = unknown, TNext = unknown> { }
+interface IterableIterator	interface IterableIterator<T, TReturn = unknown, TNext = unknown> extends Iterator<T, TReturn, TNext> { }
+interface Iterator	interface Iterator<T, TReturn = unknown, TNext = unknown> { }
+interface IteratorResult	interface IteratorResult<T> { }
+interface LabFields	interface LabFields { }
+interface LabStart	interface LabStart extends LabFields { }
+interface Map	interface Map<K, V> extends ReadonlyMap<K, V> { }
+interface MapConstructor	interface MapConstructor { }
+interface Math	interface Math { }
+interface Memory	interface Memory { }
+interface MemoryReads	interface MemoryReads { }
+interface MemoryRequest	interface MemoryRequest<T = unknown> { }
+interface NewableFunction	interface NewableFunction extends Function { }
+interface Npc	interface Npc<D extends NpcDef = NpcDef> extends Seen { }
+interface NpcDef	interface NpcDef<C extends string = string> { }
+interface Number	interface Number { }
+interface Object	interface Object { }
+interface Player	interface Player extends Seen { }
+interface PrayerDef	interface PrayerDef { }
+interface Promise	interface Promise<T> { }
+interface PromiseConstructor	interface PromiseConstructor { }
+interface PromiseLike	interface PromiseLike<T> { }
+interface ReadonlyArray	interface ReadonlyArray<T> { }
+interface ReadonlyMap	interface ReadonlyMap<K, V> { }
+interface ReadonlySet	interface ReadonlySet<T> { }
+interface RegExp	interface RegExp { }
+interface RouteAnswer	interface RouteAnswer extends RouteStepOf<"answer"> { }
+interface RouteCast	interface RouteCast extends RouteStepOf<"cast"> { }
+interface RouteEquip	interface RouteEquip extends RouteStepOf<"equip"> { }
+interface RouteInteract	interface RouteInteract extends RouteStepOf<"interact"> { }
+interface RouteItemCommand	interface RouteItemCommand extends RouteStepOf<"itemCommand"> { }
+interface RouteNpcBlocking	interface RouteNpcBlocking extends RouteStepOf<"npcBlocking"> { }
+interface RouteStepOf	interface RouteStepOf<K extends string> { }
+interface RouteTalk	interface RouteTalk extends RouteStepOf<"talk"> { }
+interface RouteUnequip	interface RouteUnequip extends RouteStepOf<"unequip"> { }
+interface RouteUse	interface RouteUse extends RouteStepOf<"use"> { }
+interface RouteWalk	interface RouteWalk extends RouteStepOf<"walk"> { }
+interface Scenery	interface Scenery<D extends SceneryDef = SceneryDef> extends Seen { }
+interface SceneryDef	interface SceneryDef<C extends string = string> { }
+interface ScriptConfig	interface ScriptConfig { }
+interface Seen	interface Seen { }
+interface SeenByOptions	interface SeenByOptions { }
+interface Set	interface Set<T> extends ReadonlySet<T> { }
+interface SetConstructor	interface SetConstructor { }
+interface Skills	interface Skills { }
+interface SpellDef	interface SpellDef { }
+interface String	interface String { }
+interface SymbolConstructor	interface SymbolConstructor { }
+interface TemplateStringsArray	interface TemplateStringsArray extends ReadonlyArray<string> { }
+interface Tick	interface Tick { }
+interface Tile	interface Tile { }
+interface UserMemory	interface UserMemory extends MemoryReads { }
+interface Wall	interface Wall<D extends WallDef = WallDef> extends Seen { }
+interface WallDef	interface WallDef<C extends string = string> { }
+interface WorldMemory	interface WorldMemory extends MemoryReads { }
+library.bagFromBank	(): Action
+library.bankDeposit	(items: Items): Action
+library.bankWithdraw	(n: number, items: Items): Action
+library.buyOne	(items: Items, keeper: NpcDefs, x: number, y: number): Action
+library.eat	(food: Items): Action
+library.fish	<D extends SceneryDef>(spots: OneOrMany<D>, command: CommandOf<D>): Action
+library.gather	(scenery: SceneryDefs): Action
+library.have	(n: number, items: Items, worn: boolean): Action
+library.haveCoins	(amount: number): Action
+library.inventoryFull	(): boolean
+library.lowHP	(): boolean
+library.moveOn	(): Action
+library.noRetreat	(npc: Npc<NpcDef<string>>): boolean
+library.openBank	(): Action
+library.openShop	(keepers: NpcDefs): Action
+library.packed	(items: Items): number
+library.pickUp	(items: Items, x: number, y: number, r: number): Action
+library.poisoned	(): boolean
+library.shopBuy	(n: number, items: Items, keepers: NpcDefs): Action
+library.sleep	(): Action
+library.toldToMove	(): boolean
+library.walkNear	(npcs: NpcDefs, x: number, y: number): Action
+library.walkTo	(x: number, y: number): Action
+list	declare function list<D extends Def>(defs: OneOrMany<D>): readonly D[];
+memory	memory: Memory
+type Action	type Action = Command | readonly Action[] | null;
+type CombatStyle	type CombatStyle = "Controlled" | "Aggressive" | "Accurate" | "Defensive";
+type CommandOf	type CommandOf<D> = D extends { readonly commands: readonly (infer C)[]; } ? C : never;
+type Def	type Def = ItemDef | NpcDef | SceneryDef | WallDef | PrayerDef | SpellDef;
+type Items	type Items = OneOrMany<ItemDef>;
+type NpcDefs	type NpcDefs = OneOrMany<NpcDef>;
+type OneOrMany	type OneOrMany<D extends Def> = D | readonly D[];
+type PeerMemory	type PeerMemory = MemoryReads;
+type Realm	type Realm = "radium" | "kimchi";
+type RouteStep	type RouteStep = RouteWalk | RouteNpcBlocking | RouteInteract | RouteTalk | RouteUse | RouteEquip | RouteUnequip | RouteAnswer | RouteCast | RouteItemCommand | RouteWait;
+type RouteWait	type RouteWait = RouteStepOf<"wait">;
+type SceneryDefs	type SceneryDefs = OneOrMany<SceneryDef>;
+type Skill	type Skill = keyof Skills & string;
+type Storable	type Storable = undefined | null | boolean | number | string | Def | readonly Storable[] | ReadonlySet<Storable> | ReadonlyMap<Storable, Storable>;
+type WallDefs	type WallDefs = OneOrMany<WallDef>;

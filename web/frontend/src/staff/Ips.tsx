@@ -1,6 +1,6 @@
 import {useState} from "react";
-import {ClearableInput} from "@world3d/ui/ClearableInput";
-import {Icon} from "@world3d/ui/icons";
+import {ClearableInput} from "@rsc-map-renderer/world3d/ui/ClearableInput.tsx";
+import {Icon} from "@rsc-map-renderer/world3d/ui/icons.tsx";
 import {sortClick} from "../home/logic";
 import {PhoneSort, SortHead} from "../home/SortHead";
 import {useNow, useOnce} from "../home/useData";

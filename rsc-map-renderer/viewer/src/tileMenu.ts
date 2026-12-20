@@ -1,3 +1,5 @@
+import type {PickedEntity} from "./picked";
+
 /** An entry a page adds to the 3D view's menu for a ground tile: its verb, what it names, and what choosing it does. */
 export interface TileMenuEntry {
     verb: string;
@@ -5,8 +7,14 @@ export interface TileMenuEntry {
     run: () => void;
 }
 
-/** A page's entries for a ground tile, its z absolute (the floor's 944 rows each). */
-export type TileMenu = (tile: {x: number; z: number; floor: number}) => readonly TileMenuEntry[];
+/**
+ * A page's entries for a ground tile, its z absolute (the floor's 944 rows each), and for `under`, the NPC or player
+ * (a spawn's ghost included) the pointer is on, null for none.
+ */
+export type TileMenu = (
+    tile: {x: number; z: number; floor: number},
+    under: PickedEntity | null,
+) => readonly TileMenuEntry[];
 
 /** The client's MenuItemAction value a page's entries rank at: after every action's, before Cancel's 4000. */
 export const TILE_MENU_PRIO = 3500;
@@ -28,15 +36,16 @@ export function menuWanted(p: Parameters<typeof botMenu>[0] & {tileMenu?: TileMe
     return botMenu(p) || p.tileMenu != null;
 }
 
-/** `menu`'s entries for the floor-local tile (`x`, `z`) of floor `plane`, in the menu's yellow, ranked last. */
+/** `menu`'s entries for the floor-local tile (`x`, `z`) of floor `plane` and `under`, in the menu's yellow, ranked last. */
 export function tileMenuEntries(
     menu: TileMenu | undefined,
     x: number,
     z: number,
     plane: number,
+    under: PickedEntity | null,
 ): {verb: string; target?: string; tcolor: string; prio: number; run: () => void}[] {
     if (!menu) return [];
-    return menu({x, z: z + plane * 944, floor: plane}).map((e) => ({
+    return menu({x, z: z + plane * 944, floor: plane}, under).map((e) => ({
         verb: e.verb,
         target: e.target,
         tcolor: "#ff0",

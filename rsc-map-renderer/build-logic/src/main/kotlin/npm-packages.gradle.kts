@@ -1,5 +1,5 @@
-// A project that builds npm packages: Node.js, downloaded from the settings' Node.js repository, and
-// the tasks of Npm.kt to run npm in each package.
+// A project that builds packages of the pnpm workspace: Node.js, downloaded from the settings' Node.js repository, pnpm,
+// and the tasks of Npm.kt to run pnpm in each package.
 plugins {
     base
     id("com.github.node-gradle.node")
@@ -12,4 +12,6 @@ node {
     download = true
     distBaseUrl = null
     workDir = layout.buildDirectory.dir("nodejs")
+    pnpmVersion = "10.30.3"
+    pnpmWorkDir = layout.buildDirectory.dir("pnpm")
 }

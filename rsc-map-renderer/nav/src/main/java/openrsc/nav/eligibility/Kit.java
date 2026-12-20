@@ -104,15 +104,6 @@ public final class Kit {
             ItemId.POISON_DRAGON_ARROWS);
 
     /**
-     * Any of {@link #ARROWS}. The server takes any item whose name contains "arrows", which every
-     * member does.
-     *
-     * @see <a href="https://gitlab.com/openrsc/openrsc/-/blob/df86308af/server/plugins/com/openrsc/server/plugins/authentic/quests/members/undergroundpass/mechanism/UndergroundPassMechanismMap1.java#L31">UndergroundPassMechanismMap1.blockUseInv</a>
-     */
-    public static final Prereq ARROWS_GATE =
-            carryingAny("arrows", ARROWS.stream().mapToInt(ItemId::id).toArray());
-
-    /**
      * A lit candle, lit black candle or lit torch.
      *
      * @see <a href="https://gitlab.com/openrsc/openrsc/-/blob/df86308af/server/plugins/com/openrsc/server/plugins/authentic/quests/members/TempleOfIkov.java#L477">TempleOfIkov.onOpLoc</a>

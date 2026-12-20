@@ -540,6 +540,11 @@ export type Command =
      * it, as the client's walkToActionSource writes them.
      */
     | {kind: "walk"; entity: boolean; x: number; z: number; steps: readonly {dx: number; dz: number}[]}
+    /**
+     * A lab bot's WALK_TO_POINT (187), its waypoints as the bot gives them: the first tile, then each later one's offset
+     * from it, every one sent, where the client's own walk sends 25 turns at most.
+     */
+    | {kind: "walk_waypoints"; x: number; z: number; steps: readonly {dx: number; dz: number}[]}
     | {kind: "npc_talk" | "npc_command1" | "npc_command2" | "npc_attack"; index: number}
     | {kind: "player_attack" | "player_follow" | "player_trade" | "player_duel"; index: number}
     /** A player invited to the party the character is in (the menu's Invite to party). */

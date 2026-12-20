@@ -3,6 +3,18 @@ import {test} from "node:test";
 import {readdirSync, readFileSync} from "node:fs";
 import {formatScript} from "./format.ts";
 import {exportsOf, fixImports, importEdit, namesUsed, PRETTIER, type Export, type TextEdit} from "./imports.ts";
+import {importedFiles} from "./modules.ts";
+
+void test("a script's files are the ones it imports, theirs too, and no others", () => {
+    const files = new Map([
+        ["a.ts", 'import {b} from "./lib/b";\nimport {go} from "@fastrsc/library";\n'],
+        ["lib/b.ts", 'export {c} from "../c.ts";\n'],
+        ["c.ts", 'import {a} from "./a";\n'],
+        ["d.ts", ""],
+    ]);
+    assert.deepEqual([...importedFiles(files, "a.ts")].sort(), ["a.ts", "c.ts", "lib/b.ts"]);
+    assert.deepEqual([...importedFiles(files, "d.ts")], ["d.ts"]);
+});
 
 const ALL = exportsOf(["walkTo", "have"]);
 const ex = (name: string): Export => ALL.find((e) => e.name === name) ?? assert.fail(name);
@@ -68,11 +80,12 @@ void test("Format leaves every template script as it is", async () => {
     const workflows = [...readFileSync(new URL("library.ts", dir), "utf8").matchAll(/export function (\w+)/g)].map(
         (m) => m[1],
     );
-    const prettierrc = JSON.parse(
+    const {overrides, ...prettierrc} = JSON.parse(
         readFileSync(new URL("../../../../.prettierrc.json", import.meta.url), "utf8"),
-    ) as Record<string, unknown>;
-    delete prettierrc.overrides;
-    assert.deepEqual(PRETTIER, prettierrc, "the repository's settings");
+    ) as {overrides: {files: string; options: Record<string, unknown>}[]};
+    const {plugins, ...scripts} = overrides.find((o) => o.files === "src/lab/bots/scripts/**")?.options ?? {};
+    assert.deepEqual(PRETTIER, {...prettierrc, ...scripts}, "the repository's settings for the scripts");
+    assert.deepEqual(plugins, ["./src/lab/bots/lang/chains.ts"], "the plugin Format passes");
     for (const name of readdirSync(dir).filter(
         (f) => f.endsWith(".ts") && !f.endsWith(".d.ts") && f !== "library.ts",
     )) {

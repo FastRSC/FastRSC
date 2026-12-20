@@ -1,5 +1,6 @@
 // Bot scripts, checked as a bot script is: strict, unused names allowed, with only the language's own library
-// (language.d.ts) and the bot API, built in (fastrsc.d.ts); the library is the one module a script imports.
+// (language.d.ts) and the bot API, built in (bot.d.ts); a script imports the library and its own files, named with
+// or without .ts.
 {
   "compilerOptions": {
     "target": "ES2022",
@@ -11,6 +12,7 @@
     },
     "strict": true,
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "types": []
   },
   "include": ["*.ts"]

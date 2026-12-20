@@ -81,9 +81,10 @@ export class WildernessLayer {
         (this.ghost.material as THREE.LineBasicMaterial).opacity = o / 5;
     }
 
-    set visible(v: boolean) {
+    /** Shows the lines; with `xray`, also faintly where the ground or a wall hides them. */
+    show(v: boolean, xray: boolean) {
         this.solid.visible = v;
-        this.ghost.visible = v;
+        this.ghost.visible = v && xray;
     }
 
     /** Rebuilds the lines for `stride`, draped on the terrain through `toWorld`. */

@@ -9,16 +9,13 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
-import openrsc.bot.api.cache.CacheValues;
-import openrsc.bot.api.eligibility.AccountFacts;
 import openrsc.gamedata.ServerData;
 import openrsc.gamedata.geometry.Point;
 import openrsc.nav.RealDefs;
 import openrsc.nav.Transport;
-import openrsc.nav.planner.InputsProbeBot;
+import openrsc.nav.eligibility.Prereq;
 import openrsc.nav.transports.spec.TransportDef;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -35,17 +32,22 @@ class TransportGoldenTest {
     private static final Path COLESLAW_GOLDEN =
             Path.of("src/test/resources/openrsc/nav/transports/transports.rsccoleslaw.golden");
 
+    // Each clause of the fare, with its condition unless it is spent on every use.
+    private static List<String> spends(Transport t) {
+        return t.fares().stream()
+                .map(f -> f.when() == Prereq.ALWAYS
+                        ? f.spent().toString()
+                        : f.spent() + " when " + f.when().description())
+                .toList();
+    }
+
     static Set<String> snapshot(ServerData env) {
-        // A few transports read the account to decide what they spend: a fixed, empty-handed one keeps
-        // the snapshot reproducible.
-        AccountFacts reference =
-                new InputsProbeBot(env, Map.of(), Map.of(), Set.of(), Map.of(), Map.of(), CacheValues.EMPTY);
         Set<String> out = new TreeSet<>();
         Set<String> resolved = new HashSet<>();
         for (Transport t : AllTransports.defaultRegistry(env)) {
             resolved.add(t.costOverrideKey());
             String tail = " | cost=" + t.cost() + (t.price() > 0 ? " | price=" + t.price() : "") + " | gate="
-                    + t.prereq().description() + " | spends=" + t.consumes(reference) + " | engage=" + engage(t);
+                    + t.prereq().description() + " | spends=" + spends(t) + " | engage=" + engage(t);
             List<Point> entries = t.entries();
             if (entries.isEmpty()) {
                 out.add(t.costOverrideKey() + " | (region: wilderness depth < "

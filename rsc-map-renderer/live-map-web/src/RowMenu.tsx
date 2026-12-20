@@ -1,5 +1,5 @@
 import {memo, useEffect, useState} from "react";
-import {copyWithFlash} from "@world3d";
+import {copyWithFlash} from "@rsc-map-renderer/world3d";
 import {
     FloatingFocusManager,
     FloatingPortal,

@@ -1,6 +1,8 @@
 // The game world compiled to WebAssembly (:sandbox, docs/wasm-sandbox.md): its runtime and module loaded, the same in a
 // browser's worker and on Node. One world a module.
 
+import type {WalkNpcs} from "./walker.ts";
+
 /** The module's exports (fastrsc.sandbox.wasm.Exports), the world's only way in. */
 export interface WorldExports {
     boot(bundle: Int8Array, conf: string, overrides: string): Promise<void>;
@@ -33,6 +35,12 @@ export interface WorldExports {
     labKill(username: string): Promise<string>;
     /** An NPC spawned at a tile, within `radius` of it, never respawning, gone after `minutes`: `{}` or `{"refused"}`. */
     labSpawnNpc(id: number, x: number, y: number, radius: number, minutes: number): Promise<string>;
+    /** The NPC at `index` killed by no player's hand: `{}` or `{"refused"}`. */
+    labKillNpc(index: number): Promise<string>;
+    /** The NPC at `index`, waiting to respawn, respawned now: `{}` or `{"refused"}`. */
+    labRespawnNpc(index: number): Promise<string>;
+    /** The NPCs waiting to respawn, as JSON: Respawning (protocol.ts) objects. */
+    labRespawns(): Promise<string>;
     /** The quests a character's stages are of, as JSON. */
     labQuests(): string;
 }
@@ -45,6 +53,8 @@ export interface ServerTraits {
     idleTimeOut: number;
     /** A fight's ticks count towards that logout. */
     idleInFights: boolean;
+    /** What the walker reads of the world's NPCs (GameServer.labWalkNpcs). */
+    walk: WalkNpcs;
 }
 
 interface Imports {
@@ -80,8 +90,6 @@ function lines(print: (line: string) => void): (c: number) => void {
     };
 }
 
-/** The message channels the runtimes made, which a dispose closes: an open one keeps Node running. */
-const channels: MessageChannel[] = [];
 const runtimes = new Map<string, TeaVM>();
 
 /** The modules compiled so far, by the bytes they came from: each load of one is a fresh instance of the same module. */
@@ -104,29 +112,74 @@ const KEEPING = Object.create(WebAssembly, {
     },
 }) as typeof WebAssembly;
 
+/** A Node message port's or timer's hold on the event loop; a browser's have none. */
+interface Held {
+    ref?: () => void;
+    unref?: () => void;
+}
+
 /**
- * TeaVM's runtime, evaluated once for each source: it resumes its green threads through a message channel of its own,
- * kept here to close, and compiles through `KEEPING`.
+ * A message channel that holds Node's event loop open only while a message is on its way: TeaVM's runtime resumes its
+ * green threads through one (`soon`), listening on it for as long as it lives, and a port listened on holds the loop
+ * open for good.
+ */
+class Soon extends MessageChannel {
+    constructor() {
+        super();
+        const into = this.port1 as MessagePort & Held;
+        const from = this.port2;
+        if (!into.unref) return;
+        let handler: ((e: MessageEvent) => void) | null = null;
+        let pending = 0;
+        Object.defineProperty(into, "onmessage", {
+            get: () => handler,
+            set: (fn: ((e: MessageEvent) => void) | null) => {
+                handler = fn;
+            },
+        });
+        into.addEventListener("message", (e) => {
+            if (--pending === 0) into.unref?.();
+            handler?.(e);
+        });
+        into.start();
+        into.unref();
+        const post = from.postMessage.bind(from) as (message: unknown) => void;
+        from.postMessage = (message: unknown) => {
+            if (pending++ === 0) into.ref?.();
+            post(message);
+        };
+    }
+}
+
+/**
+ * A timer that never holds Node's event loop open. The runtime's timers are its green threads' sleeps and timed waits:
+ * the world's own background threads (watchdogs, feeds) sleep for good, and what a caller awaits of the world goes on
+ * through `Soon`.
+ */
+function daemonTimeout(fn: () => void, ms: number): unknown {
+    const t = setTimeout(fn, ms) as unknown as Held;
+    t.unref?.();
+    return t;
+}
+
+/**
+ * TeaVM's runtime, evaluated once for each source: its message channels are `Soon`s, its timers `daemonTimeout`s, and
+ * it compiles through `KEEPING`.
  */
 function runtimeOf(source: string): TeaVM {
     const had = runtimes.get(source);
     if (had) return had;
-    class Kept extends MessageChannel {
-        constructor() {
-            super();
-            channels.push(this);
-        }
-    }
     const g = globalThis as {TeaVM?: TeaVM};
     const before = g.TeaVM;
     delete g.TeaVM;
     // The runtime is a script that sets globalThis.TeaVM.
     // eslint-disable-next-line @typescript-eslint/no-implied-eval
-    const run = new Function("MessageChannel", "WebAssembly", source) as (
+    const run = new Function("MessageChannel", "WebAssembly", "setTimeout", source) as (
         channel: typeof MessageChannel,
         wasm: typeof WebAssembly,
+        timeout: typeof daemonTimeout,
     ) => void;
-    run(Kept, KEEPING);
+    run(Soon, KEEPING, daemonTimeout);
     const made = g.TeaVM as TeaVM | undefined;
     if (before === undefined) delete g.TeaVM;
     else g.TeaVM = before;
@@ -148,13 +201,4 @@ export async function loadWorld(runtime: string, wasm: Uint8Array, print = CONSO
     });
     teavm.exports.main([]);
     return teavm.exports;
-}
-
-/** Closes the runtimes' channels: no world loaded so far runs again. */
-export function disposeRuntimes(): void {
-    for (const c of channels.splice(0)) {
-        c.port1.close();
-        c.port2.close();
-    }
-    runtimes.clear();
 }

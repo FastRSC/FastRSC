@@ -1,7 +1,7 @@
 import {useEffect, useRef} from "react";
 import L from "leaflet";
 import {useMap} from "react-leaflet";
-import {bubbleLook, TILE_UNITS, type TeleportBubbles} from "@world3d";
+import {bubbleLook, TILE_UNITS, type TeleportBubbles} from "@rsc-map-renderer/world3d";
 
 const PANE = "teleportBubblesPane";
 /** How many tiles apart the two points are that the map's scale is read from. */

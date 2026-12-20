@@ -24,11 +24,8 @@ import tls from "node:tls";
 import {createReadStream, existsSync, mkdirSync, statSync, writeFileSync} from "node:fs";
 import {execFileSync} from "node:child_process";
 import {extname, join, normalize, resolve} from "node:path";
-import {pathToFileURL} from "node:url";
-import {RENDERER} from "../renderer.ts";
-
-// The libraries' browser helper, from the rsc-map-renderer checkout (renderer.ts).
-const {launch, Page, sleep, VIEWPORTS} = await import(pathToFileURL(`${RENDERER}/live-map-web/e2e/cdp.mjs`).href);
+// The libraries' browser helper.
+import {launch, Page, sleep, VIEWPORTS} from "@rsc-map-renderer/livemap/e2e/cdp.mjs";
 
 const args = process.argv.slice(2);
 const opt = (name, dflt) => {

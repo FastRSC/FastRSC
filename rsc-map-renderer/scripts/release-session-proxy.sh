@@ -4,9 +4,10 @@
 # world .conf files beside it, openrsc/Client_Base/Cache), so it runs from the unpacked folder with no
 # settings. session-proxy.cmd starts it with a double click on Windows.
 #
-# The browser client is the orsc-teavm-client submodule (git submodule update --init), or a checkout
-# of it beside this repo; the OpenRSC data comes from a checkout of OpenRSC beside this repo, or from
-# OPENRSC_SERVER_CONF and OPENRSC_CLIENT_CACHE as the proxy reads them.
+# The browser client is orsc-teavm-client/ (this repo's, or the bot's beside it at ../hbj/), or a
+# checkout of it beside this repo; the OpenRSC data comes from a checkout of OpenRSC beside this repo
+# (or the bot's, ../hbj/openrsc), or from OPENRSC_SERVER_CONF and OPENRSC_CLIENT_CACHE as the proxy
+# reads them.
 set -euo pipefail
 
 usage() {
@@ -22,17 +23,19 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="${1:-session-proxy.zip}"
 mkdir -p "$(dirname "$OUT")"
 OUT="$(cd "$(dirname "$OUT")" && pwd)/$(basename "$OUT")"
-CONF="${OPENRSC_SERVER_CONF:-$ROOT/../openrsc/server/conf/server}"
-CACHE="${OPENRSC_CLIENT_CACHE:-$ROOT/../openrsc/Client_Base/Cache}"
+OPENRSC="$ROOT/../openrsc"
+[[ -d "$OPENRSC" || ! -d "$ROOT/../hbj/openrsc" ]] || OPENRSC="$ROOT/../hbj/openrsc"
+CONF="${OPENRSC_SERVER_CONF:-$OPENRSC/server/conf/server}"
+CACHE="${OPENRSC_CLIENT_CACHE:-$OPENRSC/Client_Base/Cache}"
 CLIENT=
-for dir in "$ROOT/orsc-teavm-client" "$ROOT/../orsc-teavm-client"; do
+for dir in "$ROOT/orsc-teavm-client" "$ROOT/../hbj/orsc-teavm-client" "$ROOT/../orsc-teavm-client"; do
   if [[ -f "$dir/build.gradle.kts" ]]; then
     CLIENT="$(cd "$dir" && pwd)"
     break
   fi
 done
 if [[ -z "$CLIENT" ]]; then
-  echo "no browser client: run git submodule update --init, or check out orsc-teavm-client beside this repo" >&2
+  echo "no browser client: check out orsc-teavm-client beside this repo" >&2
   exit 1
 fi
 if [[ ! -d "$CONF" || ! -d "$CACHE" ]]; then

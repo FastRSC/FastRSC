@@ -7,7 +7,7 @@
 #   nightly
 #
 # Fetches origin, makes a detached worktree of origin/main (.worktrees/checks-nightly of this repository), runs that
-# commit's `gh-check run --nightly --commit HEAD --no-inputs --no-checkout` there (enc/inputs as the checks last
+# commit's `gh-check full --nightly --commit HEAD --no-inputs --no-checkout` there (enc/inputs as the checks last
 # published it), and removes the worktree. A full check leaves the parts out only while a nightly check started in the
 # last 36 hours (gh-check finds this one by its name).
 #
@@ -57,7 +57,7 @@ ln -sfn "$(basename "$dir")" "$base/latest"
 
 rc=0
 if git -C "$repo" worktree add -q --force --detach "$wt" "$sha" > "$dir/log" 2>&1; then
-  (cd "$wt" && tools/checks/gh-check run --nightly --commit HEAD --no-inputs --no-checkout) > "$dir/log" 2>&1 || rc=$?
+  (cd "$wt" && tools/checks/gh-check full --nightly --commit HEAD --no-inputs --no-checkout) > "$dir/log" 2>&1 || rc=$?
 else
   rc=1
 fi

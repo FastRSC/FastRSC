@@ -1,5 +1,5 @@
 import type {WorldChatLine} from "./worldApi";
-import type {WireChat} from "@livemap";
+import type {WireChat} from "@rsc-map-renderer/livemap";
 
 /** What a {@link ChatFeed} holds: its lines, oldest first, and which run of them they belong to. */
 export interface ChatLines {

@@ -74,6 +74,16 @@ tasks.test {
     val mainSources = rootProject.allprojects.map { it.projectDir.resolve("src/main/java") }.filter { it.isDirectory }.sorted()
     systemProperty("fastrsc.mainSources", mainSources.joinToString(File.pathSeparator) { it.relativeTo(projectDir).path })
     inputs.files(mainSources).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("mainSources")
+    // ActFixtureTest checks Reach against the walker's reach fixture, in its submodule, which a snapshot leaves out
+    // (-Pserver.actFixture names another); -Pfastrsc.actFixture=<path> has it write the fixture there instead.
+    TestInputs.declare(this, "server.actFixture", rootProject.file("bot-lang-rs/walk/tests/act-fixture.json")) {
+        withPathSensitivity(PathSensitivity.NONE)
+    }
+    providers.gradleProperty("fastrsc.actFixture").orNull?.let {
+        systemProperty("fastrsc.actFixture", file(it).absolutePath)
+        outputs.upToDateWhen { false }
+        outputs.doNotCacheIf("writes the act fixture") { true }
+    }
 }
 
 // The deliberately long runs, tagged "soak" (LiveLoadTest): `soakTest`, against a data root.

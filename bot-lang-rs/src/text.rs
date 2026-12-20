@@ -1,4 +1,4 @@
-//! Text as JavaScript makes it, where the lab's runtime relies on it: numbers as `String(n)` writes them, strings as
+//! Text as JavaScript makes it, where the language is defined by it: numbers as `String(n)` writes them, strings as
 //! `JSON.stringify` quotes them, lengths and positions in UTF-16 units, and the words the trace says code in
 //! (lang/view.ts's `words`, `String.prototype.replace` with a `$` pattern).
 
@@ -22,7 +22,22 @@ pub fn js_num(out: &mut String, x: f64) {
     }
     // Every integer below 2^53 is exact, so its own digits are the shortest.
     if x.fract() == 0.0 && x.abs() < 9_007_199_254_740_992.0 {
-        let _ = write!(out, "{}", x as i64);
+        let n = x as i64;
+        let mut digits = [0u8; 16];
+        let mut at = digits.len();
+        let mut m = n.unsigned_abs();
+        loop {
+            at -= 1;
+            digits[at] = b'0' + (m % 10) as u8;
+            m /= 10;
+            if m == 0 {
+                break;
+            }
+        }
+        if n < 0 {
+            out.push('-');
+        }
+        out.push_str(std::str::from_utf8(&digits[at..]).expect("digits"));
         return;
     }
     if x < 0.0 {
@@ -117,7 +132,18 @@ pub fn json_str(out: &mut String, s: &str) {
 
 /// A string's `length`: its UTF-16 units.
 pub fn utf16_len(s: &str) -> usize {
-    if s.is_ascii() { s.len() } else { s.chars().map(char::len_utf16).sum() }
+    // A character is a unit, two beyond the BMP: each byte but a continuation byte starts one, and those beyond the BMP
+    // start with 0xF0 or more. Counted in a byte a chunk, so that the loop runs in vector registers: UTF-8 has at most a
+    // unit a byte, and a chunk's last character one more, its other bytes in the next chunk.
+    let mut units = 0;
+    for chunk in s.as_bytes().chunks(192) {
+        let mut n = 0u8;
+        for &b in chunk {
+            n += (b as i8 >= -0x40) as u8 + (b >= 0xF0) as u8;
+        }
+        units += n as usize;
+    }
+    units
 }
 
 /// `hay.indexOf(needle)`: where it first is, in UTF-16 units; -1 when it is not.
@@ -128,12 +154,50 @@ pub fn utf16_index_of(hay: &str, needle: &str) -> f64 {
     }
 }
 
-/// Strings ordered as JavaScript orders them: by UTF-16 unit.
+/// Strings ordered as JavaScript orders them: by UTF-16 unit. Up to the first byte they differ at, their UTF-8 and their
+/// UTF-16 are the same; the characters there decide, by their UTF-16 units, which differ from their code points' order
+/// only beyond the BMP.
 pub fn utf16_cmp(a: &str, b: &str) -> Ordering {
-    if a.is_ascii() && b.is_ascii() {
-        return a.as_bytes().cmp(b.as_bytes());
+    let (x, y) = (a.as_bytes(), b.as_bytes());
+    let n = x.len().min(y.len());
+    let mut i = 0;
+    while i + 256 <= n && x[i..i + 256] == y[i..i + 256] {
+        i += 256;
     }
-    a.encode_utf16().cmp(b.encode_utf16())
+    while i + 16 <= n && x[i..i + 16] == y[i..i + 16] {
+        i += 16;
+    }
+    while i < n && x[i] == y[i] {
+        i += 1;
+    }
+    if i == n {
+        return x.len().cmp(&y.len());
+    }
+    while !a.is_char_boundary(i) {
+        i -= 1;
+    }
+    let (ca, cb) = (a[i..].chars().next().expect("a character"), b[i..].chars().next().expect("a character"));
+    let (mut ua, mut ub) = ([0u16; 2], [0u16; 2]);
+    (*ca.encode_utf16(&mut ua)).cmp(&*cb.encode_utf16(&mut ub))
+}
+
+/// `s` cut to `max` UTF-16 units at most: whole as it is when it fits, else its whole characters within `max - 1`
+/// and "…".
+pub fn cut(s: &mut String, max: usize) {
+    if s.len() <= max || utf16_len(s) <= max {
+        return;
+    }
+    let mut units = 0;
+    let mut end = 0;
+    for (i, c) in s.char_indices() {
+        if units + c.len_utf16() > max - 1 {
+            break;
+        }
+        units += c.len_utf16();
+        end = i + c.len_utf8();
+    }
+    s.truncate(end);
+    s.push('…');
 }
 
 /// `s.charAt(0).toUpperCase() + s.slice(1)`: the first UTF-16 unit upper-cased, so a character beyond the BMP stays.
@@ -297,6 +361,79 @@ mod tests {
         assert_eq!(n(4.35), "4.35");
         assert_eq!(n(f64::NEG_INFINITY), "-Infinity");
         assert_eq!(n(26571512501686.0 + 0.8125), "26571512501686.812");
+    }
+
+    #[test]
+    fn integers_read_as_rust_writes_them() {
+        let mut xs = vec![1.0, -1.0, 9.0, 10.0, -10.0, 99.0, 100.0, 9_007_199_254_740_991.0, -9_007_199_254_740_991.0];
+        let mut r = 0x9e37_79b9_7f4a_7c15u64;
+        for _ in 0..100_000 {
+            r ^= r << 13;
+            r ^= r >> 7;
+            r ^= r << 17;
+            xs.push((r >> (11 + r % 53)) as f64 * if r & 1 == 0 { 1.0 } else { -1.0 });
+        }
+        for x in xs {
+            if x != 0.0 {
+                assert_eq!(n(x), format!("{}", x as i64));
+            }
+        }
+    }
+
+    #[test]
+    fn lengths_in_utf16_units() {
+        for s in ["", "a", "é", "日本", "😀x", "a😀é日", "\u{7f}\u{80}\u{7ff}\u{800}\u{ffff}\u{10000}\u{10ffff}"]
+        {
+            assert_eq!(utf16_len(s), s.encode_utf16().count(), "{s:?}");
+            for k in 1..500 {
+                let long = format!("{}{}", "a".repeat(k), s.repeat(200));
+                assert_eq!(utf16_len(&long), long.encode_utf16().count(), "{k} {s:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn strings_ordered_by_utf16_units() {
+        let xs = [
+            "",
+            "a",
+            "b",
+            "ab",
+            "é",
+            "e\u{301}",
+            "\u{ffff}",
+            "\u{e000}",
+            "😀",
+            "😀a",
+            "a😀",
+            "日本",
+            "日",
+            "x".repeat(40).as_str(),
+            "x".repeat(41).as_str(),
+        ]
+        .map(|s| s.to_owned());
+        for a in &xs {
+            for b in &xs {
+                let s = format!("{}{a}", "q".repeat(20));
+                let t = format!("{}{b}", "q".repeat(20));
+                assert_eq!(utf16_cmp(&s, &t), s.encode_utf16().cmp(t.encode_utf16()), "{a:?} {b:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_long_text_cut_to_its_cap() {
+        let mut s = "abcdef".to_owned();
+        cut(&mut s, 6);
+        assert_eq!(s, "abcdef");
+        cut(&mut s, 5);
+        assert_eq!(s, "abcd…");
+        let mut s = "ab😀cd".to_owned();
+        cut(&mut s, 4);
+        assert_eq!(s, "ab…");
+        let mut s = "ab😀cd".to_owned();
+        cut(&mut s, 5);
+        assert_eq!(s, "ab😀…");
     }
 
     #[test]

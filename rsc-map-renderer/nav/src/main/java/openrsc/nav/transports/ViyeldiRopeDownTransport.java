@@ -8,13 +8,13 @@ import static openrsc.nav.transports.spec.Rows.survives;
 
 import java.util.ArrayList;
 import java.util.List;
-import openrsc.bot.api.eligibility.AccountFacts;
 import openrsc.bot.api.quest.QuestId;
 import openrsc.gamedata.ServerData;
 import openrsc.gamedata.data.ItemId;
 import openrsc.gamedata.defs.SceneryLocs;
 import openrsc.gamedata.geometry.Point;
 import openrsc.nav.Transport;
+import openrsc.nav.eligibility.EligibilityInputs.Fact;
 import openrsc.nav.eligibility.Prereq;
 
 /**
@@ -43,6 +43,9 @@ public final class ViyeldiRopeDownTransport implements Transport, DeclarativeTra
     public static final String BEAM_KEY = "legends_wooden_beam";
 
     public static final int ROPE_ITEM_ID = ItemId.ROPE.id();
+
+    private static final List<Fare> ROPE_UNTIL_BEAM =
+            List.of(new Fare(Prereq.fact(Fact.cacheBool(BEAM_KEY, false)), new Consumed(ROPE_ITEM_ID, 1)));
 
     private static final int FALL_DAMAGE = 15;
 
@@ -105,11 +108,10 @@ public final class ViyeldiRopeDownTransport implements Transport, DeclarativeTra
         return Prereq.all(cache(BEAM_KEY), cache("gujuo_potion"), notQuestAtLeast(QuestId.LEGENDS_QUEST, 9));
     }
 
+    // Until the beam is in place: then the rope tied to it stays.
     @Override
-    public List<Consumed> consumes(AccountFacts account) {
-        return tiesRope && !account.cacheValues().bool(BEAM_KEY, false)
-                ? List.of(new Consumed(ItemId.ROPE, 1))
-                : List.of();
+    public List<Fare> fares() {
+        return tiesRope ? ROPE_UNTIL_BEAM : List.of();
     }
 
     public boolean tiesRope() {

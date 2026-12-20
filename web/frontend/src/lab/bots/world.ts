@@ -1,12 +1,17 @@
 // The game as a bot's client sees it (`ClientView`) and the packets it sends (`Packet`). A tick reads the view and
-// nothing else, so it need only run again when something it read reads differently (`watch`, `changedFact`).
+// nothing else, so it need only run again when something it read from has changed: the view says what each answer was
+// read from (`ClientView.watched`), and each such input's version (`ClientView.version`), to the runtime's watch.
 
 import type {DefKind} from "./lang/api.ts";
+import type {Meter} from "./lang/value.ts";
 
 /** Something the client sees, by the client's own handle on it: a scenery, wall, NPC, player or ground item, or a slot. */
 export interface Ref {
-    /** `slot` an inventory slot's, `worn` an equipment tab slot's. */
-    kind: "scenery" | "wall" | "npc" | "player" | "ground" | "slot" | "worn";
+    /**
+     * `slot` an inventory slot's, `worn` an equipment tab slot's, `route` a step of a route's (bot.route), `tile` a tile
+     * of one.
+     */
+    kind: "scenery" | "wall" | "npc" | "player" | "ground" | "slot" | "worn" | "route" | "tile";
     /** The client's own handle on it (game/facts.ts's `Refs`); -1 for one not found. */
     id: number;
 }
@@ -17,9 +22,39 @@ export interface DefRef {
     id: number;
 }
 
-export type Fact = number | boolean | string | string[] | Ref | Ref[] | DefRef;
+/** A moment, as the game's tick it is (lang/value.ts `Tick`); NaN for none: undefined to the script. */
+export interface TickFact {
+    readonly tick: number;
+}
+
+export type Fact = number | boolean | string | string[] | boolean[] | Ref | Ref[] | DefRef | TickFact;
 
 export type NumOp = "<" | "≤" | "=" | "≠" | "≥" | ">";
+
+/**
+ * What an answer was read from: a part of what the client holds (`raw`), or a fact told from it in bounded steps, the
+ * answer itself its version, a comparison's whether it holds.
+ */
+export type Input =
+    | {raw: string}
+    | {fn: "me"; ref: null; name: string; args: unknown[] | null}
+    | {fn: "test"; ref: null; name: string; args: unknown[] | null; op: NumOp; rhs: number}
+    | {fn: "cond"; test: ViewTest};
+
+/** A fact a test read (lang/value.ts `Operand`), of the bot's own (`ref` null) or of a thing. */
+export interface ViewOperand {
+    ref: Ref | null;
+    name: string;
+    args: unknown[] | null;
+    lin: {op: "+" | "-" | "*" | "/" | "%"; k: number; factFirst: boolean} | null;
+}
+
+/** A test of facts (lang/value.ts `Test`), its facts' handles as refs. */
+export type ViewTest =
+    {k: "truthy"; a: ViewOperand} | {k: "compare"; a: ViewOperand; op: NumOp; b: ViewOperand | number};
+
+/** An input's version: two 32-bit halves (game/inputs.ts). */
+export type InputVersion = readonly [number, number];
 
 /** What a script reads of the game. Every read goes through these three, so a tick's reads can be watched. */
 export interface ClientView {
@@ -29,11 +64,28 @@ export interface ClientView {
     of: (ref: Ref, name: string, args: unknown[] | null) => Fact;
     /** A number fact compared with a number: a change that leaves the answer alone is no change. */
     test: (ref: Ref | null, name: string, args: unknown[] | null, op: NumOp, rhs: number) => boolean;
+    /** Handed the run's meter, for the reads that charge their own work (`bot.seenBy`); none charge without one. */
+    meter?: (m: Meter) => void;
+    /**
+     * Handed where to say what each answer from here on is read from, by a name the same for the same input, with its
+     * version as read; null for nowhere.
+     */
+    watched?: (note: ((name: string, input: Input, version: InputVersion) => void) | null) => void;
+    /** An input's version now: in bounded steps, no search, and nothing that changes what the client holds. */
+    version?: (input: Input) => InputVersion;
+    /**
+     * A test of facts came to `holds`: true when it is said as one input, what it came to its version, in place of
+     * the inputs its facts' answers were read from.
+     */
+    tested?: (test: ViewTest, holds: boolean) => boolean;
+    /** `f`'s answer, what it reads no input of the answer under way: a command's trace text. */
+    quiet?: <T>(f: () => T) => T;
 }
 
 /** A packet the client sends, its targets resolved; `idle` and `stop` send nothing. */
 export type Packet =
-    | {k: "walk"; x: number; y: number}
+    /** The waypoints, the first a tile, each later one within a byte of it an axis (host.ts `waypoints`). */
+    | {k: "walk"; tiles: {x: number; y: number}[]}
     /** The target's first or second command. */
     | {k: "interact"; ref: Ref; op: 1 | 2}
     | {k: "use"; slot: number; on: Ref}
@@ -103,41 +155,4 @@ export function compare(a: number, op: NumOp, b: number): boolean {
         default:
             return a > b;
     }
-}
-
-/** The reads of an evaluation, each with the answer it got, keyed by what was read. */
-export type Reads = Map<string, {fn: keyof ClientView; args: unknown[]; val: string}>;
-
-/** The view, and what an evaluation over it reads of it. */
-export function watch(v: ClientView): {view: ClientView; reads: Reads} {
-    const reads: Reads = new Map();
-    const note = <A extends unknown[], R>(fn: keyof ClientView, f: (...a: A) => R) => {
-        return (...args: A): R => {
-            const r = f(...args);
-            const key = `${fn}${JSON.stringify(args)}`;
-            if (!reads.has(key)) reads.set(key, {fn, args, val: JSON.stringify(r)});
-            return r;
-        };
-    };
-    return {
-        view: {me: note("me", v.me), of: note("of", v.of), test: note("test", v.test)},
-        reads,
-    };
-}
-
-/** The first read of an evaluation that now reads differently, in words; null when none does. */
-export function changedFact(reads: Reads, v: ClientView): string | null {
-    for (const {fn, args, val} of reads.values()) {
-        const now: unknown = Reflect.apply(v[fn], v, args);
-        if (JSON.stringify(now) !== val) return readLabel(fn, args);
-    }
-    return null;
-}
-
-function readLabel(fn: keyof ClientView, args: unknown[]): string {
-    const name = String(fn === "me" ? args[0] : args[1]);
-    const words = name.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase();
-    if (fn === "me") return words;
-    const ref = (fn === "test" ? args[0] : args[0]) as Ref | null;
-    return ref ? `${words} of a ${ref.kind === "ground" ? "ground item" : ref.kind}` : words;
 }

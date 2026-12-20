@@ -4,10 +4,11 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
-/** The bank, trade or duel screen a bot has open, as the map draws it; the fields of the closed ones are left out. */
+/** The bank, shop, trade or duel screen a bot has open, as the map draws it; the fields of the closed ones are left out. */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record WindowsDto(
         @Nullable Bank bank,
+        @Nullable Shop shop,
         @Nullable Trade trade,
         @Nullable Duel duel) {
 
@@ -36,6 +37,25 @@ public record WindowsDto(
      * {@code known}, and both empty, until the server has sent it.
      */
     public record Preset(int slot, boolean known, List<Stack> pack, List<Stack> worn) {}
+
+    /**
+     * The open shop: the name of its keeper, null when the bot did not see whom it talked to; whether it is a general
+     * store; its prices' modifiers, in percent of an item's base price, which {@code sensitivity} moves by each stack's
+     * distance from its rest; and its stock in the order the server lists it.
+     *
+     * @see <a href="https://gitlab.com/openrsc/openrsc/-/blob/df86308af/server/src/com/openrsc/server/net/rsc/generators/impl/PayloadCustomGenerator.java#L675-L687">PayloadCustomGenerator, SEND_SHOP_OPEN</a>
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record Shop(
+            @Nullable String keeper,
+            boolean general,
+            int sellModifier,
+            int buyModifier,
+            int sensitivity,
+            List<ShopStack> items) {}
+
+    /** One of the shop's stacks: how many it holds now, and how many at rest. */
+    public record ShopStack(int id, int amount, int base) {}
 
     /** A stack on offer; {@code noted} for bank notes. An item that does not stack is offered one to a stack. */
     public record Stack(int id, int amount, boolean noted) {}

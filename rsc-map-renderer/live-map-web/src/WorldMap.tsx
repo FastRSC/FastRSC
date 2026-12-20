@@ -1,5 +1,11 @@
 import {memo, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from "react";
-import {ClearableInput, TRANSPORT_WORD, type TransportPlace, transportHoverText, Tooltip} from "@world3d";
+import {
+    ClearableInput,
+    TRANSPORT_WORD,
+    type TransportPlace,
+    transportHoverText,
+    Tooltip,
+} from "@rsc-map-renderer/world3d";
 import {type TileThing, tileThingText} from "./tileText";
 import {createPortal} from "react-dom";
 import {autoUpdate, flip, offset, shift, useFloating} from "@floating-ui/react";
@@ -15,7 +21,14 @@ import {
     useMap,
     useMapEvents,
 } from "react-leaflet";
-import {copyWithFlash, FloatingWindow, footprint, type Footprint, type PickedEntity, type WindowAnchor} from "@world3d";
+import {
+    copyWithFlash,
+    FloatingWindow,
+    footprint,
+    type Footprint,
+    type PickedEntity,
+    type WindowAnchor,
+} from "@rsc-map-renderer/world3d";
 import {
     bakedDoorEdges,
     doorEdgeOf,
@@ -25,7 +38,7 @@ import {
     liveDoorEdges,
     type LiveRow,
     type ObjectDef,
-} from "@world3d";
+} from "@rsc-map-renderer/world3d";
 import type {
     BotLive,
     FeatureProperties,

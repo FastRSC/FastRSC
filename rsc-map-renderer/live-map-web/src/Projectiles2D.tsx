@@ -7,7 +7,7 @@ import {
     type SpriteBox,
     type SpriteSheet,
     type WorldProjectiles,
-} from "@world3d";
+} from "@rsc-map-renderer/world3d";
 import type {MapEntity} from "./api";
 import type {Glide} from "./GlidingDots";
 import {Glider} from "./glide";

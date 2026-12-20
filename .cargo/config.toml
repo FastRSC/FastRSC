@@ -1,0 +1,11 @@
+# WebAssembly's 128-bit SIMD for the modules the lab's pages load (Cargo.toml's wasm profile): about a third off the
+# walker's world build and its plans.
+[target.wasm32-unknown-unknown]
+rustflags = ["-C", "target-feature=+simd128"]
+
+# x86-64 Linux (the hosted planner's): no branch across a 32-byte boundary. Skylake-family cores run such branches from
+# the legacy decoders since the JCC erratum's microcode; where a hot loop's branches land moved the walker's query init
+# by +0.5-1.1 µs between builds of the same code. Padding only: same results elsewhere.
+# A RUSTFLAGS environment variable replaces this: add the flag there too.
+[target.x86_64-unknown-linux-gnu]
+rustflags = ["-C", "llvm-args=-x86-branches-within-32B-boundaries"]

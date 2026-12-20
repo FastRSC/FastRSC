@@ -2,6 +2,8 @@
 // scripts/*.ts here.
 
 import {readdirSync, readFileSync} from "node:fs";
+import {relative} from "node:path";
+import {fileURLToPath} from "node:url";
 import * as lang from "../../web/frontend/src/lab/bots/game/ready.ts";
 import {WILLOWS} from "../../web/frontend/src/lab/bots/game/ready.ts";
 
@@ -25,6 +27,21 @@ export function labScripts(): [string, string][] {
         .map((f) => [f, source(f)]);
 }
 
+const MODULES = new URL("./modules/", import.meta.url);
+
+/** The entry of modules/, a program of several files. */
+export const MODULES_ENTRY = "scripts/main.ts";
+
+/** modules/'s files by path, the entry first. */
+export function modulesProgram(): Map<string, string> {
+    const dir = fileURLToPath(MODULES);
+    const paths = readdirSync(dir, {recursive: true, encoding: "utf8"})
+        .filter((f) => f.endsWith(".ts"))
+        .map((f) => relative(dir, `${dir}/${f}`))
+        .sort((a, b) => (a === MODULES_ENTRY ? -1 : b === MODULES_ENTRY ? 1 : a < b ? -1 : 1));
+    return new Map(paths.map((p) => [p, readFileSync(new URL(p, MODULES), "utf8")]));
+}
+
 /** scripts/*.ts, by name, in order: they reach every value, fault and mark the runtime has. */
 export function edgeScripts(): [string, string][] {
     return readdirSync(EDGE)
@@ -34,9 +51,10 @@ export function edgeScripts(): [string, string][] {
 }
 
 /** A woodcutter that clicks its tree every tick, batching or not: the most a script asks of the runtime. */
-export const CLICKER = `${source("woodcutter.ts")
-    .replace("gather(SceneryId.TREE_WILLOW)", "chopNow(SceneryId.TREE_WILLOW)")
-}
+export const CLICKER = `${source("woodcutter.ts").replace(
+    "gather(SceneryId.TREE_WILLOW)",
+    "chopNow(SceneryId.TREE_WILLOW)",
+)}
 function chopNow(trees: SceneryDefs): Action {
     if (inventoryFull()) return done(WARNING);
     const tree = bot.nearestScenery(trees);

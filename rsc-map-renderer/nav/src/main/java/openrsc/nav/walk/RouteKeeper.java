@@ -75,7 +75,7 @@ public final class RouteKeeper {
         return leads;
     }
 
-    /** Plain walks asked of the planner so far. */
+    /** Walks asked of the planner so far for an account charged no danger. */
     public int walks() {
         return walks;
     }
@@ -210,7 +210,9 @@ public final class RouteKeeper {
         if (held != null && from != null && !sameCorridor(held, fresh)) {
             int walked = WindowSearch.STEP_COST * Point.chebyshev(from.x(), from.y(), pos.x(), pos.y());
             if (fresh.deci() >= held.deci() - walked) {
-                return new Planner.Leg(held.crossings(), fresh.deci());
+                // The held corridor leads on; the planner's note follows the walk it planned afresh.
+                heldLead = new Planner.Leg(held.crossings(), held.deci(), fresh.note());
+                return new Planner.Leg(held.crossings(), fresh.deci(), fresh.note());
             }
         }
         return hold(fresh, pos);
@@ -223,8 +225,15 @@ public final class RouteKeeper {
     }
 
     private static boolean sameCorridor(Planner.Leg held, Planner.Leg fresh) {
-        return fresh.crossings().isEmpty()
-                || held.crossings().contains(fresh.crossings().getFirst());
+        if (fresh.crossings().isEmpty()) {
+            return true;
+        }
+        Rect first = fresh.crossings().getFirst();
+        return held.crossings().stream()
+                .anyMatch(r -> r.minX() <= first.minX()
+                        && r.minY() <= first.minY()
+                        && r.maxX() >= first.maxX()
+                        && r.maxY() >= first.maxY());
     }
 
     private boolean onPlan(int leadDeci) {
@@ -249,14 +258,15 @@ public final class RouteKeeper {
     private @Nullable Planner.Leg lead(PlanRequest request, Route.Step stop) {
         Area area = stopArea(stop);
         Point pos = request.from();
-        fieldLead = false;
-        if (!request.policy().chargesDanger(request.account().stats())) {
+        boolean charged = request.policy().chargesDanger(request.account().stats());
+        if (charged) {
+            leads++;
+        } else {
             walks++;
-            return nav.walk(pos, area);
         }
-        leads++;
-        Planner.Leg lead = nav.walk(pos, area, request.account(), request.policy());
-        fieldLead = lead != null;
+        // Uncharged too: of walks that cost the same, the planner may take the one less exposed.
+        Planner.Leg lead = nav.walk(pos, area, request.account(), request.policy(), heldLead);
+        fieldLead = charged && lead != null;
         return lead;
     }
 

@@ -3,7 +3,7 @@ import {freezeTransform} from "./staticTransform";
 import {asset, versioned} from "./api";
 import {loadSpriteSheet} from "./exactTexture";
 import {uploadQuads} from "./bufferUpload";
-import {anchorDepth, atAnchorDepth, combatShift} from "./spriteDepth";
+import {anchorDepth, atAnchorDepth, combatShift, marksFigure} from "./spriteDepth";
 import {filteredSprite, SPRITE_RECT, writeSpriteRect} from "./spriteFilter";
 import type {InView} from "./viewCull";
 
@@ -189,15 +189,17 @@ export class NpcSpriteLayer {
         this.geo.setDrawRange(0, 0);
 
         const dbg = new URLSearchParams(location.search).has("npcdebug");
-        const solidMat = filteredSprite(
-            this.anchored(
-                new THREE.MeshBasicMaterial({
-                    transparent: !dbg,
-                    alphaTest: dbg ? 0 : 0.06,
-                    side: THREE.DoubleSide,
-                    forceSinglePass: true,
-                    ...(dbg ? {color: 0xff00ff, wireframe: false} : {}),
-                }),
+        const solidMat = marksFigure(
+            filteredSprite(
+                this.anchored(
+                    new THREE.MeshBasicMaterial({
+                        transparent: !dbg,
+                        alphaTest: dbg ? 0 : 0.06,
+                        side: THREE.DoubleSide,
+                        forceSinglePass: true,
+                        ...(dbg ? {color: 0xff00ff, wireframe: false} : {}),
+                    }),
+                ),
             ),
         );
         if (dbg) window.__npcDbgMat = solidMat;

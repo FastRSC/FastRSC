@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import type {ServerTransport} from "@world3d/sim/demoServer";
+import type {ServerTransport} from "@rsc-map-renderer/world3d/sim/demoServer.ts";
 import type {Command} from "../stock/model.ts";
 import {bankMoves, crossingCommands, type CrossingsFile, optionFor, unwearFor} from "./crossings.ts";
 import {CROSSINGS, type Recorded, recording, run, setup, World} from "./walkToWorld.ts";

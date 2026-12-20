@@ -106,6 +106,9 @@ final class Client implements AutoCloseable {
         private final java.util.ArrayDeque<Integer> lately = new java.util.ArrayDeque<>();
         private int packChanges;
         private boolean died;
+        /** The tile this player stood on when it was told it died: where what it held was dropped. */
+        private int diedX;
+        private int diedY;
 
         Seen(boolean notes) {
             this.notes = notes;
@@ -132,7 +135,11 @@ final class Client implements AutoCloseable {
                 }
                 case 99 -> lying(b);
                 case 53, 90, 123 -> packChanges++;
-                case 83 -> died = true;
+                case 83 -> {
+                    died = true;
+                    diedX = x;
+                    diedY = y;
+                }
                 case 89, 222 -> boxes.add(new String(b, 0, b.length > 0 && b[b.length - 1] == 10 ? b.length - 1 : b.length,
                         StandardCharsets.UTF_8));
                 case 131 -> {
@@ -261,6 +268,11 @@ final class Client implements AutoCloseable {
             return null;
         }
 
+        /** Whether an item of the id lies in view on the tile. */
+        synchronized boolean lying(int id, int x, int y) {
+            return lying.contains(new Lying(id, x, y));
+        }
+
         /** The first server message holding {@code text}, or null. */
         synchronized String heard(String text) {
             for (String m : messages) {
@@ -278,6 +290,14 @@ final class Client implements AutoCloseable {
 
         synchronized boolean died() {
             return died;
+        }
+
+        synchronized int diedX() {
+            return diedX;
+        }
+
+        synchronized int diedY() {
+            return diedY;
         }
 
         synchronized int packChanges() {

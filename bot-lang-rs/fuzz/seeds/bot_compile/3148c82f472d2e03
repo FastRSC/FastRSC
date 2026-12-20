@@ -1,0 +1,7 @@
+//@file scripts/main.ts
+import {level} from "../lib/level";
+export function onTick(): Action {
+    return bot.walk(level, 0);
+}
+//@file lib/level.ts
+export let level = 3;

@@ -3,7 +3,7 @@ import {test} from "node:test";
 import {fileURLToPath} from "node:url";
 import ts from "typescript";
 import {defFact} from "../lang/host.ts";
-import {defValue, isDef, type Value} from "../lang/run.ts";
+import {defValue, isDef, type Value} from "../lang/value.ts";
 import type {DefKind, Realm} from "../lang/api.ts";
 import {
     ITEM_CONSTANTS,
@@ -48,7 +48,7 @@ function checked() {
         noEmit: true,
         types: [],
     };
-    const program = ts.createProgram([probe, `${SCRIPTS}fastrsc.d.ts`], options, host);
+    const program = ts.createProgram([probe, `${SCRIPTS}bot.d.ts`], options, host);
     const diags = ts.getPreEmitDiagnostics(program).map((d) => ts.flattenDiagnosticMessageText(d.messageText, "\n"));
     assert.deepEqual(diags, []);
     const checker = program.getTypeChecker();

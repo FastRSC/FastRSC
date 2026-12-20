@@ -14,7 +14,7 @@ import {
     type SearchEntry,
     type SearchMarks,
     spawnsByIndex,
-} from "@world3d";
+} from "@rsc-map-renderer/world3d";
 import type {BotLive, MapEntity} from "./api";
 import {noop} from "./errors";
 

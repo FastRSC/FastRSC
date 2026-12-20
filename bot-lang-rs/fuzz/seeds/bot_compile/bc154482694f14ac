@@ -1,0 +1,3 @@
+export function onTick(): Action {
+    return bot.count(ItemId.DRAGON_WOODCUTTING_AXE) > 0 ? idle() : done();
+}

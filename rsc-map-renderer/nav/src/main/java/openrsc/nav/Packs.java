@@ -5,6 +5,7 @@ import it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
 import it.unimi.dsi.fastutil.ints.IntSets;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 import openrsc.bot.api.container.DelegatingInventory;
@@ -45,10 +46,26 @@ public final class Packs {
         return adjust(pack, Map.of(), fare, defs);
     }
 
-    /** {@code pack} with {@code grants} added and {@code debits} taken, per id, never below none. */
+    /**
+     * {@code pack} with {@code grants} added and {@code debits} taken, per id, never below none. A
+     * {@link Charge} among them leaves the pack as it is: the item that holds it stays.
+     */
     public static Inventory adjust(
             Inventory pack, Map<Integer, Long> grants, Map<Integer, Long> debits, ServerData defs) {
-        return grants.isEmpty() && debits.isEmpty() ? pack : new Adjusted(pack, grants, debits, defs);
+        Map<Integer, Long> g = itemsOf(grants);
+        Map<Integer, Long> d = itemsOf(debits);
+        return g.isEmpty() && d.isEmpty() ? pack : new Adjusted(pack, g, d, defs);
+    }
+
+    private static Map<Integer, Long> itemsOf(Map<Integer, Long> counts) {
+        for (int id : counts.keySet()) {
+            if (id < 0) {
+                Map<Integer, Long> out = new LinkedHashMap<>(counts);
+                out.keySet().removeIf(k -> k < 0);
+                return out;
+            }
+        }
+        return counts;
     }
 
     private static final class Applied extends DelegatingInventory {

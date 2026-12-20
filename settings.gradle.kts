@@ -1,8 +1,12 @@
 pluginManagement {
-    // rsc-map-renderer's build logic, for its npm-packages plugin (Node.js and the npm tasks) that the website's pages
-    // build with (web/frontend). A folder without it is refused below, by name.
-    settingsDir.resolve(providers.gradleProperty("fastrsc.mapRenderer").get()).resolve("build-logic")
-        .takeIf { it.isDirectory }?.let { includeBuild(it) }
+    // The map renderer's build logic (openrsc.java, and npm-packages: Node.js and the npm tasks every page builds with)
+    // and the bot's (openrsc.bot, openrsc.app, openrsc.source-checks).
+    includeBuild("rsc-map-renderer/build-logic")
+    if (file("hbj/build-logic").isDirectory) includeBuild("hbj/build-logic") { name = "bot-build-logic" }
+    repositories {
+        gradlePluginPortal()
+        mavenCentral()
+    }
 }
 
 // Where Gradle downloads a JDK that no installed one matches: the modules' Java 27 toolchain, IdleRSC's Java 21, and the
@@ -11,10 +15,27 @@ plugins {
     id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
 }
 
+// One build for the whole repository (docs/monorepo.md): fastrsc's projects, the map renderer's (rsc-map-renderer/) and
+// the bot's (hbj/), each at the root under its own name. The bot's are where hbj/ is: a fastrsc snapshot has no hbj/.
+val hbj = file("hbj/gradle/projects.settings.gradle.kts").isFile
+
 dependencyResolutionManagement {
     repositoriesMode = RepositoriesMode.FAIL_ON_PROJECT_REPOS
     repositories {
         mavenCentral()
+        // Node.js for the pages, which Gradle downloads from here (npm-packages).
+        ivy {
+            name = "Node.js"
+            setUrl("https://nodejs.org/dist/")
+            patternLayout { artifact("v[revision]/[artifact](-v[revision]-[classifier]).[ext]") }
+            metadataSources { artifact() }
+            content { includeModule("org.nodejs", "node") }
+        }
+    }
+    // The versions every project here takes: the map renderer's (libs), and the bot's own (bot).
+    versionCatalogs {
+        create("libs") { from(files("rsc-map-renderer/gradle/libs.versions.toml")) }
+        if (hbj) create("bot") { from(files("hbj/gradle/bot.versions.toml")) }
     }
 }
 
@@ -86,36 +107,24 @@ include(":bot-lang-rs")
 include(":sandbox")
 include(":sandbox:classlib")
 
-// The website's JVM (web: docs/deploy.md, The website), whose world map runs on rsc-map-renderer's live map and bake
-// libraries and compiles its viewer's and live map's pages, and bot-link, built from that
-// build's own folder: the vendored rsc-map-renderer/ (gradle.properties), or another checkout of it,
-// -Pfastrsc.mapRenderer=<a headless-bot-java checkout's rsc-map-renderer>. A check's runner
-// (docs/checks.md) has only the checkout: there, the vendored one.
-val mapRenderer = settingsDir.resolve(providers.gradleProperty("fastrsc.mapRenderer").get())
-require(mapRenderer.resolve("settings.gradle.kts").isFile && mapRenderer.resolve("live-map").isDirectory) {
-    "fastrsc.mapRenderer names $mapRenderer, which is not an rsc-map-renderer checkout"
+// The map renderer (rsc-map-renderer/README.md): its live map and bake libraries the website's JVM runs its world map on,
+// the viewer and live map pages it compiles, and bot-link.
+apply(from = "rsc-map-renderer/gradle/projects.settings.gradle.kts")
+// The bot (hbj/CLAUDE.md), and :hbj, its folder's own build script: what spans the bot's projects (its source checks, the
+// TeaVM compiles one at a time).
+if (hbj) {
+    apply(from = "hbj/gradle/projects.settings.gradle.kts")
+    include(":hbj")
 }
-includeBuild(mapRenderer)
-// Its versions, for what the web module takes of the map's libraries: the Spring Boot BOM, Jackson, logback and the
-// shadow plugin.
-dependencyResolutionManagement.versionCatalogs.create("map") {
-    from(files(mapRenderer.resolve("gradle/libs.versions.toml")))
-}
+
 // The world map's audiences, which each world's map hub runs and the website reads its worlds with
 // (docs/2026-11-24-world-map.md §7).
 include(":map")
 include(":realm-bake")
 project(":realm-bake").projectDir = file("tools/realm-bake")
 include(":web")
-// The website's pages, built with node, which Gradle downloads from here (npm-packages, rsc-map-renderer's).
+// The website's pages, built with Node.js (npm-packages).
 include(":web:frontend")
-dependencyResolutionManagement.repositories.ivy {
-    name = "Node.js"
-    setUrl("https://nodejs.org/dist/")
-    patternLayout { artifact("v[revision]/[artifact](-v[revision]-[classifier]).[ext]") }
-    metadataSources { artifact() }
-    content { includeModule("org.nodejs", "node") }
-}
 
 // The game clients (clients/README.md), built from their vendored sources in place: OpenRSC's desktop client and its
 // browser build (TeaVM), APOS, IdleRSC through its own Gradle build, and rsc-c and Plutonium with their own toolchains

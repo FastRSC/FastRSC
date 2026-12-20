@@ -2,6 +2,8 @@
 
 use bot_lang::text::js_num;
 
+use crate::types::Declared;
+
 /// A span in the source, in UTF-16 code units, as the lab's editor counts.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Span {
@@ -19,13 +21,27 @@ pub enum Lit {
 }
 
 pub enum Target {
-    Local { slot: u32, name: String },
-    Global { name: String },
+    Local {
+        slot: u32,
+        name: String,
+    },
+    /// A top-level variable of the program: its index in `Compiled::globals`, and its name.
+    Global {
+        g: u32,
+        name: String,
+    },
+    /// A list's item: `e[i]`.
+    Index {
+        e: Box<Node<Expr>>,
+        i: Box<Node<Expr>>,
+    },
 }
 
 pub enum Expr {
     Lit(Lit),
     Undef,
+    /// `memory`.
+    Memory,
     List(Vec<Node<Expr>>),
     Spread(Box<Node<Expr>>),
     Tmpl {
@@ -36,7 +52,9 @@ pub enum Expr {
         slot: u32,
         name: String,
     },
+    /// A top-level variable or constant of the program, its own file's or imported: its index and its name.
     Global {
+        g: u32,
         name: String,
     },
     Un {
@@ -53,10 +71,11 @@ pub enum Expr {
         t: Box<Node<Expr>>,
         f: Box<Node<Expr>>,
     },
+    /// A call of a function of the program: its index in `Compiled::fns`, and its name.
     Call {
+        f: u32,
         fun: String,
         args: Vec<Node<Expr>>,
-        imported: bool,
     },
     Cmd {
         fun: String,
@@ -126,20 +145,27 @@ pub struct Node<T> {
 
 pub struct Fn {
     pub span: Span,
+    /// Its file's index in `Compiled::files`: whose source the spans are in.
+    pub file: u32,
     pub name: String,
     pub acts: bool,
     pub params: Vec<String>,
     pub slots: u32,
     pub body: Vec<Node<Stmt>>,
-    pub library: bool,
-    pub exported: bool,
+    /// Each local's declared type, the parameters' first, where it is one src/types.rs knows.
+    pub slot_tys: Vec<Declared>,
+    /// The declared return type, where it is one src/types.rs knows.
+    pub ret: Declared,
 }
 
 pub struct Global {
     pub span: Span,
+    pub file: u32,
     pub name: String,
     pub mutable: bool,
     pub init: Node<Expr>,
+    /// The declared type, where it is one src/types.rs knows.
+    pub ty: Declared,
 }
 
 /// JSON as `JSON.stringify` writes it.
@@ -232,6 +258,7 @@ impl Json {
         let kind = match &e.k {
             Expr::Lit(_) => "lit",
             Expr::Undef => "undef",
+            Expr::Memory => "memory",
             Expr::List(_) => "list",
             Expr::Spread(_) => "spread",
             Expr::Tmpl { .. } => "tmpl",
@@ -261,7 +288,7 @@ impl Json {
                     Lit::Bool(b) => self.raw(if *b { "true" } else { "false" }),
                 }
             }
-            Expr::Undef => {}
+            Expr::Undef | Expr::Memory => {}
             Expr::List(items) => {
                 self.key("items");
                 self.exprs(items);
@@ -288,7 +315,9 @@ impl Json {
                 self.key("name");
                 self.str(name);
             }
-            Expr::Global { name } => {
+            Expr::Global { g, name } => {
+                self.key("g");
+                self.uint(*g);
                 self.key("name");
                 self.str(name);
             }
@@ -314,13 +343,13 @@ impl Json {
                 self.key("f");
                 self.expr(f);
             }
-            Expr::Call { fun, args, imported } => {
+            Expr::Call { f, fun, args } => {
+                self.key("f");
+                self.uint(*f);
                 self.key("fn");
                 self.str(fun);
                 self.key("args");
                 self.exprs(args);
-                self.key("imported");
-                self.raw(if *imported { "true" } else { "false" });
             }
             Expr::Cmd { fun, args } => {
                 self.key("fn");
@@ -428,9 +457,18 @@ impl Json {
                         self.key("name");
                         self.str(name);
                     }
-                    Target::Global { name } => {
-                        self.raw("{\"k\":\"global\",\"name\":");
+                    Target::Global { g, name } => {
+                        self.raw("{\"k\":\"global\",\"g\":");
+                        self.uint(*g);
+                        self.key("name");
                         self.str(name);
+                    }
+                    Target::Index { e, i } => {
+                        self.raw("{\"k\":\"index\"");
+                        self.key("e");
+                        self.expr(e);
+                        self.key("i");
+                        self.expr(i);
                     }
                 }
                 self.raw("}");
@@ -490,6 +528,8 @@ impl Json {
 
     pub fn global(&mut self, g: &Global) {
         self.open(g.span, None);
+        self.key("file");
+        self.uint(g.file);
         self.key("name");
         self.str(&g.name);
         self.key("mutable");
@@ -501,6 +541,8 @@ impl Json {
 
     pub fn fun(&mut self, f: &Fn) {
         self.open(f.span, None);
+        self.key("file");
+        self.uint(f.file);
         self.key("name");
         self.str(&f.name);
         self.key("acts");
@@ -511,10 +553,6 @@ impl Json {
         self.uint(f.slots);
         self.key("body");
         self.stmts(&f.body);
-        self.key("library");
-        self.raw(if f.library { "true" } else { "false" });
-        self.key("exported");
-        self.raw(if f.exported { "true" } else { "false" });
         self.raw("}");
     }
 }

@@ -159,14 +159,19 @@ public final class Berth {
      * @see <a href="https://gitlab.com/openrsc/openrsc/-/blob/df86308af/server/src/com/openrsc/server/model/entity/Entity.java#L62">Entity.withinRange</a>
      */
     public static int aggroRadius(@Nullable NpcDef d) {
+        return aggroRadius(d, Yield.AGGRO_RANGE);
+    }
+
+    /** {@link #aggroRadius(NpcDef)} on a world whose {@code aggro_range} is {@code aggroRange}. */
+    public static int aggroRadius(@Nullable NpcDef d, int aggroRange) {
         if (d == null) {
-            return Yield.AGGRO_RANGE;
+            return aggroRange;
         }
         return switch (NpcId.getById(d.id())) {
             case BANDIT_AGGRESSIVE -> 2;
             case BLACK_KNIGHT -> 10;
             case UNDEADONE -> 3;
-            default -> Yield.AGGRO_RANGE;
+            default -> aggroRange;
         };
     }
 

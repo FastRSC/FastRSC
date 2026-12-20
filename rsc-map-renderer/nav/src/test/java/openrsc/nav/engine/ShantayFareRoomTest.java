@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
@@ -97,25 +98,32 @@ class ShantayFareRoomTest {
     }
 
     @Test
-    void a_pass_aboard_is_no_fare() {
+    void a_pass_aboard_takes_the_gate_alone_and_spends_it() {
         Route route = planned(account(28, 0, true), logs(28));
-        Route.Hop buy = buy(route);
-        assertNotNull(buy, "the crossing, on coins: " + route);
-        assertEquals(Map.of(COINS, 6L), buy.fare(), route.toString());
-        assertTrue(
-                route.steps().stream()
-                        .noneMatch(s -> s instanceof Route.Hop h && h.fare().containsKey(PASS)),
-                "nothing spends the pass aboard: " + route);
+        assertNull(buy(route), "no pass bought with one aboard: " + route);
+        Route.Hop gate = hop(route, "SHANTAY_PASS_INTO_DESERT#pass");
+        assertNotNull(gate, "the gate alone: " + route);
+        assertEquals(Map.of(PASS, 1L), gate.fare(), route.toString());
+        assertEquals(0, arrival(route).pack().count(PASS), route.toString());
     }
 
     @Test
-    void the_crossing_is_one_arm_funded_from_coins() {
+    void the_buy_arm_is_funded_from_coins_and_the_pass_arm_spends_a_carried_pass() {
         List<openrsc.nav.Transport> arms =
                 openrsc.nav.transports.ShantayPassTransport.forWorld(RealDefs.serverData(), "SHANTAY_PASS_INTO_DESERT");
-        assertEquals(1, arms.size(), arms.toString());
+        assertEquals(
+                List.of("buy", "pass"),
+                arms.stream().map(openrsc.nav.Transport::arm).toList());
         for (Fact f : arms.get(0).prereq().facts()) {
-            assertFalse(f.itemId() == PASS && f.kind() != Fact.Kind.ROOM_FOR, "no gate reads a carried pass: " + f);
+            assertFalse(f.itemId() == PASS && f.kind() != Fact.Kind.ROOM_FOR, "the buy reads no carried pass: " + f);
         }
+        assertEquals(
+                List.of(Fact.carriedAtLeast(PASS, 1)),
+                List.of(arms.get(1).prereq().facts()));
+        assertTrue(
+                arms.get(1).fares().stream()
+                        .allMatch(f -> f.spent().id() == PASS && f.spent().count() == 1),
+                arms.get(1).fares().toString());
     }
 
     @Test
@@ -332,8 +340,12 @@ class ShantayFareRoomTest {
     }
 
     private static @Nullable Route.Hop buy(Route route) {
+        return hop(route, "SHANTAY_PASS_INTO_DESERT#buy");
+    }
+
+    private static @Nullable Route.Hop hop(Route route, String transport) {
         for (Route.Step s : route.steps()) {
-            if (s instanceof Route.Hop h && h.transport().equals("SHANTAY_PASS_INTO_DESERT#buy")) {
+            if (s instanceof Route.Hop h && h.transport().equals(transport)) {
                 return h;
             }
         }

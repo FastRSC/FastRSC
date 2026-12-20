@@ -45,6 +45,13 @@ public final class WorldProfile {
         DEATH_ISLAND("death_island"),
         OPENPK_POINTS("want_openpk_points"),
         PK_BOTS("want_pk_bots"),
+        /**
+         * Players with PK mode on may attack each other anywhere, and the wilderness level plays no part: the world
+         * has no wilderness.
+         *
+         * @see <a href="https://gitlab.com/openrsc/openrsc/-/blob/df86308af/server/src/com/openrsc/server/model/entity/player/Player.java#L891">Player.checkAttack</a>
+         */
+        PK_MODE("uses_pk_mode"),
         AUCTION_NPCS("spawn_auction_npcs"),
         IRONMAN_NPCS("spawn_iron_man_npcs"),
         ESTERS_BUNNIES("esters_bunnies"),

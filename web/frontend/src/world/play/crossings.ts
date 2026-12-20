@@ -1,9 +1,9 @@
 // What Walk to sends to take a crossing or make a bank stop, as the session proxy's map walk sends it (rsc-map-renderer
 // session-proxy-core MapWalk.java, Crossing.java, BankVisit.java and Menus.java, and nav TransportClick.java and
-// WalkSession.java), from what the realm's bake says of each (api/nav/crossings.json, fastrsc tools/realm-bake
-// Crossings.java) beside nav-web's own list of them (`serverTransports`).
+// WalkSession.java), from what the realm's walker file says of each (api/nav/<realm>.walk, read by walkFile.ts) beside
+// nav-web's own list of them (`serverTransports`).
 
-import type {ServerTransport} from "@world3d/sim/demoServer";
+import type {ServerTransport} from "@rsc-map-renderer/world3d/sim/demoServer.ts";
 import type {HeldItem} from "../own/client.ts";
 import type {Npc} from "../own/view.ts";
 import type {Command} from "../stock/model.ts";
@@ -41,7 +41,30 @@ export interface BankSpec {
     staff: {index: number; id: number}[];
 }
 
-/** The realm bake's `api/nav/crossings.json`. */
+/**
+ * How a crossing is taken (EngageSpec), as nav-web's `serverTransports` says it, for a walk planned without nav-web: its
+ * target, scenery or a boundary by tile with the objects that answer it, NPCs by spawn index, or the player; its action;
+ * and the items its gate wants worn. -1 for a field it has none of.
+ */
+export interface Engage {
+    k: "obj" | "wall" | "npc" | "self";
+    x: number;
+    z: number;
+    dir: number;
+    ids: number[];
+    npcs: number[];
+    /**
+     * A click on the target's command `cmd`, an NPC's command `cmd`, `item` used on it (-1 the best cutter), `item`'s
+     * own command, or spell `spell` cast.
+     */
+    act: "click" | "npcCommand" | "use" | "cmd" | "cast";
+    cmd: number;
+    item: number;
+    spell: number;
+    wears: number[];
+}
+
+/** What the realm's walker file says of its crossings and bank stops (walkFile.ts `crossingsOf`). */
 export interface CrossingsFile {
     crossings: Record<string, CrossingSpec>;
     knife: number;
@@ -49,6 +72,12 @@ export interface CrossingsFile {
     banks: BankSpec[];
     /** By a kind of fact that refuses notes, the items whose notes it refuses. */
     noteBans: Record<string, number[]>;
+    /** By name, how each crossing the walk can take is taken. */
+    engage: Record<string, Engage>;
+    /** By a kind of fact that refuses carried gear, the items it refuses carried unnoted. */
+    banned: Record<string, number[]>;
+    /** The foods whose carrying lets a Hits gate read the base level (nav Meals). */
+    meals: number[];
 }
 
 /** What the crossings read of the character's client: an {@link OwnView}'s parts. */
@@ -109,7 +138,7 @@ interface Picked {
 const PACK_SLOTS = 30;
 
 /** The item a crossing uses (EngageSpec.ItemSelector.pickFrom): its own, or the best cutter carried. */
-export function pickItem(view: CrossingView, item: number, cutter: boolean, file: CrossingsFile): Picked | null {
+function pickItem(view: CrossingView, item: number, cutter: boolean, file: CrossingsFile): Picked | null {
     const pack = view.client.inventory;
     const worn = [...view.client.equipment.entries()];
     const find = (id: (i: number) => boolean): Picked | null => {

@@ -1,23 +1,19 @@
 // The library's moveOn in a fight, after the world's warning to stand still no longer: by the world's rules, it steps out
 // of the fight where the fight's ticks count towards the logout, and fights on where they do not.
 import assert from "node:assert/strict";
-import {readFileSync} from "node:fs";
 import {SKILLS} from "../gamedata/index.ts";
 import {REALMS, type Realm} from "../lang/api.ts";
-import {compile} from "../lang/compiler.ts";
+import {compileModules} from "../lang/compiler.ts";
 import {hostOf} from "../lang/host.ts";
 import type {Compiled} from "../lang/ir.ts";
-import {start} from "../lang/run.ts";
+import {start} from "../lang/machine.ts";
 import {clientView} from "./facts.ts";
 import type {LabBot, Script} from "./lab.ts";
 import {bootLabWorld, worldTest} from "./nodeWorld.ts";
 import {MUGGER, Stage} from "./stage.ts";
 
-const LIB = (() => {
-    const r = compile(readFileSync(new URL("../scripts/library.ts", import.meta.url), "utf8"), null);
-    if (!r.ok) assert.fail(r.errors.map((e) => e.message).join("\n"));
-    return r.program;
-})();
+/** `src` compiled as a script alone. */
+const alone = (src: string) => compileModules(new Map([["script.ts", src]]), "script.ts");
 
 /** Stands where it is, fighting back, and leaves a fight only as moveOn says. */
 const STANDER = `import {moveOn} from "@fastrsc/library";
@@ -42,13 +38,12 @@ const MONK_OF_ZAMORAK = 140;
 const skill = (name: (typeof SKILLS)[number]) => SKILLS.indexOf(name);
 
 function scriptOf(src: string, b: LabBot): Script {
-    const r = compile(src, LIB);
+    const r = alone(src);
     if (!r.ok) assert.fail(r.errors.map((e) => e.message).join("\n"));
     const program: Compiled = r.program;
     return {
         program,
-        library: LIB,
-        ...start(program, LIB, hostOf(clientView(b.client, b.refs, b.followed), b.client.realm)),
+        ...start(program, hostOf(clientView(b.client, b.refs, b.followed), b.client.realm)),
     };
 }
 
@@ -92,7 +87,7 @@ async function warnedFight(realm: Realm, src: string, npc: number, radius: numbe
         let warned = NaN;
         for (let i = 0; i < 3000 && Number.isNaN(warned); i++) {
             await step();
-            warned = view().me("heardAt", [WARNING]) as number;
+            warned = (view().me("heardAt", [WARNING]) as {tick: number} | undefined)?.tick ?? NaN;
         }
         assert.ok(!Number.isNaN(warned), "warned");
         const lead = warned + idleTimeOut - LEAD_MS / tickMs;

@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import type {MapEntity, WorldPools} from "@livemap";
+import type {MapEntity, WorldPools} from "@rsc-map-renderer/livemap";
 import {
     BakedPlaces,
     chatBoxLines,

@@ -1,6 +1,7 @@
 // A lab bot's game client: a real session on the world, logged in with the custom client's login, its stream read as
 // the site's client reads a character's own (world/own), its region and collision kept as the stock client keeps them
 // (play/clientWorld.ts), and its commands sent as the stock client's packets (play/encode.ts).
+import type {ViewTables} from "./viewTables.ts";
 import {stripRscMarkup} from "../../../../../../rsc-map-renderer/viewer/src/rscMarkup.ts";
 import {itemLookup, type Message} from "../../../world/own/client.ts";
 import {decodeCustom} from "../../../world/own/custom.ts";
@@ -8,6 +9,7 @@ import {OwnView, VIEW_CUSTOM} from "../../../world/own/view.ts";
 import {ClientWorld} from "../../../world/play/clientWorld.ts";
 import type {Collision} from "../../../world/play/collision.ts";
 import {ClientSide, encodeCommand} from "../../../world/play/encode.ts";
+import {Conversation} from "./dialog.ts";
 import {shopPrice} from "../../../world/stock/shop.ts";
 import {emptyModel, type ClientFlags, type Command, type GuiModel, type ItemInfo} from "../../../world/stock/model.ts";
 import {item as itemData} from "../gamedata/index.ts";
@@ -120,6 +122,46 @@ export interface Heard {
  */
 const GLOBAL = /^Global\$(?:\[(?:Admin|Mod|Event|Pmod)\])?\[([^\]]*)\]: /;
 
+/** The most texts asked for whose last line is kept (`LastHeard`): past it all are looked for afresh. */
+const HEARD_WITH = 256;
+
+/**
+ * The latest line with a text, of a list that keeps the latest lines heard: asked again for a text, it looks only
+ * through the lines added since, and answers as a look through the whole list would.
+ */
+export class LastHeard {
+    /** The lines ever added to the list. */
+    private total = 0;
+    /** By a text asked for: the last line with it, by its number among all added, as of `total` added. */
+    private readonly with = new Map<string, {total: number; line: number; tick: number}>();
+
+    /** `n` lines were added to the list's end; its oldest may be gone. */
+    added(n: number): void {
+        this.total += n;
+    }
+
+    /** The tick of the latest of `heard` with `want`, in lower case, in its text, any case; NaN for none. */
+    at(heard: readonly {text: string; tick: number}[], want: string): number {
+        let e = this.with.get(want);
+        const kept = heard.length;
+        if (e === undefined) {
+            if (this.with.size >= HEARD_WITH) this.with.clear();
+            e = {total: this.total - kept, line: -1, tick: NaN};
+            this.with.set(want, e);
+        }
+        const fresh = Math.min(kept, this.total - e.total);
+        for (let i = kept - 1; i >= kept - fresh; i--) {
+            if (heard[i].text.toLowerCase().includes(want)) {
+                e.line = this.total - kept + i;
+                e.tick = heard[i].tick;
+                break;
+            }
+        }
+        e.total = this.total;
+        return e.line >= this.total - kept ? e.tick : NaN;
+    }
+}
+
 /** A line as heard: who said it, and its text without the codes the client draws as colours. */
 export function heardOf(m: Message, tick: number): Heard {
     const text = stripRscMarkup(m.text);
@@ -144,11 +186,16 @@ export class LabClient {
     private readonly side = new ClientSide();
     /** The client's ticks since its login. */
     tick = 0;
+    /** Counts what the world wrote to it, a tick's or between ticks: its view changes only as this does. */
+    received = 0;
+    /** The tables of what its world's bots see, shared by them (viewTables.ts); its own alone where null. */
+    tables: ViewTables | null = null;
     /**
      * The server's lines shown, the latest 200, oldest first; every line this tick, players' too, with those written
      * between ticks since; and the lines of the last read alone.
      */
     readonly heard: Heard[] = [];
+    private readonly heardWith = new LastHeard();
     heardNow: Heard[] = [];
     heardLast: Heard[] = [];
     private lastShown: Message | null = null;
@@ -159,6 +206,14 @@ export class LabClient {
     private shopWasOpen = false;
     /** The bank as last seen open; null when it never was. */
     bankSeen: Map<number, number> | null = null;
+    /** The conversation as the walker reads it. */
+    readonly conversation: Conversation;
+    /** The menu and message box last noted, and this tick's NPC lines noted so far. */
+    private menuSeen: readonly string[] | null = null;
+    private boxSeen: unknown = null;
+    private linesNoted = 0;
+    /** The tick of the last line shown, a player's or the server's. */
+    lastHeardAt = -1;
 
     constructor(
         name: string,
@@ -174,6 +229,7 @@ export class LabClient {
         this.flags = flags;
         this.traits = traits;
         this.collision = collision;
+        this.conversation = new Conversation(traits.tickMs);
     }
 
     get loggedIn(): boolean {
@@ -197,7 +253,8 @@ export class LabClient {
             });
             for (const op of STATE_OPS) v.stateOps.set(op, op);
             v.setItems(itemsOf(this.realm));
-            const w = new ClientWorld(this.collision, this.flags.movePerFrame);
+            // No screens of the stock client's own: none holds the world back from a bot (ClientWorld.screens).
+            const w = new ClientWorld(this.collision, this.flags.movePerFrame, false);
             w.follow(v);
             // The character's own index comes in the area packet, which the view leaves to the client's world.
             const world = v.onPacket;
@@ -212,10 +269,13 @@ export class LabClient {
         if (v === null) return;
         v.apply(b, decodeCustom);
         this.tick++;
+        this.received++;
         for (let i = 0; i < frames; i++) this.world?.update();
         this.heardNow = [];
+        this.linesNoted = 0;
         this.noteMessages(v);
         this.noteWindows(v);
+        this.noteConversation(v);
     }
 
     /**
@@ -228,9 +288,16 @@ export class LabClient {
         const v = this.view;
         if (v === null) throw new Error(`${this.name}: bytes between ticks before its login's answer`);
         v.applyBetweenTicks(bytes, decodeCustom);
+        this.received++;
         this.world?.readQueued();
         this.noteMessages(v);
         this.noteWindows(v);
+        this.noteConversation(v);
+    }
+
+    /** The tick of the latest of `heard` with `want`, in lower case, in its text, any case; NaN for none. */
+    heardAt(want: string): number {
+        return this.heardWith.at(this.heard, want);
     }
 
     private noteMessages(v: OwnView): void {
@@ -238,9 +305,32 @@ export class LabClient {
         const from = this.lastShown === null ? 0 : all.lastIndexOf(this.lastShown) + 1;
         this.heardLast = all.slice(from).map((m) => heardOf(m, this.tick));
         this.heardNow.push(...this.heardLast);
+        const before = this.heard.length;
         this.heard.push(...this.heardLast.filter((h) => h.from === null));
+        this.heardWith.added(this.heard.length - before);
+        if (this.heardLast.length > 0) this.lastHeardAt = this.tick;
+        for (const h of this.heardLast) if (h.from === null) this.conversation.serverSaid(h.text, this.tick);
         if (this.heard.length > 200) this.heard.splice(0, this.heard.length - 200);
         this.lastShown = all.at(-1) ?? null;
+    }
+
+    /** A menu or message box opened or a menu closed, and the NPCs' lines to the bot, this read. */
+    private noteConversation(v: OwnView): void {
+        const c = v.client;
+        // An NPC's line before its menu, as the server sends them, names the menu's NPC.
+        for (const l of v.lines.slice(this.linesNoted)) {
+            if (l.npc && l.to === v.self.index) this.conversation.npcSaid(l.index, this.tick);
+        }
+        this.linesNoted = v.lines.length;
+        if (c.menu !== this.menuSeen) {
+            if (c.menu) this.conversation.menuOpened(this.tick);
+            else this.conversation.menuClosed();
+            this.menuSeen = c.menu;
+        }
+        if (c.box !== this.boxSeen) {
+            if (c.box) this.conversation.boxOpened(this.tick);
+            this.boxSeen = c.box;
+        }
     }
 
     private noteWindows(v: OwnView): void {
@@ -302,5 +392,10 @@ export class LabClient {
         const m = this.model();
         if (m === null) return null;
         return encodeCommand(c, {model: m, side: this.side});
+    }
+
+    /** `c` sent, as the conversation reads it. */
+    sent(c: Command): void {
+        this.conversation.sent(c, this.tick);
     }
 }

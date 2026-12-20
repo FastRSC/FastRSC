@@ -1,7 +1,7 @@
 import {Fragment, useMemo} from "react";
 import L from "leaflet";
 import {Pane, Rectangle, Tooltip} from "react-leaflet";
-import {markLabel, type SearchEntry, type SearchMarks} from "@world3d";
+import {markLabel, type SearchEntry, type SearchMarks} from "@rsc-map-renderer/world3d";
 
 // Every match is a canvas outline: one letter can match thousands of tiles.
 const MATCH_RENDERER = L.canvas({pane: "searchMarksPane", padding: 0.5});

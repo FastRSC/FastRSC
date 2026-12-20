@@ -4,18 +4,30 @@
 //     node src/sdk/local.ts --bake radium=<Radium's bake folder> --bake kimchi=<Kimchi's> [--port 4873]
 //     npm create @fastrsc/bot@latest my-bots --registry http://127.0.0.1:4873
 //
-// The packages need nothing outside @fastrsc, so the registry serves only theirs; nothing is published anywhere else.
+// It builds what the page's bundle takes from Gradle first, so the page is this checkout's. The packages need nothing
+// outside @fastrsc, so the registry serves only theirs; nothing is published anywhere else.
 // The page runs each realm's world and draws it from the realm's map bake (docs/deploy.md, Baking the map): the bake's
 // folder, whose bake.json names the bake, served under /<realm> and listed in the page's realms.json.
 
 import {spawnSync} from "node:child_process";
 import {createHash} from "node:crypto";
-import {chmodSync, copyFileSync, cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync} from "node:fs";
+import {
+    chmodSync,
+    copyFileSync,
+    cpSync,
+    existsSync,
+    mkdirSync,
+    readdirSync,
+    readFileSync,
+    rmSync,
+    writeFileSync,
+} from "node:fs";
 import {createServer} from "node:http";
 import type {AddressInfo} from "node:net";
 import {join} from "node:path";
 import {fileURLToPath} from "node:url";
 import ts from "typescript";
+import {checkWalkFiles, walkerModule} from "../lab/bots/game/walker.ts";
 import {REALMS, type Realm} from "../lab/bots/lang/api.ts";
 
 const FRONTEND = fileURLToPath(new URL("../../", import.meta.url));
@@ -32,8 +44,26 @@ const COMMON = {version: VERSION, license: "SEE LICENSE IN LICENSE", type: "modu
 /** The realms' map bakes, by realm: a bake's folder, whose bake.json names the bake. */
 export type Bakes = Partial<Record<Realm, string>>;
 
-function run(cmd: string, args: string[], env: Record<string, string> = {}) {
-    const r = spawnSync(cmd, args, {cwd: FRONTEND, stdio: "inherit", env: {...process.env, ...env}});
+/** What the page boots a realm's world from, in its bake's api/lab/ (docs/deploy.md). */
+const LAB_FILES = ["world.json", "world.wasm", "world-runtime.js", "world.bundle"];
+
+/** The api/ folder of the bake `folder`'s bake.json names, `realm`'s; refused without the lab's world in it. */
+export function bakeApi(realm: Realm, folder: string): string {
+    const named = join(folder, "bake.json");
+    if (!existsSync(named)) throw new Error(`--bake ${realm}=${folder}: not a bake folder, it has no bake.json`);
+    const {hash} = JSON.parse(readFileSync(named, "utf8")) as {hash: string};
+    const api = join(folder, hash, "api");
+    const missing = LAB_FILES.filter((f) => !existsSync(join(api, "lab", f)));
+    if (missing.length > 0)
+        throw new Error(
+            `--bake ${realm}=${folder}: its bake ${hash} has no ${missing.map((f) => `api/lab/${f}`).join(", ")}, ` +
+                `which the page runs ${realm}'s world from: bake it with :realm-bake (docs/deploy.md)`,
+        );
+    return api;
+}
+
+function run(cmd: string, args: string[], env: Record<string, string> = {}, cwd = FRONTEND) {
+    const r = spawnSync(cmd, args, {cwd, stdio: "inherit", env: {...process.env, ...env}});
     if (r.status !== 0) throw new Error(`${cmd} ${args.join(" ")} failed`);
 }
 
@@ -57,20 +87,56 @@ function write(dir: string, pkg: Json) {
 }
 
 /**
+ * What the page's bundle takes from Gradle, built from this checkout as it is: the compiler and the walker for
+ * WebAssembly, the stock assets, the renderer's whereabouts.
+ */
+const BUNDLE_INPUTS = ["renderer", "stockAssets", "compilerWasm", "walkerWasm"].map((t) => `:web:frontend:${t}`);
+
+/**
+ * Refused when the page's walker does not read `realm`'s walker file and the hosted planner's files of it in its bake's
+ * `api` (`checkWalkFiles`). A bake without the planner's files has no routes for its bots, and nothing to check.
+ */
+async function checkWalker(realm: Realm, folder: string, api: string): Promise<void> {
+    const walker = await walkerModule();
+    if (walker === null) return;
+    const part = (name: string) => join(api, "nav", `${realm}.${name}`);
+    if (!["cut", "edges", "lbl", "paid", "sitelist"].every((p) => existsSync(part(p)))) return;
+    const read = (name: string) => new Uint8Array(readFileSync(part(name)));
+    try {
+        checkWalkFiles(walker, {
+            walk: read("walk"),
+            cut: read("cut"),
+            edges: read("edges"),
+            labels: read("lbl"),
+            paid: read("paid"),
+            sites: read("sitelist"),
+        });
+    } catch (e) {
+        throw new Error(
+            `--bake ${realm}=${folder}: ${e instanceof Error ? e.message : String(e)}: the page's walker ` +
+                `(target/walker) is not the one the bake's files are for`,
+            {cause: e},
+        );
+    }
+}
+
+/**
  * @fastrsc/bot: the API, built into every script (both realms' defs), the scripts' tsconfig, and `fastrsc run` with the
  * lab's page.
  */
-function bot(dir: string, bakes: Bakes) {
+async function bot(dir: string, bakes: Bakes) {
+    const apis = REALMS.flatMap((realm) => {
+        const bake = bakes[realm];
+        return bake === undefined ? [] : [[realm, bake, bakeApi(realm, bake)] as const];
+    });
+    for (const [realm, folder, api] of apis) await checkWalker(realm, folder, api);
     run(process.execPath, ["node_modules/vite/bin/vite.js", "build", "--logLevel", "warn", "--sourcemap", "false"], {
         PAGE: "run",
         STATIC_OUT: join(dir, "page"),
     });
     const roots: Bakes = {};
-    for (const realm of REALMS) {
-        const bake = bakes[realm];
-        if (bake === undefined) continue;
-        const {hash} = JSON.parse(readFileSync(join(bake, "bake.json"), "utf8")) as {hash: string};
-        cpSync(join(bake, hash, "api"), join(dir, "page", realm, "api"), {
+    for (const [realm, , api] of apis) {
+        cpSync(api, join(dir, "page", realm, "api"), {
             recursive: true,
             filter: (f) => !f.endsWith(".gz"),
         });
@@ -79,9 +145,10 @@ function bot(dir: string, bakes: Bakes) {
     writeFileSync(join(dir, "page/realms.json"), `${JSON.stringify(roots)}\n`);
     mkdirSync(join(dir, "bin"));
     transpile("serve", join(dir, "bin"));
+    transpile("paths", join(dir, "bin"));
     transpile("fastrsc", join(dir, "bin"));
-    copyFileSync(join(SCRIPTS, "fastrsc.d.ts"), join(dir, "index.d.ts"));
-    for (const f of ["kind.d.ts", "language.d.ts"]) copyFileSync(join(SCRIPTS, f), join(dir, f));
+    for (const f of ["bot.d.ts", "language.d.ts", "config.d.ts", "kimchi.d.ts"])
+        copyFileSync(join(SCRIPTS, f), join(dir, f));
     cpSync(join(SCRIPTS, "defs"), join(dir, "defs"), {recursive: true});
     // The lab's own tsconfig for scripts, with the library found as installed and the API built in.
     const lab = ts.parseConfigFileTextToJson("tsconfig.json", readFileSync(join(SCRIPTS, "tsconfig.json"), "utf8"));
@@ -89,13 +156,13 @@ function bot(dir: string, bakes: Bakes) {
     delete config.compilerOptions.paths;
     writeFileSync(
         join(dir, "tsconfig.json"),
-        `${JSON.stringify({compilerOptions: config.compilerOptions, files: ["./index.d.ts"]}, null, 2)}\n`,
+        `${JSON.stringify({compilerOptions: config.compilerOptions, files: ["./bot.d.ts"]}, null, 2)}\n`,
     );
     write(dir, {
         name: "@fastrsc/bot",
         ...COMMON,
         description: "FastRSC bot scripts: the bot API, built in, and `fastrsc run`, the lab on a folder of them.",
-        types: "./index.d.ts",
+        types: "./bot.d.ts",
         bin: {fastrsc: "./bin/fastrsc.js"},
     });
 }
@@ -131,8 +198,11 @@ interface Packed {
     file: string;
 }
 
-/** The packages, built into `out` (emptied first) and packed, the page running the realms of `bakes`. */
-export function pack(out: string, bakes: Bakes): Map<string, Packed> {
+/**
+ * The packages, built into `out` (emptied first) and packed, the page running the realms of `bakes`; the page's bundle
+ * from what target/ holds (`BUNDLE_INPUTS`).
+ */
+export async function pack(out: string, bakes: Bakes): Promise<Map<string, Packed>> {
     rmSync(out, {recursive: true, force: true});
     const tarballs = join(out, "tarballs");
     mkdirSync(tarballs, {recursive: true});
@@ -144,7 +214,7 @@ export function pack(out: string, bakes: Bakes): Map<string, Packed> {
     ] as const) {
         const at = join(out, dir);
         mkdirSync(at);
-        build(at);
+        await build(at);
         const before = new Set(readdirSync(tarballs));
         run("npm", ["pack", at, "--pack-destination", tarballs, "--silent"]);
         const file = readdirSync(tarballs).find((f) => !before.has(f));
@@ -219,7 +289,15 @@ function bakesOf(args: string[]): Bakes {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const at = process.argv.indexOf("--port");
     const port = at < 0 ? 4873 : Number(process.argv[at + 1]);
-    const packed = pack(join(FRONTEND, "target/sdk"), bakesOf(process.argv));
+    const bakes = bakesOf(process.argv);
+    // Under the build lock this machine's Gradle runs take, one at a time.
+    run(
+        "flock",
+        ["/tmp/headless-bot-java-build.lock", "./gradlew", "-q", ...BUNDLE_INPUTS],
+        {},
+        join(FRONTEND, "../.."),
+    );
+    const packed = await pack(join(FRONTEND, "target/sdk"), bakes);
     const {url} = await registry(packed, port);
     console.log(`
 ${[...packed.keys()].join(", ")} ${VERSION} on ${url}. Try them:

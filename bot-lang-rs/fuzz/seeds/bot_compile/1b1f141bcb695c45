@@ -1,0 +1,14 @@
+//@file scripts/main.ts
+import {A} from "../lib/a";
+export function onTick(): Action {
+    return bot.walk(A, 0);
+}
+//@file lib/a.ts
+import {B} from "./b";
+export const A = B + 1;
+//@file lib/b.ts
+import {A} from "./a";
+export const B = 2;
+export function both(): number {
+    return A + B;
+}

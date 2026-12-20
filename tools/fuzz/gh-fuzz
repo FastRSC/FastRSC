@@ -54,11 +54,15 @@ nightly() {
   sed -n 's/^  NIGHTLY: *//p' "$wf" | head -1
 }
 
-# files_digest <top> <project>: the digest of a project's files (launcher-rs, bot-lang-rs) the workflow records (its
-# step `The tree`): the tracked ones and the untracked ones that are not ignored, as a lab run sends them.
+# files_digest <top> <project> <lab>: the digest of a project's files (launcher-rs, bot-lang-rs) the workflow records
+# (its step `The tree`): the tracked ones and the untracked ones that are not ignored. A submodule (bot-lang-rs/walk),
+# which git lists as one path, is its own such files in a lab run's tree (lab=1, as send_tree sends them) and no file of
+# GitHub's main, which has no private submodule.
 files_digest() {
-  (cd "$1" && git ls-files -co --exclude-standard -z "$2" | LC_ALL=C sort -z | xargs -0 sha256sum |
-    sha256sum | cut -d' ' -f1)
+  (cd "$1" && git ls-files -co --exclude-standard -z "$2" | while IFS= read -r -d '' f; do
+    if [ ! -d "$f" ]; then printf '%s\0' "$f"
+    elif [ "$3" = 1 ]; then git -C "$f" ls-files -co --exclude-standard -z | sed -z "s|^|$f/|"; fi
+  done | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
 }
 
 # crate_of <top> <target>: the crate whose Cargo.toml names the target, as a path under <top>; none when none does.
@@ -202,7 +206,7 @@ fetch() {
     local project want have
     project=${crate%%/*}
     want=$(sed -n "s/^files $project //p" "$d/logs/meta" 2>/dev/null || true)
-    have=$(files_digest "$top" "$project")
+    have=$(files_digest "$top" "$project" "$(grep -c '^source ' "$d/logs/meta" 2>/dev/null || true)")
     [ "$want" = "$have" ] || echo "  this checkout's $project differs from the run's ($(sed -n 's/^\(lab\|source\|commit\) /\1 /p' "$d/logs/meta" | tr '\n' ' ')): its build minimises"
     if [[ " ${built[*]} " != *" $target "* ]]; then
       rustup toolchain list | grep -q "^$(nightly)" || rustup toolchain install "$(nightly)" --profile minimal > /dev/null 2>&1 ||

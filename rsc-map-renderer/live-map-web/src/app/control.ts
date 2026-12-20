@@ -1,4 +1,4 @@
-import type {EnginePlanStep, InteractAction, NavPolicy, PlanLoadoutInput} from "@world3d";
+import type {EnginePlanStep, InteractAction, NavPolicy, PlanLoadoutInput} from "@rsc-map-renderer/world3d";
 import type {BankMove, DuelMove, TradeMove} from "../api";
 
 /** What the proxy's map may offer: the browser game client on a session. */

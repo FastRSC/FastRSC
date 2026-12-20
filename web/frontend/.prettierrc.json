@@ -2,5 +2,8 @@
   "printWidth": 120,
   "tabWidth": 4,
   "bracketSpacing": false,
-  "overrides": [{"files": "*.json", "options": {"tabWidth": 2}}]
+  "overrides": [
+    {"files": "*.json", "options": {"tabWidth": 2}},
+    {"files": "src/lab/bots/scripts/**", "options": {"printWidth": 80, "plugins": ["./src/lab/bots/lang/chains.ts"]}}
+  ]
 }

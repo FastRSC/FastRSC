@@ -2,6 +2,7 @@ package openrsc.nav.transports;
 
 import static openrsc.nav.transports.spec.Rows.level;
 
+import java.util.ArrayList;
 import java.util.List;
 import openrsc.bot.api.container.Inventory;
 import openrsc.bot.api.eligibility.AccountFacts;
@@ -19,11 +20,12 @@ import openrsc.nav.eligibility.Prereq;
 
 /**
  * The Underground Pass old bridge, brought down with a lit arrow, as one crossing from Koftik's floor
- * to the far side, played by a hand-written script. Its fare is {@link #LIT_ARROWS} plain arrows,
- * each made into a lit arrow one at a time: Koftik gives a damp cloth only while none is carried, the
- * cloth wrapped round an arrow makes one wrapped arrow, and the fire lights it. The shot needs a bow,
- * current Ranged 25 and the {@link #LEDGE} tile; it spends the lit arrow and misses one time in five,
- * whatever the level. A hit lowers the bridge for 10 seconds and moves the player across.
+ * to the far side, played by a hand-written script. Its fare is {@link #LIT_ARROWS} plain arrows of one
+ * kind, the first of {@link Kit#ARROWS} carried that many of, else the first carried and owned that many of,
+ * else the first owned that many of, each made into a lit arrow one at a time: Koftik gives a damp cloth
+ * only while none is carried, the cloth wrapped round an arrow makes one wrapped arrow, and the fire lights
+ * it. The shot needs a bow, current Ranged 25 and the {@link #LEDGE} tile; it spends the lit arrow and
+ * misses one time in five, whatever the level. A hit lowers the bridge for 10 seconds and moves the player across.
  *
  * @see <a href="https://gitlab.com/openrsc/openrsc/-/blob/df86308af/server/plugins/com/openrsc/server/plugins/authentic/quests/members/undergroundpass/npcs/UndergroundPassKoftik.java#L155">UndergroundPassKoftik.onTalkNpc</a>
  * @see <a href="https://gitlab.com/openrsc/openrsc/-/blob/df86308af/server/plugins/com/openrsc/server/plugins/authentic/quests/members/undergroundpass/mechanism/UndergroundPassMechanismMap1.java#L42">UndergroundPassMechanismMap1.onUseInv</a>
@@ -67,10 +69,18 @@ public final class UndergroundPassOldBridgeTransport implements Transport, Decla
             level(Skill.RANGED, 25),
             Kit.BOW_GATE,
             Prereq.fact(Fact.questAtLeast(QuestId.UNDERGROUND_PASS.id(), 2)),
-            Kit.ARROWS_GATE,
+            // The server wraps any item whose name contains "arrows", which every kind's does.
+            // https://gitlab.com/openrsc/openrsc/-/blob/df86308af/server/plugins/com/openrsc/server/plugins/authentic/quests/members/undergroundpass/mechanism/UndergroundPassMechanismMap1.java#L31
+            Prereq.named(
+                    "three arrows of one kind",
+                    Prereq.any(Kit.ARROWS.stream()
+                            .map(a -> Prereq.fact(Fact.carriedAtLeast(a.id(), LIT_ARROWS)))
+                            .toArray(Prereq[]::new))),
             Prereq.fact(Fact.roomFor(CLOTH, PEAK_ROOM)));
 
     private static final int COST = 560;
+
+    private static final List<Fare> FARES = clauses();
 
     private String name;
     private String placementId;
@@ -107,45 +117,67 @@ public final class UndergroundPassOldBridgeTransport implements Transport, Decla
     }
 
     @Override
-    public List<Consumed> consumes(AccountFacts account) {
-        return List.of(new Consumed(arrowsFor(account), LIT_ARROWS));
+    public List<Fare> fares() {
+        return FARES;
+    }
+
+    // Three of the first kind at the first tier any kind reaches: carried, then carried and owned (a stop
+    // draws the rest), then owned. Each tier holds wherever the one before it does, so a clause need only
+    // rule out the tier before for every kind, and its own for the kinds ahead.
+    private static List<Fare> clauses() {
+        List<Fare> out = new ArrayList<>(3 * Kit.ARROWS.size());
+        for (int tier = 0; tier < 3; tier++) {
+            List<Prereq> when = new ArrayList<>();
+            for (int j = 0; tier > 0 && j < Kit.ARROWS.size(); j++) {
+                when.add(notAt(tier - 1, Kit.ARROWS.get(j).id()));
+            }
+            for (ItemId arrows : Kit.ARROWS) {
+                List<Prereq> clause = new ArrayList<>(when);
+                clause.add(at(tier, arrows.id()));
+                out.add(new Fare(Prereq.all(clause.toArray(Prereq[]::new)), new Consumed(arrows, LIT_ARROWS)));
+                when.add(notAt(tier, arrows.id()));
+            }
+        }
+        return List.copyOf(out);
+    }
+
+    private static Prereq at(int tier, int arrows) {
+        return switch (tier) {
+            case 0 -> Prereq.fact(Fact.carriedAtLeast(arrows, LIT_ARROWS));
+            case 1 ->
+                Prereq.all(
+                        Prereq.fact(Fact.carriedAtLeast(arrows, 1)),
+                        Prereq.fact(Fact.ownedAtLeast(arrows, LIT_ARROWS)));
+            default -> Prereq.fact(Fact.ownedAtLeast(arrows, LIT_ARROWS));
+        };
+    }
+
+    private static Prereq notAt(int tier, int arrows) {
+        return switch (tier) {
+            case 0 -> Prereq.notFact(Fact.carriedAtLeast(arrows, LIT_ARROWS));
+            case 1 ->
+                Prereq.any(
+                        Prereq.notFact(Fact.carriedAtLeast(arrows, 1)),
+                        Prereq.notFact(Fact.ownedAtLeast(arrows, LIT_ARROWS)));
+            default -> Prereq.notFact(Fact.ownedAtLeast(arrows, LIT_ARROWS));
+        };
     }
 
     /**
      * Whether {@code account} holds a crossing's fare: a chain already under way, or {@link #LIT_ARROWS}
-     * arrows of the tier {@link #consumes} charges, carried or banked.
+     * arrows of one kind, carried or banked.
      */
     public static boolean fareOwned(AccountFacts account) {
         Inventory pack = account.inventory();
         if (pack.count(LIT) > 0 || pack.count(WRAPPED) > 0 || pack.count(CLOTH) > 0) {
             return true;
         }
-        ItemId a = arrowsFor(account);
-        return pack.count(a.id()) + account.bank().count(a.id()) >= LIT_ARROWS;
-    }
-
-    // The arrows a wrap spends: the first tier owned a whole fare of, carried tiers first; failing that
-    // the first tier carried, else the first banked, else bronze.
-    private static ItemId arrowsFor(AccountFacts account) {
-        for (boolean carriedOnly : new boolean[] {true, false}) {
-            for (ItemId a : Kit.ARROWS) {
-                long carried = account.inventory().count(a.id());
-                if ((!carriedOnly || carried > 0) && carried + account.bank().count(a.id()) >= LIT_ARROWS) {
-                    return a;
-                }
-            }
-        }
         for (ItemId a : Kit.ARROWS) {
-            if (account.inventory().count(a.id()) > 0) {
-                return a;
+            if (pack.count(a.id()) + account.bank().count(a.id()) >= LIT_ARROWS) {
+                return true;
             }
         }
-        for (ItemId a : Kit.ARROWS) {
-            if (account.bank().count(a.id()) > 0) {
-                return a;
-            }
-        }
-        return ItemId.BRONZE_ARROWS;
+        return false;
     }
 
     @Override

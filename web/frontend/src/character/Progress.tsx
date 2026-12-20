@@ -1,5 +1,5 @@
-import {type KeyboardEvent, type ReactNode, useRef, useState} from "react";
-import {questStageLabel} from "@livemap/quests";
+import {type KeyboardEvent, memo, type ReactNode, useRef, useState} from "react";
+import {questStageLabel} from "@rsc-map-renderer/livemap/quests.ts";
 import {sortClick} from "../home/logic";
 import {PhoneSort, SortHead} from "../home/SortHead";
 import type {CharacterState} from "../staff/api";
@@ -98,7 +98,7 @@ type QuestSort = typeof QUESTS_FIRST;
 type CacheSort = typeof CACHE_FIRST;
 
 /** The character's quests, as `stages` has them, under their sorting head: each stage edited in place with `editor`. */
-export function QuestsTable({
+export const QuestsTable = memo(function QuestsTable({
     questList,
     stages,
     editor,
@@ -144,10 +144,10 @@ export function QuestsTable({
             </RowsEdit>
         </>
     );
-}
+});
 
 /** The character's cache under its sorting head, each value edited in place with `editor`, a new key at the foot. */
-export function CacheTable({
+export const CacheTable = memo(function CacheTable({
     cache,
     editor,
     sort,
@@ -184,7 +184,7 @@ export function CacheTable({
             {editor && <NewCacheKey editor={editor} />}
         </>
     );
-}
+});
 
 /** A quest's stage opened in place: a stage typed (-1 complete, 0 not started), or its Complete and Reset. */
 function questStage(q: QuestRow & {stage: number}, editor: Editor | null): ValueAt {

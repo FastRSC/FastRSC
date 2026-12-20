@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test;
  * The bot language's defs, {@code web/frontend/src/lab/bots/gamedata/realms.json}, are what this loader gives each
  * realm's conf: Radium's the stock game's, Kimchi's the rows its conf changes and the custom defs past the stock ones.
  * When they are not, this test writes the current file to {@code build/realms.json}; copy it over
- * ({@code gh-check run --fetch world/build/realms.json :world:test --tests '*BotDefsTest'}) and run
+ * ({@code gh-check full --fetch world/build/realms.json :world:test --tests '*BotDefsTest'}) and run
  * {@code gamedata/make.ts} again.
  */
 class BotDefsTest {

@@ -53,7 +53,7 @@ public final class RouteFollower {
 
     /**
      * The aim for a host still walking a path it searched earlier toward {@code committed}. While that
-     * is still the target of the route's first place or of a seam before it, the aim names it without
+     * still holds the target of the route's first place or of a seam before it, the aim names it without
      * a search and {@link Walk#path()} is null. A first hop the view reports open still takes precedence.
      */
     public Aim aim(Route route, Point pos, StepView view, WindowSearch.Momentum momentum, @Nullable Rect committed) {
@@ -62,7 +62,8 @@ public final class RouteFollower {
         if (committed != null && !(step instanceof Route.Hop h && steps.size() > 1 && view.crossingOpen(h))) {
             for (int i = 0; i < steps.size(); i++) {
                 Route.Step s = steps.get(i);
-                if (committed.equals(stepTarget(s))) {
+                // A seam planned again from a step on may come back narrower, inside the one committed to.
+                if (s instanceof Route.Cross ? holds(committed, stepTarget(s)) : committed.equals(stepTarget(s))) {
                     if (s instanceof Route.Hop || s instanceof Route.BankStop) {
                         return i == 0 ? place(s, pos, view) : new Walk(i, committed, corridor(route, i), null, null);
                     }
@@ -119,6 +120,14 @@ public final class RouteFollower {
         Rect onward = onwardOf(route, i);
         List<Point> path = search.run(view, pos, target, corridor, onward, true, momentum);
         return path != null && path.size() >= 2 ? new Walk(i, target, corridor, onward, path) : null;
+    }
+
+    private static boolean holds(Rect outer, @Nullable Rect inner) {
+        return inner != null
+                && outer.minX() <= inner.minX()
+                && outer.minY() <= inner.minY()
+                && outer.maxX() >= inner.maxX()
+                && outer.maxY() >= inner.maxY();
     }
 
     /** The tiles a route step heads for: an arrival's area, a seam's span, a hop's entry or a bank stop's tile. */

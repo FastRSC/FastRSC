@@ -1,4 +1,4 @@
-import type {SceneryOverride} from "@world3d";
+import type {SceneryOverride} from "@rsc-map-renderer/world3d";
 import type {SceneryAtlasEntry, SceneryPlacement} from "./api";
 
 /** A sprite to draw: its atlas entry, the map point its footprint's centre falls on, its scale to fit the footprint. */

@@ -1,6 +1,6 @@
 import {memo, useMemo} from "react";
 import type {ReactNode} from "react";
-import {RSC_BLACK, randomRscColor, tokenizeRscMarkup} from "@world3d";
+import {RSC_BLACK, randomRscColor, tokenizeRscMarkup} from "@rsc-map-renderer/world3d";
 
 interface RscTextProps {
     text: string;

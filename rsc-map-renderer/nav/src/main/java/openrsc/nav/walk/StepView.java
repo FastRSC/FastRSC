@@ -28,6 +28,62 @@ public interface StepView {
     int extra(int x, int y);
 
     /**
+     * Whether stepping onto {@code (x, y)} puts the walker where an aggressor would pick it
+     * ({@link Planner#exposure}). Never a cost.
+     */
+    default boolean exposed(int x, int y) {
+        return false;
+    }
+
+    /** Whether any tile of {@code box} is {@link #exposed}; false only where none is. */
+    default boolean exposesAny(Rect box) {
+        return false;
+    }
+
+    /** {@code view} with {@code exposure}'s tiles {@link #exposed}; {@code view} itself for none. */
+    static StepView exposedTo(StepView view, Planner.Exposure exposure) {
+        if (exposure == Planner.Exposure.NONE) {
+            return view;
+        }
+        return new StepView() {
+            @Override
+            public boolean canStep(int fx, int fy, int tx, int ty) {
+                return view.canStep(fx, fy, tx, ty);
+            }
+
+            @Override
+            public boolean occupied(int x, int y) {
+                return view.occupied(x, y);
+            }
+
+            @Override
+            public int extra(int x, int y) {
+                return view.extra(x, y);
+            }
+
+            @Override
+            public boolean exposed(int x, int y) {
+                return exposure.at(x, y);
+            }
+
+            @Override
+            public boolean exposesAny(Rect box) {
+                return exposure.anyIn(box);
+            }
+
+            @Override
+            public boolean crossingOpen(Route.Hop hop) {
+                return view.crossingOpen(hop);
+            }
+
+            @Override
+            public boolean drives(Route.Step place, Point pos) {
+                return view.drives(place, pos);
+            }
+        };
+    }
+
+    /**
      * Whether {@code hop}'s obstacle is already gone in this view, so the crossing is plain ground and
      * walked like any other. The static map never has one open.
      */

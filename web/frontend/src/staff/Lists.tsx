@@ -1,6 +1,6 @@
 import {useState} from "react";
-import {Icon} from "@world3d/ui/icons";
-import {ClearableInput} from "@world3d/ui/ClearableInput";
+import {Icon} from "@rsc-map-renderer/world3d/ui/icons.tsx";
+import {ClearableInput} from "@rsc-map-renderer/world3d/ui/ClearableInput.tsx";
 import type {Realm} from "../home/api";
 import {sortClick} from "../home/logic";
 import {RealmSwitch} from "../home/RealmSwitch";

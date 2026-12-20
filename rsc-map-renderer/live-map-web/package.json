@@ -1,8 +1,13 @@
 {
-  "name": "rsc-live-map-web",
+  "name": "@rsc-map-renderer/livemap",
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./e2e/*": "./e2e/*",
+    "./*": "./src/*"
+  },
   "sideEffects": [
     "**/*.css",
     "./src/index.ts",
@@ -14,7 +19,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "format": "prettier --write .",
-    "check": "npm run check:format && npm run check:lint && npm run check:types && npm run test",
+    "check": "pnpm run check:format && pnpm run check:lint && pnpm run check:types && pnpm run test",
     "check:format": "prettier --check .",
     "check:lint": "eslint --max-warnings 0 .",
     "check:types": "tsc --noEmit",
@@ -24,26 +29,22 @@
   "dependencies": {
     "@base-ui/react": "^1.8.0",
     "@floating-ui/react": "0.27.20",
+    "@rsc-map-renderer/world3d": "workspace:*",
     "leaflet": "^1.9.4",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-leaflet": "^5.0.0"
   },
   "devDependencies": {
-    "@eslint-react/eslint-plugin": "5.20.0",
-    "@eslint/js": "10.0.1",
+    "@rsc-map-renderer/eslint-config": "workspace:*",
     "@types/leaflet": "^1.9.21",
     "@types/node": "^25.9.2",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^6.0.2",
     "eslint": "10.11.0",
-    "eslint-config-prettier": "10.1.8",
-    "eslint-plugin-react-hooks": "7.1.1",
-    "globals": "17.12.0",
     "prettier": "3.9.8",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.70.0",
     "vite": "^8.0.16"
   }
 }

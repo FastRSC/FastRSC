@@ -1,5 +1,5 @@
 import {type MouseEvent, type ReactNode, useCallback, useMemo, useState} from "react";
-import {type UsedItem, Tooltip} from "@world3d";
+import {type UsedItem, Tooltip} from "@rsc-map-renderer/world3d";
 import {type BotPanelState, type InventoryItem, type ItemDefs, type SkillState} from "./api";
 import {BankGrid} from "./BankGrid";
 import {entry} from "./lookup";

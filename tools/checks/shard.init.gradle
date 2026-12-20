@@ -25,7 +25,7 @@
 //
 // A test task's result comes from the build cache when its inputs match one a trusted run saved (the lab's cache,
 // docs/checks.md §5), unless the build says never (the soaks, the browser tests) or CHECK_FRESH (-Pchecks.fresh,
-// gh-check run --no-cache, and the nightly check) is set: then every test runs.
+// gh-check full --no-cache, and the nightly check) is set: then every test runs.
 //
 // CHECK_PLAN names a directory for plan.txt, the deal, and deal.tsv, every unit's shard, weight and cost alone;
 // inputs.txt, the paths under the home directory that this shard's test tasks and other forked JVMs (a JavaExec's -D
@@ -35,6 +35,9 @@
 //
 // Each setting is CHECK_<NAME> from the environment, else the project property checks.<name> (a run elsewhere).
 // The script deals once a build, though a run may name it twice (the workflow's copy and the tree's).
+// Every sum of seconds is taken over tasks in path order: a task's hash is its identity, other in each shard's JVM, and
+// the same seconds summed in another order can come out an ulp apart, which tips a tie (a cost of exactly 9.65) one way
+// on one shard and the other way on the next, after which their deals part.
 //
 // The inputs table is the tree's own: ops/inputs.tsv, else this script's directory's inputs.tsv.
 import org.gradle.api.tasks.testing.Test
@@ -71,6 +74,28 @@ if (fresh) {
 def ext = gradle.extensions.extraProperties
 if (System.getenv('CHECK_SHARDS')) {
     apply from: new File(scriptDir, 'mirror.init.gradle')
+}
+
+// The quick check's deadline (gh-check quick, -Pchecks.deadline: epoch seconds): no task starts after it, and at it every
+// process the build started (the test JVMs, cargo, node) is stopped, so that the shard ends and sends what it has, with
+// deadline.txt beside its plan saying so, which fails the check.
+def deadline = setting('deadline', 'CHECK_DEADLINE')
+if (deadline && gradle.parent == null && !ext.has('checksDeadline')) {
+    ext.set('checksDeadline', true)
+    long at = Long.parseLong(deadline) * 1000L
+    def marker = planDir ? new File(planDir, 'deadline.txt') : null
+    allprojects {
+        tasks.configureEach { t -> t.onlyIf("the quick check's deadline has not passed") { System.currentTimeMillis() < at } }
+    }
+    Thread.startDaemon('checks-deadline') {
+        long wait = at - System.currentTimeMillis()
+        if (wait > 0) Thread.sleep(wait)
+        def stopped = ProcessHandle.current().descendants().collect { it }
+        stopped.each { it.destroyForcibly() }
+        def said = "the quick check's deadline passed: no task starts, ${stopped.size()} process(es) stopped"
+        println "checks: $said"
+        if (marker != null) { marker.parentFile.mkdirs(); marker.text = said + '\n' }
+    }
 }
 
 abstract class CheckTaskTimes implements BuildService<CheckTaskTimes.Params>, OperationCompletionListener, AutoCloseable {
@@ -141,7 +166,7 @@ if (gradle.parent == null) gradle.taskGraph.whenReady { graph ->
             }
         }
     }
-    def all = graph.allTasks
+    def all = graph.allTasks.sort(false) { it.path }
     def inGraph = all as Set
     def tests = all.findAll { it instanceof Test }
     // A task's dependencies in this build's graph (an included build's tasks are scheduled by that build).
@@ -239,7 +264,7 @@ if (gradle.parent == null) gradle.taskGraph.whenReady { graph ->
             def set = new HashSet()
             def stopAt = tests.findAll { !(it in roots) } as Set
             roots.each { closure(it, set, stopAt) }
-            needsOf[key] = set
+            needsOf[key] = new LinkedHashSet(set.sort { it.path })
         }
         u.needs = needsOf[key]
     }
@@ -263,7 +288,7 @@ if (gradle.parent == null) gradle.taskGraph.whenReady { graph ->
         adds.keySet().collect { it.project.path }.unique().each { p ->
             def mine = chains[s].findAll { it.key.project.path == p }
             double sum = 0.0d
-            ((mine.keySet() + adds.keySet().findAll { it.project.path == p }) as Set).each { t ->
+            ((mine.keySet() as List) + adds.keySet().findAll { it.project.path == p }).unique().sort { it.path }.each { t ->
                 def was = mine[t] ?: [0.0d, 0.0d]
                 def add = adds[t] ?: [0.0d, 0.0d]
                 sum += Math.max((was[0] + add[0]) / t.maxParallelForks, Math.max(was[1], add[1]))

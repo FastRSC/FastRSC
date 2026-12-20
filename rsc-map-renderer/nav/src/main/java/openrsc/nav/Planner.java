@@ -76,11 +76,27 @@ public interface Planner {
 
     /**
      * {@link #walk(Point, Area)} with every tile charged {@link #dangerCharge} for {@code account}:
-     * the seams the cheapest such walk crosses. The duration reported is the plain walk's. Equal to
-     * the plain walk when the policy charges the account no danger.
+     * the seams the cheapest such walk crosses. The duration reported is the plain walk's. As cheap as
+     * the plain walk when the policy charges the account no danger, though of walks that cost the same
+     * it may take the one onto fewer of the account's {@link #exposure} tiles.
      */
     @Nullable
     Leg walk(Point from, Area to, AccountFacts account, NavPolicy policy);
+
+    /**
+     * {@link #walk(Point, Area)} for a walker {@code held} led on its last step: a planner may lead it the same way
+     * again while it keeps to it. For a walker asked every step, the answer is a walk of the same cost either way.
+     */
+    @Nullable
+    default Leg walk(Point from, Area to, @Nullable Leg held) {
+        return walk(from, to);
+    }
+
+    /** {@link #walk(Point, Area, AccountFacts, NavPolicy)}, given the walk that led the walker as {@code held}. */
+    @Nullable
+    default Leg walk(Point from, Area to, AccountFacts account, NavPolicy policy, @Nullable Leg held) {
+        return walk(from, to, account, policy);
+    }
 
     /**
      * What {@code request}'s answer depends on besides its start tile: two requests with equal keys
@@ -93,10 +109,16 @@ public interface Planner {
     /**
      * A walk: the seams between the planner's map clusters it crosses, in order, and how long it
      * takes in deci-ticks. The seams are empty for a walk a local search from the start finds.
+     * {@code note} is what the planner that made it keeps for when it is handed back as the walk held;
+     * it means nothing to anyone else.
      */
-    record Leg(List<Rect> crossings, int deci) {
+    record Leg(List<Rect> crossings, int deci, @Nullable Object note) {
         public Leg {
             crossings = List.copyOf(crossings);
+        }
+
+        public Leg(List<Rect> crossings, int deci) {
+            this(crossings, deci, null);
         }
     }
 
@@ -195,6 +217,39 @@ public interface Planner {
         DangerCharge NONE = (x, y) -> 0;
 
         int at(int x, int y);
+    }
+
+    /**
+     * The tiles where an aggressive NPC may pick {@code account} as a target, drawn out of its box
+     * or not: below its level threshold, or at any level in the Wilderness. Of walks that cost the
+     * same, a walker may take the one onto fewer of them; they never cost anything. {@link
+     * Exposure#NONE} from a planner that breaks no ties by them, and by default.
+     *
+     * @see <a href="https://gitlab.com/openrsc/openrsc/-/blob/df86308af/server/src/com/openrsc/server/model/entity/npc/NpcBehavior.java#L387-L388">NpcBehavior.canAggro</a>
+     * @see <a href="https://gitlab.com/openrsc/openrsc/-/blob/df86308af/server/src/com/openrsc/server/model/entity/npc/NpcBehavior.java#L380-L382">NpcBehavior.aggressiveCheck</a>
+     */
+    default Exposure exposure(AccountFacts account, NavPolicy policy) {
+        return Exposure.NONE;
+    }
+
+    /** Tiles an aggressor would pick a walker on. */
+    interface Exposure {
+        Exposure NONE = new Exposure() {
+            @Override
+            public boolean at(int x, int y) {
+                return false;
+            }
+
+            @Override
+            public boolean anyIn(Rect box) {
+                return false;
+            }
+        };
+
+        boolean at(int x, int y);
+
+        /** Whether any tile of {@code box} is one; false only where none is. */
+        boolean anyIn(Rect box);
     }
 
     /**

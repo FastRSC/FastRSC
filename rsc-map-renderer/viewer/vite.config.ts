@@ -3,7 +3,7 @@ import react from "@vitejs/plugin-react";
 import {existsSync, statSync, createReadStream} from "node:fs";
 import {join, extname} from "node:path";
 
-// In dev, /api/* is served from a world3d-bake output directory: WORLD3D_SITE=<dir> npm run dev.
+// In dev, /api/* is served from a world3d-bake output directory: WORLD3D_SITE=<dir> pnpm run dev.
 const SITE = process.env.WORLD3D_SITE ?? "";
 
 const MIME: Record<string, string> = {
@@ -20,7 +20,7 @@ const bakedAssets = (): Plugin => ({
         if (!SITE) {
             server.config.logger.warn(
                 "[world3d] WORLD3D_SITE not set — /api/* asset fetches will 404. " +
-                    "Run: WORLD3D_SITE=<bake outDir> npm run dev",
+                    "Run: WORLD3D_SITE=<bake outDir> pnpm run dev",
             );
             return;
         }

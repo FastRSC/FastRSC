@@ -276,7 +276,8 @@ class WorldDeathPathsTest {
         /**
          * Row 7: a player killed by a goblin leaves its coins on the ground as nobody's; another takes them and leaves.
          * The taker's levels keep the goblins off it. The victim at one hit still wins about one fight in twelve; its one
-         * hit is its maximum too, so no restoration raises it meanwhile.
+         * hit is its maximum too, so no restoration raises it meanwhile. A goblin it kills may drop coins of its own,
+         * which the taker sees in time as well: the taker takes the coins where the victim died.
          */
         @Test
         void the_coins_of_a_death_to_an_npc_are_stored_once(@TempDir Path dir) throws Exception {
@@ -294,7 +295,7 @@ class WorldDeathPathsTest {
                     w.pass(Duration.ofSeconds(8));
                 }
                 w.died(victim);
-                w.fetch(taker, COINS);
+                w.fetch(taker, COINS, victim.seen.diedX(), victim.seen.diedY());
                 w.logOut(taker, "taker");
                 assertEquals(1000, w.stored("taker", COINS), "the taker's final save holds the coins");
                 w.kill();

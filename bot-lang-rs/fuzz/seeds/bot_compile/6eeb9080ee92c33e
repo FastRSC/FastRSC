@@ -1,0 +1,11 @@
+//@file scripts/main.ts
+import {n, set} from "../lib/kinds";
+export function onTick(): Action {
+    return set() ? idle() : done();
+}
+//@file lib/kinds.ts
+export let n = 0;
+export function set(): boolean {
+    n = "1";
+    return true;
+}

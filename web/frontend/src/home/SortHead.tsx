@@ -1,4 +1,4 @@
-import {Icon} from "@world3d/ui/icons";
+import {Icon} from "@rsc-map-renderer/world3d/ui/icons.tsx";
 import type {Sort, SortColumn} from "./logic";
 import "./sorthead.css";
 

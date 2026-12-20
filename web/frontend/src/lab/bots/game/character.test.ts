@@ -1,17 +1,11 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {REALMS} from "../lang/api.ts";
-import {compile} from "../lang/compiler.ts";
-import type {Compiled} from "../lang/ir.ts";
 import type {StaffEdit} from "../../../staff/api.ts";
 import {nodeWorldSource, worldTest} from "./nodeWorld.ts";
-import {LabSession} from "./session.ts";
+import {LabSession, oneFile} from "./session.ts";
 
 const text = (name: string) => readFileSync(new URL(`../scripts/${name}`, import.meta.url), "utf8");
-const LIBRARY = ((r) => {
-    if (!r.ok) throw new Error("the library does not compile");
-    return r.program;
-})(compile(text("library.ts"), null)) satisfies Compiled;
 const COINS = 10;
 const BRONZE_SWORD = 70;
 const ATTACK = 0;
@@ -19,7 +13,7 @@ const BLACK_KNIGHTS_FORTRESS = 0;
 
 for (const realm of REALMS) {
     void worldTest(`the lab's panel reads the bot's character and edits it as a staff edit, on ${realm}`, async () => {
-        const s = await LabSession.start(nodeWorldSource(realm), {seed: "7", source: text("woodcutter.ts")}, LIBRARY);
+        const s = await LabSession.start(nodeWorldSource(realm), {seed: "7", ...oneFile(text("woodcutter.ts"))});
         assert.equal(s.quests().find((q) => q.quest === BLACK_KNIGHTS_FORTRESS)?.name, "Black knight's fortress");
         const before = await s.character();
         assert.ok(before, "the bot's character");

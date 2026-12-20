@@ -24,7 +24,10 @@ import openrsc.nav.RealDefs;
 import openrsc.nav.probe.NavProbe;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.Isolated;
 
+// The census counts every scratch set of the engine RealDefs shares, so no other test may query it meanwhile.
+@Isolated
 class EngineScratchTest {
 
     private static final int CALLERS = 400;

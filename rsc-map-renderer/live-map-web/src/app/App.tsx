@@ -33,6 +33,7 @@ import {
     World3DView,
     type World3DHandle,
     useLayoutClass,
+    FreeCameraButton,
     useObjectDefs,
     useOpeningCamera,
     usePageLock,
@@ -40,7 +41,7 @@ import {
     useTransports,
     ViewSwitches,
     world3dTogglesFromUrl,
-} from "@world3d";
+} from "@rsc-map-renderer/world3d";
 import {
     type BotPanelState,
     fetchFloors,
@@ -228,6 +229,7 @@ export default function App() {
     const [layers, setLayers] = useState<Layers>(DEFAULT_LAYERS);
     const [w3dOptions, setW3dOptions] = useState(world3dTogglesFromUrl);
     const [flying, setFlying] = useState(false);
+    const [freeCamera, setFreeCamera] = useState(false);
     const w3dRef = useRef<World3DHandle>(null);
 
     const chatFeed = useChatFeed();
@@ -815,6 +817,7 @@ export default function App() {
                                         selectedKey={keys.key3d}
                                         layers={shownLayers}
                                         onFlyingChange={setFlying}
+                                        onFreeCameraChange={setFreeCamera}
                                         pickTool={plannerPicking}
                                         onTilePick={planner.tilePicked}
                                         onTileHover={preview.previewing ? setHover3d : undefined}
@@ -828,6 +831,14 @@ export default function App() {
                         {mapShown && (
                             <MapOverlay
                                 view={view === "world" ? "world" : "map"}
+                                railButtons={
+                                    view === "world" && (
+                                        <FreeCameraButton
+                                            on={freeCamera}
+                                            onToggle={() => w3dRef.current?.toggleFreeCamera()}
+                                        />
+                                    )
+                                }
                                 layout={layout}
                                 hover={canHover}
                                 spawns={npcData.spawns}
@@ -904,10 +915,10 @@ export default function App() {
                                 compassHost={setCompassHost}
                             />
                         )}
-                        {view !== "items" && canPlay && selected.windows && panel.data && (
+                        {view !== "items" && canPlay && (selected.windows ?? selected.dialog) && panel.data && (
                             <BotWindows
                                 key={selectedBot}
-                                windows={selected.windows}
+                                windows={{...selected.windows, menu: selected.dialog}}
                                 pack={panel.data.inventory}
                                 bank={panel.data.bankSeen ? panel.data.bank : null}
                                 bankCapacity={panel.data.bankMaxSize}

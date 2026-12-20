@@ -1,16 +1,14 @@
-import com.github.gradle.node.npm.task.NpmTask
-import com.github.gradle.node.npm.task.NpxTask
-import groovy.json.JsonOutput
+import com.github.gradle.node.pnpm.task.PnpmTask
 
 // The website's pages (docs/web-frontend.md), which :web serves: one Vite build per page, compiled with rsc-map-renderer's
-// viewer (@world3d) and live map (@livemap) from the sources of the checkout fastrsc.mapRenderer names (the vendored
-// rsc-map-renderer/ unless -P says another), as the bot's runner compiles them. Node.js and the npm tasks are that
-// checkout's npm-packages plugin's (settings.gradle.kts).
+// viewer (@rsc-map-renderer/world3d) and live map (@rsc-map-renderer/livemap) from their sources in rsc-map-renderer/,
+// packages of the pnpm workspace, as the bot's runner compiles them. Node.js, pnpm and the tasks are the map renderer's
+// npm-packages plugin's.
 plugins {
     id("npm-packages")
 }
 
-val renderer = rootDir.resolve(providers.gradleProperty("fastrsc.mapRenderer").get()).normalize()
+val renderer = rootDir.resolve("rsc-map-renderer")
 val viewer = renderer.resolve("viewer")
 val liveMap = renderer.resolve("live-map-web")
 val nodeVersion = node.version
@@ -18,43 +16,6 @@ val nodeVersion = node.version
 /** Each page: its directory under src/, and the path :web serves it at (WebMain.PAGES). */
 val pages = mapOf("home" to "/", "world" to "/map", "lab" to "/lab/bots")
 
-val ci = npmCi("npmCi", projectDir)
-// The pages compile the viewer's and the live map's sources, which import from their own packages' node_modules.
-val sourcePackagesCi = listOf(":live-map-web:viewerNpmCi", ":live-map-web:npmCi")
-    .map { gradle.includedBuild("rsc-map-renderer").task(it) }
-
-// Where the checkout is, for what reads it outside Gradle: tsconfig.json extends target/renderer/tsconfig.json (the
-// aliases, and the libraries' ambient declarations, which no import reaches), and vite.config.ts and eslint.config.js
-// read target/renderer/renderer.json (renderer.ts).
-val rendererDir = layout.buildDirectory.dir("renderer")
-val rendererConfig = tasks.register("renderer") {
-    description = "Writes where the rsc-map-renderer checkout is, for tsc, eslint and Vite."
-    val root = renderer.absolutePath
-    val stock = layout.buildDirectory.dir("stock").get().asFile
-    inputs.property("stock", stock.absolutePath)
-    val out = rendererDir
-    val declarations = files(viewer.resolve("src"), liveMap.resolve("src")).asFileTree.matching { include("**/*.d.ts") }
-    inputs.property("root", root)
-    inputs.files(declarations).withPropertyName("declarations").withPathSensitivity(PathSensitivity.ABSOLUTE)
-    outputs.dir(out).withPropertyName("config")
-    doLast {
-        val dir = out.get().asFile
-        dir.mkdirs()
-        dir.resolve("renderer.json").writeText(JsonOutput.prettyPrint(JsonOutput.toJson(mapOf("root" to root))) + "\n")
-        val aliases = mapOf(
-            "@world3d" to listOf("$root/viewer/src/index.ts"),
-            "@world3d/*" to listOf("$root/viewer/src/*"),
-            "@livemap" to listOf("$root/live-map-web/src/index.ts"),
-            "@livemap/*" to listOf("$root/live-map-web/src/*"),
-            "@stock/*" to listOf("${stock.absolutePath}/*"),
-        )
-        val tsconfig = mapOf(
-            "compilerOptions" to mapOf("paths" to aliases),
-            "files" to declarations.files.map { it.absolutePath }.sorted(),
-        )
-        dir.resolve("tsconfig.json").writeText(JsonOutput.prettyPrint(JsonOutput.toJson(tsconfig)) + "\n")
-    }
-}
 
 // The stock game GUI's assets (:stock-ui, docs/2026-12-09-map-client.md §13.3) in target/stock/, which the map page
 // imports as @stock/<file>.
@@ -82,6 +43,19 @@ val compilerWasm = tasks.register<Sync>("compilerWasm") {
     into(layout.buildDirectory.dir("wasm"))
 }
 
+// The walker, built for WebAssembly by :bot-lang-rs (an empty file in a snapshot's build, which has none), in
+// target/walker/, which lab/bots/game/walker.ts loads.
+val walkerWasmScope = configurations.dependencyScope("walkerWasm")
+val walkerWasmFiles = configurations.resolvable("walkerWasmFiles") { extendsFrom(walkerWasmScope.get()) }
+dependencies {
+    "walkerWasm"(project(":bot-lang-rs", "walkerWasm"))
+}
+val walkerWasm = tasks.register<Sync>("walkerWasm") {
+    description = "Copies the walker, built for WebAssembly, into target/walker."
+    from(walkerWasmFiles)
+    into(layout.buildDirectory.dir("walker"))
+}
+
 // The game world built for WebAssembly by :sandbox (docs/wasm-sandbox.md), for the lab's tests (lab/bots/game): in
 // target/sandbox/ the module and its runtime, and in target/lab-bundle/<realm>/ the bundle of each realm's world on the
 // test data root. The page runs its realm's, from the realm's bake.
@@ -89,14 +63,22 @@ val worldModuleScope = configurations.dependencyScope("worldModule")
 val worldModuleFiles = configurations.resolvable("worldModuleFiles") { extendsFrom(worldModuleScope.get()) }
 val labBundleScope = configurations.dependencyScope("labBundle")
 val labBundleFiles = configurations.resolvable("labBundleFiles") { extendsFrom(labBundleScope.get()) }
+val labNavScope = configurations.dependencyScope("labNav")
+val labNavFiles = configurations.resolvable("labNavFiles") { extendsFrom(labNavScope.get()) }
 dependencies {
     "worldModule"(project(":sandbox", "worldModule"))
     "labBundle"(project(":sandbox", "labBundle"))
+    "labNav"(project(":realm-bake", "labNav"))
 }
 val worldModule = tasks.register<Sync>("worldModule") {
     description = "Copies the world's WebAssembly module and its runtime into target/sandbox, for the lab's tests."
     from(worldModuleFiles)
     into(layout.buildDirectory.dir("sandbox"))
+}
+val labNav = tasks.register<Sync>("labNav") {
+    description = "Copies the lab's tests' walker files to target/lab-nav/<realm>/walk."
+    from(labNavFiles)
+    into(layout.buildDirectory.dir("lab-nav"))
 }
 val labBundle = tasks.register<Sync>("labBundle") {
     description = "Copies the lab's tests' world bundles to target/lab-bundle/<realm>/world.bundle."
@@ -104,22 +86,24 @@ val labBundle = tasks.register<Sync>("labBundle") {
     into(layout.buildDirectory.dir("lab-bundle"))
 }
 
-val sources = files(npmSources(projectDir), npmSources(viewer), npmSources(liveMap))
+val lintRules = renderer.resolve("eslint-config")
+val sources = files(npmSources(projectDir), npmSources(viewer), npmSources(liveMap), npmSources(lintRules))
 
-/** `npm run <script>` over the pages' sources and the libraries' they compile, passed once for those sources. */
-fun npmRun(name: String, script: String, what: String): TaskProvider<NpmTask> {
+/** `pnpm run <script>` over the pages' sources and the libraries' they compile, passed once for those sources. */
+fun npmRun(name: String, script: String, what: String): TaskProvider<PnpmTask> {
     val marker = layout.buildDirectory.file("checks/$name")
-    return tasks.register<NpmTask>(name) {
+    return tasks.register<PnpmTask>(name) {
         description = "$what over the website's pages."
         group = "verification"
         usesService(nodeSlots())
-        dependsOn(ci, sourcePackagesCi, rendererConfig, stockAssets)
+        dependsOn(PNPM_INSTALL, stockAssets)
         workingDir.set(projectDir)
         args.set(listOf("run", "--silent", script))
         inputs.files(compilerWasm).withPropertyName("compiler").withPathSensitivity(PathSensitivity.RELATIVE)
         environment.putAll(npmQuiet)
         inputs.property("node", nodeVersion)
         inputs.files(sources).withPropertyName("sources").withPathSensitivity(PathSensitivity.RELATIVE)
+        inputs.files(pnpmManifests()).withPropertyName("manifests").withPathSensitivity(PathSensitivity.RELATIVE)
         outputs.file(marker).withPropertyName("marker")
         outputs.cacheIf { true }
         doLast { marker.get().asFile.writeText("passed\n") }
@@ -133,7 +117,11 @@ test.configure {
     // A test that spins never yields to node's own timeout (package.json's --test-timeout): the suite, 1 to 2 minutes on
     // a runner, fails here instead of holding it.
     timeout.set(java.time.Duration.ofMinutes(15))
-    inputs.files(worldModule, labBundle).withPropertyName("world").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(worldModule, labBundle, labNav).withPropertyName("world").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(walkerWasm).withPropertyName("walker").withPathSensitivity(PathSensitivity.RELATIVE)
+    // The walker's view fixture, which lab/bots/game/stepView.test.ts writes byte for byte (none in a snapshot).
+    inputs.files(rootProject.file("bot-lang-rs/walk/tests/view-fixture.json"))
+        .withPropertyName("viewFixture").withPathSensitivity(PathSensitivity.RELATIVE)
     // The stock GUI's assets the map's tests load from target/stock (world/stock/testAssets.ts).
     inputs.files(stockAssets).withPropertyName("stock").withPathSensitivity(PathSensitivity.RELATIVE)
     // The public mode's skips (lab/bots/game/nodeWorld.ts), listed where buildSrc's MissingInputsReport reads a test
@@ -150,16 +138,15 @@ tasks.check { dependsOn(checks) }
 // target/pages/<page>/: index.html and assets/, which :web puts in its jar under fastrsc/web/pages/.
 val pagesDir = layout.buildDirectory.dir("pages")
 val bundles = pages.map { (page, path) ->
-    tasks.register<NpxTask>("bundle${page.replaceFirstChar(Char::uppercase)}") {
+    tasks.register<PnpmTask>("bundle${page.replaceFirstChar(Char::uppercase)}") {
         description = "The $page page's production bundle, served at $path."
         group = "build"
         usesService(nodeSlots())
-        dependsOn(ci, sourcePackagesCi, rendererConfig, stockAssets)
+        dependsOn(PNPM_INSTALL, stockAssets)
         // After the checks when a build runs both (check, build); a build of the jar alone (a deployment's) runs neither.
         mustRunAfter(lint, typecheck)
         workingDir.set(projectDir)
-        command.set("vite")
-        args.set(listOf("build"))
+        args.set(listOf("exec", "vite", "build"))
         environment.putAll(npmQuiet)
         environment.put("PAGE", page)
         environment.put("BASE", if (path == "/") path else "$path/")
@@ -167,8 +154,10 @@ val bundles = pages.map { (page, path) ->
         environment.put("STATIC_OUT", pagesDir.map { it.dir(page).asFile.relativeTo(projectDir).path })
         inputs.property("node", nodeVersion)
         inputs.files(sources).withPropertyName("sources").withPathSensitivity(PathSensitivity.RELATIVE)
+        inputs.files(pnpmManifests()).withPropertyName("manifests").withPathSensitivity(PathSensitivity.RELATIVE)
         inputs.files(stockAssets).withPropertyName("stock").withPathSensitivity(PathSensitivity.RELATIVE)
         inputs.files(compilerWasm).withPropertyName("compiler").withPathSensitivity(PathSensitivity.RELATIVE)
+        inputs.files(walkerWasm).withPropertyName("walker").withPathSensitivity(PathSensitivity.RELATIVE)
         outputs.dir(pagesDir.map { it.dir(page) }).withPropertyName("bundle")
         outputs.cacheIf { true }
     }

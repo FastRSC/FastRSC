@@ -71,7 +71,7 @@ export interface BotView {
     npcs: Int32Array;
 }
 
-/** One NPC or player as the view draws it. `dir` is 0-7, 8 or 9 for a combat stance, null before it has moved. */
+/** One NPC as the view draws it. `dir` is 0-7, 8 or 9 for a combat stance, null before it has moved. */
 export interface SimEntity {
     serverIndex: number;
     id: number;
@@ -79,7 +79,6 @@ export interface SimEntity {
     z: number;
     inCombat: boolean;
     dir: number | null;
-    appearance?: string;
 }
 
 const NEVER = -1_000_000;
@@ -133,16 +132,6 @@ interface Npc extends Mover {
     attacked: boolean;
 }
 
-interface Player extends Mover {
-    si: number;
-    appearance: string;
-    minX: number;
-    minZ: number;
-    maxX: number;
-    maxZ: number;
-    lastMovement: number;
-}
-
 interface Bot extends Mover {
     level: number;
     opponent: Npc | null;
@@ -171,11 +160,11 @@ function facing(dx: number, dz: number): number | null {
 const random = (lo: number, hi: number) => lo + Math.floor(Math.random() * (hi - lo + 1));
 
 /**
- * A stand-in for the game server in the page: every NPC spawn, a few roaming players and the route
- * bot, moved tick by tick by the server's rules under the Uranium config. Random, as the server is.
+ * A stand-in for the game server in the page: every NPC spawn and the route bot, moved tick by tick
+ * by the server's rules under the Uranium config. Random, as the server is.
  * NPCs roam, aggressive ones chase and fight the bot (every hit a 0), the bot's packets are taken on
  * the tick after they are sent, and a click on a transport from one of its entries lands the bot.
- * Only an aggressive NPC blocks a step, and an NPC's step is also blocked by a player.
+ * Only an aggressive NPC blocks a step, and an NPC's step is also blocked by the bot.
  *
  * @see https://gitlab.com/openrsc/openrsc/-/blob/df86308af/server/src/com/openrsc/server/model/entity/npc/NpcBehavior.java#L85 NpcBehavior.handleRoam
  * @see https://gitlab.com/openrsc/openrsc/-/blob/df86308af/server/src/com/openrsc/server/model/PathValidation.java#L672 PathValidation.isMobBlocking
@@ -187,13 +176,12 @@ export class DemoServer {
     private npcBySpawn(i: number): Npc | undefined {
         return this.bySpawn.get(i);
     }
-    readonly players: Player[] = [];
     bot: Bot | null = null;
     private readonly npcAt = new Map<number, Npc[]>();
     private readonly world: ServerWorld;
     private readonly steps: Int8Array;
 
-    constructor(world: ServerWorld, steps: Int8Array, players: {x: number; z: number; appearance: string}[]) {
+    constructor(world: ServerWorld, steps: Int8Array) {
         this.world = world;
         this.steps = steps;
         // A spawn of a negative id never enters the world.
@@ -227,44 +215,6 @@ export class DemoServer {
             this.bySpawn.set(n.si, n);
             this.place(n, n.x, n.z);
         }
-        players.forEach((p, i) => {
-            const [x, z] = this.walkableNear(p.x, p.z);
-            this.players.push({
-                si: 30000 + i,
-                appearance: p.appearance,
-                x,
-                z,
-                path: [],
-                dir: null,
-                minX: x - 6,
-                minZ: z - 6,
-                maxX: x + 6,
-                maxZ: z + 6,
-                lastMovement: NEVER,
-            });
-        });
-    }
-
-    private walkableNear(x: number, z: number): [number, number] {
-        for (let r = 0; r <= 8; r++) {
-            for (let dz = -r; dz <= r; dz++) {
-                for (let dx = -r; dx <= r; dx++) {
-                    if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
-                    const tx = x + dx;
-                    const tz = z + dz;
-                    if (
-                        tx >= 0 &&
-                        tz >= 0 &&
-                        tx < this.world.width &&
-                        tz < this.world.height &&
-                        this.steps[tz * this.world.width + tx] !== 0
-                    ) {
-                        return [tx, tz];
-                    }
-                }
-            }
-        }
-        return [x, z];
     }
 
     /** Puts the route bot on (x, z), replacing any, with combat level `level`. */
@@ -326,16 +276,12 @@ export class DemoServer {
         return {x: bot.x, z: bot.z, inCombat: bot.opponent != null, npcs: Int32Array.from(seen)};
     }
 
-    /** Runs one server tick: every NPC, then the players, then the bot's packets and its step. */
+    /** Runs one server tick: every NPC, then the bot's packets and its step. */
     step() {
         this.tick++;
         for (const n of this.npcs) {
             this.behave(n);
             if (n.fightFrom == null) this.walkStep(n, true);
-        }
-        for (const p of this.players) {
-            this.roam(p);
-            this.walkStep(p, false);
         }
         const bot = this.bot;
         if (bot) {
@@ -349,7 +295,7 @@ export class DemoServer {
         }
     }
 
-    entities(): {npcs: SimEntity[]; players: SimEntity[]} {
+    entities(): {npcs: SimEntity[]} {
         return {
             npcs: this.npcs.map((n) => ({
                 serverIndex: n.si,
@@ -358,15 +304,6 @@ export class DemoServer {
                 z: n.z,
                 inCombat: n.fightFrom != null,
                 dir: n.fightFrom != null ? 8 : n.dir,
-            })),
-            players: this.players.map((p) => ({
-                serverIndex: p.si,
-                id: 0,
-                x: p.x,
-                z: p.z,
-                inCombat: false,
-                dir: p.dir,
-                appearance: p.appearance,
             })),
         };
     }
@@ -417,9 +354,9 @@ export class DemoServer {
         this.roam(n);
     }
 
-    private roam(m: Npc | Player) {
+    private roam(m: Npc) {
         if (this.tick - m.lastMovement < 5 || m.path.length > 0) return;
-        if ("combatTimer" in m && this.tick - m.combatTimer < 5) return;
+        if (this.tick - m.combatTimer < 5) return;
         m.lastMovement = this.tick;
         if (Math.random() < 0.5) {
             const x = random(Math.max(m.minX, m.x - ROAM_RADIUS), Math.min(m.maxX, m.x + ROAM_RADIUS));
@@ -737,7 +674,7 @@ export class DemoServer {
         return (this.steps[fz * this.world.width + fx] & (1 << bit)) !== 0;
     }
 
-    // An aggressive NPC blocks anyone; with none there, a player blocks an NPC.
+    // An aggressive NPC blocks anyone; with none there, the bot blocks an NPC.
     private blocked(x: number, z: number, npc: boolean, mover?: Mover): boolean {
         const here = this.npcAt.get(this.key(x, z));
         if (here?.some((n) => n !== mover)) {
@@ -745,8 +682,7 @@ export class DemoServer {
         }
         if (!npc) return false;
         const bot = this.bot;
-        if (bot?.x === x && bot.z === z) return true;
-        return this.players.some((p) => p.x === x && p.z === z);
+        return bot?.x === x && bot.z === z;
     }
 
     private key(x: number, z: number): number {

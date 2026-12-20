@@ -1,6 +1,7 @@
-// Picks flax, or shears sheep, and spins it at the kitchen's wheel, dropping what it spins, after HarvestV2.
+// Picks flax, or shears sheep, and spins it at the kitchen's wheel, dropping
+// what it spins, after HarvestV2.
 
-import {breakOff, buyOne, have, sleep, walkNear, walkTo} from "@fastrsc/library";
+import {buyOne, have, sleep, walkNear, walkTo} from "@fastrsc/library";
 
 export const scriptConfig: ScriptConfig = {
     lab: {
@@ -23,22 +24,47 @@ const standX = 296;
 const standY = 579;
 
 export function onTick(): Action {
-    return breakOff(fieldX, fieldY) ?? getShears() ?? sleep() ?? spinDrop();
+    return (
+        getShears() ??
+        retreat() ??
+        sleep() ??
+        spinDrop()
+    );
 }
 
-/** Shears, when it shears: from the bank when it may have them, else bought at the general store. */
+/** Attacked, it walks back to the field as soon as the game lets it. */
+function retreat(): Action {
+    return (bot.opponent ?? bot.playerOpponent)
+        ? walkTo(fieldX, fieldY)
+        : done();
+}
+
+/**
+ * Shears, when it shears: from the bank when it may have them, else bought at
+ * the general store.
+ */
 function getShears(): Action {
     if (!shear || bot.count(ItemId.SHEARS) > 0) return done();
-    if (bot.banked(ItemId.SHEARS) != 0) return walkNear(NpcId.BANKER, 331, 553) ?? have(1, ItemId.SHEARS, false);
+    if (bot.banked(ItemId.SHEARS) != 0)
+        return (
+            walkNear(NpcId.BANKER, 331, 553) ??
+            have(1, ItemId.SHEARS, false)
+        );
     return buyOne(ItemId.SHEARS, NpcId.SHOPKEEPER_FALADOR, 320, 535);
 }
 
-/** Spins at the wheel, or harvests; a spun one is dropped ahead of the next click made where the bot stands. */
+/**
+ * Spins at the wheel, or harvests; a spun one is dropped ahead of the next
+ * click made where the bot stands.
+ */
 function spinDrop(): Action {
     const made = bot.item(product, {worn: false});
     const spin = bot.item(raw, {worn: false});
     const wheel = bot.sceneryAt(wheelX, wheelY, SceneryId.SPINNING_WHEEL);
-    const atWheel = wheel != undefined && wheel.distance <= 1 && bot.reachable(wheel.x, wheel.y);
+    const atWheel =
+        wheel != undefined &&
+        wheel.distance <= 1 &&
+        bot.reachable(wheel.x, wheel.y);
     if (spin && (atWheel || (!made && bot.freeSlots == 0))) {
         if (!wheel || !atWheel) return walkTo(standX, standY);
         return shedAhead(made, bot.use(spin, wheel));

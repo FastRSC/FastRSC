@@ -1,5 +1,5 @@
 import {type ReactNode, useMemo, useState} from "react";
-import type {ItemFacts} from "@livemap/ItemGrid";
+import type {ItemFacts} from "@rsc-map-renderer/livemap/ItemGrid.tsx";
 import {num} from "../home/numbers";
 import type {Box, EditOutcome, StaffEdit} from "../staff/api";
 import {refusalText} from "./draft";

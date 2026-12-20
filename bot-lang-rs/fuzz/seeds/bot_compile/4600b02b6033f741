@@ -1,0 +1,11 @@
+//@file scripts/main.ts
+import {runs, counted} from "../lib/kinds";
+export function onTick(): Action {
+    return counted() > 0 ? idle() : done();
+}
+//@file lib/kinds.ts
+export let runs = 0;
+export function counted(): string {
+    runs += 1;
+    return runs + "";
+}

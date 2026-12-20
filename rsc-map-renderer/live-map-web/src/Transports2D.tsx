@@ -10,7 +10,7 @@ import {
     routeLink,
     type TransportLayer2D,
     type TransportLink,
-} from "@world3d";
+} from "@rsc-map-renderer/world3d";
 
 const DOTS_PANE = "worldTransportsPane";
 const LINES_PANE = "worldTransportLinesPane";

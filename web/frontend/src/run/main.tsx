@@ -1,14 +1,14 @@
 import {createRoot} from "react-dom/client";
-import {setAssetRoot} from "@world3d/api";
-import "@world3d/ui/tokens.css";
+import {setAssetRoot} from "@rsc-map-renderer/world3d/api.ts";
+import "@rsc-map-renderer/world3d/ui/tokens.css";
 import "../font.css";
 import {BotsLab} from "../lab/bots/BotsLab";
-import {servedFolder} from "../lab/bots/folder";
+import {diskFolder} from "../lab/bots/folder";
 import {REALMS, type Realm} from "../lab/bots/lang/api.ts";
 
-// The page `fastrsc run` serves: the lab on the folder it was started in, in the realms whose bakes it serves, each
+// The page `fastrsc run` serves: the lab on the files of the folder it was started in, in the realms whose bakes it serves, each
 // under its root as realms.json lists them.
-const folder = servedFolder();
+const folder = diskFolder();
 const rootElement = document.getElementById("root");
 if (!rootElement) throw new Error("root element missing from index.html");
 const root = createRoot(rootElement);

@@ -31,5 +31,5 @@ tasks.register<JavaExec>("run") {
     description = "Runs the map renderer."
     classpath = sourceSets.main.get().runtimeClasspath
     mainClass = "openrsc.map.MapRendererMain"
-    workingDir = rootDir
+    workingDir = projectDir.parentFile
 }

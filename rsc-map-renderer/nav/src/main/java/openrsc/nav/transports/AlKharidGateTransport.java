@@ -1,7 +1,6 @@
 package openrsc.nav.transports;
 
 import java.util.List;
-import openrsc.bot.api.eligibility.AccountFacts;
 import openrsc.bot.api.quest.QuestId;
 import openrsc.gamedata.data.ItemId;
 import openrsc.gamedata.data.NpcId;
@@ -27,6 +26,9 @@ public final class AlKharidGateTransport implements Transport, DeclarativeTransp
     public static final int NPC_ID_LUMBRIDGE = NpcId.BORDER_GUARD_LUMBRIDGE.id();
     public static final int NPC_ID_ALKHARID = NpcId.BORDER_GUARD_ALKHARID.id();
     private static final int COINS_ITEM_ID = ItemId.COINS.id();
+
+    private static final List<Fare> TOLL = List.of(new Fare(
+            Prereq.notFact(Fact.questAtLeast(QuestId.PRINCE_ALI_RESCUE.id(), 3)), new Consumed(COINS_ITEM_ID, 10)));
     public static final int WEST_TILE_X = 91;
     public static final int EAST_TILE_X = 92;
     public static final int GATE_Y = 649;
@@ -92,14 +94,11 @@ public final class AlKharidGateTransport implements Transport, DeclarativeTransp
                 : Point.of(free ? EAST_TILE_X + 1 : EAST_TILE_X, GATE_Y);
     }
 
+    // Free once Prince Ali Rescue reaches stage 3 or is complete.
+    // https://gitlab.com/openrsc/openrsc/-/blob/df86308af/server/plugins/com/openrsc/server/plugins/authentic/npcs/alkharid/BorderGuard.java#L20
     @Override
-    public List<Consumed> consumes(AccountFacts account) {
-        if (free
-                || account.quests().stage(QuestId.PRINCE_ALI_RESCUE) < 0
-                || account.quests().stage(QuestId.PRINCE_ALI_RESCUE) >= 3) {
-            return List.of();
-        }
-        return List.of(new Consumed(ItemId.getById(COINS_ITEM_ID), 10));
+    public List<Fare> fares() {
+        return free ? List.of() : TOLL;
     }
 
     @Override

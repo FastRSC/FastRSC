@@ -14,7 +14,7 @@
 # %LOCALAPPDATA%\fastrsc, which holds files of the test's own from the start.
 # Each run's log goes into -Logs, the screenshots into -Logs\shots; a failure prints the logs' ends.
 # GH_TOKEN and REPO (owner/name) name the releases. release.yml runs it on each release's installer, checks.yml on a lab
-# tree's (gh-check run --installer).
+# tree's (gh-check full --installer).
 param(
   [Parameter(Mandatory)] [string] $Installer,
   [Parameter(Mandatory)] [string] $App,

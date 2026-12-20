@@ -40,6 +40,21 @@ export function atAnchorDepth<M extends THREE.Material>(material: M, depthShift:
     return material;
 }
 
+/** The stencil value a standing figure's pixels carry, which a ceiling drawn after them leaves uncovered. */
+export const FIGURE_STENCIL = 1;
+
+/**
+ * Marks `material`'s drawn pixels with {@link FIGURE_STENCIL}. A figure is taller than a storey and drawn at its feet's
+ * depth, so the ceiling over its room would otherwise cut off its head.
+ */
+export function marksFigure<M extends THREE.Material>(material: M): M {
+    material.stencilWrite = true;
+    material.stencilRef = FIGURE_STENCIL;
+    material.stencilFunc = THREE.AlwaysStencilFunc;
+    material.stencilZPass = THREE.ReplaceStencilOp;
+    return material;
+}
+
 /**
  * Sideways shift of a fighter's sprite, in engine units: the client moves it `width * scale / 100`
  * pixels, where `scale` is 256 engine units projected.

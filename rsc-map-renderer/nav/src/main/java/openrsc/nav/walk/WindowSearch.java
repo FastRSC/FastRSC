@@ -19,8 +19,10 @@ import openrsc.nav.engine.ClusterGeometry;
  * entered. The search covers only a window ({@link #window}), and is guided by an exact heuristic:
  * the static step count to the target over that window.
  *
- * <p>Of equally cheap walks, one whose first step keeps the caller's {@link Momentum} wins, then the
- * one that marches deepest.
+ * <p>Of equally cheap walks, the one of fewest steps, then onto fewest of the view's {@link
+ * StepView#exposed} tiles wins, then one whose first step keeps the caller's {@link Momentum}. A window
+ * with no exposed tile skips those counts, and of equally cheap walks takes one that keeps the momentum,
+ * then the one that marches deepest.
  *
  * <p>Not thread-safe: an instance caches the heuristic of its last window and target.
  *
@@ -123,22 +125,40 @@ public final class WindowSearch {
                 h[i] = STEP_COST * Math.max(Math.abs(hx - tx), Math.abs(hy - ty));
             }
         }
-        // dist holds (cost << 1) | turned: the momentum bit orders only walks of equal cost.
+        // dist holds (cost << 1) | turned: the momentum bit orders only walks of equal cost, steps and exposure.
         int[] dist = new int[width * height];
+        boolean exposure = view.exposesAny(box);
+        int[] exposed = null;
+        int[] steps = null;
+        if (exposure) {
+            exposed = new int[width * height];
+            Arrays.fill(exposed, Integer.MAX_VALUE);
+            exposed[start] = 0;
+            steps = new int[width * height];
+            Arrays.fill(steps, Integer.MAX_VALUE);
+            steps[start] = 0;
+        }
         int[] parent = new int[width * height];
         Arrays.fill(dist, Integer.MAX_VALUE);
         Arrays.fill(parent, -1);
         dist[start] = 0;
         long[] heap = new long[1024];
         int heapSize = 0;
-        heap[heapSize++] = packTie(h[start], 0, 0, start);
+        heap[heapSize++] =
+                exposure ? packExposed(h[start], h[start] / STEP_COST, 0, 0, start) : packTie(h[start], 0, 0, start);
         int found = -1;
         int bestArrival = Integer.MAX_VALUE;
+        int bestSteps = Integer.MAX_VALUE;
+        int bestExposed = Integer.MAX_VALUE;
         while (heapSize > 0) {
             long top = heap[0];
-            int cur = (int) (top & NODE_MASK);
+            int cur = (int) (top & (exposure ? EXPOSED_NODE_MASK : NODE_MASK));
             int f = (int) (top >>> 40);
-            if ((f << 1) >= bestArrival) {
+            int fSteps = exposure ? (int) ((top >>> 28) & STEPS_MASK) : 0;
+            int seen = exposure ? (int) ((top >>> 17) & EXPOSED_MASK) : 0;
+            if (exposure
+                    ? !before(f, fSteps, seen, 0, bestArrival >>> 1, bestSteps, bestExposed, bestArrival & 1)
+                    : (f << 1) >= bestArrival) {
                 break;
             }
             heapSize--;
@@ -146,15 +166,41 @@ public final class WindowSearch {
                 heap[0] = heap[heapSize];
                 siftDown(heap, heapSize, 0);
             }
-            if (f - h[cur] > (dist[cur] >>> 1)) {
+            boolean stale = exposure
+                    ? before(
+                            dist[cur] >>> 1,
+                            Math.min(steps[cur], STEPS_MASK),
+                            Math.min(exposed[cur], EXPOSED_MASK),
+                            0,
+                            f - h[cur],
+                            fSteps - h[cur] / STEP_COST,
+                            seen,
+                            0)
+                    : f - h[cur] > (dist[cur] >>> 1);
+            if (stale) {
                 continue;
             }
             int cx = xMin + cur % width;
             int cy = yMin + cur / width;
             if (target.contains(cx, cy)) {
-                int arrival = (((dist[cur] >>> 1) + costToGo(cx, cy, onward)) << 1) | (dist[cur] & 1);
-                if (arrival < bestArrival) {
+                int toGo = costToGo(cx, cy, onward);
+                int arrival = (((dist[cur] >>> 1) + toGo) << 1) | (dist[cur] & 1);
+                int arrivalSteps = exposure ? steps[cur] + toGo / STEP_COST : 0;
+                int arrivalExposed = exposure ? exposed[cur] : 0;
+                if (exposure
+                        ? before(
+                                arrival >>> 1,
+                                arrivalSteps,
+                                arrivalExposed,
+                                arrival & 1,
+                                bestArrival >>> 1,
+                                bestSteps,
+                                bestExposed,
+                                bestArrival & 1)
+                        : arrival < bestArrival) {
                     bestArrival = arrival;
+                    bestSteps = arrivalSteps;
+                    bestExposed = arrivalExposed;
                     found = cur;
                 }
                 if (onward == null) {
@@ -191,7 +237,30 @@ public final class WindowSearch {
                                     : 0)
                             : dist[cur] & 1;
                     int nKey = (nd << 1) | nTurned;
-                    if (nKey < dist[nIdx]) {
+                    if (exposure) {
+                        int nExposed = exposed[cur] + (view.exposed(nx, ny) ? 1 : 0);
+                        int nSteps = steps[cur] + 1;
+                        if (before(
+                                nd,
+                                nSteps,
+                                nExposed,
+                                nTurned,
+                                dist[nIdx] >>> 1,
+                                steps[nIdx],
+                                exposed[nIdx],
+                                dist[nIdx] & 1)) {
+                            dist[nIdx] = nKey;
+                            steps[nIdx] = nSteps;
+                            exposed[nIdx] = nExposed;
+                            parent[nIdx] = cur;
+                            if (heapSize >= heap.length) {
+                                heap = Arrays.copyOf(heap, heap.length * 2);
+                            }
+                            heap[heapSize++] =
+                                    packExposed(nd + h[nIdx], nSteps + h[nIdx] / STEP_COST, nExposed, nTurned, nIdx);
+                            siftUp(heap, heapSize - 1);
+                        }
+                    } else if (nKey < dist[nIdx]) {
                         dist[nIdx] = nKey;
                         parent[nIdx] = cur;
                         if (heapSize >= heap.length) {
@@ -211,11 +280,11 @@ public final class WindowSearch {
             path.add(Point.of(xMin + cur % width, yMin + cur / width));
         }
         Collections.reverse(path);
-        return pulled(path, view, target, occupancyHard);
+        return pulled(path, view, target, occupancyHard, Integer.MAX_VALUE, exposure);
     }
 
     static List<Point> pulled(List<Point> path, StepView view, Rect target, boolean occupancyHard) {
-        return pulled(path, view, target, occupancyHard, Integer.MAX_VALUE);
+        return pulled(path, view, target, occupancyHard, Integer.MAX_VALUE, false);
     }
 
     /**
@@ -225,13 +294,24 @@ public final class WindowSearch {
      * the path.
      */
     public static List<Point> pulled(List<Point> path, StepView view, Rect target, boolean occupancyHard, int reach) {
+        return pulled(path, view, target, occupancyHard, reach, false);
+    }
+
+    /** {@link #pulled}, and with {@code exposure} no line onto more {@link StepView#exposed} tiles than its stretch. */
+    private static List<Point> pulled(
+            List<Point> path, StepView view, Rect target, boolean occupancyHard, int reach, boolean exposure) {
         int n = path.size();
         if (n < 3) {
             return path;
         }
         int[] own = new int[n];
+        int[] ownExposed = exposure ? new int[n] : null;
         for (int k = 1; k < n; k++) {
-            own[k] = own[k - 1] + STEP_COST + charge(view, target, path.get(k));
+            Point p = path.get(k);
+            own[k] = own[k - 1] + STEP_COST + charge(view, target, p);
+            if (ownExposed != null) {
+                ownExposed[k] = ownExposed[k - 1] + (view.exposed(p.x(), p.y()) ? 1 : 0);
+            }
         }
         List<Point> out = new ArrayList<>(n);
         out.add(path.get(0));
@@ -247,10 +327,15 @@ public final class WindowSearch {
                     continue;
                 }
                 int cost = 0;
+                int onto = 0;
                 for (Point p : straight) {
                     cost += STEP_COST + charge(view, target, p);
+                    if (ownExposed != null && view.exposed(p.x(), p.y())) {
+                        onto++;
+                    }
                 }
-                if (cost <= own[j] - own[i]) {
+                int stretchExposed = ownExposed == null ? 0 : ownExposed[j] - ownExposed[i];
+                if (!before(own[j] - own[i], j - i, stretchExposed, 0, cost, straight.size(), onto, 0)) {
                     end = j;
                     line = straight;
                     break;
@@ -432,6 +517,40 @@ public final class WindowSearch {
     }
 
     private static final int NODE_MASK = 0x7FFFFF;
+
+    private static final int STEPS_MASK = 0xFFF;
+
+    private static final int EXPOSED_MASK = 0x7FF;
+
+    private static final int EXPOSED_NODE_MASK = 0xFFFF;
+
+    /** Whether cost, steps, exposure and tie {@code a} come strictly before {@code b}, in that order. */
+    private static boolean before(
+            int aCost, int aSteps, int aExposed, int aTie, int bCost, int bSteps, int bExposed, int bTie) {
+        if (aCost != bCost) {
+            return aCost < bCost;
+        }
+        if (aSteps != bSteps) {
+            return aSteps < bSteps;
+        }
+        if (aExposed != bExposed) {
+            return aExposed < bExposed;
+        }
+        return aTie < bTie;
+    }
+
+    /**
+     * Heap key where exposure counts: f, then the steps f counts (held at {@link #STEPS_MASK}), then
+     * the exposed tiles walked onto (held at {@link #EXPOSED_MASK}), then the momentum bit, then the
+     * node in 16 bits, enough for {@link #MAX_WINDOW}.
+     */
+    private static long packExposed(int f, int fSteps, int exposed, int turned, int id) {
+        return ((long) f << 40)
+                | ((long) Math.min(fSteps, STEPS_MASK) << 28)
+                | ((long) Math.min(exposed, EXPOSED_MASK) << 17)
+                | ((long) turned << 16)
+                | (id & EXPOSED_NODE_MASK);
+    }
 
     private static void siftUp(long[] heap, int i) {
         long key = heap[i];

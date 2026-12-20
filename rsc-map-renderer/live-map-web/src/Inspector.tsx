@@ -34,7 +34,7 @@ import {
     useSettled,
     wornSlots,
     wholeThousands,
-} from "@world3d";
+} from "@rsc-map-renderer/world3d";
 import {getItemDefsFull, type BankSlot, type ItemDefFull} from "./api";
 import {BankGrid, bankWorth} from "./BankGrid";
 import {EquipmentDoll} from "./EquipmentDoll";

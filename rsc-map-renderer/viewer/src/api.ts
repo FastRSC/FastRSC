@@ -359,12 +359,14 @@ export interface WorldMeshBundle {
 }
 
 /** The oldest world3d bake format this viewer can read; a host should refuse an older tree. */
-export const REQUIRED_BAKE_VERSION = 30;
+export const REQUIRED_BAKE_VERSION = 31;
 
 export interface WorldMeshManifest {
     version: number;
     baked: number;
     world?: string;
+    /** Whether the world has a wilderness; a world with PK mode has none, and draws no wilderness levels. */
+    wilderness: boolean;
     cellTiles: number;
     unitsPerTile: number;
     textures: number;

@@ -83,7 +83,7 @@ import {
     useObjectDefs,
     useTransportDoors,
     useTransports,
-} from "@world3d";
+} from "@rsc-map-renderer/world3d";
 import {
     ActionBubbles2D,
     errorMessage,
@@ -125,7 +125,7 @@ import {
     WorldMap,
     type WorldPools,
     type LiveTransport,
-} from "@livemap";
+} from "@rsc-map-renderer/livemap";
 import {type OwnCharacter, ownCharactersOf} from "./ownCharacters";
 import {itemLookup} from "./own/client";
 import {OwnStreams} from "./own/streams";
@@ -149,6 +149,7 @@ import {type Realm, realmOf} from "./realms";
 import {type GameTile, gameTile, gameTileText} from "./gameTile";
 import {readThing, writeThing} from "./thingParam";
 import {TickGraph} from "./TickGraph";
+import {Recenter} from "./Recenter";
 import {DEFAULT_TICK_MS, TickTimes} from "./tickTimes";
 import {FogTuner, fogTunerWanted} from "./FogTuner";
 import {ChatFeed} from "./chatFeed";
@@ -830,6 +831,7 @@ export default function App({
         told: (text) => toast({key: "play", kind: "error", text}),
         initial: embedded ? null : address.get(PLAY_PARAM),
         root: realm.root,
+        realmKey: realm.key,
     });
     const walkStatus = useWalkTo(play.walk);
     const walkRoutes = useWalkToRoutes(walkStatus);
@@ -2183,10 +2185,7 @@ export default function App({
             )}
             {recenter && (
                 <div className="ov embed-ctl">
-                    <button type="button" className="btn surface" onClick={recenterTo}>
-                        <Icon name="follow" />
-                        Recenter
-                    </button>
+                    <Recenter onClick={recenterTo} />
                 </div>
             )}
             {/* Embedded, the view alone: none of the page's chrome is made, nor kept up behind it. */}

@@ -52,7 +52,7 @@ public final class BakedTree {
     public static final int LAYOUT = 13;
 
     /** The 3D world's format, {@code WorldMeshExporter.FORMAT_VERSION}; the bake checks they are the same. */
-    public static final int MESH_FORMAT = 30;
+    public static final int MESH_FORMAT = 31;
 
     /** The scenery atlas's, {@code SceneryAtlasBaker.VERSION}; the bake checks they are the same. */
     public static final int SCENERY_ATLAS_FORMAT = 4;

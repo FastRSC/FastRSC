@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import openrsc.gamedata.ServerData;
 import openrsc.gamedata.data.ItemId;
+import openrsc.nav.Charge;
 import openrsc.nav.NavPolicy;
 import openrsc.nav.Transport;
 import openrsc.nav.eligibility.EligibilityInputs.Fact;
@@ -23,10 +24,10 @@ import openrsc.nav.transports.spec.TransportDef;
 import openrsc.nav.transports.spec.TransportSpec;
 
 public enum ItemTeleports implements TransportDef {
-    DRAGONSTONE_AMULET_EDGEVILLE(rub(ItemId.CHARGED_DRAGONSTONE_AMULET.id(), to(226, 447), 60, "edgeville")),
-    DRAGONSTONE_AMULET_KARAMJA(rub(ItemId.CHARGED_DRAGONSTONE_AMULET.id(), to(360, 696), 60, "karamja")),
-    DRAGONSTONE_AMULET_DRAYNOR(rub(ItemId.CHARGED_DRAGONSTONE_AMULET.id(), to(214, 632), 60, "draynor")),
-    DRAGONSTONE_AMULET_AL_KHARID(rub(ItemId.CHARGED_DRAGONSTONE_AMULET.id(), to(72, 696), 60, "al kharid")),
+    DRAGONSTONE_AMULET_EDGEVILLE(rub(Charge.DRAGONSTONE_AMULET, to(226, 447), 60, "edgeville")),
+    DRAGONSTONE_AMULET_KARAMJA(rub(Charge.DRAGONSTONE_AMULET, to(360, 696), 60, "karamja")),
+    DRAGONSTONE_AMULET_DRAYNOR(rub(Charge.DRAGONSTONE_AMULET, to(214, 632), 60, "draynor")),
+    DRAGONSTONE_AMULET_AL_KHARID(rub(Charge.DRAGONSTONE_AMULET, to(72, 696), 60, "al kharid")),
 
     /**
      * Trips on 2 in 255 uses, for 1 damage, and leaves the player where they stood.
