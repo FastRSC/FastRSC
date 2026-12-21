@@ -418,8 +418,9 @@ jobs:
           date +%s%3N > "$RESULTS/gradle.started"
           rc=0
           # The daemon's JVM arguments are the tree's gradle.properties' (javac's exports, which the source checks need).
+          # The bot's tests stop at their JVM's first failure unless told not to (hbj FailFast): a check reports them all.
           ./gradlew --no-configuration-cache --parallel --max-workers="$WORKERS" \
-            --init-script "$init" --profile \
+            --init-script "$init" --profile -Dopenrsc.test.failFast=false \
             -Pfastrsc.testForks="$FORKS" -Pfastrsc.testJvmArgs="$TEST_JVM_ARGS" \
             "${args[@]}" > "$RESULTS/gradle.log" 2>&1 || rc=$?
           echo "$rc" > "$RESULTS/gradle.rc"
