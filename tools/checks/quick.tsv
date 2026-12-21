@@ -11,7 +11,7 @@
 #           cancelled: a queue that never moves still ends
 #   leave   a task the quick check leaves to the full check, one a row
 budget	300
-shards	6
+shards	16
 share	120
 wait	1800
 leave	:integration-tests:integrationTest

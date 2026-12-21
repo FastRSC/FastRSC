@@ -153,7 +153,9 @@ void worldTest("the walker file fastrsc run serves reaches the page's walker as 
             assert.ok(Buffer.from(walk).equals(bake.walk), "the walker file, byte for byte the bake's");
             const wasm = readdirSync(join(page, "assets")).filter((f) => /^walk-.*\.wasm$/.test(f));
             assert.equal(wasm.length, 1, `the page's walker: ${wasm.join(", ")}`);
-            const [cut, edges, labels, paid, sites] = await Promise.all(PARTS.map((p) => get(`/radium/api/nav/radium.${p}`)));
+            const [cut, edges, labels, paid, sites] = await Promise.all(
+                PARTS.map((p) => get(`/radium/api/nav/radium.${p}`)),
+            );
             const files: WalkFiles = {walk, cut, edges, labels, paid, sites};
             checkWalkFiles(await WebAssembly.compile(await get(`/assets/${wasm[0] ?? ""}`)), files);
         } finally {
