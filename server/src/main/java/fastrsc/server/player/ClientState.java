@@ -22,7 +22,7 @@ import java.util.function.Function;
 public final class ClientState implements Function<Player, List<Outbound>> {
 
     /** {@code SEND_SLEEPSCREEN}'s opcode: the screen, its word's image left out. */
-    private static final int SLEEP_SCREEN = 117;
+    public static final int SLEEP_SCREEN = 117;
 
     private final GameWorld world;
     private final WorldEntry entry;

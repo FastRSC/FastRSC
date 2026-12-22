@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import test from "node:test";
 import type {TickResult} from "../lang/value.ts";
-import {USE_KEPT, type TickUse} from "./budget.ts";
+import {USE_KEPT, type TickUse} from "./cpu.ts";
 import {nodeWorldSource, worldTest} from "./nodeWorld.ts";
 import {LabSession, oneFile} from "./session.ts";
 import {answered, beside, lookAt, shownRun, TickHistory, type TickRecord} from "./ticks.ts";
@@ -34,6 +34,7 @@ function bot() {
         uses: [] as TickUse[],
         evals: [] as {tick: number; why: string | null; out?: true}[],
         profile: null as Uint8Array | null,
+        wake: null,
     };
     return {
         b,
@@ -127,16 +128,22 @@ void test("the code is marked with the run looked at, or the latest, while the e
 });
 
 void worldTest("a run keeps each tick it shows: its run, its variables, the text it ran, as they were", async () => {
-    const s = await LabSession.start(nodeWorldSource(), {seed: "424242", ...oneFile(SOURCE)});
+    const s = await LabSession.start(nodeWorldSource(), {
+        seed: "424242",
+        ...oneFile(SOURCE),
+        bots: [{name: "Labbot", entry: "script.ts"}],
+    });
+    const b = s.bot("Labbot");
+    assert.ok(b);
     const editAt = s.tick + 60;
     for (let t = 0; t < USE_KEPT + 40; t++) {
-        if (s.tick === editAt) assert.equal(s.input({k: "edit", ...oneFile(EDITED)}), null);
+        if (s.tick === editAt) assert.equal(s.input({k: "edit", files: oneFile(EDITED).files}), null);
         await s.step();
     }
-    const uses = s.bot.uses;
-    assert.equal(s.ticks.size, USE_KEPT);
-    const kept = uses.map((u) => s.ticks.at(u.tick) ?? assert.fail(`tick ${String(u.tick)} kept`));
-    assert.equal(s.ticks.at(uses[0].tick - 1), null, "a tick past the strip");
+    const uses = b.uses;
+    assert.equal(b.ticks.size, USE_KEPT);
+    const kept = uses.map((u) => b.ticks.at(u.tick) ?? assert.fail(`tick ${String(u.tick)} kept`));
+    assert.equal(b.ticks.at(uses[0].tick - 1), null, "a tick past the strip");
     kept.forEach((r, i) => assert.equal(r.use, uses[i]));
 
     const ran = kept.filter((r) => r.why !== null);
@@ -146,16 +153,17 @@ void worldTest("a run keeps each tick it shows: its run, its variables, the text
     for (const r of skipped) {
         const at = r.ranAt ?? assert.fail("a run in force");
         assert.ok(at < r.tick);
-        const then = s.ticks.at(at);
+        const then = b.ticks.at(at);
         if (then) {
             assert.equal(r.run, then.run, "the run in force, not a copy");
             assert.deepEqual(r.state, then.state);
         }
     }
     // The edit's tick runs the new text; the ticks before it keep the text they ran.
-    const edit = kept.findIndex((r) => r.why === "program");
+    const edit = kept.findIndex((r) => r.why === "edited");
     assert.ok(edit > 0, "the edit's tick kept");
     assert.equal(kept[edit].runSource, EDITED);
     assert.equal(kept[edit - 1].runSource, SOURCE);
-    assert.equal(kept.at(-1)?.run, s.run());
+    assert.equal(kept.at(-1)?.run, b.run);
+    s.close();
 });

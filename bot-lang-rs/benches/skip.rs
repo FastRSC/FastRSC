@@ -1,11 +1,12 @@
 //! What a skipped tick costs in the runtime: the last run's inputs' versions asked and compared (`Watch::changed`),
 //! with a host that tells a version from a table; and what watching a run costs over not watching it. By the inputs
-//! the run read from, up to `MAX_INPUTS`.
+//! the run read from, up to `MAX_INPUTS`. Then the lab's: a traced run watched, the same recorded (`Recorded`), and
+//! every read's change told (`Watch::changes`).
 //!
 //!   cargo bench --bench skip
 
 use bot_lang::api::{BUDGET, Command, CompareOp, Name};
-use bot_lang::{Cx, Host, Inputs, MAX_INPUTS, Machine, Made, Program, Value, Watch, Watched};
+use bot_lang::{Cx, Host, Inputs, MAX_INPUTS, Machine, Made, Program, Recorded, Value, Watch, Watched};
 use std::hint::black_box;
 use std::time::Instant;
 
@@ -115,6 +116,7 @@ fn main() {
         "{:>6} | {:>20} | {:>20} | {:>20}",
         "inputs", "skip ns (min med max)", "run ns (min med max)", "watched run ns"
     );
+    let mut lab = Vec::new();
     for inputs in [1, 4, 16, MAX_INPUTS, MAX_INPUTS + 1, 1000] {
         let items = inputs as u64 - 1;
         let mut host = World { items, versions: vec![7; inputs], read: Vec::new() };
@@ -135,7 +137,30 @@ fn main() {
             let mut w = Watched { host: &mut host, watch: &mut watch };
             black_box(m.tick_within(&p, &mut bot, &mut w, false, BUDGET).work);
         });
+        let traced = timed(|| {
+            watch.clear();
+            let mut w = Watched { host: &mut host, watch: &mut watch };
+            black_box(m.tick_within(&p, &mut bot, &mut w, true, BUDGET).work);
+        });
+        let mut notes = Vec::new();
+        let recorded = timed(|| {
+            watch.clear();
+            notes.clear();
+            let w = Watched { host: &mut host, watch: &mut watch };
+            black_box(m.tick_within(&p, &mut bot, &mut Recorded::new(w, &mut notes), true, BUDGET).work);
+        });
+        let mut changed = Vec::new();
+        let changes = timed(|| {
+            changed.clear();
+            watch.changes(&mut host, BUDGET, &mut changed);
+            black_box(&changed);
+        });
         println!("{inputs:>6} | {skip:>20} | {plain:>20} | {watched:>20}");
+        lab.push(format!("{inputs:>6} | {traced:>20} | {recorded:>20} | {changes:>20}"));
+    }
+    println!("\n{:>6} | {:>20} | {:>20} | {:>20}", "inputs", "traced watched ns", "traced recorded ns", "changes ns");
+    for l in lab {
+        println!("{l}");
     }
     println!(
         "inputs: what the run read from, a thing held each and the inventory. Past {MAX_INPUTS} nothing is skipped."

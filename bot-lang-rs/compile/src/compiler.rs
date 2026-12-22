@@ -26,9 +26,9 @@ use oxc_span::{GetSpan, Span as OxcSpan};
 use crate::CompileError;
 use crate::api::{
     BOT_METHODS, BOT_PROPS, BUILTINS, COLLECTIONS, COMMANDS, CONSTANTS, CPU_METHODS, DEF_LOOKUPS, DEF_TABLES, DEFS,
-    DONE_TYPES, ENDS, LIBRARY_MODULE, MATH, MEMBER_METHODS, MEMBER_PROPS, ONE_OR_MANY, TYPES, arity,
+    DONE_TYPES, ENDS, LIBRARY_MODULE, MATH, MEMBER_METHODS, MEMBER_PROPS, OBJECT_FNS, ONE_OR_MANY, TYPES, arity,
 };
-use crate::ir::{Expr, Fn, Global, Json, Lit, Node, Span, Stmt, Target, Text};
+use crate::ir::{Expr, Fn, Global, Json, Lit, Node, Prop, Span, Stmt, Target, Text};
 use crate::modules::{Cv, Link, library_exports};
 use crate::realms::{REALMS, Realms, def_realms, skill_realms};
 use crate::source::{Positions, parens, skip_trivia, word_at};
@@ -46,6 +46,14 @@ type R<T> = Result<T, Refused>;
 
 fn refused<T>(span: OxcSpan, message: impl Into<String>) -> R<T> {
     Err(Refused { at: span.start, end: span.end, message: message.into() })
+}
+
+/// Whether a player acts on scenery of these commands (its def's two slots): its first is other than WalkTo, or its
+/// second other than Examine, as the realm bake's sites have it (PlannerFiles.scenery).
+fn scenery_acted_on(commands: &[&str]) -> bool {
+    let acts =
+        |i: usize, none: &str| commands.get(i).is_some_and(|c| !c.trim().is_empty() && !c.eq_ignore_ascii_case(none));
+    acts(0, "WalkTo") || acts(1, "Examine")
 }
 
 /// What a top-level name is: this file's, or another's it imports (`unit`, the file's, and its name there).
@@ -140,8 +148,6 @@ enum Resolved {
     DoneType,
     Builtin,
     Bot,
-    /// `memory`: the user's shared memory, and other bots'.
-    Memory,
     /// A kind's constants, `ItemId`: its index in `DEF_TABLES`.
     Consts(u8),
     /// A kind's lookups, `ItemDef`.
@@ -151,11 +157,14 @@ enum Resolved {
 /// The command `idle()`, built in beside `done()`: every other command is bot's.
 const IDLE: &str = "idle";
 
+/// bot's memories, whose fields are the script's: `bot.memory`, `bot.worldMemory`, `bot.userMemory`,
+/// `bot.botMemory(name)`.
+const MEMORIES: &[&str] = &["memory", "worldMemory", "userMemory", "botMemory"];
+
 /// A built-in name, as a script uses it; None for a name no script has without declaring it.
 fn builtin(name: &str) -> Option<Resolved> {
     Some(match name {
         "bot" => Resolved::Bot,
-        "memory" => Resolved::Memory,
         IDLE => Resolved::Cmd,
         _ if arity(ENDS, name).is_some() => Resolved::End,
         _ if DONE_TYPES.contains(&name) => Resolved::DoneType,
@@ -197,6 +206,30 @@ fn optional(t: Option<&oxc_ast::ast::TSTypeAnnotation>) -> bool {
 }
 
 const ONE_OR_MANY_USE: &str = "Use list(defs) to go through one def or many.";
+
+/// The names every JavaScript object has from its prototype: a field of one reads or writes otherwise there.
+const OWN_NAMES: &[&str] = &[
+    "__proto__",
+    "constructor",
+    "hasOwnProperty",
+    "isPrototypeOf",
+    "propertyIsEnumerable",
+    "toLocaleString",
+    "toString",
+    "valueOf",
+    "__defineGetter__",
+    "__defineSetter__",
+    "__lookupGetter__",
+    "__lookupSetter__",
+];
+
+/// Refuses a field of one of `OWN_NAMES`.
+fn own_name(name: &str, span: OxcSpan) -> R<()> {
+    if OWN_NAMES.contains(&name) {
+        return refused(span, format!("`{name}` is every JavaScript object's own: name the field otherwise."));
+    }
+    Ok(())
+}
 
 const UNDEFINED_NAME: &str = "`undefined` is the value undefined: name it otherwise.";
 
@@ -1226,6 +1259,103 @@ impl<'s> Compiler<'s> {
         Ok(())
     }
 
+    /// An object literal's properties: named, computed or spread; no methods, getters or setters.
+    fn props(&mut self, o: &ObjectExpression) -> R<Vec<Prop>> {
+        let mut out = Vec::new();
+        for p in &o.properties {
+            let p = match p {
+                ObjectPropertyKind::SpreadProperty(x) => {
+                    out.push(Prop::Spread(self.expr(&x.argument)?));
+                    continue;
+                }
+                ObjectPropertyKind::ObjectProperty(p) => p,
+            };
+            if p.kind != PropertyKind::Init || p.method {
+                return refused(p.span, "An object holds values: no methods, getters or setters.");
+            }
+            let v = self.expr(&p.value)?;
+            match &p.key {
+                PropertyKey::PrivateIdentifier(_) => {
+                    return refused(p.key.span(), "An object's fields are public: no #.");
+                }
+                PropertyKey::StaticBigIntLiteral(k) => return refused(k.span, "A bot has no BigInt."),
+                PropertyKey::StaticIdentifier(id) => {
+                    own_name(&id.name, id.span)?;
+                    out.push(Prop::Named(id.name.encode_utf16().collect(), v));
+                }
+                PropertyKey::StaticStringLiteral(k) => {
+                    own_name(k.value.as_str().unwrap_or(""), k.span)?;
+                    out.push(Prop::Named(text_of(k), v));
+                }
+                PropertyKey::StaticNumericLiteral(n) => {
+                    let mut t = String::new();
+                    bot_lang::text::js_num(&mut t, n.value);
+                    out.push(Prop::Named(t.encode_utf16().collect(), v));
+                }
+                k => {
+                    let k = self.expr(k.to_expression())?;
+                    out.push(Prop::Computed(k, v));
+                }
+            }
+        }
+        Ok(out)
+    }
+
+    /// `delete o.name` or `delete o[key]`: an object's field.
+    fn delete(&mut self, u: &oxc_ast::ast::UnaryExpression) -> R<Node<Expr>> {
+        let target = u.argument.without_parentheses();
+        let at = match target {
+            Expression::StaticMemberExpression(m) if !m.optional => {
+                self.field_owner(&m.object)?;
+                let e = self.expr(&m.object)?;
+                Expr::Member { e: Box::new(e), name: m.property.name.to_string(), args: None, opt: false }
+            }
+            Expression::ComputedMemberExpression(c) if !c.optional => {
+                self.field_owner(&c.object)?;
+                let e = self.expr(&c.object)?;
+                let i = self.expr(&c.expression)?;
+                Expr::Index { e: Box::new(e), i: Box::new(i), opt: false }
+            }
+            _ => return refused(u.span, "Only an object's field is deleted: delete o.name or delete o[key]."),
+        };
+        let at = self.node(target.span(), at);
+        Ok(self.node(u.span, Expr::Un { op: "delete", e: Box::new(at) }))
+    }
+
+    /// Whether `e` is what the game answers, a thing or a def, whose facts are the game's: `bot.fact`, `bot.find(…)`,
+    /// `ItemId.LOGS`, `ItemDef.byId(1)`; not one of bot's memories.
+    fn is_thing(&self, e: &Expression) -> R<bool> {
+        let bots = |m: &oxc_ast::ast::StaticMemberExpression| -> R<bool> {
+            Ok(self.is_bot(&m.object)? && !MEMORIES.contains(&m.property.name.as_str()))
+        };
+        Ok(match e.without_parentheses() {
+            Expression::StaticMemberExpression(m) => bots(m)? || self.kind_of(&m.object, Self::consts)?.is_some(),
+            Expression::CallExpression(c) => match c.callee.without_parentheses() {
+                Expression::StaticMemberExpression(m) => bots(m)? || self.kind_of(&m.object, Self::lookups)?.is_some(),
+                _ => false,
+            },
+            Expression::ChainExpression(c) => match &c.expression {
+                oxc_ast::ast::ChainElement::CallExpression(c) => match c.callee.without_parentheses() {
+                    Expression::StaticMemberExpression(m) => bots(m)?,
+                    _ => false,
+                },
+                _ => false,
+            },
+            _ => false,
+        })
+    }
+
+    /// Refuses a field of what is no object a script may change: bot, a def's table.
+    fn field_owner(&self, e: &Expression) -> R<()> {
+        if self.is_bot(e)? || self.is_bot_cpu(e)? {
+            return refused(e.span(), "bot's facts are its own: they are not assigned to.");
+        }
+        if self.kind_of(e, Self::consts)?.is_some() || self.kind_of(e, Self::lookups)?.is_some() {
+            return refused(e.span(), "The game's defs are not assigned to.");
+        }
+        Ok(())
+    }
+
     /// Refuses going through, searching or counting a variable of one name or many.
     fn not_many(&self, e: &Expression) -> R<()> {
         let Expression::Identifier(id) = e else { return Ok(()) };
@@ -1482,6 +1612,11 @@ impl<'s> Compiler<'s> {
         {
             return Ok(self.node(span, Stmt::Expr { e: x }));
         }
+        if matches!(&x.k, Expr::Un { op: "delete", .. })
+            || matches!(&x.k, Expr::Math { name, .. } if name == "Object.assign")
+        {
+            return Ok(self.node(span, Stmt::Expr { e: x }));
+        }
         let Expr::Call { f, fun, .. } = &x.k else {
             return refused(e.span(), "This does nothing on its own.");
         };
@@ -1507,10 +1642,23 @@ impl<'s> Compiler<'s> {
         if let Some((at, end)) = parens(self.src, from, span.start as usize, span.end as usize) {
             return refused(OxcSpan::new(at as u32, end as u32), "Only a variable can be assigned to.");
         }
+        if let SimpleAssignmentTarget::StaticMemberExpression(m) = t {
+            if m.optional {
+                return refused(span, "Only a variable or a field can be assigned to.");
+            }
+            if m.property.name == "length" {
+                return refused(m.property.span, "A list's length is its own: it is not assigned to.");
+            }
+            self.field_owner(&m.object)?;
+            own_name(&m.property.name, m.property.span)?;
+            let e = self.expr(&m.object)?;
+            return Ok(Target::Field { e: Box::new(e), name: m.property.name.to_string() });
+        }
         if let SimpleAssignmentTarget::ComputedMemberExpression(c) = t {
             if c.optional {
                 return refused(span, "Only a variable can be assigned to.");
             }
+            self.field_owner(&c.object)?;
             self.not_many(&c.object)?;
             let e = self.expr(&c.object)?;
             let i = self.expr(&c.expression)?;
@@ -1580,6 +1728,9 @@ impl<'s> Compiler<'s> {
         }
         if bot_command(name) {
             return refused(span, format!("`{name}` is bot's: bot.{name}(…)."));
+        }
+        if name == "memory" {
+            return refused(span, "`memory` is bot's: bot.worldMemory, bot.userMemory, bot.botMemory(name).");
         }
         if TYPES.contains(&name) || self.types.contains(name) {
             return refused(span, format!("`{name}` is a type."));
@@ -1693,6 +1844,7 @@ impl<'s> Compiler<'s> {
                 }
                 Expr::List(items)
             }
+            Expression::ObjectExpression(o) => Expr::Obj(self.props(o)?),
             Expression::Identifier(id) => {
                 let name = id.name.as_str();
                 if name == "Infinity" {
@@ -1710,7 +1862,6 @@ impl<'s> Compiler<'s> {
                             return refused(span, format!("`{name}` is a scriptConfig: only a scriptConfig reads it."));
                         }
                         Resolved::Bot => return refused(span, "Use one of bot's facts, like bot.hits."),
-                        Resolved::Memory => Expr::Memory,
                         Resolved::DoneType => return refused(span, DONE_TYPE_USE),
                         Resolved::Consts(k) => {
                             let first = DEF_TABLES[k as usize].constants.first().map_or("", |c| c.0);
@@ -1724,6 +1875,9 @@ impl<'s> Compiler<'s> {
                 }
             }
             Expression::UnaryExpression(u) => {
+                if u.operator == UnaryOperator::Delete {
+                    return self.delete(u);
+                }
                 let op = match u.operator {
                     UnaryOperator::LogicalNot => "!",
                     UnaryOperator::UnaryNegation => "-",
@@ -1738,6 +1892,11 @@ impl<'s> Compiler<'s> {
                     span,
                     if u.prefix { "Use ++ and -- on their own line." } else { "Not supported in a bot." },
                 );
+            }
+            Expression::BinaryExpression(b) if b.operator == BinaryOperator::In => {
+                let l = self.expr(&b.left)?;
+                let r = self.expr(&b.right)?;
+                Expr::Bin { op: "in", l: Box::new(l), r: Box::new(r) }
             }
             Expression::BinaryExpression(b) => {
                 let Some(&(_, op)) = BIN.iter().find(|(o, _)| *o == b.operator) else {
@@ -1795,13 +1954,11 @@ impl<'s> Compiler<'s> {
         let span = m.span();
         let (object, name, name_span, optional) = match m {
             M::ComputedMemberExpression(c) => {
-                if c.optional {
-                    return refused(span, "Write a?.at(i) for a?.[i].");
-                }
                 self.not_many(&c.object)?;
                 let e = self.expr(&c.object)?;
                 let i = self.expr(&c.expression)?;
-                return Ok(self.node(span, Expr::Index { e: Box::new(e), i: Box::new(i) }));
+                self.optional |= c.optional;
+                return Ok(self.node(span, Expr::Index { e: Box::new(e), i: Box::new(i), opt: c.optional }));
             }
             M::StaticMemberExpression(s) => (&s.object, s.property.name.to_string(), s.property.span, s.optional),
             M::PrivateFieldExpression(p) => (&p.object, format!("#{}", p.field.name), p.field.span, p.optional),
@@ -1840,7 +1997,17 @@ impl<'s> Compiler<'s> {
             }
             return Ok(self.node(span, Expr::Bot { name, args: None }));
         }
-        if !MEMBER_PROPS.contains(&name.as_str()) {
+        if name.starts_with('#') {
+            return refused(name_span, "An object's fields are public: no #.");
+        }
+        own_name(&name, name_span)?;
+        if let Expression::Identifier(id) = object
+            && (id.name == "Math" || id.name == "Object")
+            && self.resolve(&id.name, id.span).is_err()
+        {
+            return refused(span, format!("{}.{name} is not supported in a bot.", id.name));
+        }
+        if !MEMBER_PROPS.contains(&name.as_str()) && self.is_thing(object)? {
             return refused(name_span, format!("No such fact: {name}."));
         }
         if name == "length" {
@@ -1978,6 +2145,31 @@ impl<'s> Compiler<'s> {
         refused(written, message)
     }
 
+    /// `bot.nearestScenery(SceneryId.RANGE)`: a def written in place, alone or in a list, that a player cannot act on
+    /// in either realm (its first command WalkTo, its second Examine) is never found, and refused.
+    fn check_acted_on(&self, defs: &Node<Expr>) -> R<()> {
+        let one = |x: &Node<Expr>| -> R<()> {
+            let Expr::Def { kind: "scenery", id, .. } = &x.k else { return Ok(()) };
+            let k = DEF_TABLES.iter().position(|t| t.kind == "scenery").expect("scenery's defs");
+            let t = &DEF_TABLES[k];
+            if [false, true].into_iter().any(|kimchi| scenery_acted_on(t.commands_of(*id, kimchi))) {
+                return Ok(());
+            }
+            refused(
+                OxcSpan::new(x.span.at, x.span.end),
+                format!(
+                    "{} has no command but WalkTo and Examine: bot.nearestScenery finds only scenery a player acts \
+                     on.",
+                    t.called(*id, CONSTANTS[k])
+                ),
+            )
+        };
+        match &defs.k {
+            Expr::List(items) => items.iter().try_for_each(one),
+            _ => one(defs),
+        }
+    }
+
     /// A bot method's arguments: the first `lead` as any arguments, undefined for each left out, then its options,
     /// written in place as an object literal, each as the host takes them (`OPTIONS`). A command among them is checked
     /// against the first's defs.
@@ -2085,6 +2277,10 @@ impl<'s> Compiler<'s> {
 
     fn call(&mut self, c: &CallExpression) -> R<Node<Expr>> {
         let span = c.span;
+        // A function or method is never a value, so never undefined: `?.()` would be a call as any.
+        if c.optional {
+            return refused(span, "?.() is not supported: call a method by its name.");
+        }
         let member = match &c.callee {
             Expression::StaticMemberExpression(s) => Some((&s.object, s.property.name.to_string(), s.property.span)),
             Expression::PrivateFieldExpression(p) => Some((&p.object, format!("#{}", p.field.name), p.field.span)),
@@ -2120,7 +2316,21 @@ impl<'s> Compiler<'s> {
                     Some((_, lead, options)) => self.bot_args(span, &c.arguments, n, &name, *lead, options)?,
                     None => self.args(span, &c.arguments, n, &format!("bot.{name}"))?,
                 };
+                if name == "nearestScenery"
+                    && let Some(defs) = args.first()
+                {
+                    self.check_acted_on(defs)?;
+                }
                 return Ok(self.node(span, Expr::Bot { name, args: Some(args) }));
+            }
+            if matches!(on, Expression::Identifier(id) if id.name == "Object")
+                && self.resolve("Object", name_span).is_err()
+            {
+                let Some(n) = arity(OBJECT_FNS, &name) else {
+                    return refused(name_span, format!("Object.{name} is not supported in a bot."));
+                };
+                let args = self.args(span, &c.arguments, n, &format!("Object.{name}"))?;
+                return Ok(self.node(span, Expr::Math { name: format!("Object.{name}"), args }));
             }
             if matches!(on, Expression::Identifier(id) if id.name == "Math") {
                 let Some(n) = arity(MATH, &name) else {
@@ -2145,9 +2355,6 @@ impl<'s> Compiler<'s> {
                 }
                 return refused(name_span, format!("No such method: {name}."));
             };
-            if c.optional {
-                return refused(span, "?.() is not supported: call a method by its name.");
-            }
             let opt = matches!(&c.callee, Expression::StaticMemberExpression(m) if m.optional);
             self.not_many(on)?;
             let e = self.expr(on)?;

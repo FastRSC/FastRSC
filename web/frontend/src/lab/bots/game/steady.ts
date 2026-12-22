@@ -63,6 +63,7 @@ export function steadied(last: Snapshot | null, next: Snapshot): Snapshot {
         answers: next.answers.length === 0 && last.answers.length === 0 ? last.answers : next.answers,
         log: keptItems(last.log, next.log, (l) => l.n) as Snapshot["log"],
         evals: kept(last.evals, next.evals),
+        slots: kept(last.slots, next.slots),
         uses: keptItems(last.uses, next.uses, (u) => u.tick) as Snapshot["uses"],
         run: kept(last.run, next.run),
         runSource: next.runSource,

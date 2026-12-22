@@ -150,7 +150,7 @@ public final class ChatCipher {
     public static int bitLength(String message) {
         int bits = 0;
         for (int i = 0; i < message.length(); i++) {
-            bits += INIT[toByte(message.charAt(i))];
+            bits += INIT[clientByte(message.charAt(i))];
         }
         return bits;
     }
@@ -165,7 +165,7 @@ public final class ChatCipher {
         int enc = 0;
         int bitOff = 0;
         for (int i = 0; i < n; i++) {
-            int ch = toByte(message.charAt(i));
+            int ch = clientByte(message.charAt(i));
             int block = BLOCKS[ch];
             int len = INIT[ch];
             int byteOff = bitOff >> 3;
@@ -217,7 +217,7 @@ public final class ChatCipher {
      * {@code convertMessageToBytes} (StringEncryption.java:335-344): Latin-1 as itself, a Windows-1252 special as 128 on,
      * anything else (and the zero character) as '?'.
      */
-    private static int toByte(char c) {
+    public static int clientByte(char c) {
         if ((c <= 0 || c >= 0x80) && (c < 0xa0 || c > 0xff)) {
             for (int i = 0; i < SPECIAL.length; i++) {
                 if (SPECIAL[i] != 0 && SPECIAL[i] == c) {
@@ -229,6 +229,15 @@ public final class ChatCipher {
         return c & 0xff;
     }
 
+    /** The char a client's byte stands for: 128-159 mapped, '?' for a gap (DataConversions.java:365-385). */
+    public static char clientChar(int b) {
+        if (b >= 128 && b < 160) {
+            char m = SPECIAL[b - 128];
+            return m == 0 ? '?' : m;
+        }
+        return (char) b;
+    }
+
     /** {@code getStringFromBytes} (DataConversions.java:365-385): zero bytes dropped, 128-159 mapped, '?' for a gap. */
     private static String text(byte[] src) {
         StringBuilder s = new StringBuilder(src.length);
@@ -237,11 +246,7 @@ public final class ChatCipher {
             if (c == 0) {
                 continue;
             }
-            if (c >= 128 && c < 160) {
-                char m = SPECIAL[c - 128];
-                c = m == 0 ? '?' : m;
-            }
-            s.append((char) c);
+            s.append(clientChar(c));
         }
         return s.toString();
     }

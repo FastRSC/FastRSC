@@ -2,12 +2,17 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {test} from "node:test";
 import {isDeepStrictEqual} from "node:util";
-import {REALMS} from "../lang/api.ts";
+import {QUESTS} from "../gamedata/index.ts";
+import {QUEST_STAGES} from "../gamedata/quests.ts";
+import {REALMS, type Realm} from "../lang/api.ts";
 import {compileModule, compileModules} from "../lang/compiler.ts";
 import type {Compiled} from "../lang/ir.ts";
 import {nodeWorldSource, worldTest} from "./nodeWorld.ts";
 import {LabSession, oneFile} from "./session.ts";
 import {StartRefused, startOf} from "./start.ts";
+
+/** A run's one bot, running `script.ts`. */
+const BOTS = [{name: "Labbot", entry: "script.ts"}];
 
 /** `src` compiled as a script alone. */
 const alone = (src: string) => compileModules(new Map([["script.ts", src]]), "script.ts");
@@ -200,8 +205,8 @@ export function onTick(): Action {
     return idle();
 }
 `;
-            const s = await LabSession.start(nodeWorldSource(realm), {seed: "7", ...oneFile(source)});
-            const c = await s.character();
+            const s = await LabSession.start(nodeWorldSource(realm), {seed: "7", ...oneFile(source), bots: BOTS});
+            const c = await s.character("Labbot");
             assert.ok(c, "the bot's character");
             assert.deepEqual([c.x, c.y], [122, 647]);
             assert.equal(c.skills[0].max, 12);
@@ -218,9 +223,87 @@ export function onTick(): Action {
                 LabSession.start(nodeWorldSource(realm), {
                     seed: "7",
                     ...oneFile(source.replace("Black knight's fortress", "No such quest")),
+                    bots: BOTS,
                 }),
                 {message: "scriptConfig.lab.quests: there is no quest No such quest."},
             );
+            s.close();
         },
     );
 }
+
+void test('quests: "done" is each of the realm\'s quests done; {all: "done", …} then the stages it names', () => {
+    const quests = (lab: string, realm: Realm = "radium") => startOf(configured(lab).config, realm).quests;
+    const radium = QUESTS.filter((q) => !q.kimchiOnly).map((q): [string, number] => [q.name, -1]);
+    const kimchi = QUESTS.map((q): [string, number] => [q.name, -1]);
+    assert.equal(radium.length, 50);
+    assert.equal(kimchi.length, 52);
+    assert.deepEqual(quests('{start: {x: 1, y: 2}, quests: "done"}'), radium);
+    assert.deepEqual(quests('{start: {x: 1, y: 2}, quests: "done"}', "kimchi"), kimchi);
+    const mixed = quests(`{start: {x: 1, y: 2}, quests: {all: "done", "Cook's assistant": 1}}`, "kimchi");
+    assert.deepEqual(
+        mixed,
+        kimchi.map(([name]) => [name, name === "Cook's assistant" ? 1 : -1]),
+    );
+    assert.deepEqual(quests(`{start: {x: 1, y: 2}, quests: {"Cook's assistant": 1}}`), [["Cook's assistant", 1]]);
+    assert.throws(() => quests('{start: {x: 1, y: 2}, quests: "all"}'), {
+        message: 'scriptConfig.lab.quests is "done" or an object.',
+    });
+    assert.throws(() => quests("{start: {x: 1, y: 2}, quests: {all: -1}}"), {
+        message: 'scriptConfig.lab.quests.all is "done".',
+    });
+    assert.throws(() => quests('{start: {x: 1, y: 2}, quests: {"Peeling the Onion": 1}}'), {
+        message: "scriptConfig.lab.quests: Peeling the Onion is Kimchi's, and this is Radium.",
+    });
+    assert.deepEqual(quests('{start: {x: 1, y: 2}, quests: {"Peeling the Onion": 1}}', "kimchi"), [
+        ["Peeling the Onion", 1],
+    ]);
+});
+
+for (const realm of REALMS) {
+    void worldTest(`a run starts its bot with every quest done but a stage the table names, on ${realm}`, async () => {
+        // A stage the table says the server sets, and what it means.
+        const [name, stage] = ["Dragon slayer", 2];
+        assert.ok(QUEST_STAGES[name][stage]);
+        const source = `export const scriptConfig: ScriptConfig = {
+    lab: {start: {x: 122, y: 647}, quests: {all: "done", "${name}": ${String(stage)}}},
+};
+export function onTick(): Action {
+    return idle();
+}
+`;
+        const s = await LabSession.start(nodeWorldSource(realm), {seed: "7", ...oneFile(source), bots: BOTS});
+        const c = await s.character("Labbot");
+        assert.ok(c, "the bot's character");
+        const mine = QUESTS.filter((q) => realm === "kimchi" || !q.kimchiOnly);
+        const id = mine.find((q) => q.name === name)?.id;
+        assert.deepEqual(
+            new Map(c.quests.map((q) => [q.id, q.stage])),
+            new Map(mine.map((q) => [q.id, q.id === id ? stage : -1])),
+        );
+        s.close();
+    });
+}
+
+void worldTest(
+    "a script reads the experience, quest stages and quest points its scriptConfig starts it with",
+    async () => {
+        const source = `export const scriptConfig: ScriptConfig = {
+    lab: {start: {x: 122, y: 647}, stats: {Attack: 12}, quests: {"Black knight's fortress": 2}},
+};
+let seen = "";
+export function onTick(): Action {
+    seen = \`\${bot.xp("Attack")} \${bot.xp("Mining")} \${bot.questStage("Black knight's fortress")} \${bot.questStage("Cook's assistant")} \${bot.questPoints}\`;
+    return idle();
+}
+`;
+        const s = await LabSession.start(nodeWorldSource("radium"), {seed: "7", ...oneFile(source), bots: BOTS});
+        for (let i = 0; i < 3; i++) await s.step();
+        assert.equal(
+            s.bot("Labbot")?.state["script.ts#seen"],
+            "1584 0 2 0 0",
+            "level 12's experience; stage 2, not done",
+        );
+        s.close();
+    },
+);

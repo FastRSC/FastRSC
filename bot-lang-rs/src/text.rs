@@ -148,9 +148,41 @@ pub fn utf16_len(s: &str) -> usize {
 
 /// `hay.indexOf(needle)`: where it first is, in UTF-16 units; -1 when it is not.
 pub fn utf16_index_of(hay: &str, needle: &str) -> f64 {
-    match hay.find(needle) {
+    match find(hay, needle) {
         Some(at) => utf16_len(&hay[..at]) as f64,
         None => -1.0,
+    }
+}
+
+/// Where `needle` first is in `hay`, in bytes. A needle of up to 16 bytes is sought a byte at a time, its bytes as one
+/// word: `str::find` readies a searcher first, which costs more than a short text's whole search (api.rs `SEARCH_SHIFT`
+/// prices it for a longer needle). A match of UTF-8's bytes starts at a character, so the bytes are enough.
+pub fn find(hay: &str, needle: &str) -> Option<usize> {
+    macro_rules! roll {
+        ($h:expr, $n:expr, $w:ty) => {{
+            let (h, n) = ($h, $n);
+            let mask = <$w>::MAX >> (<$w>::BITS as usize - 8 * n.len());
+            let want = n.iter().fold(0, |w: $w, &b| w << 8 | b as $w);
+            let mut w = h[..n.len() - 1].iter().fold(0, |w: $w, &b| w << 8 | b as $w);
+            for (i, &b) in h[n.len() - 1..].iter().enumerate() {
+                w = (w << 8 | b as $w) & mask;
+                if w == want {
+                    return Some(i);
+                }
+            }
+            None
+        }};
+    }
+    let (h, n) = (hay.as_bytes(), needle.as_bytes());
+    if n.len() > h.len() {
+        return None;
+    }
+    match n.len() {
+        0 => Some(0),
+        1 => h.iter().position(|&b| b == n[0]),
+        2..=8 => roll!(h, n, u64),
+        9..=16 => roll!(h, n, u128),
+        _ => hay.find(needle),
     }
 }
 

@@ -5,9 +5,11 @@
 //   node web/frontend/src/lab/bots/gamedata/make.ts <upstream checkout>
 //
 // The items, NPCs, scenery and walls are each realm's as the server loads them (realms.json, which BotDefsTest keeps);
-// the rest is upstream's defs: PrayerDef.xml, SpellDef.xml and extras/. The constants are content-api's.
+// the rest is upstream's defs: PrayerDef.xml, SpellDef.xml and extras/. The constants are content-api's. The quests are
+// the server's quest list, their stages what quests.ts says of those the server's quest code sets (questScan.ts).
 
 import {readFileSync, writeFileSync} from "node:fs";
+import {LEGENDS_QUEST, questDeclarations, questList, stageTableFaults} from "./questScan.ts";
 
 const upstream = process.argv[2];
 if (!upstream) throw new Error("usage: make.ts <upstream checkout>");
@@ -238,6 +240,12 @@ const out = [
         "[string, number]",
         prayers.map((p) => [field(p, "name"), num(p, "reqLevel")]),
     ),
+    "/** Every quest, in the quest list's order: id, name, quest points, Kimchi only (a custom quest, which Radium has not). */",
+    rows(
+        "QUEST_ROWS",
+        "[number, string, number, boolean]",
+        questList().map((q) => [q.id, q.name, q.questPoints, q.id > LEGENDS_QUEST]),
+    ),
     "/** By id: name, level, type (0 teleport, 2 at a mob, 3 at an item, 5 at scenery, 6 on oneself), runes, members. */",
     rows(
         "SPELL_ROWS",
@@ -257,7 +265,7 @@ writeFileSync(new URL("./defs.ts", import.meta.url), out);
 // `byName` takes; global, as the API is. A kind's stock defs, which both realms have, are a file in scripts/defs/; the
 // defs only Kimchi has, and their names, are a file in scripts/defs/kimchi/ that adds to its interfaces. Where Kimchi's
 // conf changes a stock def, a value is either realm's: one property has one type, whichever files declare it.
-const {defFact} = await import("../lang/host.ts");
+const {defFact} = await import("../lang/defFacts.ts");
 const {defValue} = await import("../lang/value.ts");
 const {ANSWER_ITEM, STEP} = await import("../lang/costs.ts");
 
@@ -370,10 +378,10 @@ const namesOf = (kind: Kind, ids: number[]) => ids.map((id) => defFact(defValue(
 const costLines = (kind: Kind) => {
     const lists = FIELDS[kind].filter((f) => f === "commands" || f.startsWith("gives"));
     return lists.length === 0
-        ? [`// @cost ${String(STEP)} mCPU to name a def or read one of its fields.`]
+        ? [`// @cost ${String(STEP)} CPU to name a def or read one of its fields.`]
         : [
-              `// @cost ${String(STEP)} mCPU to name a def or read one of its fields; a list field`,
-              `// (${lists.map((f) => `\`${f}\``).join(", ")}) +${String(ANSWER_ITEM)} mCPU per item.`,
+              `// @cost ${String(STEP)} CPU to name a def or read one of its fields; a list field`,
+              `// (${lists.map((f) => `\`${f}\``).join(", ")}) +${String(ANSWER_ITEM)} CPU per item.`,
           ];
 };
 const range = (from: number, to: number) => Array.from({length: to - from}, (_, i) => from + i);
@@ -424,6 +432,11 @@ for (const kind of ALL) {
     ];
     writeFileSync(new URL(`../scripts/defs/kimchi/${FILES[kind]}.d.ts`, import.meta.url), kimchi.join("\n"));
 }
+const faults = stageTableFaults();
+if (faults.length > 0) throw new Error(`gamedata/quests.ts is not the server's stages:\n${faults.join("\n")}`);
+const quests = questDeclarations();
+writeFileSync(new URL("../scripts/defs/quests.d.ts", import.meta.url), quests.radium);
+writeFileSync(new URL("../scripts/defs/kimchi/quests.d.ts", import.meta.url), quests.kimchi);
 console.log(
     `${items.rows.length} items, ${npcs.rows.length} NPCs, ${scenery.rows.length} scenery, ${walls.rows.length} walls`,
 );

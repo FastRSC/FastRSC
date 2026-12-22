@@ -1,5 +1,5 @@
 import * as monaco from "monaco-editor";
-import {cpu} from "./game/budget.ts";
+import {cpu} from "./game/cpu.ts";
 import type {LineCost, Note} from "./lang/code.ts";
 
 // The tick's notes and costs on the code, drawn where they take no part in its wrapping: Monaco counts the text a
@@ -15,7 +15,8 @@ function costClass(units: number): string {
     const text = `${value} ${unit}`;
     let c = costClasses.get(text);
     if (c !== undefined) return c;
-    if (!/^-?\d+(\.\d)?$/.test(value)) throw new Error(`a cost's value outside the gutter's column: ${value}`);
+    if (!/^\d{1,3}(,\d{3}){0,2}$/.test(value) || value.length > 9)
+        throw new Error(`a cost's value outside the gutter's column: ${value}`);
     if (!costSheet) {
         const style = document.createElement("style");
         document.head.append(style);

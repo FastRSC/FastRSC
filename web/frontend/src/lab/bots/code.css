@@ -191,17 +191,17 @@
 }
 /*
  * What each line took of the tick, in a column of its own between the line numbers and the folding arrows, as wide with
- * any value: the value right-aligned in room for the widest a line can take, "999.9" (a tick stops at its limit, 336
- * CPU, with a plan's 168 beside it), and the unit after it in room for " mCPU", Noto Sans' 28.1px and 34.8px at 11px.
- * The column, --bl-cost-col, is 4px before the cell and the cell, its 3px of padding each side with the two; the
- * folding arrows' room follows it.
+ * any value: the value right-aligned in room for the widest a line can take, seven digits, "1,000,000" (a tick stops at
+ * its limit, 1,000,000 CPU, with a plan's 500,000 beside it), and the unit after it in room for " CPU", Noto Sans' 50.0px
+ * and 24.5px at 11px with tabular digits, each with its 3px of padding on the cell's outer side (the page's boxes are
+ * border boxes). The column, --bl-cost-col, is 4px before the cell and the cell; the folding arrows' room follows it.
  * And after a line of 80 columns, room for a cut note's "  …" (Noto Sans' 15.7px at 12px) and the 2px between the
  * notes and the scrollbar (traceMarks.ts), less the 2px Monaco keeps there for the caret, a pixel to spare: --bl-note-room.
  */
 .bl {
-    --bl-cost-value: 29px;
-    --bl-cost-unit: 35px;
-    --bl-cost-col: 74px;
+    --bl-cost-value: 53px;
+    --bl-cost-unit: 28px;
+    --bl-cost-col: 85px;
     --bl-note-room: 17px;
 }
 .bl-code .monaco-editor .margin-view-overlays .cldr.bl-cost {

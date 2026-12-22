@@ -34,9 +34,6 @@
     checks.py estimate TREE [--share SECONDS] [--max N] ARGS...
         "shards seconds" for a run of ARGS, from TREE's test-times.tsv: one shard with --tests, else about SECONDS
         (SHARD_SECONDS) of work a shard, at most N (MAX_SHARDS).
-    checks.py needs TREE DIR ARGS...
-        Exits 0 when the Gradle arguments ARGS name a task of a project under DIR (or a task of every project, such as
-        `build`), else 1: gh-check sends the tree without the bot (hbj/) to a run that needs none of it.
     checks.py delta TOP BASE TREE OUT [SKIP...]
         The change from the commit BASE to the tree TREE (git objects of the checkout TOP), as a tar at OUT for a run's
         tree (gh-check, tools/gh/lib.sh's send_delta): delta/DELETED, the paths BASE has and TREE has not, each
@@ -630,12 +627,20 @@ def weights(times_file):
 # (shard.init.gradle): a sixth of the test classes' seconds, a quarter of the other tasks'.
 SHARD_SECONDS = 240.0
 MAX_SHARDS = 16
+# The Java test tasks that run their classes one after another in one JVM (build.gradle.kts gives its test forks to
+# `test` and `cabbageTest` alone), by name: their seconds are a shard's whole. None of them is part of `check`.
+SERIAL_TESTS = ('browserTest', 'differentialTest', 'soakTest')
+
+
+def serial(task):
+    return task.rpartition(':')[2] in SERIAL_TESTS
 
 
 def estimate(tree, gradle_args, share=SHARD_SECONDS, most=MAX_SHARDS):
     """(seconds, shards): the work the Gradle arguments ask for by test-times.tsv, and the shards that end it in about
     SHARD_SECONDS each. A project's `build`/`check`/`test` counts its test tasks and its other tasks; a named task its
-    own weight and its project's other tasks'; --tests asks for one shard."""
+    own weight and its project's other tasks'; --tests asks for one shard. A test task's seconds count a sixth, as the
+    deal counts them, but those of a task that runs in one JVM (SERIAL_TESTS, which no `build` runs) count whole."""
     if '--tests' in gradle_args:
         return 0.0, 1
     tests, others = weights(os.path.join(tree, 'tools/checks/test-times.tsv'))
@@ -655,7 +660,7 @@ def estimate(tree, gradle_args, share=SHARD_SECONDS, most=MAX_SHARDS):
             continue
         if a in ('build', 'check', 'test'):
             wanted_projects |= {p for p in known if not p.startswith('mr:') and p != ':'}
-            wanted_tests |= {t for t in tests if a != 'test' or t.endswith(':test')}
+            wanted_tests |= {t for t in tests if (a != 'test' or t.endswith(':test')) and not serial(t)}
             continue
         if not a.startswith(':'):
             continue
@@ -663,12 +668,12 @@ def estimate(tree, gradle_args, share=SHARD_SECONDS, most=MAX_SHARDS):
         if p in known:
             wanted_projects.add(p)
             if name in ('build', 'check'):
-                wanted_tests |= {t for t in tests if t.rpartition(':')[0] == p}
+                wanted_tests |= {t for t in tests if t.rpartition(':')[0] == p and not serial(t)}
             elif a in tests:
                 wanted_tests.add(a)
     for x in excluded:
         wanted_tests.discard(x)
-    work = sum(tests[t] for t in wanted_tests) / 6.0
+    work = sum(tests[t] / (1.0 if serial(t) else 6.0) for t in wanted_tests)
     work += sum(s for t, s in others.items() if t.rpartition(':')[0] in wanted_projects and t not in excluded) / 4.0
     shards = max(1, min(most, -(-int(work) // int(share))))
     return work, shards
@@ -678,28 +683,6 @@ FAILED_TASK = re.compile(r"Execution failed for task '(:[^']+)'")
 
 
 VALUED = ('-x', '--exclude-task', '--tests', '--init-script')
-
-
-def needs(tree, directory, gradle_args):
-    """Whether the Gradle arguments name a task of a project under directory, or one of every project's."""
-    dirs = {p: d for d, p in all_projects(tree).items()}
-    skip = False
-    for a in gradle_args:
-        if skip:
-            skip = False
-            continue
-        if a in VALUED:
-            skip = True
-            continue
-        if a.startswith('-'):
-            continue
-        if not a.startswith(':'):
-            return True
-        project = a.rpartition(':')[0] or ':'
-        d = dirs.get(project)
-        if d is None or d == '' or d == directory or d.startswith(directory.rstrip('/') + '/'):
-            return d != ''
-    return False
 
 
 def cargo(tree, gradle_args):
@@ -886,8 +869,6 @@ def main():
         work, shards = estimate(a[1], rest, share, most)
         print(f'{shards} {work:.0f}')
         return
-    if a[:1] == ['needs'] and len(a) >= 3:
-        sys.exit(0 if needs(a[1], a[2], a[3:]) else 1)
     if a[:1] == ['failed'] and len(a) == 2:
         print('\0'.join(failed(a[1])))
         return

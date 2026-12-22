@@ -37,6 +37,15 @@ public final class ViewUpdater {
 
     private final GameWorld world;
     private final ServerConfig config;
+    /**
+     * Each view keeps the players and the NPCs whose chat its updates carried ({@link PlayerView#seen}), for the hosted
+     * engine's checks. A deliberate deviation (design §2, D-hosted-engine).
+     */
+    public boolean keepHeard;
+
+    private boolean keepsHeard(Player p) {
+        return !attachedView && (keepHeard || p.viewChecked);
+    }
     private final int viewDistance;
     private final ViewGenerators generators;
     /** One viewer's lists and regions, each cleared before its use and never kept past it. Game thread. */
@@ -52,6 +61,63 @@ public final class ViewUpdater {
     /** A retro view's players dropped and not cleared this pass, by their known appearance ids (U81). */
     private final java.util.IdentityHashMap<Player, Long> retroKnown = new java.util.IdentityHashMap<>();
     private final int[] clearedIndices = new int[LocalPlayers.CAPACITY + 1];
+
+    /** A view written nowhere: a hosted bot's NPCs kept, of which nothing is sent. */
+    private static final ViewGenerator NO_VIEW = new ViewGenerator() {
+        public void appearanceKeepalive(Outbox o) {}
+
+        public void playersBegin(Outbox o, int x, int y, int sprite, int known) {}
+
+        public void playerAdded(Outbox o, Player viewer, int index, int dx, int dy, int sprite) {}
+
+        public void npcsBegin(Outbox o, int known) {}
+
+        public void npcAdded(Outbox o, int index, int dx, int dy, int sprite, int id) {}
+
+        public void kept(Outbox o) {}
+
+        public void moved(Outbox o, int sprite) {}
+
+        public void turned(Outbox o, int sprite) {}
+
+        public void removed(Outbox o) {}
+
+        public void mobsEnd(Outbox o) {}
+
+        public void playerUpdates(Outbox o, Player viewer, ViewGenerator.PlayerUpdates u) {}
+
+        public void npcUpdates(Outbox o, Player viewer, List<Npc> chats, List<Npc> damaged, List<Npc> projectiles) {}
+
+        public void sceneryBegin(Outbox o) {}
+
+        public void sceneryAdded(Outbox o, int id, int dx, int dy, int direction) {}
+
+        public void sceneryRemoved(Outbox o, int dx, int dy, int direction) {}
+
+        public void boundariesBegin(Outbox o) {}
+
+        public void boundaryAdded(Outbox o, int id, int dx, int dy, int direction) {}
+
+        public boolean boundaryRemoved(Outbox o, int dx, int dy, int direction) {
+            return false;
+        }
+
+        public void itemsBegin(Outbox o) {}
+
+        public void itemAdded(Outbox o, int id, int dx, int dy, boolean noted) {}
+
+        public void itemRemoved(Outbox o, int id, int dx, int dy, boolean noted) {}
+
+        public void itemOutOfRange(Outbox o, int id, int dx, int dy, boolean noted) {}
+
+        public void handlerEnd(Outbox o, boolean changed) {}
+
+        public void clearsBegin(Outbox o) {}
+
+        public void clear(Outbox o, int dx, int dy) {}
+
+        public void clearsEnd(Outbox o) {}
+    };
 
     public ViewUpdater(GameWorld world) {
         this.world = world;
@@ -69,16 +135,86 @@ public final class ViewUpdater {
     }
 
     /**
+     * The outbox and the view the update in hand writes and keeps: the player's own, or a session's attached beside its
+     * first ({@link Player#attached}), whose update moves nothing the game reads (D-attach).
+     */
+    private Outbox writing;
+    private PlayerView viewing;
+    private boolean attachedView;
+
+    /**
      * {@code sendUpdatePackets}' view (GameStateUpdater.java:63-87): for a 233 to 235 client changing its appearance, the
-     * keepalive alone (:64-65).
+     * keepalive alone (:64-65). Then each session attached beside the first its own view, as a socket player's.
      */
     public void sendUpdatePackets(Player p) {
+        own(p);
         ViewGenerator g = generators.of(p.profile);
-        if (p.profile.appearanceKeepalive() && p.changingAppearance) {
+        if (p.hosted) {
+            // A hosted bot is sent no view: a deliberate deviation (design §2, D-hosted-engine). Its view moves as a
+            // socket's where content reads it, its NPCs (the cannon's targets) and its zone (the zone change); the rest
+            // its engine makes from the world's feed. One whose views are checked keeps the whole, what it writes dropped.
+            if (p.viewNpcsOnly) {
+                zone(p);
+                updateNpcs(p, NO_VIEW);
+            } else {
+                fastrsc.server.protocol.Outbox.Mark mark = p.out.mark();
+                update(p, g);
+                p.out.rollBack(mark);
+            }
+        } else if (p.profile.appearanceKeepalive() && p.changingAppearance) {
             g.appearanceKeepalive(p.out);
-            return;
+        } else {
+            update(p, g);
         }
-        update(p, g);
+        if (!p.attached.isEmpty()) {
+            attachedUpdates(p, g);
+        }
+    }
+
+    private void own(Player p) {
+        writing = p.out;
+        viewing = p.view;
+        attachedView = false;
+    }
+
+    /**
+     * The view of each session attached beside the first that has one, as a socket player's: written to that session
+     * alone, its zone change and the chat it heard read by no one. A deliberate deviation (design §2, D-attach).
+     */
+    private void attachedUpdates(Player p, ViewGenerator g) {
+        try {
+            for (Player.Attached a : p.attached) {
+                if (a.view == null) {
+                    continue;
+                }
+                writing = a.out;
+                viewing = a.view;
+                attachedView = true;
+                if (p.profile.appearanceKeepalive() && p.changingAppearance) {
+                    g.appearanceKeepalive(a.out);
+                } else {
+                    update(p, g);
+                }
+            }
+        } finally {
+            own(p);
+        }
+    }
+
+    /** {@code work} for each session attached beside the first that has a view, its outbox and view the update's. */
+    private void eachAttached(Player p, java.util.function.Consumer<Player> work) {
+        try {
+            for (Player.Attached a : p.attached) {
+                if (a.view != null) {
+                    writing = a.out;
+                    viewing = a.view;
+                    attachedView = true;
+                    work.accept(p);
+                }
+            }
+        } finally {
+            own(p);
+        }
     }
 
     /**
@@ -87,13 +223,36 @@ public final class ViewUpdater {
      */
     public void playerAppearancesNow(Player p) {
         world.viewEpoch++;
-        updatePlayerAppearances(p, generators.of(p.profile));
+        ViewGenerator g = generators.of(p.profile);
+        own(p);
+        if (!p.viewNpcsOnly) {
+            fastrsc.server.protocol.Outbox.Mark mark = p.hosted ? p.out.mark() : null;
+            updatePlayerAppearances(p, g);
+            // A hosted bot's view moves as a socket's, what it writes dropped (D-hosted-engine).
+            if (mark != null) {
+                p.out.rollBack(mark);
+            }
+        }
+        if (!p.attached.isEmpty()) {
+            eachAttached(p, q -> updatePlayerAppearances(q, g));
+        }
     }
 
     /** {@code updateNpcAppearances(player)} on its own, as content calls it mid-tick (Admins.java:2571-2576). */
     public void npcAppearancesNow(Player p) {
         world.viewEpoch++;
-        updateNpcAppearances(p, generators.of(p.profile));
+        ViewGenerator g = generators.of(p.profile);
+        own(p);
+        if (!p.viewNpcsOnly) {
+            fastrsc.server.protocol.Outbox.Mark mark = p.hosted ? p.out.mark() : null;
+            updateNpcAppearances(p, g);
+            if (mark != null) {
+                p.out.rollBack(mark);
+            }
+        }
+        if (!p.attached.isEmpty()) {
+            eachAttached(p, q -> updateNpcAppearances(q, g));
+        }
     }
 
     private void update(Player p, ViewGenerator g) {
@@ -198,22 +357,30 @@ public final class ViewUpdater {
 
     // ---- players (GameStateUpdater.java:289-458) ----
 
-    private void updatePlayers(Player p, ViewGenerator g) {
-        int[] mid = p.view.midpoint;
+    /** The view's midpoint, and the zone change past it (GameStateUpdater.java:292-301). */
+    private void zone(Player p) {
+        int[] mid = viewing.midpoint;
         if (mid != null) {
             if (!p.inBounds(mid[0] - 32, mid[1] - 32, mid[0] + 32, mid[1] + 32)) {
                 setNextRegionLoad(p);
-                changeZone(p);
+                // An attached session's view changes no zone the game reads (D-attach).
+                if (!attachedView) {
+                    changeZone(p);
+                }
             }
         } else {
             setNextRegionLoad(p);
         }
+    }
+
+    private void updatePlayers(Player p, ViewGenerator g) {
+        zone(p);
         if (p.profile.retroView()) {
             updatePlayersRetro(p, g);
             return;
         }
-        Outbox o = p.out;
-        PlayerView v = p.view;
+        Outbox o = writing;
+        PlayerView v = viewing;
         g.playersBegin(o, p.x, p.y, p.sprite, v.players.size());
         if (p.loggedIn) {
             int[] pk = packed;
@@ -433,8 +600,8 @@ public final class ViewUpdater {
      * client keeps such a player by its index (mudclient38-deob mudclient.java:2042-2064).
      */
     private void updatePlayersRetro(Player p, ViewGenerator g) {
-        Outbox o = p.out;
-        PlayerView v = p.view;
+        Outbox o = writing;
+        PlayerView v = viewing;
         List<Player> sent = retroPlayers;
         sent.clear();
         retroKnown.clear();
@@ -490,12 +657,12 @@ public final class ViewUpdater {
     }
 
     /** {@code Player.setNextRegionLoad} (Player.java:653-667). */
-    private static void setNextRegionLoad(Player p) {
+    private void setNextRegionLoad(Player p) {
         int lx = p.x + 2304;
         int ly = p.y + 1776;
         int sx = (lx + 24) / 48;
         int sy = (ly + 24) / 48;
-        p.view.midpoint = new int[] {sx * 48 - 2304, sy * 48 - 1776};
+        viewing.midpoint = new int[] {sx * 48 - 2304, sy * 48 - 1776};
     }
 
     /** {@code Player.changeZone} (Player.java:1974-1979): the wine fermentation's plugin, on the retro wine worlds. */
@@ -563,7 +730,7 @@ public final class ViewUpdater {
      */
     private void updatePlayerAppearances(Player p, ViewGenerator g) {
         ViewGenerator.PlayerUpdates u = updates.clear();
-        PlayerView v = p.view;
+        PlayerView v = viewing;
         if (p.actionBubble >= 0) {
             u.bubbles.add(p);
         }
@@ -576,6 +743,9 @@ public final class ViewUpdater {
             boolean echoed = p.profile.echoesOwnChat() && (p.chat.recipient() == null || p.chat.recipient().isPlayer());
             if (!echoed || p.pluginChat) {
                 u.chats.add(p);
+                if (keepsHeard(p)) {
+                    v.heardPlayer(p.index);
+                }
             }
         }
         if (p.damageUpdate != Mob.NO_DAMAGE) {
@@ -623,7 +793,10 @@ public final class ViewUpdater {
                 if (other.chat != null && chatShown(p, other, blockAll, blockNone)) {
                     if (!other.chat.muted() || p.hasElevatedPrivileges()) {
                         u.chats.add(other);
-                        if (world.feed != null) {
+                        if (keepsHeard(p)) {
+                            v.heardPlayer(other.index);
+                        }
+                        if (world.feed != null && !p.hosted && !attachedView) {
                             world.feed.heardPublic(p, other);
                         }
                     }
@@ -646,7 +819,7 @@ public final class ViewUpdater {
         if (!p.loggedIn || u.count() == 0) {
             return;
         }
-        g.playerUpdates(p.out, p, u);
+        g.playerUpdates(writing, p, u);
         if (!u.deferred.isEmpty()) {
             defer(v, u, appearanceSlot, appearanceWas);
         }
@@ -813,8 +986,8 @@ public final class ViewUpdater {
             updateNpcsRetro(p, g);
             return;
         }
-        PlayerView v = p.view;
-        Outbox o = p.out;
+        PlayerView v = viewing;
+        Outbox o = writing;
         LocalNpcs local = v.npcs;
         local.compact();
         g.npcsBegin(o, local.size());
@@ -940,8 +1113,8 @@ public final class ViewUpdater {
      * modern loop (:211, U82).
      */
     private void updateNpcsRetro(Player p, ViewGenerator g) {
-        PlayerView v = p.view;
-        Outbox o = p.out;
+        PlayerView v = viewing;
+        Outbox o = writing;
         List<Npc> sent = retroNpcs;
         sent.clear();
         int cleared = 0;
@@ -1001,12 +1174,15 @@ public final class ViewUpdater {
         chats.clear();
         damaged.clear();
         projectiles.clear();
-        LocalNpcs local = p.view.npcs;
+        LocalNpcs local = viewing.npcs;
         local.compact();
         for (int i = 0, size = local.size(); i < size; i++) {
             Npc n = local.get(i);
             if (n.chat != null) {
                 chats.add(n);
+                if (keepsHeard(p)) {
+                    viewing.heardNpc(n.index);
+                }
             }
             if (n.damageUpdate != Mob.NO_DAMAGE) {
                 damaged.add(n);
@@ -1015,7 +1191,7 @@ public final class ViewUpdater {
                 projectiles.add(n);
             }
         }
-        g.npcUpdates(p.out, p, chats, damaged, projectiles);
+        g.npcUpdates(writing, p, chats, damaged, projectiles);
     }
 
     /** {@code RegionManager.getLocalNpcs} (RegionManager.java:68-78). */
@@ -1033,6 +1209,27 @@ public final class ViewUpdater {
 
     private boolean npcInvisibleTo(Npc n, Player p) {
         return npcInvisibleTo(world, n, p);
+    }
+
+    /** Whether the world may hide an NPC of {@code id} from some players ({@link #npcHidden}). */
+    public static boolean mayHide(int id) {
+        return id == NED_BOAT || id == BIGGUM_NPC || id == ASH;
+    }
+
+    /** {@link #npcHidden}'s answers: not hidden; kept from the view; not added to it, kept where it holds it already. */
+    public static final int SHOWN = 0;
+    public static final int HIDDEN = 1;
+    public static final int NOT_ADDED = 2;
+
+    /**
+     * Whether {@code n} is kept from {@code p}'s view though in range ({@link #updateNpcs}): invisible to it, or the Ned
+     * boat it has not hired, which is not added. For the hosted engine's seats, whose view the engine makes itself.
+     */
+    public static int npcHidden(GameWorld world, Npc n, Player p) {
+        if (npcInvisibleTo(world, n, p)) {
+            return HIDDEN;
+        }
+        return n.id == NED_BOAT && !p.cache.containsKey("ned_hired") ? NOT_ADDED : SHOWN;
     }
 
     /** {@code Npc.isInvisibleTo} (Npc.java:867-893). */
@@ -1172,7 +1369,7 @@ public final class ViewUpdater {
      * neither, it would do nothing. In another cell or with other regions, the passes run in full. The key is taken.
      */
     private void planScenery(Player p) {
-        PlayerView v = p.view;
+        PlayerView v = viewing;
         int cx = p.x >> 3;
         int cy = p.y >> 3;
         int cell = cx << 16 | cy;
@@ -1301,12 +1498,12 @@ public final class ViewUpdater {
         }
         int addRadius = p.profile.sceneryGridRange() < 0 ? viewDistance : p.profile.sceneryGridRange();
         if (checkPacked && sceneryPlan == SCENERY_SINCE) {
-            checkScenery(p, p.view.objects, 0, addRadius);
+            checkScenery(p, viewing.objects, 0, addRadius);
         }
         boolean changed = false;
-        Outbox o = p.out;
+        Outbox o = writing;
         g.sceneryBegin(o);
-        LocalSet<WorldObject> known = p.view.objects;
+        LocalSet<WorldObject> known = viewing.objects;
         for (int j = 0, n = removals(p, known); j < n; j++) {
             int i = removing[j];
             WorldObject w = known.get(i);
@@ -1315,7 +1512,7 @@ public final class ViewUpdater {
             if (ox > -128 && oy > -128 && ox < 128 && oy < 128) {
                 g.sceneryRemoved(o, ox, oy, w.direction());
             } else {
-                p.view.clear(w.x(), w.y());
+                viewing.clear(w.x(), w.y());
             }
             known.remove(i);
             changed = true;
@@ -1327,12 +1524,12 @@ public final class ViewUpdater {
             fastrsc.server.model.RegionObjects in = world.regions.objects(regions[k]);
             for (int i = sceneryPlan == SCENERY_FULL ? 0 : sceneryFrom[k], n = in.size(); i < n; i++) {
                 WorldObject w = in.get(i);
-                if (!withinGrid(p.x, p.y, w.x(), w.y()) || w.removed() || w.type() != 0 || p.view.objects.contains(w)
+                if (!withinGrid(p.x, p.y, w.x(), w.y()) || w.removed() || w.type() != 0 || viewing.objects.contains(w)
                         || !withinGrid(p.x, p.y, w.x(), w.y(), addRadius)) {
                     continue;
                 }
                 g.sceneryAdded(o, retroRock(p, w), w.x() - p.x, w.y() - p.y, w.direction());
-                p.view.objects.add(w);
+                viewing.objects.add(w);
                 changed = true;
             }
         }
@@ -1394,12 +1591,12 @@ public final class ViewUpdater {
             return;
         }
         if (checkPacked && sceneryPlan == SCENERY_SINCE) {
-            checkScenery(p, p.view.walls, 1, viewDistance);
+            checkScenery(p, viewing.walls, 1, viewDistance);
         }
         boolean changed = false;
-        Outbox o = p.out;
+        Outbox o = writing;
         g.boundariesBegin(o);
-        LocalSet<WorldObject> known = p.view.walls;
+        LocalSet<WorldObject> known = viewing.walls;
         for (int j = 0, n = removals(p, known); j < n; j++) {
             int i = removing[j];
             WorldObject w = known.get(i);
@@ -1408,7 +1605,7 @@ public final class ViewUpdater {
             if (ox > -128 && oy > -128 && ox < 128 && oy < 128) {
                 changed |= g.boundaryRemoved(o, ox, oy, w.direction());
             } else {
-                p.view.clear(w.x(), w.y());
+                viewing.clear(w.x(), w.y());
                 changed = true;
             }
             known.remove(i);
@@ -1419,11 +1616,11 @@ public final class ViewUpdater {
             fastrsc.server.model.RegionObjects in = world.regions.objects(regions[k]);
             for (int i = sceneryPlan == SCENERY_FULL ? 0 : sceneryFrom[k], n = in.size(); i < n; i++) {
                 WorldObject w = in.get(i);
-                if (!withinGrid(p.x, p.y, w.x(), w.y()) || w.removed() || w.type() != 1 || p.view.walls.contains(w)) {
+                if (!withinGrid(p.x, p.y, w.x(), w.y()) || w.removed() || w.type() != 1 || viewing.walls.contains(w)) {
                     continue;
                 }
                 g.boundaryAdded(o, w.id(), w.x() - p.x, w.y() - p.y, w.direction());
-                p.view.walls.add(w);
+                viewing.walls.add(w);
                 changed = true;
             }
         }
@@ -1434,9 +1631,9 @@ public final class ViewUpdater {
 
     private void updateGroundItems(Player p, ViewGenerator g) {
         boolean changed = false;
-        Outbox o = p.out;
+        Outbox o = writing;
         g.itemsBegin(o);
-        PlayerView v = p.view;
+        PlayerView v = viewing;
         int cell = (p.x >> 3) << 16 | (p.y >> 3);
         long now = world.gameTime();
         // A member of a loot-sharing party is shared an item while its owner is online and in the party, which no time
@@ -1731,10 +1928,10 @@ public final class ViewUpdater {
             }
             boolean known;
             if (listedBefore < 0) {
-                known = p.view.items.contains(gi);
+                known = viewing.items.contains(gi);
             } else {
                 known = gi.placed < listedBefore && withinGrid(gi.x, gi.y, knownX, knownY) && knownAt >= visibleFrom;
-                if (checkPacked && known != p.view.items.contains(gi)) {
+                if (checkPacked && known != viewing.items.contains(gi)) {
                     throw new IllegalStateException(p.username + "'s view " + (known ? "is taken to know " : "is taken not to know ") + gi
                             + " at " + gi.x + "," + gi.y + ", placed " + gi.placed + " of " + listedBefore + ", from the cell of " + knownX + "," + knownY
                             + " at " + knownAt + ", visible from " + visibleFrom);
@@ -1757,6 +1954,16 @@ public final class ViewUpdater {
         return world.gameTime() < itemVisibleFrom(world, g, p);
     }
 
+    /** Whether an item of id {@code id} is only ever its owner's to see: a members' one on a free world, or untradable. */
+    public static boolean itemOwnerOnly(GameWorld world, int id) {
+        boolean[] ownerOnly = world.itemOwnerOnly;
+        if (id >= 0 && id < ownerOnly.length) {
+            return ownerOnly[id];
+        }
+        ItemDef def = world.image.definitions().item(id);
+        return def.isMembersOnly() && !world.config.game().memberWorld() || def.isUntradable();
+    }
+
     /**
      * When {@code g} turns visible to {@code p} under {@code GroundItem.isInvisibleTo} (GroundItem.java:147-166): the
      * game time from which it is, {@code Long.MIN_VALUE} for always and {@code Long.MAX_VALUE} for never. Only the owner's
@@ -1764,23 +1971,11 @@ public final class ViewUpdater {
      * at once, an owned one when its time runs out, the tests of a particular player passed over.
      */
     public static long itemVisibleFrom(GameWorld world, GroundItem g, Player p) {
-        ServerConfig config = world.config;
         if (p == null ? g.owner == 0 : g.belongsTo(world, p)) {
             return Long.MIN_VALUE;
         }
-        boolean[] ownerOnly = world.itemOwnerOnly;
-        if (g.id >= 0 && g.id < ownerOnly.length) {
-            if (ownerOnly[g.id]) {
-                return Long.MAX_VALUE;
-            }
-        } else {
-            ItemDef def = world.image.definitions().item(g.id);
-            if (def.isMembersOnly() && !config.game().memberWorld()) {
-                return Long.MAX_VALUE;
-            }
-            if (def.isUntradable()) {
-                return Long.MAX_VALUE;
-            }
+        if (itemOwnerOnly(world, g.id)) {
+            return Long.MAX_VALUE;
         }
         if (p != null) {
             if (g.killerHash == p.usernameHash) {
@@ -1801,11 +1996,11 @@ public final class ViewUpdater {
 
     /** {@code sendClearLocations} (GameStateUpdater.java:1260-1273): each as an offset from where the player stands now. */
     private void sendClearLocations(Player p, ViewGenerator g) {
-        PlayerView v = p.view;
+        PlayerView v = viewing;
         if (v.clears == 0) {
             return;
         }
-        Outbox o = p.out;
+        Outbox o = writing;
         g.clearsBegin(o);
         int[] t = v.toClear;
         for (int i = 0, n = v.clears * 2; i < n; i += 2) {

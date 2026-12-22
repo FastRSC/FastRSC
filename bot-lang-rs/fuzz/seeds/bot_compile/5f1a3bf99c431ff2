@@ -1,3 +1,0 @@
-export function onTick(): Action {
-    return bot.nearestNpc(NpcId.BANKER, {inCombat: false}) && bot.nearestScenery(SceneryId.TREE_WILLOW, {command: "Chop"}) && bot.nearestNpc(NpcId.BANKER) ? done() : idle();
-}

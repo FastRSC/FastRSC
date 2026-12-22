@@ -1,11 +1,10 @@
 // What work costs, in units, as the engine counts it: bot-lang-rs's api.rs, the one table, read from the page's wasm
-// (wasm.ts, its `costs`) as this module loads. A unit is a mCPU, about a nanosecond of the reference machine's core; a
-// CPU is `UNITS_PER_CPU` of them.
+// (wasm.ts, its `costs`) as this module loads. A unit is a CPU, a millionth of a full bucket, about 0.336 ns of the
+// reference machine's core.
 
 import {instantiate, outputText} from "./wasm.ts";
 
 interface Table {
-    unitsPerCpu: number;
     step: number;
     earn: number;
     bucket: number;
@@ -37,8 +36,6 @@ const table = ((): Table => {
     return JSON.parse(outputText(wasm)) as Table;
 })();
 
-/** The units a CPU is. */
-export const UNITS_PER_CPU = table.unitsPerCpu;
 /** A step: a node evaluated, a statement run or a loop gone round once. */
 export const STEP = table.step;
 /** What a logged-in bot earns each tick: the one number a host's speed sets. */
@@ -67,7 +64,7 @@ export const FACT = table.fact;
 export const TEST = table.test;
 /** A list made by a list's brackets, beside its items. */
 export const LIST = table.list;
-/** `bot.seenBy`'s work for each sight walk from an NPC within range (game/sight.ts `seenBy`). */
+/** `bot.seenBy`'s work for each sight walk from an NPC within range (bot-lang-rs's sight.rs `seen_by`). */
 export const SIGHT_WALK = table.sightWalk;
 /** `bot.seenBy`'s test of an NPC in view against a group of options, and of a tile against an NPC's range. */
 export const SIGHT_TEST = table.sightTest;
@@ -75,9 +72,9 @@ export const SIGHT_TEST = table.sightTest;
 export const NEAREST_STEPS = table.nearestSteps;
 /**
  * What a walker search's work, as the walker counts it, is charged beside the fact's cost, which the host charges
- * (value.ts's `Meter`): api.rs `nearest_units`.
+ * (value.ts's `Meter`), rounded up: api.rs `nearest_units`.
  */
-export const nearestUnits = (work: number): number => Math.floor((work * table.nearestWorkNum) / table.nearestWorkDen);
+export const nearestUnits = (work: number): number => Math.ceil((work * table.nearestWorkNum) / table.nearestWorkDen);
 /**
  * What the tick has left, `left` units, as the walker's allowance in its own units: a new plan's price is within it
  * exactly when `ROUTE_PLAN` is within `left` (api.rs `walker_allowance`).

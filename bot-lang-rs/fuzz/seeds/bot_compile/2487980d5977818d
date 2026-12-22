@@ -1,4 +1,0 @@
-export function onTick(): Action {
-    const named = ItemDef.byName(`${bot.x}`);
-    return named === undefined && ItemDef.byId(-1) === undefined ? done(WARNING, "none") : idle();
-}

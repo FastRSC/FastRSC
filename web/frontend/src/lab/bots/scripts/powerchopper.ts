@@ -31,7 +31,11 @@ const axes: Items = [
     ItemId.IRON_AXE,
     ItemId.BRONZE_AXE,
 ];
-const logs: Items = [ItemId.WILLOW_LOGS, ItemId.OAK_LOGS, ItemId.LOGS];
+const logs: readonly ItemDef[] = [
+    ItemId.WILLOW_LOGS,
+    ItemId.OAK_LOGS,
+    ItemId.LOGS,
+];
 const trees: SceneryDefs = SceneryId.TREE_WILLOW;
 
 export function onTick(): Action {
@@ -84,7 +88,7 @@ function shed(): Action {
     let seen = 0;
     let drops: Action[] = [];
     for (const slot of bot.inventory) {
-        if (!list(logs).includes(slot.def)) continue;
+        if (!logs.includes(slot.def)) continue;
         seen += 1;
         if (seen > held - 3) drops = [bot.drop(slot), ...drops];
     }

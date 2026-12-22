@@ -45,6 +45,9 @@ public final class Regions {
     /** Per region, its ground items' spawn times, in its list's order; null for none yet. */
     private final long[][] itemTimes = new long[WorldArea.REGIONS][];
 
+    /** Moves into a region list so far, NPCs' and players' together: each mob's {@link Mob#lastMove}. */
+    private long moves;
+
     public Regions() {}
 
     /** The region of a tile, as upstream's {@code RegionManager.getRegion} divides (truncating). */
@@ -72,6 +75,7 @@ public final class Regions {
         if (n.removed) {
             return;
         }
+        n.lastMove = ++moves;
         int r = regionOf(n.x, n.y);
         n.region = r;
         // A tile off the map's corner (a negative coordinate) is not counted: a lookup there walks the region.
@@ -166,6 +170,7 @@ public final class Regions {
     /** Puts {@code p} at the end of its tile's region, taking it out of where it was first. */
     public void moved(Player p) {
         remove(p);
+        p.lastMove = ++moves;
         int r = regionOf(p.x, p.y);
         p.region = r;
         // A tile off the map's corner (a negative coordinate) is not listed: a lookup there walks the region.

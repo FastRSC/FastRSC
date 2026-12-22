@@ -3,7 +3,7 @@
 // without one starts as a new character does, in Lumbridge with nothing.
 
 import type {StaffEdit} from "../../../staff/api.ts";
-import {has, item, KIMCHI_SKILLS, SKILLS} from "../gamedata/index.ts";
+import {has, item, KIMCHI_SKILLS, QUESTS, SKILLS} from "../gamedata/index.ts";
 import type {DefKind, Realm} from "../lang/api.ts";
 import type {ConfigValue, DefRef} from "../lang/ir.ts";
 import type {Setup} from "./lab.ts";
@@ -19,6 +19,9 @@ export interface Start {
 export class StartRefused extends Error {}
 
 type Fields = Partial<Record<string, ConfigValue>>;
+
+/** What `scriptConfig.lab.quests` is, or its `all`, for every quest done. */
+const DONE = "done";
 
 /** Where a new character, and one that died, is: Lumbridge. */
 const LUMBRIDGE = {x: 120, y: 648};
@@ -73,9 +76,21 @@ export function startOf(config: ConfigValue | undefined, realm: Realm): Start {
         const at = `scriptConfig.lab.bank[${String(i)}]`;
         return {id: def(s.item, "item", `${at}.item`), amount: whole(s.amount, `${at}.amount`)};
     });
-    const quests = Object.entries(fields(lab.quests, "scriptConfig.lab.quests")).map(
-        ([name, stage]): [string, number] => [name, whole(stage, `scriptConfig.lab.quests["${name}"]`)],
-    );
+    // "done", and `all: "done"`, are each of the realm's quests at -1, before the stages named.
+    const stages = new Map<string, number>();
+    if (typeof lab.quests === "string" && lab.quests !== DONE)
+        throw new StartRefused(`scriptConfig.lab.quests is "${DONE}" or an object.`);
+    const {all, ...named} = lab.quests === DONE ? {all: DONE} : fields(lab.quests, "scriptConfig.lab.quests");
+    if (all !== undefined && all !== DONE) throw new StartRefused(`scriptConfig.lab.quests.all is "${DONE}".`);
+    if (all === DONE) for (const q of QUESTS) if (realm === "kimchi" || !q.kimchiOnly) stages.set(q.name, -1);
+    for (const [name, stage] of Object.entries(named)) {
+        const q = QUESTS.find((k) => k.name === name);
+        if (!q) throw new StartRefused(`scriptConfig.lab.quests: there is no quest ${name}.`);
+        if (q.kimchiOnly && realm !== "kimchi")
+            throw new StartRefused(`scriptConfig.lab.quests: ${name} is Kimchi's, and this is Radium.`);
+        stages.set(name, whole(stage, `scriptConfig.lab.quests["${name}"]`));
+    }
+    const quests = [...stages];
     const cache = Object.entries(fields(lab.cache, "scriptConfig.lab.cache")).map(([key, v]): StaffEdit => {
         if (typeof v === "boolean") return {kind: "cache", key, type: "boolean", value: String(v)};
         if (typeof v === "string") return {kind: "cache", key, type: "string", value: v};

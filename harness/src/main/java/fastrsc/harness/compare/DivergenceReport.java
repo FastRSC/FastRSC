@@ -48,6 +48,7 @@ public record DivergenceReport(
                 case Finding.ConnEvent e -> e.conn();
                 case Finding.Bytes b -> b.conn();
                 case Finding.Bundle b -> b.conn();
+                case Finding.Relabel r -> r.conn();
                 case Finding.TickNotRun t -> -1;
                 case Finding.Digest d -> -1;
                 case Finding.Saved v -> -1;

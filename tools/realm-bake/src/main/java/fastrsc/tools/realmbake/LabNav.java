@@ -47,7 +47,7 @@ public final class LabNav {
         if (args.length == 4) {
             Path scratch = Files.createTempDirectory(out, ".hosted-");
             try {
-                Map<String, Path> made = PlannerFiles.make(Path.of(args[3]), walk, overlay, PlannerFiles.scenery(data), scratch);
+                Map<String, Path> made = PlannerFiles.make(Path.of(args[3]), walk, overlay, PlannerFiles.sites(data), scratch);
                 for (String part : PlannerFiles.HOSTED) {
                     Files.move(made.get(part), out.resolve(part), StandardCopyOption.REPLACE_EXISTING);
                 }

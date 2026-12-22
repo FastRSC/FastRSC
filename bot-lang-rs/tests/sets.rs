@@ -99,14 +99,14 @@ export function onTick(): Action {{
     );
     let p = compile(&src);
     let mut m = Machine::new();
-    let mut host = World { x: 3.0, read: Vec::new(), npcs: n, store: None };
+    let mut host = World { x: 3.0, read: Vec::new(), npcs: n };
     let mut bot = m.start(&p, &mut host).expect("a start");
     let o = m.tick_within(&p, &mut bot, &mut host, false, BUDGET);
     assert!(o.error().is_none(), "{n}, {len}: {:?}", o.error());
     let size: u64 = shown(&p, &m, &bot, &host, "size").parse().expect("a number");
     assert_eq!(size, if n > 0 { n } else { 40 });
     let d: f64 = shown(&p, &m, &bot, &host, "d").parse().expect("a number");
-    (d * 1000.0).round() as u32
+    d.round() as u32
 }
 
 #[test]
@@ -225,7 +225,7 @@ export function onTick(): Action {
         for (const x of s) {}
         const a = [...s];
         const b = new Set(s);
-        walk = Math.round((bot.cpu.used() - before) * 1000);
+        walk = bot.cpu.used() - before;
     }
     return idle();
 }

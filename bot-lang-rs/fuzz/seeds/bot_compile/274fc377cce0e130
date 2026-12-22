@@ -1,3 +1,0 @@
-export function onTick(): Action {
-return done(WARNING, "a", "b");
-}

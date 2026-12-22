@@ -1,5 +1,4 @@
-//! What an NPC sees, as the game decides it for a thief: `npc.sees` and `bot.seenBy`, for a host to answer them with,
-//! as the lab's game/sight.ts does.
+//! What an NPC sees, as the game decides it for a thief: `npc.sees` and `bot.seenBy`, for a host to answer them with.
 
 use crate::api::{SIGHT_TEST, SIGHT_WALK};
 
@@ -85,6 +84,15 @@ pub fn seen_by(
     units
 }
 
+/// Whether an NPC on `at`, watching from `range`, could see a tile within `bounds` (the least x and y, then the most, of
+/// the tiles asked): within its range of them, the larger axis. One that cannot changes no answer (`seen_by` walks from
+/// it to none of the tiles), wherever it stands.
+pub fn may_see(at: (i32, i32), range: f64, bounds: (i32, i32, i32, i32)) -> bool {
+    let dx = (bounds.0 - at.0).max(at.0 - bounds.2).max(0);
+    let dy = (bounds.1 - at.1).max(at.1 - bounds.3).max(0);
+    !range.is_nan() && dx.max(dy) as f64 <= range
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -94,7 +102,7 @@ mod tests {
         move |x, y| blocks.contains(&(x, y))
     }
 
-    // The cases of the lab's game/sight.test.ts.
+    // A thief's sight, case by case.
     #[test]
     fn the_games_sight() {
         assert!(can_be_seen(over(&[]), (10, 10), (14, 12)));
@@ -165,5 +173,76 @@ mod tests {
         assert_eq!(tile(-1.0, 4.0), None);
         assert_eq!(tile(f64::NAN, 4.0), None);
         assert_eq!(tile(65_536.0, 0.0), None);
+    }
+
+    /// A small generator, for the tests' cases.
+    struct Rng(u64);
+
+    impl Rng {
+        fn next(&mut self, n: i32) -> i32 {
+            self.0 = self.0.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            ((self.0 >> 33) % n as u64) as i32
+        }
+    }
+
+    /// An NPC `may_see` says nothing of changes no answer: moved from anywhere it may not see the tiles to anywhere
+    /// else it may not, every answer stays.
+    #[test]
+    fn an_npc_that_may_not_see_changes_no_answer() {
+        let mut rng = Rng(5);
+        let mut checked = 0;
+        for _ in 0..400 {
+            let blocks: Vec<(i32, i32)> = (0..40).map(|_| (rng.next(40), rng.next(40))).collect();
+            let range = if rng.next(8) == 0 { f64::INFINITY } else { rng.next(10) as f64 };
+            let (x0, y0) = (10 + rng.next(10), 10 + rng.next(10));
+            let tiles: Vec<Option<(i32, i32)>> =
+                (0..1 + rng.next(6)).map(|_| Some((x0 + rng.next(5), y0 + rng.next(5)))).collect();
+            let b = tiles.iter().flatten().fold((i32::MAX, i32::MAX, i32::MIN, i32::MIN), |b, &(x, y)| {
+                (b.0.min(x), b.1.min(y), b.2.max(x), b.3.max(y))
+            });
+            let npcs: Vec<(i32, i32)> = (0..4).map(|_| (rng.next(40), rng.next(40))).collect();
+            let answers = |npcs: &[(i32, i32)]| {
+                let watchers: Vec<(i32, i32, f64)> = npcs.iter().map(|&(x, y)| (x, y, range)).collect();
+                let mut got = Vec::new();
+                seen_by(&watchers, tiles.iter().copied(), over(&blocks), 0, u32::MAX, |s| got.push(s));
+                got
+            };
+            let before = answers(&npcs);
+            for i in 0..npcs.len() {
+                if may_see(npcs[i], range, b) {
+                    continue;
+                }
+                let to = (rng.next(40), rng.next(40));
+                if may_see(to, range, b) {
+                    continue;
+                }
+                let mut moved = npcs.clone();
+                moved[i] = to;
+                assert_eq!(answers(&moved), before, "{:?} to {to:?}", npcs[i]);
+                checked += 1;
+            }
+        }
+        assert!(checked > 50, "{checked} checked");
+    }
+
+    /// The batch form's answers are each tile's asked alone.
+    #[test]
+    fn the_batch_agrees_with_single_calls() {
+        let mut rng = Rng(11);
+        for _ in 0..40 {
+            let blocks: Vec<(i32, i32)> = (0..30).map(|_| (rng.next(24), rng.next(24))).collect();
+            let watchers: Vec<(i32, i32, f64)> =
+                (0..1 + rng.next(6)).map(|_| (rng.next(24), rng.next(24), rng.next(9) as f64)).collect();
+            let tiles: Vec<Option<(i32, i32)>> = (0..24).map(|_| Some((rng.next(24), rng.next(24)))).collect();
+            let call = |tiles: &[Option<(i32, i32)>]| {
+                let mut got = Vec::new();
+                seen_by(&watchers, tiles.iter().copied(), over(&blocks), 0, u32::MAX, |s| got.push(s));
+                got
+            };
+            let all = call(&tiles);
+            for (i, t) in tiles.iter().enumerate() {
+                assert_eq!(call(&[*t]), [all[i]], "{t:?}");
+            }
+        }
     }
 }

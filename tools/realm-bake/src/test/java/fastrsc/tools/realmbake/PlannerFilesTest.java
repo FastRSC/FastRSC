@@ -1,6 +1,7 @@
 package fastrsc.tools.realmbake;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -71,7 +72,7 @@ class PlannerFilesTest {
     @Test
     void theToolsAreRunOverTheWalkerFileAndTheirFilesTaken() throws Exception {
         Path tools = Files.createDirectories(dir.resolve("tools"));
-        // A stand-in for the walker's `table labfiles <walk> <overlay> <scenery> <out>`.
+        // A stand-in for the walker's `table labfiles <walk> <overlay> <sites> <out>`.
         tool(tools, "table", "for p in cut edges lbl paid sites sitelist; do cat \"$2\" \"$3\" \"$4\" > \"$5.$p\"; done");
         Path walk = Files.writeString(dir.resolve("realm.walk"), "walk");
         Path scratch = Files.createDirectories(dir.resolve("scratch"));
@@ -81,6 +82,16 @@ class PlannerFilesTest {
         assertEquals(List.of("cut", "edges", "lbl", "paid", "sites", "sitelist"), List.copyOf(files.keySet()));
         assertEquals("walkovs", Files.readString(files.get("lbl")));
         assertEquals("api/nav/radium.paid", PlannerFiles.path("radium", "paid"));
+    }
+
+    @Test
+    void aSiteIsADefsWhoseFirstCommandIsNotWalkToOrWhoseSecondIsNotExamine() {
+        assertTrue(PlannerFiles.acts("Open", "Examine"), "a door shut");
+        assertTrue(PlannerFiles.acts("WalkTo", "Close"), "a doorframe");
+        assertTrue(PlannerFiles.acts("Chop", ""), "a tree");
+        assertFalse(PlannerFiles.acts("WalkTo", "Examine"), "a plain wall");
+        assertFalse(PlannerFiles.acts("walkto", "examine"), "the commands' case aside");
+        assertFalse(PlannerFiles.acts(null, " "), "no commands");
     }
 
     @Test

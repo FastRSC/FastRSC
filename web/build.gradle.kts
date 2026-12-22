@@ -178,8 +178,20 @@ tasks.withType<Test>().configureEach {
     })
 }
 
+// The bot-lang compiler (:bot-lang-rs:botCompiler), which HostedEndpointsTest's assigns run.
+val botCompilerScope = configurations.dependencyScope("botCompiler")
+val botCompilerFiles = configurations.resolvable("botCompilerFiles") { extendsFrom(botCompilerScope.get()) }
+dependencies {
+    "botCompiler"(project(":bot-lang-rs", "botCompiler"))
+}
+
 tasks.test {
     useJUnitPlatform { excludeTags("browser") }
+    val compiler: FileCollection = botCompilerFiles.get()
+    inputs.files(compiler).withPropertyName("botCompiler").withPathSensitivity(PathSensitivity.NONE)
+    jvmArgumentProviders.add(CommandLineArgumentProvider {
+        listOf("-Dfastrsc.botCompiler=" + compiler.singleFile.resolve("bot-lang-compile").path)
+    })
     // LauncherEndpointsTest: the native fastrsc-cli's sign-in against the website.
     dependsOn(":launcher-rs:cargoBuild")
     val nativeCli = rootProject.file("target/debug/fastrsc-cli"
@@ -332,10 +344,12 @@ val labMap3d = tasks.register<JavaExec>("labMap3d") {
     val dataRoot = TestInputs.path(project, "fastrsc.dataRoot")
     val cache = rootDir.resolve("clients/openrsc/Client_Base/Cache")
     inputs.dir(cache).withPropertyName("clientCache").withPathSensitivity(PathSensitivity.RELATIVE)
-    outputs.dir(labMap3dDir).withPropertyName("world")
+    // Locals, never the script's own values, in what the configuration cache keeps.
+    val out = labMap3dDir
+    outputs.dir(out).withPropertyName("world")
     outputs.cacheIf { true }
     argumentProviders.add(CommandLineArgumentProvider {
-        listOf("--out", labMap3dDir.get().dir("radium").asFile.absolutePath, "--data-root", dataRoot?.absolutePath ?: "",
+        listOf("--out", out.get().dir("radium").asFile.absolutePath, "--data-root", dataRoot?.absolutePath ?: "",
             "--conf", "uranium.conf", "--client-cache", cache.absolutePath, "--key", "radium")
     })
     doFirst { check(dataRoot != null && dataRoot.isDirectory) { "no test data root: -Pfastrsc.dataRoot=<dir>" } }
@@ -390,6 +404,88 @@ val mapBake = tasks.register<JavaExec>("mapBake") {
     }
 }
 
+// The bot lab's browser tests' bakes (WebFixture.labBakes), as mapBake makes a deployment's but on the test data root:
+// radium (uranium.conf, with labMap3d's 3D world) and kimchi (rsccoleslaw.conf, 2D only), each with the lab's world in it,
+// its NPC spawns as its worlds place them (labNpcSpawns) and, where the build has the walker, the hosted planner's files,
+// into build/lab-bakes/<key>. A task of its own, so that a shard makes them once, beside the other tasks it builds,
+// however many of the lab's test classes it runs.
+val labRealms = listOf("radium" to "uranium.conf", "kimchi" to "rsccoleslaw.conf")
+val npcSpawnsTool = configurations.dependencyScope("npcSpawnsTool")
+val npcSpawnsToolClasspath = configurations.resolvable("npcSpawnsToolClasspath") {
+    extendsFrom(npcSpawnsTool.get())
+    attributes { javaRuntime() }
+}
+dependencies {
+    "npcSpawnsTool"(project(":server"))
+}
+val labSpawnsDir = layout.buildDirectory.dir("lab-npc-spawns")
+val labNpcSpawns = tasks.register<JavaExec>("labNpcSpawns") {
+    description = "The bot lab's realms' NPC spawns on the test data root, in build/lab-npc-spawns/<key>.json."
+    classpath = files(npcSpawnsToolClasspath)
+    mainClass = "fastrsc.server.NpcSpawnsTool"
+    maxHeapSize = "1g"
+    TestInputs.declare(this, "fastrsc.dataRoot") { withPathSensitivity(PathSensitivity.RELATIVE) }
+    val dataRoot = TestInputs.path(project, "fastrsc.dataRoot")
+    val out = labSpawnsDir
+    val realms = labRealms
+    outputs.dir(out).withPropertyName("spawns")
+    outputs.cacheIf { true }
+    argumentProviders.add(CommandLineArgumentProvider {
+        listOf("--data-root", dataRoot?.absolutePath ?: "", "--out", out.get().asFile.absolutePath) +
+            realms.map { (key, conf) -> "$key=$conf" }
+    })
+    doFirst {
+        check(dataRoot != null && dataRoot.isDirectory) { "no test data root: -Pfastrsc.dataRoot=<dir>" }
+        out.get().asFile.deleteRecursively()
+    }
+}
+val labBakesDir = layout.buildDirectory.dir("lab-bakes")
+val labBakes = tasks.register<JavaExec>("labBakes") {
+    description = "The bot lab's browser tests' realm bakes on the test data root, in build/lab-bakes/<key>."
+    dependsOn(":nav-web:assemble")
+    classpath = files(realmBakeClasspath)
+    mainClass = "fastrsc.tools.realmbake.RealmBake"
+    maxHeapSize = "1g"
+    TestInputs.declare(this, "fastrsc.dataRoot") { withPathSensitivity(PathSensitivity.RELATIVE) }
+    val dataRoot = TestInputs.path(project, "fastrsc.dataRoot")
+    val cache = rootDir.resolve("clients/openrsc/Client_Base/Cache")
+    inputs.dir(cache).withPropertyName("clientCache").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.dir(navWeb).withPropertyName("navWeb").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(worldModule).withPropertyName("worldModule").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(labBundle).withPropertyName("labBundle").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(labMap3d).withPropertyName("world3d").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(labNpcSpawns).withPropertyName("npcSpawns").withPathSensitivity(PathSensitivity.RELATIVE)
+    val tools: FileCollection = files(walkerToolsFiles)
+    inputs.files(tools).withPropertyName("walkerTools").withPathSensitivity(PathSensitivity.RELATIVE)
+    val out = labBakesDir
+    val realms = labRealms
+    val spawns = labSpawnsDir
+    val world3d = labMap3dDir
+    val nav = navWeb
+    outputs.dir(out).withPropertyName("bakes")
+    outputs.cacheIf { true }
+    val moduleDir = worldModule.map { it.destinationDir }
+    val bundleDir = labBundle.map { it.destinationDir }
+    argumentProviders.add(CommandLineArgumentProvider {
+        val walker = tools.singleFile
+        realms.flatMapIndexed { i, (key, conf) ->
+            (if (i > 0) listOf("--and") else listOf()) + listOf(
+                "--out", out.get().dir(key).asFile.absolutePath, "--data-root", dataRoot?.absolutePath ?: "",
+                "--conf", conf, "--key", key, "--npc-spawns", spawns.get().file("$key.json").asFile.absolutePath,
+                "--nav-web", nav.absolutePath, "--world-bundle", bundleDir.get().resolve(key).absolutePath,
+                "--world-module", moduleDir.get().absolutePath) +
+                (if (walker.resolve("table").isFile) listOf("--walker-tools", walker.absolutePath) else listOf()) +
+                // Radium's 3D world, which the lab's world view draws; kimchi's bake goes without one.
+                (if (key == "radium") listOf("--client-cache", cache.absolutePath,
+                    "--world3d", world3d.get().dir(key).asFile.absolutePath) else listOf())
+        }
+    })
+    doFirst {
+        check(dataRoot != null && dataRoot.isDirectory) { "no test data root: -Pfastrsc.dataRoot=<dir>" }
+        out.get().asFile.deleteRecursively()
+    }
+}
+
 // The pages in a headless Chromium against the website (StaffPageBrowserTest): CHROMIUM names the browser, CHROMIUM_FLAGS
 // adds flags to it; each step's capture goes to build/browser/.
 val browserTest = tasks.register<Test>("browserTest") {
@@ -417,28 +513,11 @@ val browserTest = tasks.register<Test>("browserTest") {
     jvmArgumentProviders.add(CommandLineArgumentProvider {
         listOf("-Dfastrsc.web.realmBakeClasspath=" + bakeClasspath.asPath)
     })
-    // LabPageBrowserTest: both realms' bakes with the lab's world in them, its module and each realm's bundle, and
-    // the hosted planner's files its bots route with, made by the walker's tools where the build has the walker.
-    val walkerToolsDir: FileCollection = files(walkerToolsFiles)
-    inputs.files(walkerToolsDir).withPropertyName("walkerTools").withPathSensitivity(PathSensitivity.RELATIVE)
+    // The bot lab's tests (LabPageBrowserTest, LabEditorBrowserTest): both realms' bakes with the lab's world in them.
+    val labBakesFiles: FileCollection = files(labBakes)
+    inputs.files(labBakesFiles).withPropertyName("labBakes").withPathSensitivity(PathSensitivity.RELATIVE)
     jvmArgumentProviders.add(CommandLineArgumentProvider {
-        listOf("-Dfastrsc.web.walkerTools=" + walkerToolsDir.singleFile.absolutePath)
-    })
-    val worldModuleDir = worldModule.map { it.destinationDir }
-    val labBundleDir = labBundle.map { it.destinationDir }
-    inputs.files(worldModule).withPropertyName("worldModule").withPathSensitivity(PathSensitivity.RELATIVE)
-    inputs.files(labBundle).withPropertyName("labBundle").withPathSensitivity(PathSensitivity.RELATIVE)
-    jvmArgumentProviders.add(CommandLineArgumentProvider {
-        listOf("-Dfastrsc.web.worldModule=" + worldModuleDir.get().absolutePath,
-            "-Dfastrsc.web.labBundle=" + labBundleDir.get().absolutePath)
-    })
-    // And radium's 3D world (labMap3d) with the client's cache it is of, so that the lab's world view draws on radium.
-    inputs.files(labMap3d).withPropertyName("labWorld3d").withPathSensitivity(PathSensitivity.RELATIVE)
-    val clientCache = rootDir.resolve("clients/openrsc/Client_Base/Cache")
-    inputs.dir(clientCache).withPropertyName("clientCache").withPathSensitivity(PathSensitivity.RELATIVE)
-    jvmArgumentProviders.add(CommandLineArgumentProvider {
-        listOf("-Dfastrsc.web.labWorld3d=" + labMap3dDir.get().asFile.absolutePath,
-            "-Dfastrsc.web.clientCache=" + clientCache.absolutePath)
+        listOf("-Dfastrsc.web.labBakes=" + labBakesFiles.singleFile.absolutePath)
     })
     jvmArgs("--add-exports", "java.base/jdk.internal.vm=ALL-UNNAMED")
     maxHeapSize = "2g"
@@ -455,17 +534,23 @@ tasks.register("e2eClasspath") {
     doLast { out.get().asFile.writeText(classpath.files.joinToString(File.pathSeparator) + "\n") }
 }
 
-// The website's JVM as one jar (deploy/fastrsc-web.service): this module, backbone with the server, the map's libraries
-// and every dependency. Spring's modules each list what they contribute in files of the same name, which the merged jar
-// holds one of: each is the modules' lists joined.
-tasks.shadowJar {
-    archiveFileName = "fastrsc-web.jar"
+// The manifest goes on the module jar, which the merged jar inherits: set on the merged jar, it reaches the module
+// jar only in a build that configures the merged one, and the module jar's bytes, and the cache key of every task
+// that reads it, would depend on what the build was asked for.
+tasks.jar {
     manifest {
         attributes(
             "Main-Class" to "fastrsc.web.WebMain",
             "Multi-Release" to "true",
         )
     }
+}
+
+// The website's JVM as one jar (deploy/fastrsc-web.service): this module, backbone with the server, the map's libraries
+// and every dependency. Spring's modules each list what they contribute in files of the same name, which the merged jar
+// holds one of: each is the modules' lists joined.
+tasks.shadowJar {
+    archiveFileName = "fastrsc-web.jar"
     val springLists = listOf(
         "META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports",
         "META-INF/spring/org.springframework.boot.actuate.autoconfigure.web.ManagementContextConfiguration.imports",

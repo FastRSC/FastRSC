@@ -175,13 +175,27 @@ public final class MutablePlayer implements Player {
         return PlayerTrail.list(trailCode, trailEnd, point());
     }
 
+    /**
+     * Adds where he stands to his trail. A move of two tiles (Chebyshev) since the last is a walk whose middle tile went
+     * unseen: it is filled in, one step from the last tile toward this one. A longer move starts the trail over.
+     */
     public void noteTrailTick() {
         long code = trailCode;
-        if (PlayerTrail.count(code) > 0
-                && Point.chebyshev(PlayerTrail.x(trailEnd), PlayerTrail.z(trailEnd), x, z) > 1) {
-            code = 0;
+        int from = trailEnd;
+        if (PlayerTrail.count(code) > 0) {
+            int fx = PlayerTrail.x(from);
+            int fz = PlayerTrail.z(from);
+            int gap = Point.chebyshev(fx, fz, x, z);
+            if (gap > 2) {
+                code = 0;
+            } else if (gap == 2) {
+                int mx = fx + Integer.signum(x - fx);
+                int mz = fz + Integer.signum(z - fz);
+                code = PlayerTrail.walked(code, from, mx, mz);
+                from = PlayerTrail.pack(mx, mz);
+            }
         }
-        long next = PlayerTrail.walked(code, trailEnd, x, z);
+        long next = PlayerTrail.walked(code, from, x, z);
         int end = PlayerTrail.pack(x, z);
         if (next != trailCode || end != trailEnd) {
             snap = null;

@@ -406,6 +406,81 @@ public final class TargetServer implements AutoCloseable {
         return (long[]) invoke(handle, "fences", clientPort);
     }
 
+    /**
+     * Opens a link to the world as the hosted engine's, in memory: its accept ordinal ({@code engineOpen() → int}, a fastrsc
+     * call).
+     */
+    public int engineOpen() {
+        return (int) invoke(handle, "engineOpen");
+    }
+
+    /** The engine's bytes on link {@code ordinal}, handed to the world before this returns. */
+    public void engineWrite(int ordinal, byte[] bytes) {
+        invoke(handle, "engineWrite", ordinal, bytes);
+    }
+
+    /** What the world wrote on link {@code ordinal} since the last read; null once it closed the link and all was read. */
+    public byte[] engineRead(int ordinal) {
+        return (byte[]) invoke(handle, "engineRead", ordinal);
+    }
+
+    public void engineClose(int ordinal) {
+        invoke(handle, "engineClose", ordinal);
+    }
+
+    /** Link {@code ordinal}'s fences of the last finished tick, as {@link #fences} gives a connection's. */
+    public long[] engineFences(int ordinal) {
+        return (long[]) invoke(handle, "engineFences", ordinal);
+    }
+
+    /** From the next tick on, the hosted engine's feed and each player's view kept for {@link #engineFeedRead}. */
+    public void engineFeedDump() {
+        invoke(handle, "engineFeedDump");
+    }
+
+    /** What the target kept since the last call: the ticks' WORLD sections and views (GameServer.engineFeedRead). */
+    public byte[] engineFeedRead() {
+        return (byte[]) invoke(handle, "engineFeedRead");
+    }
+
+    /** Keeps {@code token} as a hosted bot's token for {@code username}'s character. */
+    public boolean hostedToken(String username, String token) {
+        return (boolean) invoke(handle, "hostedToken", username, token);
+    }
+
+    /** The relabel replay's in-memory link (docs/hosted-engine.md §4), taking no accept ordinal: its number. */
+    public int engineRelabelOpen() {
+        return (int) invoke(handle, "engineRelabelOpen");
+    }
+
+    /**
+     * The next accept ordinal, taken now for seat {@code seat} of link {@code link}: its OPEN gets it, or, where
+     * {@code socketLogin}, the seat is accepted now and logs in with its recorded socket's login packet.
+     */
+    public int engineRelabelSeat(int link, int seat, boolean socketLogin) {
+        return (int) invoke(handle, "engineRelabelSeat", link, seat, socketLogin);
+    }
+
+    /** The login packet a seat's OPEN makes on the target's world, framed as the custom client frames it. */
+    public byte[] engineSeatLogin(String username, String token) {
+        return (byte[]) invoke(handle, "engineSeatLogin", username, token);
+    }
+
+    /** A recorded custom client's packet for a seat, read as its command when handled; false where the seat dropped it. */
+    public boolean engineRelabel(int link, int seat, int opcode, byte[] payload) {
+        return (boolean) invoke(handle, "engineRelabel", link, seat, opcode, payload);
+    }
+
+    /** The relabelled packets no command read into since the last call: {@code tick player opcode why}. */
+    public String[] engineRelabelMisses() {
+        return (String[]) invoke(handle, "engineRelabelMisses");
+    }
+
+    /** The facts a seat's player is told of {@code frames}: a custom client's packets where {@code custom}, else records. */
+    public String[] engineFacts(byte[] frames, boolean custom) {
+        return (String[]) invoke(handle, "engineFacts", frames, custom);
+    }
+
     /** Stops the running server, if any; the loader can then host another. */
     public void stop() {
         if (attached) {

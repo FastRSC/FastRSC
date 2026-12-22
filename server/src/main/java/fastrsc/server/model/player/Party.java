@@ -26,6 +26,8 @@ public final class Party {
     public final int points = 0;
     /** Content's view of this party, made once: content compares parties by identity (RegularPlayer.java:732). */
     public Object content;
+    /** The world feed's key for it, which the hosted engine compares parties by; 0 until the feed gives it one. */
+    public int feedKey;
 
     /**
      * {@code PartyPlayer} (content/party/PartyPlayer.java): the member's name and its player while it is attached. Loot

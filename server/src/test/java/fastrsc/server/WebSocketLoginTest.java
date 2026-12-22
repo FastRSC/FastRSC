@@ -284,7 +284,7 @@ class WebSocketLoginTest {
     }
 
     /** An authentic frame (RSCProtocolDecoder.java:38-146): the length with the opcode, below 160 the payload's last byte first. */
-    private static byte[] frame235(int opcode, byte[] payload) {
+    static byte[] frame235(int opcode, byte[] payload) {
         ByteArrayOutputStream o = new ByteArrayOutputStream();
         int length = payload.length + 1;
         if (length >= 160) {
@@ -304,7 +304,7 @@ class WebSocketLoginTest {
     }
 
     /** A 235 client's login (LoginPacketHandler.java:145-233): its RSA block of keys, password and nonces, and the XTEA name. */
-    private static byte[] login235(RsaKeys rsa, String username) {
+    static byte[] login235(RsaKeys rsa, String username) {
         int[] keys = {0x11223344, -2, 0x7fffffff, username.hashCode()};
         ByteBuffer plain = ByteBuffer.allocate(61);
         plain.put((byte) 10);

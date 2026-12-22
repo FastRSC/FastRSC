@@ -38,16 +38,16 @@ export const scriptConfig: ScriptConfig = {
 
 const tackle: Items = ItemId.NET;
 const spots = SceneryId.FISH_NET_BAIT;
+const netLevel = spots.level;
 const raw: Items = [ItemId.RAW_SHRIMP, ItemId.RAW_ANCHOVIES];
 const cooked: Items = [ItemId.SHRIMP, ItemId.ANCHOVIES];
 const burnt: Items = ItemId.BURNT_FISH;
 const spotX = 88;
 const spotY = 716;
-// The kitchen's range, and the tile beside it.
-const rangeX = 87;
-const rangeY = 685;
-const standX = 87;
-const standY = 684;
+// The kitchen's range, looked up once: in view it is the range as the bot
+// sees it, from afar as the map places it. Used on from anywhere, the bot
+// walks there first.
+const range = bot.sceneryAt(87, 685, SceneryId.RANGE);
 
 let banking = false;
 
@@ -91,18 +91,13 @@ function shedBurnt(): Action {
 }
 
 /**
- * With raw fish aboard and the pack full, or already at the range, carries them
+ * With raw fish aboard and the pack full, or already by the range, carries them
  * there and cooks them.
  */
 function cook(): Action {
+    if (!range || (!inventoryFull() && range.distance > 1)) return done();
     const one = bot.item(raw, {worn: false});
-    if (!one) return done();
-    const range = bot.sceneryAt(rangeX, rangeY, SceneryId.RANGE);
-    const atRange =
-        range && range.distance <= 1 && bot.reachable(range.x, range.y);
-    if (!inventoryFull() && !atRange) return done();
-    if (!atRange) return walkTo(standX, standY);
-    return bot.use(one, range);
+    return one ? bot.use(one, range) : done();
 }
 
 /** Banks the cooked fish once the pack is full of them, until none is left. */
@@ -119,15 +114,21 @@ function bank(): Action {
     );
 }
 
-/** Walks to the spots, until within 4 tiles of them. */
+/**
+ * Walks to the spots, until within 4 tiles of them. Each side its place
+ * compared with a number, so its steps run the script only where one turns.
+ */
 function toSpot(): Action {
-    return Math.max(Math.abs(bot.x - spotX), Math.abs(bot.y - spotY)) > 4
+    return bot.x < spotX - 4 ||
+        bot.x > spotX + 4 ||
+        bot.y < spotY - 4 ||
+        bot.y > spotY + 4
         ? walkTo(spotX, spotY)
         : done();
 }
 
 /** Fishes, at a spot its level allows. */
 function cast(): Action {
-    if (spots.level > bot.level("Fishing")) return idle();
+    if (netLevel > bot.level("Fishing")) return idle();
     return fish(spots, "Net");
 }

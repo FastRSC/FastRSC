@@ -1,3 +1,0 @@
-export function onTick(): Action {
-return bot.x > 1 ? done(WARNING) : [WARNING];
-}

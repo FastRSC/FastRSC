@@ -1,51 +1,67 @@
-//! Memory (mem.rs): `bot.memory` kept apart from the variables and saved by object, `memory.world` changed at once and
-//! undone with its tick, `memory.user` asked by request and answered a world tick later, other bots' as their last
-//! world tick left it; their caps, and what they refuse.
+//! Memory (mem.rs, store.rs): `bot.memory`, `bot.worldMemory` and `bot.botMemory(name)` live objects of stores, saved
+//! by object and undone exactly with a tick; `bot.userMemory` asked by request and answered a world tick later; their
+//! caps, and what they refuse.
 
 mod world;
 
-use bot_lang::api::{BUDGET, RESAVE, STEP};
-use bot_lang::mem::{BotImage, MemStore, MemoryStore};
+use bot_lang::api::{BUDGET, FIELD, FIND, SAVE_ITEM, SAVE_LIST, STEP};
+use bot_lang::mem::{Image, MemStore, Piece, Streamed};
 use bot_lang::{Bot, Machine, Program};
-use std::cell::RefCell;
-use std::rc::Rc;
+use std::collections::HashMap;
 use world::{World, compile, shown};
 
-/// Bots of one user on one world, each a program, a machine and a name, sharing a store.
+/// Bots of one user on one world, each a program, a machine and a name, sharing a store; a bot stopped is None.
 struct Lab {
-    store: Rc<RefCell<MemStore>>,
+    store: MemStore<u32>,
     host: World,
-    bots: Vec<(Program, Machine<u32>, Bot<u32>, String)>,
+    bots: Vec<Running>,
 }
+
+type Running = (Program, Machine<u32>, Option<Bot<u32>>, String);
 
 impl Lab {
     fn new() -> Self {
-        let store = Rc::new(RefCell::new(MemStore::new()));
-        Lab { host: World { x: 3.0, read: Vec::new(), npcs: 1, store: Some(store.clone()) }, store, bots: Vec::new() }
+        Lab { host: World { x: 3.0, read: Vec::new(), npcs: 1 }, store: MemStore::new(), bots: Vec::new() }
     }
 
     /// A bot named `name` of `src`, started from its memory as saved.
     fn add(&mut self, name: &str, src: &str) -> usize {
         let p = compile(src);
         let mut m = Machine::new();
-        let image = self.store.borrow_mut().load_bot(name).unwrap_or_default();
-        let bot = m.start_from(&p, &mut self.host, &image).unwrap_or_else(|e| panic!("{name}: {}", e.message));
-        self.bots.push((p, m, bot, name.to_owned()));
+        let (mem, read) = self.store.open(name);
+        assert!(read, "{name}'s save reads");
+        let bot = m.start_from(&p, &mut self.host, &mem).unwrap_or_else(|e| panic!("{name}: {}", e.message));
+        self.bots.push((p, m, Some(bot), name.to_owned()));
         self.bots.len() - 1
     }
 
-    /// Bot `i`'s tick within `limit`, as a host runs one: undone past it, then its requests sent and its memory
-    /// saved. Its fault, or "over".
+    /// Bot `i` stopped, its memory saved and closed.
+    fn stop(&mut self, i: usize) {
+        self.bots[i].2 = None;
+        let name = self.bots[i].3.clone();
+        self.store.close(&name);
+    }
+
+    /// Bot `i`, stopped, started again from its memory as saved.
+    fn start(&mut self, i: usize) {
+        let (mem, read) = self.store.open(&self.bots[i].3);
+        assert!(read);
+        let (p, m, bot, _) = &mut self.bots[i];
+        *bot = Some(m.start_from(p, &mut self.host, &mem).expect("started"));
+    }
+
+    /// Bot `i`'s tick within `limit`, as a host runs one: undone past it or at a fault, then its requests sent and its
+    /// memory saved. Its fault, or "over".
     fn tick_within(&mut self, i: usize, limit: u32) -> Option<String> {
-        let (p, m, bot, name) = &mut self.bots[i];
+        let (p, m, bot, _) = &mut self.bots[i];
+        let bot = bot.as_mut().expect("running");
         let o = m.tick_within(p, bot, &mut self.host, false, limit);
         let (over, fault) = (o.over, o.error().map(|e| e.message.clone()));
-        if over {
+        if fault.is_some() {
             m.undo(bot);
         }
-        let mut store = self.store.borrow_mut();
-        store.send(name, m.take_requests());
-        store.save_bot(name, bot.take_save(p));
+        self.store.send(m.take_requests());
+        self.store.save();
         if over { Some("over".into()) } else { fault }
     }
 
@@ -53,17 +69,92 @@ impl Lab {
         self.tick_within(i, BUDGET)
     }
 
-    /// Every bot's tick, in order, then the world tick's end.
+    /// Every running bot's tick, in order, then the world tick's end.
     fn world_tick(&mut self) -> Vec<Option<String>> {
-        let out = (0..self.bots.len()).map(|i| self.tick(i)).collect();
-        self.store.borrow_mut().end_tick();
+        let running: Vec<usize> = (0..self.bots.len()).filter(|&i| self.bots[i].2.is_some()).collect();
+        let out = running.into_iter().map(|i| self.tick(i)).collect();
+        self.store.end_tick();
         out
     }
 
     fn shown(&self, i: usize, name: &str) -> String {
         let (p, m, bot, _) = &self.bots[i];
-        shown(p, m, bot, &self.host, name)
+        shown(p, m, bot.as_ref().expect("running"), &self.host, name)
     }
+
+    /// Each field of bot `bot`'s memory as saved (None: the world's), shown.
+    fn saved(&self, bot: Option<&str>) -> Vec<String> {
+        let img = match bot {
+            Some(b) => self.store.bot(b).cloned().unwrap_or_default(),
+            None => self.store.world().clone(),
+        };
+        entries(&img)
+    }
+
+    /// Each field of bot `bot`'s memory as it is now (None: the world's), shown.
+    fn live(&self, bot: Option<&str>) -> Vec<String> {
+        entries(&self.store.live(bot).expect("open"))
+    }
+
+    fn kept(&self, i: usize) -> u32 {
+        self.bots[i].2.as_ref().expect("running").kept()
+    }
+
+    /// Every running bot's counts, its memory's and the world's, against what they hold.
+    fn audit(&self) {
+        for (_, _, bot, name) in &self.bots {
+            if let Some(bot) = bot {
+                bot.audit().unwrap_or_else(|e| panic!("{name}: {e}"));
+            }
+        }
+    }
+}
+
+/// Each store's saves as a host keeps them elsewhere (`Streamed`): its base and its log, by store (None the world's).
+#[derive(Default)]
+struct Elsewhere {
+    stores: HashMap<Option<String>, (Streamed, Vec<u8>, Vec<u8>)>,
+    wholes: u32,
+    logs: u32,
+}
+
+impl Elsewhere {
+    /// The saves `store` made since this last took them, sent.
+    fn take(&mut self, store: &mut MemStore<u32>) {
+        for (name, save) in store.take_saves() {
+            let img = match &name {
+                Some(b) => store.bot(b).cloned().expect("saved"),
+                None => store.world().clone(),
+            };
+            let (sent, base, log) = self.stores.entry(name).or_default();
+            match sent.next(&img, save) {
+                Piece::Whole(b) => {
+                    (*base, *log) = (b, Vec::new());
+                    self.wholes += 1;
+                }
+                Piece::Log(l) => {
+                    log.extend(l);
+                    self.logs += 1;
+                }
+            }
+            assert!(log.len() < base.len().max(64), "a log shorter than its base");
+        }
+    }
+
+    /// Each store kept here read back is the store's save.
+    fn check(&self, store: &MemStore<u32>, t: u32) {
+        for (name, (_, base, log)) in &self.stores {
+            let img = match name {
+                Some(b) => store.bot(b).cloned().unwrap_or_default(),
+                None => store.world().clone(),
+            };
+            assert_eq!(Image::from_parts(base, log).expect("read back"), img, "tick {t}: {name:?} kept elsewhere");
+        }
+    }
+}
+
+fn entries(img: &Image) -> Vec<String> {
+    img.entries().into_iter().map(|(k, v)| format!("{k}={v}")).collect()
 }
 
 fn script(top: &str, body: &str) -> String {
@@ -71,54 +162,60 @@ fn script(top: &str, body: &str) -> String {
 }
 
 #[test]
-fn bot_memory_reads_as_a_map_of_text_keys() {
+fn bot_memory_reads_as_an_object_of_text_keys() {
     let mut lab = Lab::new();
     let b = lab.add(
         "a",
         &script(
             "let out = \"\";",
-            "bot.memory.set(\"x.1\", 1).set(\"x.2\", [2]).set(\"y\", new Map([[\"k\", \"v\"]]));
+            "bot.memory[\"x.1\"] = 1;
+    bot.memory[\"x.2\"] = [2];
+    bot.memory.y = new Map([[\"k\", \"v\"]]);
     const m = bot.memory;
-    out = `${m.size} ${m.get(\"x.1\")} ${m.get(\"x.2\")} ${m.has(\"y\")} ${m.has(\"z\")} ${m.get(\"z\")}`;
-    out += ` ${m.keys(\"x.\")} ${[...m.keys()]} ${m.delete(\"x.1\")} ${m.delete(\"x.1\")} ${m.size} ${m == bot.memory}`;
-    out += ` ${bot.memory.get(\"y\").get(\"k\")} ${bot.memory}`;",
+    out = `${Object.keys(m).length} ${m[\"x.1\"]} ${m[\"x.2\"]} ${m.y !== undefined} ${m.z !== undefined} ${m.z}`;
+    delete m[\"x.1\"];
+    out += ` ${Object.keys(m)} ${Object.keys(m).length} ${m === bot.memory} ${bot.memory.y.get(\"k\")}`;",
         ),
     );
     assert_eq!(lab.tick(b), None);
-    assert_eq!(lab.shown(b, "out"), "3 1 2 true false undefined x.1,x.2 x.1,x.2,y true false 2 true v [memory]");
+    assert_eq!(lab.shown(b, "out"), "3 1 2 true false undefined x.2,y 2 true v");
+    lab.audit();
 }
 
 #[test]
 fn bot_memory_is_there_from_the_top_level_on_once_saved_and_holds_its_objects_as_they_were() {
     let src = script(
-        "let at = bot.memory.get(\"ring\");
+        "let at = bot.memory.ring;
 let out = \"\";",
         "if (at === undefined) {
         const ring: unknown[] = [1];
         ring.push(ring);
         const shared = new Set([\"s\"]);
         const pair = new Map<string, unknown>([[\"a\", shared], [\"b\", shared], [\"ring\", ring]]);
-        bot.memory.set(\"ring\", ring).set(\"pair\", pair).set(\"shared\", shared);
+        bot.memory.ring = ring;
+        bot.memory.pair = pair;
+        bot.memory.shared = shared;
         return idle();
     }
-    const pair = bot.memory.get(\"pair\");
-    const ring = bot.memory.get(\"ring\");
-    out = `${ring[0]} ${ring[1] === ring} ${pair.get(\"a\") === pair.get(\"b\")} ${pair.get(\"a\") === bot.memory.get(\"shared\")}`;
+    const pair = bot.memory.pair;
+    const ring = bot.memory.ring;
+    out = `${ring[0]} ${ring[1] === ring} ${pair.get(\"a\") === pair.get(\"b\")} ${pair.get(\"a\") === bot.memory.shared}`;
     out += ` ${pair.get(\"ring\") === ring} ${at === ring} ${[...pair.get(\"a\")]}`;",
     );
     let mut lab = Lab::new();
     let b = lab.add("a", &src);
     assert_eq!(lab.tick(b), None);
-    lab.store.borrow_mut().end_tick();
+    lab.store.end_tick();
     // A session later: the bot started again from what the store saved.
-    let saved = lab.store.borrow().bot("a").cloned().expect("saved");
-    let again = BotImage::from_bytes(&saved.to_bytes()).expect("read back");
+    let saved = lab.store.bot("a").cloned().expect("saved");
+    let again = Image::from_bytes(&saved.to_bytes()).expect("read back");
     assert_eq!(again, saved);
     let mut lab2 = Lab::new();
-    lab2.store.borrow_mut().set_bot("a", again);
+    assert!(lab2.store.set_bot("a", again));
     let b = lab2.add("a", &src);
     assert_eq!(lab2.tick(b), None);
     assert_eq!(lab2.shown(b, "out"), "1 true true true true true s");
+    lab2.audit();
 }
 
 #[test]
@@ -129,52 +226,56 @@ fn a_change_to_what_bot_memory_holds_is_saved_and_one_let_go_of_leaves_the_save(
         &script(
             "let n = 0;",
             "n++;
-    if (n === 1) bot.memory.set(\"l\", [1, [2]]);
-    if (n === 2) bot.memory.get(\"l\")[1].push(3);
-    if (n === 3) bot.memory.get(\"l\").pop();",
+    if (n === 1) bot.memory.l = [1, [2]];
+    if (n === 2) bot.memory.l[1].push(3);
+    if (n === 3) bot.memory.l.pop();",
         ),
     );
+    // The root, the list and the list in it.
     assert_eq!(lab.tick(b), None);
-    assert_eq!(lab.store.borrow().bot("a").expect("saved").objs.len(), 2);
-    let shown = |lab: &Lab| lab.store.borrow().bot("a").expect("saved").show_key("l").expect("l");
+    assert_eq!(lab.store.bot("a").expect("saved").objs.len(), 3);
+    let shown = |lab: &Lab| lab.store.bot("a").expect("saved").show_key("l").expect("l");
     assert_eq!(shown(&lab), "[1, [2]]");
     assert_eq!(lab.tick(b), None);
     assert_eq!(shown(&lab), "[1, [2, 3]]");
     assert_eq!(lab.tick(b), None);
     assert_eq!(shown(&lab), "[1]");
-    assert_eq!(lab.store.borrow().bot("a").expect("saved").objs.len(), 1);
+    assert_eq!(lab.store.bot("a").expect("saved").objs.len(), 2);
+    lab.audit();
 }
 
 #[test]
-fn an_object_of_bot_memory_changed_is_charged_its_save_once_a_tick() {
-    // A list of 8 items in memory, changed once or twice in a tick: RESAVE and a unit an item, once.
+fn a_list_of_bot_memory_changed_is_charged_its_save_by_the_items_changed() {
+    // A list of 8 items in memory, an item written once or twice in a tick: SAVE_ITEM each time, whatever its length,
+    // and SAVE_LIST once.
     let cost = |changes: u32, in_memory: bool| {
         let mut lab = Lab::new();
         let b = lab.add(
             "a",
             &script(
+                "const l = [1, 2, 3, 4, 5, 6, 7, 8];\nlet keep = l;\nlet d = 0;\nlet n = 0;",
                 &format!(
-                    "const l = [1, 2, 3, 4, 5, 6, 7, 8];\nlet m = {in_memory} ? bot.memory.set(\"l\", l) : 0;\nlet keep = l;\nlet d = 0;"
-                ),
-                &format!(
-                    "const before = bot.cpu.used();
+                    "n++;
+    if (n === 1 && {in_memory}) bot.memory.l = l;
+    if (n === 1) return idle();
+    const before = bot.cpu.used();
     let i = 0; while (i < {changes}) {{ l[0] = i; i += 1; }}
     d = bot.cpu.used() - before;"
                 ),
             ),
         );
         assert_eq!(lab.tick(b), None);
-        (lab.shown(b, "d").parse::<f64>().expect("a number") * 1000.0).round() as u32
+        assert_eq!(lab.tick(b), None);
+        lab.shown(b, "d").parse::<f64>().expect("a number").round() as u32
     };
-    let items = 8 * 16 / 16 * STEP;
-    assert_eq!(cost(1, true) - cost(1, false), RESAVE + items);
-    assert_eq!(cost(2, true) - cost(2, false), RESAVE + items);
+    assert_eq!(cost(1, true) - cost(1, false), SAVE_LIST + SAVE_ITEM);
+    assert_eq!(cost(2, true) - cost(2, false), SAVE_LIST + 2 * SAVE_ITEM);
 }
 
 #[test]
 fn bot_memory_past_its_cap_faults_where_it_grew_apart_from_the_variables() {
-    // 48 KB kept by a variable and 48 KB by memory are within their caps; 48 KB more in memory is not.
-    for (more, says) in [("", None), ("bot.memory.set(\"b\", [t + \"y\"]);", Some("More than 64 KB in bot.memory."))] {
+    // 32 KB kept by a variable and 32 KB by memory are within their caps; 32 KB more in memory is not.
+    for (more, says) in [("", None), ("bot.memory.b = [t + \"y\"];", Some("More than 64 KB in bot.memory."))] {
         let mut lab = Lab::new();
         let b = lab.add(
             "a",
@@ -184,27 +285,30 @@ fn bot_memory_past_its_cap_faults_where_it_grew_apart_from_the_variables() {
                     "let t = \"x\";
     while (t.length < 16384) t += t;
     g = t;
-    bot.memory.set(\"a\", [t]);
+    bot.memory.a = [t];
     {more}"
                 ),
             ),
         );
         assert_eq!(lab.tick(b).as_deref(), says);
-        assert_eq!(lab.store.borrow().bot("a").map(|i| i.roots.len()), if says.is_none() { Some(1) } else { None });
+        // The tick that faulted is undone: none of what it wrote stands, nor is saved.
+        assert_eq!(lab.store.bot("a").map(|i| i.entries().len()), Some(if says.is_none() { 1 } else { 0 }));
+        assert_eq!(lab.store.live(Some("a")).map(|i| i.entries().len()), Some(if says.is_none() { 1 } else { 0 }));
+        lab.audit();
     }
 }
 
 #[test]
 fn what_memory_cannot_hold_faults_where_it_is_put() {
     for (code, says) in [
-        ("bot.memory.set(\"t\", bot.now);", "A Tick cannot be kept in memory: keep a number of ticks."),
-        ("bot.memory.set(\"l\", [bot.npcs()]);", "Something seen cannot be kept in memory"),
-        ("bot.memory.set(\"c\", idle());", "An action cannot be kept in memory."),
-        ("bot.memory.set(\"m\", bot.memory);", "Memory cannot hold memory or a request."),
-        ("memory.world.set(\"t\", [bot.now]);", "A Tick cannot be kept in memory"),
-        ("memory.world.set(\"r\", memory.user.set(\"x\", 1));", "Memory cannot hold memory or a request."),
-        ("const l: unknown[] = []; bot.memory.set(\"l\", l); l.push(bot.now);", "A Tick cannot be kept in memory"),
-        ("bot.memory.set(\"d\", ItemId.LOGS); memory.world.set(\"d\", ItemId.LOGS);", ""),
+        ("bot.memory.t = bot.now;", "A Tick cannot be kept in memory: keep a number of ticks."),
+        ("bot.memory.l = [bot.npcs()];", "Something seen cannot be kept in memory"),
+        ("bot.memory.c = idle();", "An action cannot be kept in memory."),
+        ("bot.memory.m = bot.userMemory;", "Memory cannot hold bot.userMemory or a request."),
+        ("bot.worldMemory.t = [bot.now];", "A Tick cannot be kept in memory"),
+        ("bot.worldMemory.r = bot.userMemory.set(\"x\", 1);", "Memory cannot hold bot.userMemory or a request."),
+        ("const l: unknown[] = []; bot.memory.l = l; l.push(bot.now);", "A Tick cannot be kept in memory"),
+        ("bot.memory.d = ItemId.LOGS; bot.worldMemory.d = ItemId.LOGS;", ""),
     ] {
         let mut lab = Lab::new();
         let b = lab.add("a", &script("", code));
@@ -214,26 +318,28 @@ fn what_memory_cannot_hold_faults_where_it_is_put() {
 }
 
 #[test]
-fn world_memory_is_changed_at_once_read_as_copies_and_shared_by_the_users_bots() {
+fn world_memory_is_changed_at_once_and_its_objects_are_the_same_for_the_users_bots() {
     let src = script(
-        "let out = \"\";",
-        "const n = memory.world.getAndIncrement(\"n\");
-    const l = memory.world.get(\"l\") ?? [];
+        "let out = \"\";
+let mine: unknown[] | undefined = undefined;",
+        "const n = bot.worldMemory.n ?? 0;
+    bot.worldMemory.n = n + 1;
+    if (bot.worldMemory.l === undefined) bot.worldMemory.l = [];
+    const l = bot.worldMemory.l;
     l.push(n);
-    memory.world.set(\"l\", l);
-    const copy = memory.world.get(\"l\");
-    copy.push(99);
-    out = `${n} ${memory.world.get(\"l\")} ${memory.world.incrementAndGet(\"n\")} ${memory.world.getAndAdd(\"n\", -1)}`;
-    out += ` ${memory.world.compareAndSet(\"c\", undefined, [1])} ${memory.world.compareAndSet(\"c\", [2], 3)}`;
-    out += ` ${memory.world.compareAndSet(\"c\", [1], 3)} ${memory.world.get(\"c\")} ${memory.world.setIfAbsent(\"c\", 4)}`;
-    out += ` ${memory.world.getAndSet(\"c\", 5)} ${memory.world.keys()} ${memory.world.size}`;",
+    mine = l;
+    out = `${n} ${bot.worldMemory.l} ${Object.keys(bot.worldMemory)} ${mine === bot.worldMemory.l}`;",
     );
     let mut lab = Lab::new();
     let a = lab.add("a", &src);
     let b = lab.add("b", &src);
     assert_eq!(lab.world_tick(), vec![None, None]);
-    assert_eq!(lab.shown(a, "out"), "0 0 2 2 true false true 3 false 3 c,l,n 3");
-    assert_eq!(lab.shown(b, "out"), "1 0,1 3 3 false false false 5 false 5 c,l,n 3");
+    assert_eq!(lab.shown(a, "out"), "0 0 n,l true");
+    assert_eq!(lab.shown(b, "out"), "1 0,1 n,l true");
+    // a holds the list b pushed to.
+    assert_eq!(lab.shown(a, "mine"), "0,1");
+    assert_eq!(lab.saved(None), ["n=2", "l=[0, 1]"]);
+    lab.audit();
 }
 
 #[test]
@@ -244,36 +350,31 @@ fn a_tick_past_its_limit_undoes_its_world_memory_and_drops_its_requests() {
         &script(
             "let n = 0;\nlet r: unknown = undefined;",
             "n++;
-    memory.world.set(\"w\", n);
-    memory.world.getAndIncrement(\"count\");
-    memory.world.delete(\"gone\");
-    r = memory.user.set(\"u\", n);
+    bot.worldMemory.w = n;
+    bot.worldMemory.count = (bot.worldMemory.count ?? 0) + 1;
+    delete bot.worldMemory.gone;
+    r = bot.userMemory.set(\"u\", n);
     if (n === 2) {
-        memory.world.clear();
+        for (const k of Object.keys(bot.worldMemory)) delete bot.worldMemory[k];
         let i = 0;
         while (i < 1e9) i += 1;
     }",
         ),
     );
-    lab.store.borrow().shared().world.expect("a world").borrow_mut().put("gone", Some(Rc::from(&[1u8][..])));
+    let w = lab.add("w", &script("", "if (bot.worldMemory.gone === undefined) bot.worldMemory.gone = 1;"));
+    assert_eq!(lab.tick(w), None);
+    lab.stop(w);
+    assert_eq!(lab.saved(None), ["gone=1"]);
     assert_eq!(lab.world_tick(), vec![None]);
-    let world = |lab: &Lab| {
-        let w = lab.store.borrow().shared().world.expect("a world");
-        let w = w.borrow();
-        w.iter().map(|(k, v)| format!("{k}={}", bot_lang::mem::show(v).expect("a value"))).collect::<Vec<_>>()
-    };
-    assert_eq!(world(&lab), ["count=1", "w=1"]);
+    assert_eq!(lab.saved(None), ["w=1", "count=1"]);
     assert_eq!(lab.tick_within(b, BUDGET).as_deref(), Some("over"));
-    lab.store.borrow_mut().end_tick();
-    assert_eq!(world(&lab), ["count=1", "w=1"]);
-    let user = lab
-        .store
-        .borrow()
-        .user()
-        .iter()
-        .map(|(k, v)| format!("{k}={}", bot_lang::mem::show(v).unwrap()))
-        .collect::<Vec<_>>();
+    lab.store.end_tick();
+    assert_eq!(lab.saved(None), ["w=1", "count=1"]);
+    assert_eq!(lab.live(None), ["w=1", "count=1"]);
+    let user =
+        lab.store.user().iter().map(|(k, v)| format!("{k}={}", bot_lang::mem::show(v).unwrap())).collect::<Vec<_>>();
     assert_eq!(user, ["u=1"]);
+    lab.audit();
 }
 
 #[test]
@@ -281,10 +382,10 @@ fn a_request_of_user_memory_is_answered_a_world_tick_later_in_the_order_sent() {
     let src = script(
         "let r: any = undefined;\nlet s: any = undefined;\nlet out = \"\";",
         "if (r === undefined) {
-        r = memory.user.getAndIncrement(\"n\");
-        s = memory.user.set(\"last\", bot.x);
+        r = bot.userMemory.getAndIncrement(\"n\");
+        s = bot.userMemory.set(\"last\", bot.x);
     }
-    out += `${r.done}:${r.ok}:${r.value}:${memory.user.get(\"n\")}:${s.ok} `;",
+    out += `${r.done}:${r.ok}:${r.value}:${bot.userMemory.get(\"n\")}:${s.ok} `;",
     );
     let mut lab = Lab::new();
     let a = lab.add("a", &src);
@@ -296,51 +397,83 @@ fn a_request_of_user_memory_is_answered_a_world_tick_later_in_the_order_sent() {
 }
 
 #[test]
-fn another_bots_memory_reads_as_its_last_world_tick_left_it() {
+fn another_bots_memory_is_its_live_object_and_written_counts_against_it() {
     let mut lab = Lab::new();
-    let a = lab.add("a", &script("let n = 0;", "n++;\n    bot.memory.set(\"n\", n).set(\"l\", [n, [n]]);"));
+    let a = lab.add(
+        "a",
+        &script(
+            "let n = 0;\nlet out = \"\";",
+            "n++;\n    out = `${bot.memory.fromB}`;\n    bot.memory.n = n;\n    bot.memory.l = [n, [n]];",
+        ),
+    );
     let b = lab.add(
         "b",
         &script(
             "let out = \"\";",
-            "const a = memory.of(\"a\");
-    out += `${a === undefined ? \"none\" : `${a.get(\"n\")} ${a.get(\"l\")} ${a.has(\"l\")} ${a.keys()} ${a.size}`} ${memory.of(\"c\")};`;",
+            "const a = bot.botMemory(\"a\");
+    out += `${a === undefined ? \"none\" : `${a.n} ${a.l} ${Object.keys(a)}`} ${bot.botMemory(\"c\")};`;
+    if (a !== undefined) a.fromB = [out.length];",
         ),
     );
     assert_eq!(lab.world_tick(), vec![None, None]);
     assert_eq!(lab.world_tick(), vec![None, None]);
     assert_eq!(lab.shown(a, "n"), "2");
-    assert_eq!(lab.shown(b, "out"), "none undefined;1 1,1 true l,n 2 undefined;");
+    assert_eq!(lab.shown(a, "out"), "20");
+    assert_eq!(lab.shown(b, "out"), "1 1,1 n,l undefined;2 2,2 n,l,fromB undefined;");
+    assert_eq!(lab.saved(Some("a")), ["n=2", "l=[2, [2]]", "fromB=[46]"]);
+    lab.audit();
+    // Written past a's cap, b's tick faults.
+    let big = lab.add(
+        "c",
+        &script("", "let t = \"x\"; while (t.length < 16384) t += t; bot.botMemory(\"a\").big = [t, t + \"y\"];"),
+    );
+    assert_eq!(lab.tick(big).as_deref(), Some("More than 64 KB in bot.botMemory(\"a\")."));
 }
 
 #[test]
-fn shared_memory_past_its_caps_faults_where_it_is_put() {
+fn a_stopped_bots_memory_is_closed_and_what_others_hold_of_it_is_theirs() {
+    let mut lab = Lab::new();
+    let a = lab.add("a", &script("", "if (bot.memory.l === undefined) bot.memory.l = [1, [2]];"));
+    let b = lab.add(
+        "b",
+        &script(
+            "let held: any = undefined;\nlet out = \"\";",
+            "const a = bot.botMemory(\"a\");
+    if (held === undefined && a !== undefined) held = a.l;
+    out += `${a === undefined} ${held} `;
+    if (held !== undefined) held.push(held.length);",
+        ),
+    );
+    assert_eq!(lab.world_tick(), vec![None, None]);
+    lab.stop(a);
+    lab.audit();
+    assert_eq!(lab.world_tick(), vec![None]);
+    assert_eq!(lab.saved(Some("a")), ["l=[1, [2], 2]"]);
+    // b's own now: changed, a's save is not.
+    assert_eq!(lab.shown(b, "out"), "false 1,2 true 1,2,2 ");
+    lab.audit();
+    lab.start(a);
+    assert_eq!(lab.live(Some("a")), ["l=[1, [2], 2]"]);
+    assert_eq!(lab.world_tick(), vec![None, None]);
+    lab.audit();
+}
+
+#[test]
+fn user_memory_past_its_caps_and_what_is_no_more_fault_where_they_are_asked() {
     for (code, says) in [
         (
-            "let t = \"x\"; while (t.length < 16384) t += t; memory.world.set(\"l\", [t]);",
-            "A value of more than 16 KB for memory.world.",
+            "let t = \"x\"; while (t.length < 8192) t += t; let k = 0; while (k < 5) { bot.worldMemory[`l${k}`] = t + k; k += 1; }",
+            "More than 64 KB in bot.worldMemory.",
         ),
         (
-            "let t = \"x\"; while (t.length < 8192) t += t; let k = 0; while (k < 9) { memory.world.set(`l${k}`, t); k += 1; }",
-            "More than 64 KB in memory.world.",
+            "let i = 0; while (i < 65) { bot.userMemory.set(\"k\", i); i += 1; }",
+            "More than 64 requests of bot.userMemory in one tick.",
         ),
         (
-            "let i = 0; while (i < 65) { memory.user.set(\"k\", i); i += 1; }",
-            "More than 64 requests of memory.user in one tick.",
+            "let t = \"x\"; while (t.length < 16384) t += t; bot.userMemory.set(\"l\", t);",
+            "A value of more than 16 KB for bot.userMemory.",
         ),
-        (
-            "let t = \"x\"; while (t.length < 16384) t += t; memory.user.set(\"l\", t);",
-            "A value of more than 16 KB for memory.user.",
-        ),
-        (
-            "memory.world.set(\"t\", \"x\"); memory.world.getAndIncrement(\"t\");",
-            "memory.world's \"t\" holds no number.",
-        ),
-        (
-            "const s = new Set([1]); const k = s.keys(\"x\" as never);",
-            "Only memory's keys are found by what they start with.",
-        ),
-        ("const x = memory.world.get(1 as unknown as string);", "memory.world's keys are texts."),
+        ("const x = bot.userMemory.get(1 as unknown as string);", "bot.userMemory's keys are texts."),
     ] {
         let mut lab = Lab::new();
         let b = lab.add("a", &script("", code));
@@ -361,13 +494,13 @@ fn compare_and_set_is_charged_by_what_it_compares() {
                     "const l: number[] = [];
     let i = 0; while (i < {n}) {{ l.push(i); i += 1; }}
     const before = bot.cpu.used();
-    memory.world.compareAndSet(\"k\", l, l);
+    bot.userMemory.compareAndSet(\"k\", l, l);
     d = bot.cpu.used() - before;"
                 ),
             ),
         );
         assert_eq!(lab.tick(b), None);
-        (lab.shown(b, "d").parse::<f64>().expect("a number") * 1000.0).round() as u32
+        lab.shown(b, "d").parse::<f64>().expect("a number").round() as u32
     };
     assert!(cost(1000) > cost(10) + 1000 * STEP, "{} {}", cost(1000), cost(10));
 }
@@ -375,21 +508,22 @@ fn compare_and_set_is_charged_by_what_it_compares() {
 #[test]
 fn many_bots_count_together_exactly_whichever_ticks_are_undone() {
     let src = script(
-        "let ticks = bot.memory.get<number>(\"ticks\") ?? 0;
+        "let ticks = bot.memory.ticks ?? 0;
 let asked: MemoryRequest<number> | undefined = undefined;
 let answered = 0;",
         "ticks += 1;
-    bot.memory.set(\"ticks\", ticks);
-    memory.world.getAndIncrement(\"ticks\");
+    bot.memory.ticks = ticks;
+    bot.worldMemory.ticks = (bot.worldMemory.ticks ?? 0) + 1;
     const slot = `slot.${ticks % 8}`;
     const here = [ticks, 1];
-    if (!memory.world.setIfAbsent(slot, here)) memory.world.compareAndSet(slot, here, undefined);
+    if (bot.worldMemory[slot] === undefined) bot.worldMemory[slot] = here;
+    else delete bot.worldMemory[slot];
     if (asked === undefined || asked.done) {
         if (asked !== undefined && asked.ok) answered += 1;
-        asked = memory.user.getAndIncrement(\"asked\");
+        asked = bot.userMemory.getAndIncrement(\"asked\");
     }
-    const first = memory.of(\"bot0\");
-    const seen = first === undefined ? 0 : first.get<number>(\"ticks\") ?? 0;
+    const first = bot.botMemory(\"bot0\");
+    const seen = first === undefined ? 0 : first.ticks ?? 0;
     let spin = 0;
     while (spin < (ticks * 7919) % 97 * 4) spin += 1;",
     );
@@ -407,16 +541,482 @@ let answered = 0;",
             over += fault.is_some() as u64;
             assert!(fault.is_none() || fault.as_deref() == Some("over"), "{fault:?}");
         }
-        sent = lab.store.borrow().user().get("asked").map_or(0, |v| bot_lang::mem::show(v).unwrap().parse().unwrap());
-        lab.store.borrow_mut().end_tick();
+        sent = lab.store.user().get("asked").map_or(0, |v| bot_lang::mem::show(v).unwrap().parse().unwrap());
+        lab.store.end_tick();
     }
-    let s = lab.store.borrow();
-    let count = s.world().get("ticks").and_then(|v| bot_lang::mem::show(v)).unwrap();
+    lab.audit();
+    let count = lab.store.world().show_key("ticks").unwrap();
     assert_eq!(count, stood.to_string());
     assert!(over > 64 * 40 / 8 && stood > 64 * 40 / 2, "{over} {stood}");
     let answered: u64 = (0..64).map(|b| lab.shown(b, "answered").parse::<u64>().unwrap()).sum();
     assert!(answered <= sent && sent > 0, "{answered} {sent}");
-    let own: u64 =
-        (0..64).map(|b| s.bot(&format!("bot{b}")).unwrap().show_key("ticks").unwrap().parse::<u64>().unwrap()).sum();
+    let own: u64 = (0..64)
+        .map(|b| lab.store.bot(&format!("bot{b}")).unwrap().show_key("ticks").unwrap().parse::<u64>().unwrap())
+        .sum();
     assert_eq!(own, stood);
+}
+
+#[test]
+fn a_tick_undone_takes_back_each_key_it_changed_however_often_and_another_bots_changes_stand() {
+    let mut lab = Lab::new();
+    let a = lab.add(
+        "a",
+        &script(
+            "let n = 0;",
+            "n++;
+    const w = bot.worldMemory;
+    w.s = `a${n}`;
+    let i = 0;
+    while (i < 50) {
+        w.c = (w.c ?? 0) + 1;
+        w[`k${i % 3}`] = [i, n];
+        i += 1;
+    }
+    delete w.k1;
+    w.k1 = \"again\";
+    w.k2 = n;",
+        ),
+    );
+    let b = lab.add(
+        "b",
+        &script(
+            "let n = 0;",
+            "n++;
+    const w = bot.worldMemory;
+    let i = 0;
+    while (i < 20) {
+        w.s = `b${i}`;
+        w.c = (w.c ?? 0) + 1;
+        delete w.k0;
+        w[`new${i}`] = i;
+        i += 1;
+    }
+    w.k2 = \"b\";
+    if (n === 2) {
+        for (const k of Object.keys(w)) delete w[k];
+        w.c = -1;
+        w.k1 = \"b\";
+        let j = 0;
+        while (j < 1e9) j += 1;
+    }",
+        ),
+    );
+    assert_eq!(lab.tick(a), None);
+    let after_a = ["s=\"a1\"", "c=50", "k0=[48, 1]", "k2=1", "k1=\"again\""];
+    assert_eq!(lab.saved(None), after_a);
+    // b's first tick stands.
+    assert_eq!(lab.tick(b), None);
+    lab.store.end_tick();
+    let after_b = lab.saved(None);
+    assert_eq!(after_b[..4], ["s=\"b19\"", "c=70", "k2=\"b\"", "k1=\"again\""]);
+    assert_eq!(lab.tick(a), None);
+    let after_a2 = lab.saved(None);
+    assert_eq!(after_a2[..3], ["s=\"a2\"", "c=120", "k2=2"]);
+    // b's second tick changes each key many times, deletes them all and sets them again, then runs out: all taken
+    // back, the save and the live store alike.
+    assert_eq!(lab.tick(b).as_deref(), Some("over"));
+    assert_eq!(lab.saved(None), after_a2);
+    assert_eq!(lab.live(None), after_a2);
+    lab.audit();
+}
+
+#[test]
+fn bot_memory_saves_each_key_changed_once_whatever_changed_it_and_reads_back_so() {
+    let src = script(
+        "let n = 0;
+let out = \"\";",
+        "n++;
+    out = `${bot.memory.k0} ${bot.memory.k2} ${bot.memory.lit} ${bot.memory.k3 !== undefined}`;
+    let i = 0;
+    while (i < 20) {
+        bot.memory[`k${i % 4}`] = [n, i];
+        bot.memory.lit = n;
+        i += 1;
+    }
+    delete bot.memory.k3;
+    delete bot.memory[`k${2}`];
+    bot.memory[`k${2}`] = `back${n}`;
+    if (n === 3) for (const k of Object.keys(bot.memory)) delete bot.memory[k];",
+    );
+    let mut lab = Lab::new();
+    let a = lab.add("a", &src);
+    assert_eq!(lab.tick(a), None);
+    assert_eq!(lab.saved(Some("a")), ["k0=[1, 16]", "lit=1", "k1=[1, 17]", "k2=\"back1\""]);
+    assert_eq!(lab.tick(a), None);
+    assert_eq!(lab.shown(a, "out"), "1,16 back1 1 false");
+    assert_eq!(lab.saved(Some("a")), ["k0=[2, 16]", "lit=2", "k1=[2, 17]", "k2=\"back2\""]);
+    // A bot started from what was saved reads it as the bot left it.
+    let mut lab2 = Lab::new();
+    lab2.store.set_bot("a", lab.store.bot("a").cloned().expect("saved"));
+    let a2 = lab2.add("a", &src);
+    assert_eq!(lab2.tick(a2), None);
+    assert_eq!(lab2.shown(a2, "out"), "2,16 back2 2 false");
+    assert_eq!(lab.tick(a), None);
+    assert_eq!(lab.saved(Some("a")), Vec::<String>::new());
+    lab.audit();
+}
+
+#[test]
+fn an_object_is_saved_and_read_back_with_its_fields_in_order_and_its_shape() {
+    let src = script(
+        "let out = \"\";",
+        "if (bot.memory.o === undefined) {
+        const o: Record<string, unknown> = {b: 1, a: [2], 3: \"x\", 1: \"y\"};
+        const t: Record<string, number> = {};
+        t[\"k\" + 1] = 1;
+        t.k0 = 0;
+        bot.memory.o = o;
+        bot.memory.t = t;
+        bot.worldMemory.w = {z: 1, y: {q: 2}};
+        return idle();
+    }
+    const o = bot.memory.o;
+    const t = bot.memory.t;
+    const w = bot.worldMemory.w;
+    let before = bot.cpu.used();
+    const x = o.b;
+    const shaped = bot.cpu.used() - before;
+    before = bot.cpu.used();
+    const y = t.k0;
+    const indexed = bot.cpu.used() - before;
+    out = `${Object.keys(o)} ${o.a[0]} ${Object.entries(t)} ${Object.keys(w)} ${w.y.q} ${indexed - shaped}`;",
+    );
+    let mut lab = Lab::new();
+    let b = lab.add("a", &src);
+    assert_eq!(lab.tick(b), None);
+    lab.store.end_tick();
+    let saved = lab.store.bot("a").cloned().expect("saved");
+    let again = Image::from_bytes(&saved.to_bytes()).expect("read back");
+    assert_eq!(again, saved);
+    let mut lab2 = Lab::new();
+    lab2.store.set_bot("a", again);
+    let world = lab.store.world().clone();
+    lab2.store.set_world(world);
+    let b = lab2.add("a", &src);
+    assert_eq!(lab2.tick(b), None);
+    // `o.b` found by its shape, read back; `t.k0` by its index, as `t` had before.
+    assert_eq!(lab2.shown(b, "out"), format!("1,3,b,a 2 k1,1,k0,0 z,y 2 {}", FIND - FIELD));
+    assert_eq!(lab.store.world().show_key("w").expect("w"), "{z: 1, y: {q: 2}}");
+}
+
+#[test]
+fn a_list_of_memory_is_saved_by_the_items_changed_and_reads_back_as_it_was() {
+    // A list of 200 items: each tick changes a few at its ends and inside; its save grows by those alone, and is folded
+    // into the list's record once its edits take as much.
+    let src = script(
+        "let n = 0;",
+        "n++;
+    if (n === 1) {
+        const l: unknown[] = [];
+        let i = 0;
+        while (i < 200) { l.push(i); i += 1; }
+        bot.memory.l = l;
+        bot.memory.m = [[\"x\"]];
+        return idle();
+    }
+    const l = bot.memory.l;
+    l.push(n, [n]);
+    l.unshift(`u${n}`);
+    l[5] = n * 10;
+    l[6] = l[5];
+    if (n % 3 === 0) { l.pop(); l.shift(); l.shift(); }
+    if (n % 4 === 0) { l.push(n); l.pop(); l.unshift(n); l.shift(); }
+    if (n % 5 === 0) l[l.length + 2] = \"past\";
+    bot.memory.m[0].push(n);
+    bot.memory.m[0][0] = `y${n}`;",
+    );
+    let mut lab = Lab::new();
+    let a = lab.add("a", &src);
+    assert_eq!(lab.tick(a), None);
+    for n in 2..=40 {
+        let before = lab.store.bot("a").expect("saved").bytes();
+        assert_eq!(lab.tick(a), None);
+        let img = lab.store.bot("a").expect("saved");
+        // Each tick's edits are some tens of bytes, never the list again, and folded into it once they take as much.
+        let whole = img.compacted().bytes();
+        assert!(
+            img.bytes() < before + 128 && img.bytes() < 2 * whole + 256,
+            "tick {n}: {} after {before}",
+            img.bytes()
+        );
+        assert_eq!(lab.saved(Some("a")), lab.live(Some("a")), "tick {n}");
+        let again = Image::from_bytes(&img.to_bytes()).expect("read back");
+        assert_eq!(&again, img);
+        let mut lab2 = Lab::new();
+        assert!(lab2.store.set_bot("a", again));
+        let (s2, read) = lab2.store.open("a");
+        assert!(read);
+        assert_eq!(entries(&lab2.store.live(Some("a")).expect("open")), lab.live(Some("a")), "tick {n}: reloaded");
+        drop(s2);
+    }
+    lab.audit();
+}
+
+#[test]
+fn a_fault_undoes_what_its_tick_changed_of_every_store_and_saves_none_of_it() {
+    let mut lab = Lab::new();
+    let a = lab.add("a", &script("", "if (bot.memory.l === undefined) bot.memory.l = [1, 2, 3];"));
+    let b = lab.add(
+        "b",
+        &script(
+            "let n = 0;\nlet r: unknown = undefined;",
+            "n++;
+    bot.memory.n = n;
+    bot.worldMemory.w = [n];
+    const a = bot.botMemory(\"a\");
+    if (a !== undefined) { a.l.push(n); a.l.shift(); a.l[0] = n; a.fromB = {n: n}; }
+    r = bot.userMemory.set(\"u\", n);
+    if (n === 2) {
+        delete bot.worldMemory.w;
+        bot.memory.l = [bot.now];
+    }",
+        ),
+    );
+    assert_eq!(lab.world_tick(), vec![None, None]);
+    let stores: [Option<&str>; 3] = [Some("a"), Some("b"), None];
+    let saved: Vec<Vec<String>> = stores.iter().map(|s| lab.saved(*s)).collect();
+    assert_eq!(saved[0], ["l=[1, 3, 1]", "fromB={n: 1}"]);
+    let kept = (lab.kept(a), lab.kept(b));
+    assert!(lab.tick(b).expect("a fault").contains("A Tick cannot be kept in memory"));
+    lab.store.end_tick();
+    for (s, was) in stores.iter().zip(&saved) {
+        assert_eq!(&lab.saved(*s), was, "{s:?} saved");
+        assert_eq!(&lab.live(*s), was, "{s:?} live");
+    }
+    assert_eq!((lab.kept(a), lab.kept(b)), kept);
+    let user =
+        lab.store.user().iter().map(|(k, v)| format!("{k}={}", bot_lang::mem::show(v).unwrap())).collect::<Vec<_>>();
+    assert_eq!(user, ["u=1"]);
+    lab.audit();
+}
+
+#[test]
+fn a_write_into_another_bots_graph_is_not_faulted_for_a_ring_none_reaches() {
+    // a and b hold x; x leaves world memory and is a's. a hangs a ring of 48 KB on x and lets go of it: none reaches
+    // it, but a counts it until a count of its own. b writes 24 KB into x, past a's cap as counted, within it as reached.
+    let own = script(
+        "let held: any = undefined;\nlet n = 0;",
+        "n++;
+    if (held === undefined) held = bot.worldMemory.x;
+    if (n === 2) delete bot.worldMemory.x;
+    if (n === 3) {
+        let t = \"x\";
+        while (t.length < 16384) t += t;
+        const ring: any = {t: t};
+        ring.self = ring;
+        held.ring = ring;
+    }
+    if (n === 4) delete held.ring;",
+    );
+    let writer = script(
+        "let held: any = undefined;\nlet n = 0;",
+        "n++;
+    if (held === undefined) held = bot.worldMemory.x;
+    if (n === 5) {
+        let t = \"y\";
+        while (t.length < 8192) t += t;
+        held.big = [t];
+    }",
+    );
+    let mut lab = Lab::new();
+    let a = lab.add("a", &script("", "if (bot.worldMemory.x === undefined) bot.worldMemory.x = {};"));
+    assert_eq!(lab.tick(a), None);
+    lab.stop(a);
+    let a = lab.add("a", &own);
+    lab.add("b", &writer);
+    for _ in 0..4 {
+        assert_eq!(lab.world_tick(), vec![None, None]);
+        lab.audit();
+    }
+    // a keeps x and the ring none reaches.
+    assert!(lab.kept(a) > 48 << 10, "{}", lab.kept(a));
+    assert_eq!(lab.world_tick(), vec![None, None]);
+    // b's write stood, and a keeps x and what b put on it.
+    assert!(lab.kept(a) > 24 << 10 && lab.kept(a) < 26 << 10, "{}", lab.kept(a));
+    lab.audit();
+}
+
+/// Three bots writing at random to their memory, the world's and each other's, holding what they read in their
+/// variables, changing lists at their ends and inside, writing into objects that other bots keep and hanging rings on
+/// them, some ticks run out or fault and are undone, bots stopped and started again: after each tick every graph's
+/// counts are what a count from scratch makes them, each store's save is what it holds and reads back so, and a tick
+/// undone leaves every store as it was.
+#[test]
+fn stores_shared_by_bots_count_save_and_undo_exactly_at_random() {
+    let src = script(
+        "let seed = bot.memory.seed ?? (bot.x * 7919);
+let held: unknown[] = [];
+let objs: any[] = [];
+let n = 0;",
+        "n++;
+    seed = (seed + bot.x * 31) % 2147483648;
+    const names = [\"a\", \"b\", \"c\"];
+    let ops = 0;
+    while (ops < 24) {
+        ops += 1;
+        seed = (seed * 1103515245 + 12345) % 2147483648;
+        const r = seed % 1000;
+        const q = Math.floor(seed / 1000) % 1000;
+        const pick = Math.floor(r / 10) % 4;
+        const to = pick === 0 ? bot.memory : pick === 1 ? bot.worldMemory : bot.botMemory(names[r % 3]);
+        if (to !== undefined) {
+            const key = `k${r % 3}`;
+            const lk = `l${r % 3}`;
+            const ok = `o${r % 2}`;
+            const op = Math.floor(r / 40) % 11 + (q % 3 === 0 ? 11 : 0);
+            if (op === 0) to[key] = n;
+            else if (op === 1) to[lk] = [n, [n, `t${n}`]];
+            else if (op === 2) to[key] = {v: n, w: {x: [n]}};
+            else if (op === 3 && held.length > 0) to[key] = held[r % held.length];
+            else if (op === 4) delete to[r % 2 === 0 ? key : lk];
+            else if (op === 5 && to[lk] !== undefined) to[lk].push(n);
+            else if (op === 6 && to[key] !== undefined) held.push(to[key]);
+            else if (op === 7) held.shift();
+            else if (op === 8) {
+                const o: any = {n: n};
+                o.self = o;
+                to[key] = o;
+            } else if (op === 9) {
+                const s = bot.botMemory(names[(r + 1) % 3]);
+                if (s !== undefined) to[key] = s[`k${(r + 2) % 3}`];
+            } else if (op === 10 && held.length > 0) {
+                const l: unknown[] = [held[0]];
+                held.push(l);
+                to[key] = l;
+            } else if (op === 11 && to[lk] !== undefined) {
+                if (q % 2 === 0) to[lk].pop();
+                else to[lk].shift();
+            } else if (op === 12 && to[lk] !== undefined) {
+                if (q % 2 === 0) to[lk].unshift(n, [`u${n}`]);
+                else to[lk].push(n, n);
+            } else if (op === 13 && to[lk] !== undefined) {
+                to[lk][q % 5] = q % 2 === 0 ? n : [n];
+            } else if (op === 14) {
+                if (to[ok] === undefined) to[ok] = {n: n, kids: [{n: n}]};
+                objs.push(to[ok]);
+            } else if (op === 15 && objs.length > 0) {
+                const o = objs[q % objs.length];
+                if (q % 4 === 0) {
+                    let t = \"r\";
+                    while (t.length < 2048) t += t;
+                    const ring: any = {n: n, t: t + n};
+                    ring.self = ring;
+                    o.ring = ring;
+                } else if (q % 4 === 1) delete o.ring;
+                else if (q % 4 === 2) o.kids.push({n: n});
+                else o.kids.shift();
+            } else if (op === 16 && objs.length > 0 && q % 7 === 0) {
+                let t = \"z\";
+                while (t.length < 4096 * (1 + q % 2)) t += t;
+                objs[q % objs.length].big = [t, t + n];
+            } else if (op === 17 && q % 20 === 0) {
+                to[key] = [n];
+                const l: unknown[] = [];
+                to[lk] = l;
+                l.push(bot.now);
+            } else if (op === 18 && q % 3 === 0) {
+                delete to[ok];
+            } else if (op === 19 && objs.length > 0) {
+                objs.shift();
+            }
+        }
+    }
+    while (objs.length > 6) objs.shift();
+    while (held.length > 8) held.shift();
+    bot.memory.seed = seed;",
+    );
+    let (mut overs, mut faults, mut stops) = (0, 0, 0);
+    // Each run its bots' positions from a salt of its own, which their seeds mix in each tick.
+    for salt in 0..4u32 {
+        let mut lab = Lab::new();
+        lab.store.keep_saves();
+        let mut elsewhere = Elsewhere::default();
+        for (i, name) in ["a", "b", "c"].iter().enumerate() {
+            lab.host.x = 3.0 + (i as u32 + salt * 5) as f64;
+            lab.add(name, &src);
+        }
+        let names: [Option<&str>; 4] = [Some("a"), Some("b"), Some("c"), None];
+        for t in 0..300u32 {
+            for i in 0..3 {
+                if lab.bots[i].2.is_none() {
+                    if t % 7 == 0 {
+                        lab.start(i);
+                        lab.audit();
+                    }
+                    continue;
+                }
+                let before: Vec<Option<Vec<String>>> =
+                    names.iter().map(|n| lab.store.live(*n).map(|img| entries(&img))).collect();
+                let limit = if (t * 3 + i as u32).is_multiple_of(11) { 2000 + t * 37 % 4000 } else { BUDGET };
+                lab.host.x = ((t * 7 + i as u32 * 13 + salt * 29) % 89) as f64;
+                let fault = lab.tick_within(i, limit);
+                elsewhere.take(&mut lab.store);
+                elsewhere.check(&lab.store, t);
+                match fault.as_deref() {
+                    None => {}
+                    Some(f) => {
+                        match f {
+                            "over" => overs += 1,
+                            f if f.contains("More than 64 KB") || f.contains("A Tick cannot be kept") => faults += 1,
+                            f => panic!("tick {t} of bot {i}: {f}"),
+                        }
+                        let after: Vec<Option<Vec<String>>> =
+                            names.iter().map(|n| lab.store.live(*n).map(|img| entries(&img))).collect();
+                        for (k, (x, y)) in after.iter().zip(&before).enumerate() {
+                            if x != y {
+                                let (x, y) = (x.clone().unwrap_or_default(), y.clone().unwrap_or_default());
+                                let gone: Vec<&String> = y.iter().filter(|e| !x.contains(e)).collect();
+                                let new: Vec<&String> = x.iter().filter(|e| !y.contains(e)).collect();
+                                panic!("tick {t} of bot {i} undone ({f}): store {k} lost {gone:?}, gained {new:?}");
+                            }
+                        }
+                    }
+                }
+                lab.audit();
+                for n in names {
+                    if let Some(live) = lab.store.live(n) {
+                        assert!(!lab.store.over(n), "tick {t}: {n:?} over its cap");
+                        assert_eq!(lab.saved(n), entries(&live), "tick {t}: the save of {n:?}");
+                    }
+                }
+                if t % 10 == 9 {
+                    // Each save read back: as bytes, and as a store opened from it.
+                    for n in names {
+                        let img = match n {
+                            Some(b) => lab.store.bot(b).cloned().unwrap_or_default(),
+                            None => lab.store.world().clone(),
+                        };
+                        let again = Image::from_bytes(&img.to_bytes()).expect("read back");
+                        assert_eq!(again, img, "tick {t}: {n:?} read back");
+                        let mut other: MemStore<u32> = MemStore::new();
+                        match n {
+                            Some(b) => {
+                                assert!(other.set_bot(b, again));
+                                assert!(other.open(b).1);
+                            }
+                            None => assert!(other.set_world(again)),
+                        }
+                        assert_eq!(entries(&other.live(n).expect("open")), entries(&img), "tick {t}: {n:?} opened");
+                    }
+                }
+            }
+            lab.store.end_tick();
+            elsewhere.take(&mut lab.store);
+            if t % 13 == 5 {
+                let i = (t / 13 % 3) as usize;
+                if lab.bots[i].2.is_some() {
+                    let name = lab.bots[i].3.clone();
+                    let live = lab.live(Some(&name));
+                    lab.stop(i);
+                    elsewhere.take(&mut lab.store);
+                    elsewhere.check(&lab.store, t);
+                    stops += 1;
+                    lab.audit();
+                    assert_eq!(lab.saved(Some(&name)), live, "{name} saved as it stopped");
+                }
+            }
+        }
+        assert!(elsewhere.wholes > 20 && elsewhere.logs > 100, "{} {}", elsewhere.wholes, elsewhere.logs);
+    }
+    assert!(overs > 10 && faults > 10 && stops > 10, "{overs} {faults} {stops}");
 }

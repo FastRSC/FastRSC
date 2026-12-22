@@ -1,9 +1,0 @@
-let early = valueOf;
-let __proto__ = 1;
-let constructor = 2;
-const valueOf = 3;
-export function onTick(): Action {
-    __proto__ += 1;
-    constructor += valueOf;
-    return early == 3 ? done() : idle();
-}

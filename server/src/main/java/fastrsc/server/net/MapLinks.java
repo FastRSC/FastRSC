@@ -85,6 +85,17 @@ public final class MapLinks {
     /** The JVM's worlds' owner taps (§7.5), by world. */
     private final Map<Integer, fastrsc.server.feed.OwnTaps> taps = new ConcurrentHashMap<>();
 
+    /** The realm's hosted bots as their owners watch them, the engine hub's, given by the first world; a watch of none before. */
+    private volatile BotWatch bots = new BotWatch(line -> {});
+
+    public void bots(BotWatch watch) {
+        bots = watch;
+    }
+
+    BotWatch bots() {
+        return bots;
+    }
+
     /** World {@code t.world()}'s owner taps, from now on what its links' INTERESTs ask. */
     public void tap(fastrsc.server.feed.OwnTaps t) {
         taps.put(t.world(), t);

@@ -42,8 +42,20 @@ final class FeedTick {
      */
     static final int P_EQUIP = 29;
     static final int EQUIP_SLOTS = 11;
-    static final int PLAYER = P_EQUIP + 2 * EQUIP_SLOTS;
-    static final int PLAYER_REFS = 2;
+    /** Its iron man mode ({@code Player.ironMan}), which the views' ground item tests read. */
+    static final int P_IRON_MAN = P_EQUIP + 2 * EQUIP_SLOTS;
+    /** Its party's {@link FeedRecorder#partyKey}, 0 for none. */
+    static final int P_PARTY = P_IRON_MAN + 1;
+    /** Its chat line this tick: {@link #LINE} and the rest, 0 for none; and whom it is said to, by index, -1 for none. */
+    static final int P_LINE = P_PARTY + 1;
+    static final int P_LINE_TO = P_LINE + 1;
+    static final int PLAYER = P_LINE_TO + 1;
+    /** Its name, its line over its head (none for a muted one), and its chat line's text, muted or not. */
+    static final int PLAYER_REFS = 3;
+    /** A player's longs, in {@link #playerLong}: its username's hash, and its {@code Mob.lastMove}. */
+    static final int PL_HASH = 0;
+    static final int PL_MOVE = 1;
+    static final int PLAYER_LONGS = 2;
 
     // ---- an NPC: NPC ints, its name and its line in NPC_REFS ----
     static final int N_INDEX = 0;
@@ -56,8 +68,13 @@ final class FeedTick {
     static final int N_COMBAT = 7;
     static final int N_BITS = 8;
     static final int N_DAMAGE = 9;
-    static final int NPC = 10;
+    /** Its chat line this tick ({@link #LINE} and the rest, 0 for none), and whom it is said to, -1 for none. */
+    static final int N_LINE = 10;
+    static final int N_LINE_TO = 11;
+    static final int NPC = 12;
     static final int NPC_REFS = 2;
+    /** An NPC's long, in {@link #npcLong}: its {@code Mob.lastMove}. */
+    static final int NPC_LONGS = 1;
 
     // ---- a ground item ----
     static final int G_KEY = 0;
@@ -68,7 +85,21 @@ final class FeedTick {
     static final int G_NOTED = 5;
     /** 1 when every player sees it ({@code ViewUpdater.itemVisibleFrom} with no player), else 0. */
     static final int G_PUBLIC = 6;
-    static final int ITEM = 7;
+    /** 1 when its id is only ever its owner's to see ({@code ViewUpdater.itemOwnerOnly}), else 0. */
+    static final int G_OWNER_ONLY = 7;
+    static final int ITEM = 8;
+    /**
+     * A ground item's longs, in {@link #itemLong}: its owner's hash (0 for none), its killer's and the dead player's whose
+     * pile it is ({@code killerHash}, {@code killedByMob}, -1 for none), its spawn game time, and the game time from which
+     * every player sees it ({@code ViewUpdater.itemVisibleFrom} with no player: {@code Long.MIN_VALUE} always,
+     * {@code Long.MAX_VALUE} never).
+     */
+    static final int GL_OWNER = 0;
+    static final int GL_KILLER = 1;
+    static final int GL_KILLED_BY = 2;
+    static final int GL_SPAWNED = 3;
+    static final int GL_PUBLIC_FROM = 4;
+    static final int ITEM_LONGS = 5;
 
     // ---- a place whose object differs from the one the world booted with, or no longer does: its kind (0 scenery,
     // keyed by its tile, 1 a boundary, keyed by its tile and side), its tile, a boundary's side, the object there now and
@@ -95,6 +126,28 @@ final class FeedTick {
     static final int NEW = 32;
     /** Its line over its head this tick was typed in public chat ({@code Mob.ChatLine.typed}), not said for it. */
     static final int TYPED_LINE = 64;
+    /** Teleporting this tick ({@code Mob.teleporting}), which the views' tests read. */
+    static final int TELEPORTING = 128;
+    /** An NPC waiting to respawn ({@code Npc.respawning}), which no view shows. */
+    static final int RESPAWNING = 256;
+    /** A player that took a step this tick ({@code Mob.hasMoved}), which leaves the players' views to be shown anew. */
+    static final int MOVED = 512;
+    /** A player sharing its party's loot ({@code GroundItem.sharesLoot}). */
+    static final int SHARES_LOOT = 1024;
+    /** A player not logged in ({@code Player.loggedIn} false), which no view shows. */
+    static final int LOGGED_OUT = 2048;
+
+    // ---- a chat line's bits ----
+    static final int LINE = 1;
+    /** Muted ({@code Mob.ChatLine.muted}). */
+    static final int LINE_MUTED = 2;
+    /** Said for the mob by a plugin ({@code Mob.pluginChat}). */
+    static final int LINE_PLUGIN = 4;
+    /** Said to a player, or to an NPC: its index is the line's recipient's. */
+    static final int LINE_TO_PLAYER = 8;
+    static final int LINE_TO_NPC = 16;
+    /** A player's line as the custom client is sent it from Tutorial Island ({@code ViewGenerator.tutorialPlayer}). */
+    static final int LINE_TUTORIAL = 32;
 
     /** The chat kinds. */
     static final String PUBLIC = "public";
@@ -143,22 +196,27 @@ final class FeedTick {
     static final int MEMORY = 6;
 
     long tick;
+    /** The world's game time at the sample. */
+    long gameTime;
     boolean full;
 
     int players;
     int[] player = new int[64 * PLAYER];
     Object[] playerRefs = new Object[64 * PLAYER_REFS];
+    long[] playerLong = new long[64 * PLAYER_LONGS];
     int playersGone;
     int[] playerGone = new int[16];
 
     int npcs;
     int[] npc = new int[64 * NPC];
     Object[] npcRefs = new Object[64 * NPC_REFS];
+    long[] npcLong = new long[64 * NPC_LONGS];
     int npcsGone;
     int[] npcGone = new int[16];
 
     int items;
     int[] item = new int[64 * ITEM];
+    long[] itemLong = new long[64 * ITEM_LONGS];
     int itemsGone;
     int[] itemGone = new int[16];
 
@@ -280,6 +338,7 @@ final class FeedTick {
         if ((players + 1) * PLAYER > player.length) {
             player = Arrays.copyOf(player, player.length * 2);
             playerRefs = Arrays.copyOf(playerRefs, playerRefs.length * 2);
+            playerLong = Arrays.copyOf(playerLong, playerLong.length * 2);
         }
         return players++ * PLAYER;
     }
@@ -288,6 +347,7 @@ final class FeedTick {
         if ((npcs + 1) * NPC > npc.length) {
             npc = Arrays.copyOf(npc, npc.length * 2);
             npcRefs = Arrays.copyOf(npcRefs, npcRefs.length * 2);
+            npcLong = Arrays.copyOf(npcLong, npcLong.length * 2);
         }
         return npcs++ * NPC;
     }
@@ -295,6 +355,7 @@ final class FeedTick {
     int addItem() {
         if ((items + 1) * ITEM > item.length) {
             item = Arrays.copyOf(item, item.length * 2);
+            itemLong = Arrays.copyOf(itemLong, itemLong.length * 2);
         }
         return items++ * ITEM;
     }

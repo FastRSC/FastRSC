@@ -2,7 +2,7 @@
 //! the routes it bought with its work; and the watch's rule for it (`Watch::changed_within`): a tick runs again for
 //! `remaining(n)` only when its answer would be another, and never for `used()`.
 
-use bot_lang::api::{BUDGET, Command, CompareOp, EARN, Name, STEP, UNITS_PER_CPU, command_cost};
+use bot_lang::api::{BUDGET, Command, CompareOp, EARN, Name, ROUTE_PLAN, STEP, command_cost};
 use bot_lang::{Changed, Cx, Host, Inputs, Machine, Made, Program, Value, Watch, Watched};
 
 /// A host whose `bot.y` is a route: bought at `PRICE` beside the tick's work when the tick has that left, else not.
@@ -17,7 +17,7 @@ struct Lab {
     compared: Vec<Name>,
 }
 
-const PRICE: u32 = 12_000 * STEP;
+const PRICE: u32 = ROUTE_PLAN;
 
 impl Host for Lab {
     type Packet = u32;
@@ -104,8 +104,6 @@ fn globals(m: &Machine<u32>, p: &Program, bot: &bot_lang::Bot<u32>) -> Vec<f64> 
     bot.globals().iter().map(|v| m.show(p, &lab(), v).parse().expect("a number")).collect()
 }
 
-const CPU: f64 = UNITS_PER_CPU as f64;
-
 #[test]
 fn used_rises_through_a_tick_as_it_is_charged_routes_and_all_and_remaining_is_the_limit_less_it() {
     // Reads used at its start, after a count to `bot.x`, after a route (`bot.y`), and last of all.
@@ -123,7 +121,7 @@ export function onTick(): Action {
     b = bot.cpu.used();
     const r = bot.y;
     c = bot.cpu.used();
-    had = (bot.cpu.remaining(126) ? 1 : 0) + (bot.cpu.remaining(134.4) ? 2 : 0);
+    had = (bot.cpu.remaining(375000) ? 1 : 0) + (bot.cpu.remaining(400000) ? 2 : 0);
     d = bot.cpu.used();
     return bot.walk(r, k);
 }
@@ -134,28 +132,24 @@ export function onTick(): Action {
         let mut host = lab();
         host.spin = 100.0;
         let mut bot = m.start(&p, &mut host).expect("a start");
-        let limit = 294 * UNITS_PER_CPU;
+        let limit = 875_000;
         let o = m.tick_within(&p, &mut bot, &mut host, trace, limit);
         assert!(!o.over && o.error().is_none());
         let took = (o.work + o.aside()) as f64;
         let [a, b, c, d, had] = globals(&m, &p, &bot)[..] else { panic!("five variables") };
-        assert!(a > 0.0 && a * CPU < 10.0 * STEP as f64, "a few nodes in: {a}");
-        assert!(b > a + 300.0 * STEP as f64 / CPU && b * CPU < 1500.0 * STEP as f64, "the count: {b}");
-        assert!(
-            c - b >= PRICE as f64 / CPU && (c - b) * CPU < (PRICE + 40 * STEP) as f64,
-            "the route's price: {}",
-            c - b
-        );
+        assert!(a > 0.0 && a < 10.0 * STEP as f64, "a few nodes in: {a}");
+        assert!(b > a + 300.0 * STEP as f64 && b < 1500.0 * STEP as f64, "the count: {b}");
+        assert!(c - b >= PRICE as f64 && c - b < (PRICE + 40 * STEP) as f64, "the route's price: {}", c - b);
         // The last reading is the tick's charge, but for what came after it: the assignment and the walk.
         let walk = (20 * STEP + command_cost(Command::Walk)) as f64;
-        assert!(d * CPU <= took && took - d * CPU < walk, "{} of {took}", d * CPU);
-        // 294 CPU, some 182.3 taken: 111.7 left.
-        assert_eq!(had, 0.0, "neither 126 nor 134.4 left of {}", 294.0 - c);
+        assert!(d <= took && took - d < walk, "{d} of {took}");
+        // 875,000 CPU, some 542,900 taken: 332,100 left.
+        assert_eq!(had, 0.0, "neither 375,000 nor 400,000 left of {}", 875_000.0 - c);
         let mut wide = lab();
         wide.spin = 100.0;
         let mut bot = m.start(&p, &mut wide).expect("a start");
         m.tick_within(&p, &mut bot, &mut wide, trace, limit + 1300 * STEP);
-        assert_eq!(globals(&m, &p, &bot)[4], 1.0, "18.2 more: 126 left, not 134.4");
+        assert_eq!(globals(&m, &p, &bot)[4], 1.0, "54,600 more: 375,000 left, not 400,000");
         // Units, not time: the same again.
         let mut again = lab();
         again.spin = 100.0;
@@ -170,7 +164,7 @@ fn a_script_that_stops_while_anything_remains_is_never_stopped_and_one_step_more
     let careful = compile(
         "export function onTick(): Action {
     let k = 0;
-    while (bot.cpu.remaining(1.6)) k += 1;
+    while (bot.cpu.remaining(5000)) k += 1;
     return bot.walk(1, k);
 }
 ",
@@ -178,7 +172,7 @@ fn a_script_that_stops_while_anything_remains_is_never_stopped_and_one_step_more
     let careless = compile(
         "export function onTick(): Action {
     let k = 0;
-    while (bot.cpu.remaining(1.6) || k < bot.x) k += 1;
+    while (bot.cpu.remaining(5000) || k < bot.x) k += 1;
     return bot.walk(1, k);
 }
 ",
@@ -189,8 +183,8 @@ fn a_script_that_stops_while_anything_remains_is_never_stopped_and_one_step_more
         let mut bot = m.start(&careful, &mut host).expect("a start");
         let o = m.tick_within(&careful, &mut bot, &mut host, false, limit);
         assert!(!o.over && o.sent().len() == 1, "within {limit}");
-        // It stopped with less than the 1600 mCPU left it asked for, and a turn of the loop.
-        assert!(o.work <= limit && limit - o.work <= 1600 + 10 * STEP, "{} of {limit}", o.work);
+        // It stopped with less than the 5,000 CPU left it asked for, and a turn of the loop.
+        assert!(o.work <= limit && limit - o.work <= 5000 + 10 * STEP, "{} of {limit}", o.work);
         // The same loop going on a thousand turns past nothing left: stopped at the limit.
         host.spin = 1e9;
         let mut bot = m.start(&careless, &mut host).expect("a start");
@@ -221,9 +215,9 @@ fn tick(
     }
 }
 
-/// Walks one way with a new route's 168 CPU left as it asks, another without.
+/// Walks one way with a new route's 500,000 CPU left as it asks, another without.
 const THRIFTY: &str = "export function onTick(): Action {
-    if (bot.cpu.remaining(168)) return bot.walk(1, 1);
+    if (bot.cpu.remaining(500000)) return bot.walk(1, 1);
     return bot.walk(2, 2);
 }
 ";
@@ -236,7 +230,7 @@ fn a_watched_script_runs_again_for_remaining_only_when_its_answer_would_be_anoth
     let mut bot = m.start(&p, &mut host).expect("a start");
     let mut watch = Watch::new();
     let mut ran: Vec<Ran> = Vec::new();
-    // The bucket rising from one tick's earnings to eight, then full for a while: run again once, as 168 CPU and the
+    // The bucket rising from one tick's earnings to eight, then full for a while: run again once, as 500,000 CPU and the
     // few units the call comes after are there.
     let wake = Some(Changed::Fact { on: None, name: Name::CpuRemaining });
     tick(&p, &mut m, &mut bot, &mut host, &mut watch, &mut ran, EARN, true);
@@ -254,13 +248,13 @@ fn a_watched_script_runs_again_for_remaining_only_when_its_answer_would_be_anoth
         tick(&p, &mut m, &mut bot, &mut host, &mut watch, &mut ran, ticks * EARN, false);
     }
     assert_eq!(ran, [(4, walk, wake)]);
-    // To the unit: 168 CPU and what the run had taken as it asked.
+    // To the unit: 500,000 CPU and what the run had taken as it asked.
     ran.clear();
     let mut at = None;
-    for limit in 168 * UNITS_PER_CPU..168 * UNITS_PER_CPU + 20 * STEP {
+    for limit in 500_000..500_000 + 20 * STEP {
         tick(&p, &mut m, &mut bot, &mut host, &mut watch, &mut ran, limit, false);
         if at.is_none() && !ran.is_empty() {
-            at = Some(limit - 168 * UNITS_PER_CPU);
+            at = Some(limit - 500_000);
         }
     }
     assert_eq!(ran.len(), 1);
@@ -273,7 +267,7 @@ fn bot_cpu_compared_with_a_number_is_the_runtimes_to_answer_not_the_hosts() {
         "let seen = 0;
 
 export function onTick(): Action {
-    seen = (bot.cpu.used() < 336 ? 1 : 0) + (0 <= bot.cpu.used() ? 2 : 0) + (bot.x > 3 ? 4 : 0);
+    seen = (bot.cpu.used() < 1000000 ? 1 : 0) + (0 <= bot.cpu.used() ? 2 : 0) + (bot.x > 3 ? 4 : 0);
     return bot.walk(1, 1);
 }
 ",
@@ -292,7 +286,7 @@ export function onTick(): Action {
 fn used_alone_never_runs_a_watched_script_again() {
     let p = compile(
         "export function onTick(): Action {
-    return bot.walk(1, bot.cpu.used() < 336 ? 1 : 2);
+    return bot.walk(1, bot.cpu.used() < 1000000 ? 1 : 2);
 }
 ",
     );
@@ -308,11 +302,11 @@ fn used_alone_never_runs_a_watched_script_again() {
 
 #[test]
 fn a_loop_on_remaining_is_one_read_and_wakes_as_each_of_its_answers_would() {
-    // Counts while 42 CPU remain: thousands of answers, yes until the last.
+    // Counts while 125,000 CPU remain: thousands of answers, yes until the last.
     let p = compile(
         "export function onTick(): Action {
     let k = 0;
-    while (bot.cpu.remaining(42)) k += 1;
+    while (bot.cpu.remaining(125000)) k += 1;
     return bot.walk(1, 1);
 }
 ",
@@ -321,9 +315,9 @@ fn a_loop_on_remaining_is_one_read_and_wakes_as_each_of_its_answers_would() {
     let mut host = lab();
     let mut bot = m.start(&p, &mut host).expect("a start");
     let mut watch = Watch::new();
-    let limit = 168 * UNITS_PER_CPU;
+    let limit = 500_000;
     let o = m.tick_within(&p, &mut bot, &mut Watched { host: &mut host, watch: &mut watch }, false, limit);
-    assert!(!o.over && o.work > 84 * UNITS_PER_CPU);
+    assert!(!o.over && o.work > 250_000);
     assert_eq!(watch.len(), 1, "one read, however often asked");
     // The same limit: every answer as it was. A unit more or less: the last yes, or the first no, another.
     let wake = Some(Changed::Fact { on: None, name: Name::CpuRemaining });

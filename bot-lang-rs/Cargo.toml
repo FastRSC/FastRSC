@@ -17,6 +17,8 @@ measure = []
 measure-nodes = ["measure"]
 
 [dependencies]
+# Shared memory's keys (mem.rs `Kv`): found by a hash taken once, kept with each.
+hashbrown = { version = "0.17", default-features = false }
 # The compiler's IR arrives as JSON (lang/export.ts).
 serde_json = { version = "1", default-features = false, features = ["std", "float_roundtrip"] }
 

@@ -1,0 +1,122 @@
+package fastrsc.server.net;
+
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import fastrsc.server.protocol.Codecs;
+import fastrsc.server.protocol.HostedGenerator;
+import fastrsc.server.protocol.Outbound;
+import fastrsc.server.protocol.Outbox;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicLong;
+import org.junit.jupiter.api.Test;
+
+/**
+ * What a watch of a hosted bot costs its world's game thread a tick, and what it sends its watcher ({@link BotWatch},
+ * docs/hosted-engine.md §13): a world of 200 seats, each sent its levels each tick and a message every fifth, one of them
+ * watched, its engine sending its turn each tick. The world's tick ends are timed with the watcher and without; the
+ * watcher's bytes and the watch's own count of the game thread's time are printed, and held to bounds far above them.
+ * A deliberate deviation (design §2, D-hosted-engine).
+ */
+class BotWatchCostTest {
+
+    private static final int SEATS = 200;
+    private static final int TICKS = 6_000;
+
+    /** The median ns a tick's end took, the watch's own ns of the game thread a tick, and the watcher's bytes a tick. */
+    private static double[] run(boolean watched) throws InterruptedException {
+        EngineLinks hub = new EngineLinks(line -> {});
+        List<NetEvent> events = new ArrayList<>();
+        EngineWorld world = hub.attach(3, 640, events::add, () -> 1, new EngineWorld.Hooks() {
+            public int clientVersion() {
+                return 10009;
+            }
+
+            public byte[] limits() {
+                return new byte[0];
+            }
+
+            public boolean self(Connection c, int[] out) {
+                out[0] = ((HostedSeat) c).id;
+                out[1] = 130;
+                out[2] = 650;
+                out[3] = 0;
+                return true;
+            }
+
+            public void log(String line) {}
+        });
+        EngineLink link = hub.open(new EngineLink.Peer() {
+            public void write(byte[] frame) {}
+
+            public void close() {}
+        }, -1, -1);
+        feed(link, EngineFrames.HELLO, new EngineFrames.Out().u16(EngineFrames.PROTOCOL));
+        List<HostedSeat> seats = new ArrayList<>();
+        for (int i = 1; i <= SEATS; i++) {
+            byte[] open = new EngineFrames.Out().str("bot" + i).str("Token").str("").u16(0xFF).toByteArray();
+            feed(link, EngineFrames.COMMANDS, new EngineFrames.Out().u16(3).u32(1).u32(1).u8(EngineFrames.OPEN).u32(i).u16(open.length)
+                    .bytes(open, 0, open.length));
+            HostedSeat s = (HostedSeat) ((NetEvent.Accepted) events.get(events.size() - 2)).connection();
+            s.write(new byte[] {(byte) 0x40});
+            seats.add(s);
+        }
+        AtomicLong bytes = new AtomicLong();
+        BotWatch.Watcher w = watched ? hub.watch().watch((e, json) -> bytes.addAndGet(json.length() + e.length() + 12), "login", "bot7") : null;
+        Outbox o = new Outbox();
+        o.plain(Codecs.Framing.CUSTOM, HostedGenerator.INSTANCE);
+        long[] took = new long[TICKS - TICKS / 2];
+        long counted = 0;
+        long game0 = 0;
+        byte[] cpu = new EngineFrames.Out().u8(EngineFrames.TURN_RAN).u32(9000).u32(300000).toByteArray();
+        for (int t = 0; t < TICKS; t++) {
+            for (HostedSeat s : seats) {
+                o.send(new Outbound.Stats(new int[] {3, 10}, new int[] {5, 10}, new long[] {1000 + t, 1154}, 7, false, 0));
+                if ((t + s.id) % 5 == 0) {
+                    o.send(new Outbound.ServerMessage(0, 0, "You catch a shrimp"));
+                }
+                s.write(o.take());
+            }
+            if (watched) {
+                feed(link, EngineFrames.COMMANDS, new EngineFrames.Out().u16(3).u32(1).u32(1).u8(EngineFrames.CPU).u32(7).u16(cpu.length)
+                        .bytes(cpu, 0, cpu.length));
+            }
+            long t0 = System.nanoTime();
+            world.tickEnd(t, null);
+            long ended = System.nanoTime() - t0;
+            if (t == TICKS / 2) {
+                bytes.set(0);
+                game0 = hub.watch().gameNanos.get();
+            }
+            if (t >= TICKS / 2) {
+                took[(int) counted++] = ended;
+            }
+        }
+        // The watch's thread writes the parts after each tick: it finishes the last before the bytes are read.
+        Thread.sleep(200);
+        if (w != null) {
+            hub.watch().unwatch(w);
+        }
+        double game = (hub.watch().gameNanos.get() - game0) / (double) counted;
+        hub.close();
+        java.util.Arrays.sort(took);
+        return new double[] {took[took.length / 2], game, bytes.get() / (double) counted};
+    }
+
+    private static void feed(EngineLink l, int type, EngineFrames.Out body) {
+        byte[] f = EngineFrames.frame(type, body.toByteArray());
+        l.feed(f, 0, f.length);
+    }
+
+    @Test
+    void a_watch_costs_its_worlds_game_thread_microseconds_a_tick_and_sends_its_watcher_a_part_a_tick() throws Exception {
+        run(true);
+        run(false);
+        double[] with = run(true);
+        double[] without = run(false);
+        System.out.printf("a watch: tick end p50 %.1f us with, %.1f us without (%d seats); the watch's own %.2f us of the game"
+                + " thread a tick; %.0f bytes a tick to its watcher%n", with[0] / 1e3, without[0] / 1e3, SEATS, with[1] / 1e3, with[2]);
+        assertTrue(with[1] < 200_000, "the watch's part of a tick's end is well under 200 us: " + with[1]);
+        assertTrue(with[2] < 1_000, "a part a tick is a few hundred bytes: " + with[2]);
+    }
+}

@@ -176,7 +176,7 @@ public final class ViewGenerator implements fastrsc.server.protocol.ViewGenerato
      * chat's text is an admin's only.
      */
     private void chat(Outbox o, Player s, boolean admin) {
-        boolean tutorialPlayer = s.inBounds(TUTORIAL[0], TUTORIAL[1], TUTORIAL[2], TUTORIAL[3]) && !s.hasElevatedPrivileges();
+        boolean tutorialPlayer = tutorialPlayer(s);
         Mob recipient = s.chat.recipient();
         int type;
         if (recipient == null || recipient.isPlayer()) {
@@ -193,6 +193,11 @@ public final class ViewGenerator implements fastrsc.server.protocol.ViewGenerato
             o.writeByte(s.inBounds(TUTORIAL[0], TUTORIAL[1], TUTORIAL[2], TUTORIAL[3]) ? 1 : 0);
         }
         o.writeString(type != 7 || admin ? s.chat.message() : "");
+    }
+
+    /** Whether {@code s}'s chat goes out as muted for where it stands: on Tutorial Island, not staff (GameStateUpdater.java:728). */
+    public static boolean tutorialPlayer(Player s) {
+        return s.inBounds(TUTORIAL[0], TUTORIAL[1], TUTORIAL[2], TUTORIAL[3]) && !s.hasElevatedPrivileges();
     }
 
     /** Update type 5, the appearance (GameStateUpdater.java:839-1023). */

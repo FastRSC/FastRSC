@@ -104,12 +104,14 @@ class PageStateBrowserTest {
         start();
         f.signIn(browser, site, "Heron", "/news");
         browser.navigate(site + "/staff/characters");
-        browser.waitFor(STAFF_PAGE);
+        // The staff link drawn: the page's ask of who it is, which may follow its navigation, has its answer.
+        browser.waitFor(STAFF_PAGE + " && document.querySelector('a.hm-staff') != null");
         browser.eval("window.__stayed = true");
-        // Another tab's logout: the page hears nothing of it until its next answer.
-        assertEquals(200, browser.eval("fetch('/api/auth/logout', {method: 'POST', headers: {'Content-Type':"
-                + " 'application/json'}, body: '{}'}).then(r => r.status)").asInt());
-        assertTrue(browser.eval("document.querySelector('a.hm-staff') != null").asBoolean(), "still shown as staff");
+        // Another tab's logout: the page hears nothing of it until its next answer. Looked at as the logout's answer
+        // comes, before the answer of a request of the page's own, sent meanwhile, can tell it.
+        assertEquals("200 staff", browser.eval("fetch('/api/auth/logout', {method: 'POST', headers: {'Content-Type':"
+                + " 'application/json'}, body: '{}'}).then(r => r.status + (document.querySelector('a.hm-staff') != null"
+                + " ? ' staff' : ' not staff'))").asString(), "still shown as staff");
         browser.eval("[...document.querySelectorAll('.st-nav a')].find(a => a.textContent === 'Users').click()");
         browser.waitFor("location.pathname === '/login' && document.querySelector('a.hm-staff') == null");
         assertTrue(browser.eval(STAYED).asBoolean(), "the page was not reloaded");

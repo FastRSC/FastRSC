@@ -60,7 +60,8 @@ public final class Sleep {
         }
         p.sleeping = true;
         p.attributes.put(WORD_SENT, world.tick());
-        p.out.sendLater(SLEEPSCREEN, captcha.generateLater(p));
+        p.sleepPicture = captcha.generateLater(p);
+        p.sendLater(SLEEPSCREEN, p.sleepPicture);
     }
 
     /**
@@ -222,6 +223,7 @@ public final class Sleep {
             }
         }
         p.sleeping = false;
+        p.sleepPicture = null;
         p.send(new Outbound.StopSleep());
     }
 

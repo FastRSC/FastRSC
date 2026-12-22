@@ -21,6 +21,7 @@ const ARITIES: &[&str] = &[
     "CPU_METHODS",
     "MEMBER_METHODS",
     "MATH",
+    "OBJECT_FNS",
     "DEF_LOOKUPS",
     "COLLECTIONS",
 ];

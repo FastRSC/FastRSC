@@ -3,11 +3,12 @@
 //! those oxc does not make.
 
 use oxc_allocator::Allocator;
+use oxc_ast::AstKind;
 use oxc_ast::ast::{
-    AssignmentExpression, ExportDefaultDeclaration, ExportDefaultDeclarationKind, ForInStatement, ForOfStatement,
-    ForStatement, ForStatementInit, ForStatementLeft, Function, FunctionType, IdentifierReference, ImportSpecifier,
-    NumericLiteral, PrivateFieldExpression, Program, SimpleAssignmentTarget, TSTypeName, TSTypeReference,
-    UpdateExpression,
+    AssignmentExpression, AssignmentTarget, BindingPattern, ExportDefaultDeclaration, ExportDefaultDeclarationKind,
+    Expression, ForInStatement, ForOfStatement, ForStatement, ForStatementInit, ForStatementLeft, Function,
+    FunctionType, IdentifierReference, ImportSpecifier, NumericLiteral, PrivateFieldExpression, Program,
+    SimpleAssignmentTarget, Statement, TSType, TSTypeName, TSTypeReference, UpdateExpression,
 };
 use oxc_ast_visit::Visit;
 use oxc_parser::{ParseOptions, Parser};
@@ -15,7 +16,7 @@ use oxc_span::{GetSpan, SourceType};
 use oxc_syntax::scope::ScopeFlags;
 
 use crate::CompileError;
-use crate::source::{Positions, parens, skip_trivia, word_at};
+use crate::source::{Positions, bracket_past, parens, skip_trivia, word_at};
 
 /// oxc's errors that TypeScript's parser does not make, by part of their message.
 const CHECKERS: &[&str] = &[
@@ -32,6 +33,9 @@ const CHECKERS: &[&str] = &[
 ];
 
 pub fn parse<'a>(alloc: &'a Allocator, src: &'a str, pos: &Positions) -> Result<Program<'a>, Vec<CompileError>> {
+    if let Some(at) = bracket_past(src, DEPTH_MOST as usize) {
+        return Err(vec![too_deep(pos, at as u32, at as u32 + 1)]);
+    }
     let options = ParseOptions { allow_return_outside_function: true, ..ParseOptions::default() };
     let r = Parser::new(alloc, src, SourceType::ts()).with_options(options).parse();
     let mut errors: Vec<CompileError> = r
@@ -44,12 +48,93 @@ pub fn parse<'a>(alloc: &'a Allocator, src: &'a str, pos: &Positions) -> Result<
         })
         .collect();
     if !r.fatal_error {
+        let mut depth = Depth { depth: 0, past: None };
+        depth.visit_program(&r.program);
+        if let Some((at, end)) = depth.past {
+            return Err(vec![too_deep(pos, at, end)]);
+        }
         let mut more = Checks { src, pos, errors: Vec::new(), default_fn: None };
         more.visit_program(&r.program);
         errors.extend(more.errors);
         errors.sort_by_key(|e| (e.at, e.end));
     }
     if errors.is_empty() { Ok(r.program) } else { Err(errors) }
+}
+
+/// The deepest a script's syntax tree may go, every node counted. The passes after the parse recurse through it, and
+/// a program much deeper than this would not load (its IR nests past what the runtime reads).
+pub const DEPTH_MOST: u32 = 256;
+
+fn too_deep(pos: &Positions, at: u32, end: u32) -> CompileError {
+    let message = format!("The code is nested more than {DEPTH_MOST} deep.");
+    CompileError { file: String::new(), at: pos.utf16(at), end: pos.utf16(end), message }
+}
+
+/// The first node deeper than `DEPTH_MOST`, its span. The walk goes no deeper than that through the kinds a tree
+/// nests by: an expression, a statement, a type, a pattern.
+struct Depth {
+    depth: u32,
+    past: Option<(u32, u32)>,
+}
+
+impl Depth {
+    /// Whether the walk stops here, the node at `span` past the bound.
+    fn stop(&mut self, span: oxc_span::Span) -> bool {
+        if self.past.is_some() {
+            return true;
+        }
+        if self.depth >= DEPTH_MOST {
+            self.past = Some((span.start, span.end));
+            return true;
+        }
+        false
+    }
+}
+
+impl<'a> Visit<'a> for Depth {
+    fn enter_node(&mut self, _: AstKind<'a>) {
+        self.depth += 1;
+    }
+
+    fn leave_node(&mut self, _: AstKind<'a>) {
+        self.depth -= 1;
+    }
+
+    fn visit_expression(&mut self, it: &Expression<'a>) {
+        if !self.stop(it.span()) {
+            oxc_ast_visit::walk::walk_expression(self, it);
+        }
+    }
+
+    fn visit_statement(&mut self, it: &Statement<'a>) {
+        if !self.stop(it.span()) {
+            oxc_ast_visit::walk::walk_statement(self, it);
+        }
+    }
+
+    fn visit_ts_type(&mut self, it: &TSType<'a>) {
+        if !self.stop(it.span()) {
+            oxc_ast_visit::walk::walk_ts_type(self, it);
+        }
+    }
+
+    fn visit_ts_type_name(&mut self, it: &TSTypeName<'a>) {
+        if !self.stop(it.span()) {
+            oxc_ast_visit::walk::walk_ts_type_name(self, it);
+        }
+    }
+
+    fn visit_assignment_target(&mut self, it: &AssignmentTarget<'a>) {
+        if !self.stop(it.span()) {
+            oxc_ast_visit::walk::walk_assignment_target(self, it);
+        }
+    }
+
+    fn visit_binding_pattern(&mut self, it: &BindingPattern<'a>) {
+        if !self.stop(it.span()) {
+            oxc_ast_visit::walk::walk_binding_pattern(self, it);
+        }
+    }
 }
 
 /// Whether TypeScript's parser leaves oxc's error to its checker: a reserved word of strict code, not of TypeScript's.

@@ -1,4 +1,5 @@
 import {type DragEvent, type KeyboardEvent, memo, type ReactNode, useEffect, useMemo, useRef, useState} from "react";
+import {EXAMPLES, isExample} from "./examples.ts";
 import {isFile, isPath} from "./folder.ts";
 
 /** A folder of the tree, and what it holds. */
@@ -63,7 +64,8 @@ const isBuiltIn = (path: string) => path === BUILT_IN_DIR || path.startsWith(`${
  * The person's files as a tree, as an editor's explorer shows them: the lab's own files first, read-only in their
  * folder, the API's packages folders of their own, closed at first; then folders, each opened or closed; each file's
  * icon saying whether it is a script or a library file, the script running marked; a click opening a file; new files
- * and folders, renaming (F2), deleting (Delete, asked once), and dragging a file or folder into another.
+ * and folders, renaming (F2), deleting (Delete, asked once), and dragging a file or folder into another. The examples
+ * come after the lab's own files, read-only in their folder: each is opened and run as it is, or copied.
  */
 export const FileTree = memo(function FileTree(props: {
     /** Folded away: its folders and selection kept for when it shows again. */
@@ -82,8 +84,18 @@ export const FileTree = memo(function FileTree(props: {
     onCreate: (path: string, folder: boolean) => Promise<void>;
     onRename: (from: string, to: string) => Promise<void>;
     onDelete: (path: string) => Promise<void>;
+    /** An example copied into the person's files. */
+    onCopy: (path: string) => Promise<void>;
 }) {
-    const tree = useMemo(() => treeOf(props.files, props.dirs), [props.files, props.dirs]);
+    const tree = useMemo(
+        () =>
+            treeOf(
+                props.files.filter((f) => !isExample(f)),
+                props.dirs.filter((d) => !isExample(d)),
+            ),
+        [props.files, props.dirs],
+    );
+    const examples = useMemo(() => props.files.filter(isExample).sort(byName), [props.files]);
     const builtInTree = useMemo(() => treeOf(props.builtIns, []), [props.builtIns]);
     // The lab's folders inside its own start closed: the packages' files are many.
     const [closed, setClosed] = useState<ReadonlySet<string>>(
@@ -96,9 +108,13 @@ export const FileTree = memo(function FileTree(props: {
     const [failed, setFailed] = useState<string | null>(null);
     const [dragged, setDragged] = useState<string | null>(null);
     const isDir = (path: string) => props.dirs.includes(path);
-    /** The folder a new file goes in: the one selected, or the selected file's; never the lab's. */
+    /** The folder a new file goes in: the one selected, or the selected file's; never the lab's, nor the examples'. */
     const target = () =>
-        selected == null || isBuiltIn(selected) ? "" : isDir(selected) ? selected : parentOf(selected);
+        selected == null || isBuiltIn(selected) || isExample(selected)
+            ? ""
+            : isDir(selected)
+              ? selected
+              : parentOf(selected);
     /** A folder opened where it is closed, closed where it is open. */
     const toggle = (path: string, open: boolean) =>
         setClosed((c) => {
@@ -337,8 +353,72 @@ export const FileTree = memo(function FileTree(props: {
         )),
     ];
 
-    // The lab's own files are neither renamed nor deleted.
-    const selectedRow = selected !== null && isBuiltIn(selected) ? null : selected;
+    /** The examples: read-only, neither renamed, deleted nor dragged; each opened, run or copied. */
+    const exampleRows = (): ReactNode[] => {
+        if (examples.length === 0) return [];
+        const open = !closed.has(EXAMPLES);
+        return [
+            <li
+                key={EXAMPLES}
+                className={`bl-tree-row dir builtin${selected === EXAMPLES ? " selected" : ""}`}
+                style={{paddingLeft: indent(0)}}
+                tabIndex={0}
+                role="treeitem"
+                aria-expanded={open}
+                aria-selected={selected === EXAMPLES}
+                data-path={EXAMPLES}
+                onClick={() => {
+                    setSelected(EXAMPLES);
+                    toggle(EXAMPLES, open);
+                }}
+            >
+                <span className="bl-tree-icon" aria-hidden="true">
+                    {open ? "▾" : "▸"}
+                </span>
+                <span className="bl-tree-name">{EXAMPLES}</span>
+            </li>,
+            ...(open
+                ? examples.map((f) => {
+                      const script = props.runnable.has(f);
+                      return (
+                          <li
+                              key={f}
+                              className={[
+                                  "bl-tree-row",
+                                  "file",
+                                  "builtin",
+                                  script ? "script" : "lib",
+                                  props.open === f ? "on" : "",
+                                  selected === f ? "selected" : "",
+                                  props.running === f ? "running" : "",
+                              ].join(" ")}
+                              style={{paddingLeft: indent(1)}}
+                              tabIndex={0}
+                              role="treeitem"
+                              aria-selected={selected === f}
+                              aria-readonly="true"
+                              data-path={f}
+                              onClick={() => {
+                                  setSelected(f);
+                                  props.onOpen(f);
+                              }}
+                              onKeyDown={(e) => {
+                                  if (e.key === "Enter") props.onOpen(f);
+                              }}
+                          >
+                              <KindIcon kind={script ? "script" : "lib"} />
+                              <span className="bl-tree-name">{nameOf(f)}</span>
+                              {props.running === f && <span className="bl-tree-dot" aria-label="Running" />}
+                          </li>
+                      );
+                  })
+                : []),
+        ];
+    };
+
+    // The lab's own files and the examples are neither renamed nor deleted; an example is copied.
+    const selectedRow = selected !== null && (isBuiltIn(selected) || isExample(selected)) ? null : selected;
+    const copied = selected !== null && examples.includes(selected) ? selected : null;
     return (
         <aside className="bl-tree" aria-label="Files" hidden={props.hidden}>
             <div className="bl-tree-head">
@@ -358,6 +438,7 @@ export const FileTree = memo(function FileTree(props: {
                 {...drop("")}
             >
                 {builtIns(builtInTree, 0)}
+                {exampleRows()}
                 {rows(tree, 0)}
             </ul>
             {selectedRow != null && naming == null && deleting == null && (
@@ -367,6 +448,13 @@ export const FileTree = memo(function FileTree(props: {
                     </button>
                     <button type="button" onClick={() => setDeleting(selectedRow)}>
                         Delete
+                    </button>
+                </div>
+            )}
+            {copied != null && naming == null && (
+                <div className="bl-tree-acts">
+                    <button type="button" onClick={() => act(props.onCopy(copied))}>
+                        Copy
                     </button>
                 </div>
             )}

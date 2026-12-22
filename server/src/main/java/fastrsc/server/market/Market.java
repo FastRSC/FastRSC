@@ -6,6 +6,7 @@ import fastrsc.server.model.player.Item;
 import fastrsc.server.model.player.Player;
 import fastrsc.server.persist.CharacterStore;
 import fastrsc.server.persist.Handover;
+import fastrsc.server.persist.HostedMemory;
 import fastrsc.server.player.Items;
 import fastrsc.server.protocol.Outbound;
 import fastrsc.world.defs.ItemDef;
@@ -328,7 +329,10 @@ public final class Market {
                 all.addAll(e.own);
             }
             // One joint: the players an operation writes are written afterwards only together, should it meet an outage.
-            saves.add(new CharacterStore.ToSave(t.row(), t.release(), t.periodic(), t.group(), all, 1, t.staffEdits()));
+            // A hosted bot's memory with it, as a save's (docs/hosted-engine.md §10):
+            // a deliberate deviation (design §2, D-hosted-engine).
+            HostedMemory.Saved hosted = m.hostedMemory == null ? null : m.hostedMemory.take(HostedMemory.DURABLE);
+            saves.add(new CharacterStore.ToSave(t.row(), t.release(), t.periodic(), t.group(), all, 1, t.staffEdits(), hosted));
             world.audit.text('T', world.savePass, m.databaseId + "\t" + m.username + "\tauction\t" + e.cluster + "\t" + members + "\t");
         }
         world.audit.flush();
@@ -336,6 +340,13 @@ public final class Market {
             AuctionStore.Submitted asked = store.auction(e.op, saves);
             e.asked = asked.answer();
             e.written.addAll(asked.rows());
+            for (int i = 0; i < saves.size(); i++) {
+                HostedMemory.Saved hosted = saves.get(i).hosted();
+                if (hosted != null) {
+                    HostedMemory.Source memory = e.with.get(i).hostedMemory;
+                    var _ = asked.rows().get(i).thenRun(() -> memory.stored(hosted));
+                }
+            }
         } catch (RuntimeException x) {
             // The store took nothing: written nothing.
             notWritten(p, e, "not asked: " + x, () -> guarded(e.failed));

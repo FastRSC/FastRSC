@@ -1,5 +1,5 @@
 import {useMemo, useState} from "react";
-import {cpu, cpuText, spentIn, type TickUse} from "./game/budget.ts";
+import {cpu, cpuText, spentIn, type TickUse} from "./game/cpu.ts";
 import type {Compiled} from "./lang/ir.ts";
 import {
     byFunction,

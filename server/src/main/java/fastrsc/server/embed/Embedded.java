@@ -148,6 +148,86 @@ public final class Embedded implements AutoCloseable {
         return server.fences(clientPort);
     }
 
+    /**
+     * Opens a link to this world as the hosted engine's (docs/hosted-engine.md), in memory: its accept ordinal, which
+     * {@link #engineWrite}, {@link #engineRead}, {@link #engineClose} and {@link #engineFences} take.
+     * A deliberate deviation (design §2, D-hosted-engine).
+     */
+    public int engineOpen() {
+        return server.engineOpen();
+    }
+
+    /** The engine's {@code bytes} on link {@code ordinal}, handed to the world before this returns. */
+    public void engineWrite(int ordinal, byte[] bytes) {
+        server.engineWrite(ordinal, bytes);
+    }
+
+    /** What the world wrote on link {@code ordinal} since the last call; null once it closed the link and all was read. */
+    public byte[] engineRead(int ordinal) {
+        return server.engineRead(ordinal);
+    }
+
+    /** The engine closes link {@code ordinal}. */
+    public void engineClose(int ordinal) {
+        server.engineClose(ordinal);
+    }
+
+    /** Link {@code ordinal}'s fences of the last finished tick, as {@link #fences} gives a connection's. */
+    public long[] engineFences(int ordinal) {
+        return server.engineFences(ordinal);
+    }
+
+    /**
+     * The relabel replay's link (docs/hosted-engine.md §4): as {@link #engineOpen}, taking no accept ordinal; its negative
+     * number. A deliberate deviation (design §2, D-hosted-engine).
+     */
+    public int engineRelabelOpen() {
+        return server.engineRelabelOpen();
+    }
+
+    /**
+     * The next accept ordinal, taken now for seat {@code seat} of link {@code link}: its OPEN gets it, or, where
+     * {@code socketLogin}, the seat is accepted now and logs in with its recorded socket's login packet.
+     */
+    public int engineRelabelSeat(int link, int seat, boolean socketLogin) {
+        return server.engineRelabelSeat(link, seat, socketLogin);
+    }
+
+    /** The login packet a seat's OPEN of {@code username} with {@code token} makes here, framed. */
+    public byte[] engineSeatLogin(String username, String token) {
+        return server.engineSeatLogin(username, token);
+    }
+
+    /** A recorded custom client's packet for seat {@code seat}, read as its command when handled; false where dropped. */
+    public boolean engineRelabel(int link, int seat, int opcode, byte[] payload) {
+        return server.engineRelabel(link, seat, opcode, payload);
+    }
+
+    /** The relabelled packets no command read into since the last call: {@code tick player opcode why}. */
+    public String[] engineRelabelMisses() throws TimeoutException {
+        return server.engineRelabelMisses();
+    }
+
+    /** The facts of {@code frames}, a custom client's packets where {@code custom}, else a seat's records. */
+    public String[] engineFacts(byte[] frames, boolean custom) {
+        return server.engineFacts(frames, custom);
+    }
+
+    /** From the next tick on, the hosted engine's feed and each player's view kept for {@link #engineFeedRead}. */
+    public void engineFeedDump() {
+        server.engineFeedDump();
+    }
+
+    /** What {@link #engineFeedDump} kept since the last call ({@code GameServer.engineFeedRead}). */
+    public byte[] engineFeedRead() {
+        return server.engineFeedRead();
+    }
+
+    /** Keeps {@code token} as a hosted bot's token for {@code username}'s character: false for no such account. */
+    public boolean hostedToken(String username, String token) throws TimeoutException {
+        return server.hostedToken(username, token);
+    }
+
     /** The digest exists from boot whenever the test capability is on. */
     public void initDigest() {}
 

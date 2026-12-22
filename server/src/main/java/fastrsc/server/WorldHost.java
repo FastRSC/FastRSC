@@ -129,6 +129,20 @@ public interface WorldHost {
     }
 
     /**
+     * The hosted engine's hubs the host's worlds share, one a realm, so one link reaches every world of the JVM's realm
+     * (docs/hosted-engine.md); null for a world that has its own. A deliberate deviation (design §2, D-hosted-engine).
+     */
+    default fastrsc.server.net.EngineLinks.Shared engineLinks() {
+        return null;
+    }
+
+    /**
+     * The world's hosted engine hub, attached to: the host's own hosted bots ({@code hosted_bots}) handed to it from its
+     * first link on, if it keeps any (docs/hosted-engine.md §12). A deliberate deviation (design §2, D-hosted-engine).
+     */
+    default void engineHub(fastrsc.server.net.EngineLinks links, java.util.function.Consumer<String> log) {}
+
+    /**
      * The name of the JVM's WebSocket endpoint that serves this world's links ({@code fastrsc_websocket_name}), published
      * where the website's world list reads it, so clients find the link of the JVM serving each world. A world on its own
      * publishes nothing.

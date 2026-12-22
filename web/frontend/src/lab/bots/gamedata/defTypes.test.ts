@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {test} from "node:test";
 import {fileURLToPath} from "node:url";
 import ts from "typescript";
-import {defFact} from "../lang/host.ts";
+import {defFact} from "../lang/defFacts.ts";
 import {defValue, isDef, type Value} from "../lang/value.ts";
 import type {DefKind, Realm} from "../lang/api.ts";
 import {

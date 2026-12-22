@@ -30,6 +30,11 @@ export const COMMANDS: Record<string, [number, number]> = {
     prayerOff: [1, 1],
     setCombatStyle: [1, 1],
     answerSleep: [0, 0],
+    tradeWith: [1, 1],
+    offer: [2, 2],
+    acceptTrade: [0, 0],
+    declineTrade: [0, 0],
+    privateMessage: [2, 2],
 };
 
 /** The built-in functions that are the language's own: `list(items)`, one def or many as a list. */
@@ -93,13 +98,23 @@ export const BOT_PROPS = new Set([
     "playerOpponent",
     "combatRounds",
     "combatStyle",
+    "questPoints",
+    "kills",
     "messages",
+    "privateMessages",
+    "tradeRequests",
+    "tradeWindow",
     "memory",
+    "worldMemory",
+    "userMemory",
 ]);
 
 export const BOT_METHODS: Record<string, [number, number]> = {
     level: [1, 1],
     maxLevel: [1, 1],
+    xp: [1, 1],
+    questStage: [1, 1],
+    equipmentStat: [1, 1],
     item: [1, 2],
     count: [1, 2],
     wearing: [1, 1],
@@ -129,10 +144,11 @@ export const BOT_METHODS: Record<string, [number, number]> = {
     heardAt: [1, 1],
     // Two places, then 8 groups of options at most, 3 each.
     seenBy: [1, 26],
+    botMemory: [1, 1],
 };
 
 /**
- * `bot.cpu`'s methods: what the tick has taken of its limit (game/budget.ts), which the runtime answers itself. A
+ * `bot.cpu`'s methods: what the tick has taken of its limit (game/cpu.ts), which the runtime answers itself. A
  * compiled call names the fact `cpu.` and the method.
  */
 export const CPU_METHODS: Record<string, [number, number]> = {
@@ -185,11 +201,16 @@ export const MEMBER_PROPS = new Set([
     "door",
     "spell",
     "size",
-    "world",
-    "user",
     "done",
     "ok",
     "index",
+    "askedAt",
+    "screen",
+    "theirs",
+    "ours",
+    "accepted",
+    "theyAccepted",
+    "text",
 ]);
 
 /** The built-in types, for a script's annotations. A def's type (`ItemDef`) is also its lookups' value. */
@@ -215,6 +236,7 @@ export const TYPES = new Set([
     "PrayerDef",
     "SpellDef",
     "CombatStyle",
+    "EquipmentStat",
     "Wall",
     "Skill",
     "KimchiSkill",
@@ -232,13 +254,13 @@ export const TYPES = new Set([
     "Bot",
     "DoneType",
     "Storable",
-    "BotMemory",
-    "MemoryReads",
-    "WorldMemory",
-    "UserMemory",
-    "PeerMemory",
-    "MemoryRequest",
     "Memory",
+    "UserMemory",
+    "MemoryRequest",
+    "TradeRequest",
+    "TradeWindow",
+    "TradeItem",
+    "PrivateMessage",
 ]);
 
 export const MEMBER_METHODS: Record<string, [number, number]> = {
@@ -254,7 +276,7 @@ export const MEMBER_METHODS: Record<string, [number, number]> = {
     before: [1, 1],
     has: [1, 1],
     get: [1, 1],
-    keys: [0, 1],
+    keys: [0, 0],
     values: [0, 0],
     entries: [0, 0],
     push: [0, 16],
@@ -265,7 +287,6 @@ export const MEMBER_METHODS: Record<string, [number, number]> = {
     set: [2, 2],
     delete: [1, 1],
     clear: [0, 0],
-    of: [1, 1],
     getAndSet: [2, 2],
     compareAndSet: [3, 3],
     getAndIncrement: [1, 1],
@@ -276,6 +297,14 @@ export const MEMBER_METHODS: Record<string, [number, number]> = {
 
 /** What `new` makes: a Set or a Map, of what each is given or of nothing. */
 export const COLLECTIONS: Record<string, [number, number]> = {Set: [0, 1], Map: [0, 1]};
+
+/** `Object`'s functions: an object's fields, in JavaScript's order, and copied into another. */
+export const OBJECT_FNS: Record<string, [number, number]> = {
+    keys: [1, 1],
+    values: [1, 1],
+    entries: [1, 1],
+    assign: [1, 16],
+};
 
 export const MATH: Record<string, [number, number]> = {
     min: [1, 8],

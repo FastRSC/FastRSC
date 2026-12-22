@@ -11,7 +11,7 @@ use std::collections::HashMap;
 use std::sync::OnceLock;
 
 use crate::CompileError;
-use crate::ir::{Expr, Fn, Global, Lit, Node, Stmt, Target};
+use crate::ir::{Expr, Fn, Global, Lit, Node, Prop, Stmt, Target};
 
 /// A declared type: none where nothing is declared, so it is inferred; else the type, where it is one of these.
 pub type Declared = Option<Option<Ty>>;
@@ -286,6 +286,11 @@ impl Types<'_> {
                         self.expr(e);
                         return;
                     }
+                    Target::Field { e: on, .. } => {
+                        self.expr(on);
+                        self.expr(e);
+                        return;
+                    }
                 };
                 let ty = self.expr(e);
                 match *op {
@@ -404,7 +409,7 @@ impl Types<'_> {
             Expr::Lit(Lit::Num(_)) => Some(Ty::Num),
             Expr::Lit(Lit::Str(_)) => Some(Ty::Str),
             Expr::Lit(Lit::Bool(_)) => Some(Ty::Bool),
-            Expr::Undef | Expr::Memory => None,
+            Expr::Undef => None,
             Expr::List(items) => {
                 self.exprs(items);
                 None
@@ -424,7 +429,7 @@ impl Types<'_> {
             Expr::Un { op, e } => {
                 let ty = self.expr(e);
                 match *op {
-                    "!" => Some(Ty::Bool),
+                    "!" | "delete" => Some(Ty::Bool),
                     "-" => {
                         self.arithmetic(n, "-", ty, None, false);
                         Some(Ty::Num)
@@ -467,6 +472,7 @@ impl Types<'_> {
                         }
                         Some(Ty::Bool)
                     }
+                    "in" => Some(Ty::Bool),
                     "==" | "!=" => {
                         if a == Some(Ty::Tick) && b == Some(Ty::Tick) {
                             self.error(n, format!("`{op}` on two Ticks is refused: write `a.is(b)`."));
@@ -513,7 +519,9 @@ impl Types<'_> {
             }
             // `list(defs)`, `new Set(items)` and `new Map(pairs)`, the language's own functions, are calls of this form
             // too.
-            Expr::Math { name, args } if matches!(name.as_str(), "list" | "Set" | "Map") => {
+            Expr::Math { name, args }
+                if matches!(name.as_str(), "list" | "Set" | "Map") || name.starts_with("Object.") =>
+            {
                 self.exprs(args);
                 None
             }
@@ -565,16 +573,32 @@ impl Types<'_> {
                     self.error(n, format!("A {} has no `{name}`.", on.name()));
                     return None;
                 }
-                if *opt { None } else { members().get(name.as_str()).copied() }
+                // An object's field of the name may hold anything: what a thing's fact is, TypeScript tells.
+                let _ = opt;
+                None
             }
             Expr::Def { .. } => None,
             Expr::DefOf { e, .. } => {
                 self.expr(e);
                 None
             }
-            Expr::Index { e, i } => {
+            Expr::Index { e, i, .. } => {
                 self.expr(e);
                 self.expr(i);
+                None
+            }
+            Expr::Obj(props) => {
+                for p in props {
+                    match p {
+                        Prop::Named(_, v) | Prop::Spread(v) => {
+                            self.expr(v);
+                        }
+                        Prop::Computed(k, v) => {
+                            self.expr(k);
+                            self.expr(v);
+                        }
+                    }
+                }
                 None
             }
         }

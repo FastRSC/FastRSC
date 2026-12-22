@@ -46,6 +46,8 @@ class LabCallsLiveTest {
 
             assertTrue(world.server.labEdit("labbot", "{\"kind\":\"location\",\"x\":125,\"y\":650}").startsWith("{\"line\":"));
             assertEquals(List.of(125, 650), world.of("labbot", p -> List.of(p.x, p.y)), "moved");
+            String looks = world.server.labLooks();
+            assertTrue(looks.matches("\\[\\{\"index\":\\d+,\"look\":\"\\d+(,\\d+){11}\\|\\d+(,\\d+){3}\",\"worn\":(null|\"[\\d:,]+\")}]"), looks);
             world.ticks(2);
 
             assertEquals("{}", world.server.labKill("labbot"));
@@ -122,6 +124,7 @@ class LabCallsLiveTest {
             assertThrows(IllegalStateException.class, () -> world.server.labKillNpc(0));
             assertThrows(IllegalStateException.class, () -> world.server.labRespawnNpc(0));
             assertThrows(IllegalStateException.class, world.server::labRespawns);
+            assertThrows(IllegalStateException.class, world.server::labLooks);
             assertThrows(IllegalStateException.class, () -> world.server.labEdit("labbot", "{\"kind\":\"location\",\"x\":125,\"y\":650}"));
             assertThrows(IllegalStateException.class, world.server::labShow);
         }

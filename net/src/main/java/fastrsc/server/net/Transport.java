@@ -14,6 +14,9 @@ public interface Transport extends AutoCloseable {
 
     int port();
 
+    /** The next accept ordinal, for a connection the world makes of its own (a bot channel, a hosted seat). */
+    int takeOrdinal();
+
     /**
      * The connection from {@code clientPort} to this transport's {@code listenPort}, once accepted and until forgotten;
      * null otherwise. A client port names a connection only together with the port it reached, and only until the host

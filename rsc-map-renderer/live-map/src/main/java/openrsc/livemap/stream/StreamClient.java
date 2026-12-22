@@ -24,7 +24,7 @@ public final class StreamClient {
     private static final int QUEUE_CAP = 1024;
 
     /** The queue's cap in characters of text and bytes of binary frames. */
-    private static final long QUEUE_CHARS_CAP = 16L << 20;
+    private static final long QUEUE_CHARS_CAP = 32L << 20;
 
     /** Subscriptions a viewer may open in a burst, and how many more it earns each second. */
     private static final double SUBSCRIBE_BURST = 32;

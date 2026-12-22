@@ -19,6 +19,7 @@ import openrsc.bot.api.behavior.DoorOps;
 import openrsc.bot.api.codec.OpenRscCodec;
 import openrsc.bot.api.codec.WireLayout;
 import openrsc.bot.api.store.BotKey;
+import openrsc.bot.api.store.GlobalKey;
 import openrsc.bot.api.store.GlobalMapKey;
 import openrsc.gamedata.geometry.Point;
 import openrsc.gamedata.geometry.Targetable;
@@ -311,6 +312,9 @@ final class MapWalk {
 
             @Override
             public <K, V> void storeMerge(GlobalMapKey<K, V> map, K key, V value, BinaryOperator<V> remap) {}
+
+            @Override
+            public <T> void storeMerge(GlobalKey<T> key, T value, BinaryOperator<T> remap) {}
 
             @Override
             public <T> void note(TickKey<T> key, T value) {}

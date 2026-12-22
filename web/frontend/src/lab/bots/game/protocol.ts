@@ -8,19 +8,20 @@ import type {Realm} from "../lang/api.ts";
 import type {Files} from "../lang/modules.ts";
 import type {TickResult} from "../lang/value.ts";
 import type {RoutesAnswer} from "../../planner/routes.ts";
-import type {Tile} from "./route.ts";
-import type {TickUse} from "./budget.ts";
+import type {Tile} from "../../planner/walker.ts";
+import type {TickUse} from "./cpu.ts";
 import type {LogLine} from "./lab.ts";
-import type {BotScreens} from "./windows.ts";
+import type {BotScreens} from "./drawn.ts";
 import type {TickRecord} from "./ticks.ts";
-import type {Logged, Origin} from "./session.ts";
-import type {MemoryKind, MemoryPart} from "../lang/machine.ts";
+import type {Eval, TickWake, WakeSlot} from "./wake.ts";
+import type {BotSpec} from "./session.ts";
+import type {MemoryKind, MemoryPart} from "./engine.ts";
 
-/** The lab bot's character's name: its memory's (`bot.memory`). */
+/** The first bot's character's name, where the page has named none: its memory's (`bot.memory`). */
 export const LAB_BOT = "Labbot";
 
 /**
- * What the lab does to its bot and the world's NPCs from outside the bot's client, each through the world's lab calls
+ * What the lab does to a bot and the world's NPCs from outside the bot's client, each through the world's lab calls
  * (session.ts): a mugger set on the bot, the bot killed, the NPC at `index` killed, or respawned now, or NPC `id`
  * spawned at a tile once.
  */
@@ -32,6 +33,9 @@ export type Poke =
     | {k: "spawnNpc"; id: number; x: number; y: number};
 
 /** An NPC waiting to respawn: its index, its type, its spawn's tile (`y` with its floor's 944s), its ticks to go. */
+/** A player's look by server index: the renderer's appearance token and worn-items token (null for nothing worn). */
+export type Looks = ReadonlyMap<number, {appearance: string; worn: string | null}>;
+
 export interface Respawning {
     index: number;
     id: number;
@@ -45,25 +49,27 @@ export type ToWorker =
     | {k: "boot"; realm: Realm; root: string}
     /**
      * A new run (session.ts) of `realm`'s world, booted first if it is not: a world of its own from `seed`, else from a
-     * seed the worker picks, its bot started as the scriptConfig of `files`' `entry` says, running it; and running on
-     * when `run`.
+     * seed the worker picks, its `bots` each started as the scriptConfig of its script among `files` says, the first
+     * shown; and running on when `run`.
      */
     | {
           k: "open";
           realm: Realm;
           root: string;
           files: Files;
-          entry: string;
+          bots: BotSpec[];
           seed: string | null;
           run: boolean;
-          /** The memory the page keeps for the bot, the realm's world and the user. */
+          /** The memory the page keeps for the bots, the realm's world and the user. */
           memory: MemoryPart[];
       }
-    /**
-     * The files' new texts from the next tick, `entry` the script's path in them now, the variables it still declares
-     * kept: an input of the run.
-     */
-    | {k: "edit"; files: Files; entry: string}
+    /** The files' new texts from the next tick, each bot's script's variables it still declares kept: an input. */
+    | {k: "edit"; files: Files}
+    /** A bot joins the run, or one leaves it: inputs of the run. */
+    | {k: "add"; bot: BotSpec}
+    | {k: "remove"; name: string}
+    /** The bot the snapshots show, and the pokes, edits and resumes are of. */
+    | {k: "select"; name: string}
     | {k: "run"; on: boolean}
     | {k: "speed"; times: number}
     /** The page has drawn the latest snapshot: the worker posts the next only after this. */
@@ -80,16 +86,6 @@ export type ToWorker =
     | {k: "route"; id: number; from: Tile; to: Tile; hint: number | null}
     /** What the bot's tick `tick` left, of the run of `seed`, for looking back at it. */
     | {k: "inspect"; seed: string; tick: number}
-    /** What a replay of the run needs: its origin and its inputs (`history`). */
-    | {k: "history"}
-    /**
-     * A replay of a run, in a worker of its own: `realm`'s world booted from `origin`'s seed, `log`'s inputs made at
-     * their ticks, until the bot's tick `to` is over, or the world's tick `end`, the run's own last, comes; then a run
-     * as any other, paused, its inputs still to come made at theirs.
-     */
-    | {k: "replay"; realm: Realm; root: string; origin: Origin; log: Logged[]; to: number; end: number}
-    /** A replay's inputs still to come dropped: it goes on as a run of its own. */
-    | {k: "cut"}
     /** A part of memory emptied: an input of the run. */
     | {k: "forget"; kind: MemoryKind};
 
@@ -143,7 +139,16 @@ export interface Held {
     equipment: WornSlot[] | null;
 }
 
-/** The world and the bot after a tick. */
+/** A bot of the run as the fleet's list shows it. */
+export interface FleetBot {
+    name: string;
+    entry: string;
+    /** Why its script stopped; null while it runs. */
+    stopped: string | null;
+    inWorld: boolean;
+}
+
+/** The world and the bot shown after a tick. */
 export interface Snapshot {
     k: "tick";
     /** The realm of the run's world. */
@@ -155,7 +160,9 @@ export interface Snapshot {
     world: WorldEntities;
     /** The world's NPCs waiting to respawn. */
     respawns: Respawning[];
-    /** The bot's name, which the camera follows, and its tile. */
+    /** The run's bots, in their order. */
+    fleet: FleetBot[];
+    /** The bot shown's name, which the camera follows, and its tile. */
     name: string;
     at: {x: number; y: number} | null;
     hits: {current: number; max: number} | null;
@@ -167,8 +174,12 @@ export interface Snapshot {
     /** What the world made of the edits of the character since the last snapshot. */
     answers: Answer[];
     log: LogLine[];
-    evals: {tick: number; why: string | null; out?: true}[];
-    /** What the bot's last ticks took of the world's bucket (budget.ts), the latest last. */
+    evals: Eval[];
+    /** What woke the script in the bot's latest tick (wake.ts); null for none. */
+    wake: (TickWake & {tick: number}) | null;
+    /** The wake strip's badges for the program running, in the order they came. */
+    slots: readonly WakeSlot[];
+    /** What the bot's last ticks took of its bucket (cpu.ts), the latest last. */
     uses: TickUse[];
     /** The script's latest run, and the text of the entry it ran. */
     run: TickResult | null;
@@ -176,7 +187,9 @@ export interface Snapshot {
     /** The script's variables, by file and name, each as a template string shows it. */
     state: Record<string, string>;
     stopped: string | null;
-    /** Not stopped, or stopped and runs on with Run or Step: its bot is still in the world. */
+    /** Why its bot is logged out, its script kept until Run or Step logs it in again; null for none. */
+    parked: string | null;
+    /** Not stopped, or stopped and runs on with Run or Step: its bot is still in the world, or parked. */
     resumable: boolean;
     running: boolean;
     /** The memory changed since the last snapshot, for the page to keep, and all of it as shown; null for no change. */
@@ -191,18 +204,13 @@ export type FromWorker =
      */
     | {k: "listening"}
     | {k: "booted"; ms: number}
+    /** The build has no engine to run bots on (engine.ts `engineModule`): the world is not booted. */
+    | {k: "nobots"}
     /** A run has started: the quests its world's characters' stages are of, and what of a character its conf has. */
     | {k: "started"; quests: QuestRow[]; traits: Traits}
     /** The script's text does not compile: the bot keeps the one it runs. */
     | {k: "error"; message: string}
     /** Ask `id`'s answer; or why there is none (`failed`). */
     | {k: "routed"; id: number; answer: RoutesAnswer | null; failed: string | null}
-    /** The run's origin and its inputs so far, the world's ticks so far (`end`). */
-    | {k: "history"; origin: Origin; log: Logged[]; end: number}
-    /**
-     * A replay catching up: the bot's tick it is at, and `to`, the one it goes to; the ms its world took to boot, and
-     * those its ticks have taken.
-     */
-    | {k: "replaying"; tick: number; to: number; bootMs: number; ms: number; ticks: number}
     /** Tick `tick` of the run of `seed` as it was left; null when it is not kept, or the run is another. */
     | {k: "inspected"; seed: string; tick: number; record: TickRecord | null};

@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {test} from "node:test";
-import {spentIn} from "../game/budget.ts";
+import {spentIn, type TickUse} from "../game/cpu.ts";
 import {nodeWorldSource, worldTest} from "../game/nodeWorld.ts";
 import {LabSession, oneFile} from "../game/session.ts";
-import {profile} from "./machine.ts";
+import {compileModules} from "./modules.ts";
 import {byFunction, byLine, callName, flame, flatten, readProfile, timeline} from "./profile.ts";
 
 void test("a game call is named as its code names it, its arguments left out", () => {
@@ -16,20 +16,24 @@ void test("a game call is named as its code names it, its arguments left out", (
 });
 
 void worldTest("each tick's profile adds up to what it spent, by line, in time and as a flame graph", async () => {
-    profile(true);
+    const source = readFileSync(new URL("../scripts/stallthief.ts", import.meta.url), "utf8");
+    const {files, entry} = oneFile(source);
+    const compiled = compileModules(files, entry);
+    assert.ok(compiled.ok, "the script compiled");
+    const program = compiled.program;
+    const s = await LabSession.start(nodeWorldSource(), {seed: "8124017733", files, bots: [{name: "Thief", entry}]});
     try {
-        const source = readFileSync(new URL("../scripts/woodcutter.ts", import.meta.url), "utf8");
-        const s = await LabSession.start(nodeWorldSource(), {seed: "8124017733", ...oneFile(source)});
-        const program = s.script?.program ?? null;
-        assert.ok(program, "the script compiled");
+        const b = s.bot("Thief");
+        assert.ok(b);
         let profiled = 0;
         for (let t = 0; t < 80; t++) {
             await s.step();
-            const use = s.bot.uses.at(-1);
-            const r = use === undefined ? null : s.ticks.at(use.tick);
+            const use: TickUse | undefined = b.uses.at(-1);
+            const r = use === undefined ? null : b.ticks.at(use.tick);
             if (!use || !r?.profile) continue;
             profiled++;
             const nodes = readProfile(r.profile);
+            assert.ok(nodes.length > 0, `tick ${String(use.tick)}: the profile has its nodes`);
             const root = nodes[0];
             assert.equal(root.kind, "call");
             assert.equal(root.fn, "onTick");
@@ -62,6 +66,6 @@ void worldTest("each tick's profile adds up to what it spent, by line, in time a
         }
         assert.ok(profiled > 5, `ticks profiled: ${String(profiled)}`);
     } finally {
-        profile(false);
+        s.close();
     }
 });

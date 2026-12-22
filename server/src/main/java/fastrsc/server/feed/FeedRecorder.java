@@ -129,8 +129,10 @@ public final class FeedRecorder {
     // ---- by player index: who held it at the last sample, and what was copied of it ----
     private Player[] pWho = new Player[2048];
     /** Per index: x, y, sprite, hits, max hits, group, bits, the sample it was last seen in. */
-    private static final int PL = 8;
+    private static final int PL = 10;
     private int[] pLast = new int[2048 * PL];
+    /** Per index: its {@code Mob.lastMove} at the last sample it was copied in. */
+    private long[] pMove = new long[2048];
     private long[] pCacheWrites = new long[2048];
     private int[] pCacheBits = new int[2048];
     private boolean[] pLookPending = new boolean[2048];
@@ -189,6 +191,7 @@ public final class FeedRecorder {
     /** Per index: x, y, sprite, hits, max hits, bits. */
     private static final int NL = 6;
     private final int[] nLast = new int[GameWorld.NPC_CAPACITY * NL];
+    private final long[] nMove = new long[GameWorld.NPC_CAPACITY];
 
     // ---- ground items ----
     /** Each item's feed key. */
@@ -341,6 +344,44 @@ public final class FeedRecorder {
         return b == null ? FeedTick.SC_NONE : b;
     }
 
+    /** The hosted engine's encoding of each sample ({@link EngineWire}), on the game thread as the sample is handed over. */
+    private EngineWire engine;
+
+    /** Each sample from now on is also written as the hosted engine's WORLD section, into {@code w}. */
+    public void engine(EngineWire w) {
+        this.engine = w;
+    }
+
+    /** The next sample is a full one: a hosted engine's link wants a snapshot. */
+    public void wantFull() {
+        full = true;
+    }
+
+    /**
+     * A recorder for the hosted engine alone, where no map reads the world: every tick sampled, each sample written by
+     * {@code w} and taken back at once.
+     */
+    public static FeedRecorder forEngine(GameWorld world, EngineWire w, Consumer<String> log) {
+        FeedTick[] one = {new FeedTick()};
+        FeedRecorder r = new FeedRecorder(world, new Handoff() {
+            public FeedTick take() {
+                FeedTick t = one[0];
+                one[0] = null;
+                return t;
+            }
+
+            public void give(FeedTick t) {
+                one[0] = t;
+            }
+
+            public void back(FeedTick t) {
+                one[0] = t;
+            }
+        }, 1, log);
+        r.engine(w);
+        return r;
+    }
+
     /** Done: the JVM's memory reader given back, its listeners off the collectors once no recorder holds it. */
     public void close() {
         if (jvm != null) {
@@ -381,6 +422,7 @@ public final class FeedRecorder {
         t = next;
         sample++;
         t.reset(tick, full);
+        t.gameTime = world.gameTime();
         int[] w = handoff.watched();
         if (w != watch) {
             watching(w);
@@ -487,19 +529,22 @@ public final class FeedRecorder {
             pCacheBits[i] = (hidesStatus(p) ? FeedTick.OPTED_OUT : 0) | (p.cacheBool(INVISIBLE, false) ? FeedTick.HIDDEN : 0);
         }
         int bits = pCacheBits[i] | (p.flags.mapHidden() ? FeedTick.OPTED_OUT : 0) | (p.inCombat() ? FeedTick.IN_COMBAT : 0)
-                | (p.skulled() ? FeedTick.SKULLED : 0) | (p.possessing != null ? FeedTick.NO_SPRITES : 0);
+                | (p.skulled() ? FeedTick.SKULLED : 0) | (p.possessing != null ? FeedTick.NO_SPRITES : 0)
+                | (p.teleporting ? FeedTick.TELEPORTING : 0) | (p.hasMoved ? FeedTick.MOVED : 0)
+                | (fastrsc.server.model.GroundItem.sharesLoot(p) ? FeedTick.SHARES_LOOT : 0) | (p.loggedIn ? 0 : FeedTick.LOGGED_OUT);
+        int party = partyKey(p.party);
         int hits = p.level[fastrsc.server.login.SkillTable.HITS];
         int maxHits = p.maxLevel[fastrsc.server.login.SkillTable.HITS];
         int b = i * PL;
         int[] last = pLast;
         boolean look = full || fresh || p.appearanceChanged || pLookPending[i];
-        equipped(p, equip);
+        equipped(world, equipmentTab, p, equip);
         int e = i * 2 * FeedTick.EQUIP_SLOTS;
         boolean gear = full || fresh || !Arrays.equals(equip, 0, equip.length, pEquip, e, e + equip.length);
         String line = overhead(p);
         boolean changed = look || gear || last[b] != p.x || last[b + 1] != p.y || last[b + 2] != p.sprite || last[b + 3] != hits
                 || last[b + 4] != maxHits || last[b + 5] != p.groupId || last[b + 6] != bits || p.damageUpdate != Mob.NO_DAMAGE
-                || p.actionBubble >= 0 || line != null;
+                || p.actionBubble >= 0 || p.chat != null || pMove[i] != p.lastMove || last[b + 8] != p.ironMan || last[b + 9] != party;
         last[b + 7] = sample;
         projectile(p, false);
         if (!changed) {
@@ -514,8 +559,14 @@ public final class FeedRecorder {
         last[b + 4] = maxHits;
         last[b + 5] = p.groupId;
         last[b + 6] = bits;
+        last[b + 8] = p.ironMan;
+        last[b + 9] = party;
+        pMove[i] = p.lastMove;
         int o = t.addPlayer();
         int[] r = t.player;
+        int lo = (o / FeedTick.PLAYER) * FeedTick.PLAYER_LONGS;
+        t.playerLong[lo + FeedTick.PL_HASH] = p.usernameHash;
+        t.playerLong[lo + FeedTick.PL_MOVE] = p.lastMove;
         r[o + FeedTick.P_INDEX] = i;
         r[o + FeedTick.P_X] = p.x;
         r[o + FeedTick.P_Y] = p.y;
@@ -527,6 +578,10 @@ public final class FeedRecorder {
         r[o + FeedTick.P_GROUP] = p.groupId;
         r[o + FeedTick.P_DAMAGE] = p.damageUpdate;
         r[o + FeedTick.P_BUBBLE] = p.actionBubble;
+        r[o + FeedTick.P_IRON_MAN] = p.ironMan;
+        r[o + FeedTick.P_PARTY] = party;
+        r[o + FeedTick.P_LINE] = lineBits(p, true);
+        r[o + FeedTick.P_LINE_TO] = lineTo(p);
         r[o + FeedTick.P_LOOK] = look ? 1 : 0;
         if (look) {
             fastrsc.server.player.Look.of(p, r, o + FeedTick.P_WORN);
@@ -539,6 +594,38 @@ public final class FeedRecorder {
         int refs = (o / FeedTick.PLAYER) * FeedTick.PLAYER_REFS;
         t.playerRefs[refs] = p.username;
         t.playerRefs[refs + 1] = line;
+        t.playerRefs[refs + 2] = p.chat == null ? null : p.chat.message();
+    }
+
+    /** The world feed's key for {@code party}, given at first sight: 0 for none. */
+    private int partyKey(fastrsc.server.model.player.Party party) {
+        if (party == null) {
+            return 0;
+        }
+        if (party.feedKey == 0) {
+            party.feedKey = ++parties;
+        }
+        return party.feedKey;
+    }
+
+    private int parties;
+
+    /** {@code m}'s chat line this tick as {@link FeedTick#LINE} and the rest, 0 for none; a player's on Tutorial Island too. */
+    private static int lineBits(Mob m, boolean player) {
+        Mob.ChatLine c = m.chat;
+        if (c == null) {
+            return 0;
+        }
+        Mob to = c.recipient();
+        return FeedTick.LINE | (c.muted() ? FeedTick.LINE_MUTED : 0) | (m.pluginChat ? FeedTick.LINE_PLUGIN : 0)
+                | (to == null ? 0 : to.isPlayer() ? FeedTick.LINE_TO_PLAYER : FeedTick.LINE_TO_NPC)
+                | (player && fastrsc.server.protocol.custom.ViewGenerator.tutorialPlayer((Player) m) ? FeedTick.LINE_TUTORIAL : 0);
+    }
+
+    /** The index of whom {@code m}'s chat line this tick is said to, -1 for none. */
+    private static int lineTo(Mob m) {
+        Mob.ChatLine c = m.chat;
+        return c == null || c.recipient() == null ? -1 : c.recipient().index();
     }
 
     /**
@@ -724,12 +811,21 @@ public final class FeedRecorder {
         return n;
     }
 
+    /** {@code p}'s appearance token and worn-items token (null for nothing worn) as the world feed shows them now. */
+    public static String[] shown(GameWorld world, Player p) {
+        int[] look = new int[fastrsc.server.player.Look.LENGTH];
+        fastrsc.server.player.Look.of(p, look, 0);
+        int[] gear = new int[2 * FeedTick.EQUIP_SLOTS];
+        equipped(world, world.config.custom().wantEquipmentTab(), p, gear);
+        return new String[] {fastrsc.server.player.Look.token(look, 0, p.possessing == null), WorldFeed.worn(gear, 0)};
+    }
+
     /**
      * What {@code p} wears into {@code into}, by the equipment tab's slots: on a world with the tab its equipment, each at
      * its slot, which is its definition's wield position (Equipment.java:88); else each wielded inventory item at its
      * definition's wield position (EntityHandler.java:387, {@code wearSlot}).
      */
-    private void equipped(Player p, int[] into) {
+    private static void equipped(GameWorld world, boolean equipmentTab, Player p, int[] into) {
         for (int s = 0; s < into.length; s += 2) {
             into[s] = -1;
             into[s + 1] = 0;
@@ -738,7 +834,7 @@ public final class FeedRecorder {
             Item[] worn = p.equipment;
             for (int s = 0; s < worn.length; s++) {
                 if (worn[s] != null) {
-                    wear(into, s, worn[s]);
+                    wear(world, into, s, worn[s]);
                 }
             }
             return;
@@ -747,7 +843,7 @@ public final class FeedRecorder {
         for (int k = 0, n = carried.size(); k < n; k++) {
             Item it = carried.get(k);
             if (it.wielded) {
-                wear(into, world.image.definitions().item(it.id).wornItemIndex(), it);
+                wear(world, into, world.image.definitions().item(it.id).wornItemIndex(), it);
             }
         }
     }
@@ -757,7 +853,7 @@ public final class FeedRecorder {
      * Items whose positions share a slot conflict (ItemAffectedTypes.xml, Equipment.java:529-543: a large helm unequips a
      * medium one, a plate body a chain one, plate legs a skirt), so a slot holds one; the first is kept.
      */
-    private void wear(int[] into, int at, Item it) {
+    private static void wear(GameWorld world, int[] into, int at, Item it) {
         if (at < 0 || at >= TAB_SLOT.length) {
             return;
         }
@@ -825,14 +921,17 @@ public final class FeedRecorder {
         boolean fresh = nWho[i] != n;
         int hits = n.level[Npc.HITS];
         int maxHits = n.maxLevel[Npc.HITS];
-        int bits = n.inCombat() ? FeedTick.IN_COMBAT : 0;
+        int bits = (n.inCombat() ? FeedTick.IN_COMBAT : 0) | (n.teleporting ? FeedTick.TELEPORTING : 0)
+                | (n.respawning ? FeedTick.RESPAWNING : 0);
         int b = i * NL;
         int[] last = nLast;
         String line = overhead(n);
         if (!full && !fresh && last[b] == n.x && last[b + 1] == n.y && last[b + 2] == n.sprite && last[b + 3] == hits
-                && last[b + 4] == maxHits && last[b + 5] == bits && n.damageUpdate == Mob.NO_DAMAGE && line == null) {
+                && last[b + 4] == maxHits && last[b + 5] == bits && n.damageUpdate == Mob.NO_DAMAGE && n.chat == null
+                && nMove[i] == n.lastMove) {
             return;
         }
+        nMove[i] = n.lastMove;
         nWho[i] = n;
         last[b] = n.x;
         last[b + 1] = n.y;
@@ -842,6 +941,7 @@ public final class FeedRecorder {
         last[b + 5] = bits;
         int o = t.addNpc();
         int[] r = t.npc;
+        t.npcLong[(o / FeedTick.NPC) * FeedTick.NPC_LONGS] = n.lastMove;
         r[o + FeedTick.N_INDEX] = i;
         r[o + FeedTick.N_ID] = n.id;
         r[o + FeedTick.N_X] = n.x;
@@ -852,6 +952,8 @@ public final class FeedRecorder {
         r[o + FeedTick.N_COMBAT] = n.def.combatLevel();
         r[o + FeedTick.N_BITS] = bits | (fresh ? FeedTick.NEW : 0) | typed(n);
         r[o + FeedTick.N_DAMAGE] = n.damageUpdate;
+        r[o + FeedTick.N_LINE] = lineBits(n, false);
+        r[o + FeedTick.N_LINE_TO] = lineTo(n);
         int refs = (o / FeedTick.NPC) * FeedTick.NPC_REFS;
         t.npcRefs[refs] = n.def.name();
         t.npcRefs[refs + 1] = line;
@@ -911,6 +1013,9 @@ public final class FeedRecorder {
             t.memory(memory, memoryCount);
             timedCount = 0;
             memoryCount = 0;
+            if (engine != null) {
+                engine.sample(t);
+            }
         } catch (RuntimeException e) {
             failed(e);
             return;
@@ -928,14 +1033,19 @@ public final class FeedRecorder {
             privates.clear();
             privateItems.clear();
             IdentityHashMap<GroundItem, Integer> keys = new IdentityHashMap<>();
+            // In the world's tile order, not the map's: the hosted engine's sections are recorded and replayed.
+            List<GroundItem> order = new ArrayList<>();
             world.ground.forEachTile((tile, items) -> {
                 for (GroundItem g : items) {
                     Integer k = itemKeys.get(g);
                     keys.put(g, k != null ? k : itemKey(itemKeys));
+                    order.add(g);
                 }
             });
             itemKeys = keys;
-            keys.forEach(this::item);
+            for (GroundItem g : order) {
+                item(g, keys.get(g));
+            }
             return;
         }
         for (int j = 0, n = journal.size(); j < n; j++) {
@@ -1062,6 +1172,14 @@ public final class FeedRecorder {
         long from = fastrsc.server.view.ViewUpdater.itemVisibleFrom(world, g, null);
         boolean seenByAll = world.gameTime() >= from;
         r[o + FeedTick.G_PUBLIC] = seenByAll ? 1 : 0;
+        r[o + FeedTick.G_OWNER_ONLY] = fastrsc.server.view.ViewUpdater.itemOwnerOnly(world, g.id) ? 1 : 0;
+        long[] l = t.itemLong;
+        int lo = (o / FeedTick.ITEM) * FeedTick.ITEM_LONGS;
+        l[lo + FeedTick.GL_OWNER] = g.owner;
+        l[lo + FeedTick.GL_KILLER] = g.killerHash;
+        l[lo + FeedTick.GL_KILLED_BY] = g.killedByMob;
+        l[lo + FeedTick.GL_SPAWNED] = g.spawnedTime;
+        l[lo + FeedTick.GL_PUBLIC_FROM] = from;
         if (!seenByAll && from != Long.MAX_VALUE && privateItems.add(g)) {
             privates.add(new Private(from, g));
         }
@@ -1330,6 +1448,9 @@ public final class FeedRecorder {
     }
 
     private void failed(RuntimeException e) {
+        if (engine != null) {
+            engine.failed();
+        }
         if (failures++ % 1_000 == 0) {
             log.accept("world feed: a sample failed and is dropped, the next one full (" + failures + " so far): " + e);
         }
@@ -1344,6 +1465,7 @@ public final class FeedRecorder {
         int to = Math.max(n, pWho.length * 2);
         pWho = java.util.Arrays.copyOf(pWho, to);
         pLast = java.util.Arrays.copyOf(pLast, to * PL);
+        pMove = java.util.Arrays.copyOf(pMove, to);
         pCacheWrites = java.util.Arrays.copyOf(pCacheWrites, to);
         pCacheBits = java.util.Arrays.copyOf(pCacheBits, to);
         pLookPending = java.util.Arrays.copyOf(pLookPending, to);

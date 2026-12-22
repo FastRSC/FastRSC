@@ -553,7 +553,9 @@ public final class GeneratorCases {
 
     /** One SEND_STATS case, the struct filled as {@code sendStats} fills it. */
     private void stats(int[] current, int[] max, int[] xp, int qp, boolean prayDrain) {
-        int influence = (Integer) ref.callStatic("com.openrsc.server.util.rsc.DataConversions", "questPointsToInfluence", qp, 99);
+        // With no reference (the hosted generator's test) no client is sent the influence.
+        int influence = ref == null ? 0
+                : (Integer) ref.callStatic("com.openrsc.server.util.rsc.DataConversions", "questPointsToInfluence", qp, 99);
         add(new Outbound.Stats(current, max, java.util.Arrays.stream(xp).asLongStream().toArray(), qp, prayDrain, influence), "SEND_STATS", "StatInfoStruct", s -> {
             for (int i = 0; i < 18; i++) {
                 set(s, "current" + SKILLS[i], current[i]);

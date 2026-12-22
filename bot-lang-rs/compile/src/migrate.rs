@@ -13,10 +13,13 @@
 //! a migration finds what it rewrites by its words. A file that declares `bot` or uses it otherwise is stuck, as it
 //! does not compile either.
 
+use std::collections::{HashMap, HashSet};
+
 use oxc_allocator::Allocator;
 use oxc_ast::ast::{
-    BinaryExpression, BindingIdentifier, CallExpression, Expression, IdentifierReference, Program,
-    StaticMemberExpression, TSQualifiedName, TSTypeName, UnaryOperator,
+    BinaryExpression, BindingIdentifier, CallExpression, ComputedMemberExpression, Expression, ExpressionStatement,
+    IdentifierReference, Program, Statement, StaticMemberExpression, TSQualifiedName, TSTypeName, TSTypeReference,
+    UnaryOperator,
 };
 use oxc_ast_visit::{Visit, walk};
 use oxc_span::GetSpan;
@@ -52,6 +55,56 @@ pub const MIGRATIONS: &[Migration] = &[
         covers: &["Bot.cpu"],
         rescales: true,
         edits: cpu_rescaled,
+    },
+    Migration {
+        note: "memory is objects: bot.memory[k], bot.worldMemory, bot.userMemory, bot.botMemory(name)",
+        covers: &[
+            "Bot.memory",
+            "interface BotMemory",
+            "BotMemory.clear",
+            "BotMemory.delete",
+            "BotMemory.get",
+            "BotMemory.has",
+            "BotMemory.keys",
+            "BotMemory.set",
+            "BotMemory.size",
+            "Memory.of",
+            "Memory.user",
+            "Memory.world",
+            "interface MemoryReads",
+            "MemoryReads.get",
+            "MemoryReads.has",
+            "MemoryReads.keys",
+            "MemoryReads.size",
+            "interface WorldMemory",
+            "WorldMemory.clear",
+            "WorldMemory.compareAndSet",
+            "WorldMemory.delete",
+            "WorldMemory.getAndAdd",
+            "WorldMemory.getAndIncrement",
+            "WorldMemory.getAndSet",
+            "WorldMemory.incrementAndGet",
+            "WorldMemory.set",
+            "WorldMemory.setIfAbsent",
+            "interface UserMemory",
+            "UserMemory.keys",
+            "type PeerMemory",
+            "memory",
+        ],
+        rescales: false,
+        edits: memory_objects,
+    },
+    Migration {
+        note: "a CPU is a unit, about a nanosecond: bot.cpu's numbers × 1,000",
+        covers: &["Bot.cpu"],
+        rescales: true,
+        edits: cpu_in_units,
+    },
+    Migration {
+        note: "a bucket holds 1,000,000 CPU, where it held 336,000: bot.cpu's numbers × 1,000,000 / 336,000, rounded up",
+        covers: &["Bot.cpu"],
+        rescales: true,
+        edits: cpu_per_bucket,
     },
 ];
 
@@ -291,18 +344,49 @@ fn lookups_called(program: &Program, edits: &mut Edits) {
 }
 
 /// What a CPU of the version before `cpu_rescaled` is now.
-const CPU_SCALE: u32 = 14;
+const CPU_SCALE: (u32, u32) = (14, 1);
 
-/// 3: a CPU is about a microsecond of the reference machine, where it was some 14. `bot.cpu.remaining(n)` asks for
-/// `n` × 14: a number written as one, anything else times 14. `bot.cpu.used()` compared with a number written as one
-/// is compared with it × 14; anything else is `(bot.cpu.used() / 14)`, the CPU as it was.
+/// What a CPU of the version before `cpu_in_units` is now: a CPU is a unit.
+const UNITS_SCALE: (u32, u32) = (1_000, 1);
+
+/// What a CPU of the version before `cpu_per_bucket` is now: a bucket holds a million, where it held 336,000.
+const BUCKET_SCALE: (u32, u32) = (1_000_000, 336_000);
+
+/// 3: a CPU is about a microsecond of the reference machine, where it was some 14. `bot.cpu`'s numbers × 14, as
+/// `rescale_cpu` rewrites them.
 fn cpu_rescaled(program: &Program, edits: &mut Edits) {
+    rescale_cpu(program, edits, CPU_SCALE);
+}
+
+/// 5: a CPU is a unit, about a nanosecond of the reference machine, where it was a thousand. `bot.cpu`'s numbers ×
+/// 1,000, as `rescale_cpu` rewrites them.
+fn cpu_in_units(program: &Program, edits: &mut Edits) {
+    rescale_cpu(program, edits, UNITS_SCALE);
+}
+
+/// 6: a bucket holds 1,000,000 CPU, where it held 336,000, and every price is as much more. `bot.cpu`'s numbers ×
+/// 1,000,000 / 336,000, a number written as one rounded up to a whole one, as `rescale_cpu` rewrites them.
+fn cpu_per_bucket(program: &Program, edits: &mut Edits) {
+    rescale_cpu(program, edits, BUCKET_SCALE);
+}
+
+/// `bot.cpu`'s numbers × `k`, a fraction `num / den`. `bot.cpu.remaining(n)` asks for `n` × `k`: a number written as
+/// one (rounded up to a whole one where `den` is not 1), anything else times `k`. `bot.cpu.used()` compared with a
+/// number written as one is compared with it × `k`, so rounded; anything else is `(bot.cpu.used() / k)`, the CPU as
+/// it was.
+fn rescale_cpu(program: &Program, edits: &mut Edits, (num, den): (u32, u32)) {
     let src = program.source_text;
     let mut found: Vec<Found> = Vec::new();
     Finder { found: &mut found }.visit_program(program);
-    let scale = |edits: &mut Edits, (at, end): (u32, u32)| match times(&src[at as usize..end as usize], CPU_SCALE) {
+    let scaled = |raw: &str| if den == 1 { times(raw, num) } else { times_up(raw, num, den) };
+    let scale = |edits: &mut Edits, (at, end): (u32, u32)| match scaled(&src[at as usize..end as usize]) {
         Some(t) => edits.place([(at, end, t)]),
         None => edits.stuck(at, end, "A number the migration cannot multiply".to_owned()),
+    };
+    let (times_k, over_k) = if den == 1 {
+        (format!(" * {num}"), format!(" / {num}"))
+    } else {
+        (format!(" * {num} / {den}"), format!(" * {den} / {num}"))
     };
     // The `bot.cpu.used()` calls rewritten through what they are compared with, each found before its call.
     let mut compared = Vec::new();
@@ -314,14 +398,14 @@ fn cpu_rescaled(program: &Program, edits: &mut Edits) {
             }
             Found::Remaining { number: Some(n), .. } => scale(edits, n),
             Found::Remaining { number: None, arg: Some((at, end)), .. } => {
-                edits.place([(at, at, "(".to_owned()), (end, end, format!(") * {CPU_SCALE}"))])
+                edits.place([(at, at, "(".to_owned()), (end, end, format!("){times_k}"))])
             }
             Found::Remaining { number: None, arg: None, at, end } => {
                 edits.stuck(at, end, "bot.cpu.remaining without a number".to_owned())
             }
             Found::Used { at, end } => {
                 if !compared.contains(&at) {
-                    edits.place([(at, at, "(".to_owned()), (end, end, format!(" / {CPU_SCALE})"))]);
+                    edits.place([(at, at, "(".to_owned()), (end, end, format!("{over_k})"))]);
                 }
             }
         }
@@ -437,6 +521,556 @@ impl<'a> Visit<'a> for Finder<'_> {
     }
 }
 
+/// 4: the memories are objects. `bot.memory` and world memory, `memory.world`, are a script's objects where they were
+/// Maps, `bot.worldMemory`; another bot's, `memory.of(name)`, is its `bot.memory` itself, `bot.botMemory(name)`; user
+/// memory, `memory.user`, is `bot.userMemory`, as it was but for `keys(prefix)`. A Map's method is the object's form:
+/// `m.get(k)` is `m[k]`, `m.has(k)` `(k in m)`, `m.keys()` `Object.keys(m)`, `m.size` `Object.keys(m).length`; as a
+/// statement, `m.set(k, v)` is `m[k] = v`, `m.delete(k)` `delete m[k]`, `m.clear()` a loop that deletes each key. World
+/// memory's atomics, whose changes are there at once as bots run one at a time, are its reads and writes as statements:
+/// `getAndIncrement(k)` is `m[k] = (m[k] ?? 0) + 1`. A method whose answer is used where the form has none, a memory kept
+/// or passed whole, or `keys(prefix)`, is stuck. A script that declares `memory` has none of the old one's (it did not
+/// compile).
+fn memory_objects(program: &Program, edits: &mut Edits) {
+    let mut declares = Declares::default();
+    declares.visit_program(program);
+    Memories {
+        src: program.source_text,
+        edits,
+        own: declares.memory,
+        listed: HashSet::new(),
+        statements: HashSet::new(),
+        done: HashSet::new(),
+        handled: HashSet::new(),
+        receivers: HashMap::new(),
+        named: HashSet::new(),
+        used: HashSet::new(),
+    }
+    .visit_program(program);
+}
+
+/// Whether a script declares `memory`.
+#[derive(Default)]
+struct Declares {
+    memory: bool,
+}
+
+impl<'a> Visit<'a> for Declares {
+    fn visit_binding_identifier(&mut self, id: &BindingIdentifier<'a>) {
+        self.memory |= id.name == "memory";
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Mem {
+    /// `bot.memory`.
+    Bot,
+    /// `memory.world`, now `bot.worldMemory`.
+    World,
+    /// `memory.user`, now `bot.userMemory`.
+    User,
+    /// `memory.of(name)`, now `bot.botMemory(name)`.
+    Peer,
+}
+
+impl Mem {
+    /// As the version before wrote it.
+    fn old(self) -> &'static str {
+        match self {
+            Mem::Bot => "bot.memory",
+            Mem::World => "memory.world",
+            Mem::User => "memory.user",
+            Mem::Peer => "memory.of(…)",
+        }
+    }
+
+    /// Its words now: what is written in place of `memory.world` or `memory.of`.
+    fn words(self) -> &'static str {
+        match self {
+            Mem::Bot => "bot.memory",
+            Mem::World => "bot.worldMemory",
+            Mem::User => "bot.userMemory",
+            Mem::Peer => "bot.botMemory",
+        }
+    }
+
+    /// As a message names it now.
+    fn now(self) -> &'static str {
+        match self {
+            Mem::Peer => "bot.botMemory(name)",
+            m => m.words(),
+        }
+    }
+
+    /// The Map's methods it had, rewritten.
+    fn methods(self) -> &'static [&'static str] {
+        match self {
+            Mem::Bot => &["get", "set", "has", "delete", "keys", "clear"],
+            Mem::World => &[
+                "get",
+                "set",
+                "has",
+                "delete",
+                "keys",
+                "clear",
+                "getAndSet",
+                "compareAndSet",
+                "getAndIncrement",
+                "incrementAndGet",
+                "getAndAdd",
+                "setIfAbsent",
+            ],
+            Mem::Peer => &["get", "has", "keys"],
+            Mem::User => &[],
+        }
+    }
+}
+
+/// A memory read: which, the span of its words (`bot.memory`, `memory.world`, `memory.user`, or `memory.of` of
+/// `memory.of(name)`), and of the whole of it, parentheses and `!` too; whether `memory.of(name)`'s name mentions
+/// what this migration rewrites.
+struct Recv {
+    mem: Mem,
+    core: (u32, u32),
+    at: u32,
+    end: u32,
+    mentions: bool,
+}
+
+/// The memory `e` is, where it is one; `memory`'s only where the script does not declare its own.
+fn receiver(e: &Expression, own: bool) -> Option<Recv> {
+    let (at, end) = (e.span().start, e.span().end);
+    let mut x = e;
+    loop {
+        match x {
+            Expression::ParenthesizedExpression(p) => x = &p.expression,
+            Expression::TSNonNullExpression(n) => x = &n.expression,
+            _ => break,
+        }
+    }
+    let named = |e: &Expression, name: &str| matches!(e, Expression::Identifier(id) if id.name == name);
+    let recv =
+        |mem, s: &StaticMemberExpression, mentions| Recv { mem, core: (s.span.start, s.span.end), at, end, mentions };
+    match x {
+        Expression::StaticMemberExpression(s) if !s.optional && named(&s.object, "bot") => {
+            (s.property.name == "memory").then(|| recv(Mem::Bot, s, false))
+        }
+        Expression::StaticMemberExpression(s) if !s.optional && !own && named(&s.object, "memory") => {
+            match s.property.name.as_str() {
+                "world" => Some(recv(Mem::World, s, false)),
+                "user" => Some(recv(Mem::User, s, false)),
+                _ => None,
+            }
+        }
+        Expression::CallExpression(c) if !c.optional && !own && c.arguments.len() == 1 => match &c.callee {
+            Expression::StaticMemberExpression(s)
+                if !s.optional && named(&s.object, "memory") && s.property.name == "of" =>
+            {
+                let name = c.arguments[0].as_expression()?;
+                Some(recv(Mem::Peer, s, mentions(name)))
+            }
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+/// `bot.memory`, as the object it is now.
+fn bot_memory(e: &Expression) -> Option<(u32, u32)> {
+    match e.without_parentheses() {
+        Expression::StaticMemberExpression(s)
+            if !s.optional
+                && s.property.name == "memory"
+                && matches!(&s.object, Expression::Identifier(id) if id.name == "bot") =>
+        {
+            Some((s.span.start, s.span.end))
+        }
+        _ => None,
+    }
+}
+
+/// Whether `e`, written beside an operator, needs no parentheses: it binds as tightly as a member.
+fn tight(e: &Expression) -> bool {
+    matches!(
+        e,
+        Expression::Identifier(_)
+            | Expression::BooleanLiteral(_)
+            | Expression::NullLiteral(_)
+            | Expression::NumericLiteral(_)
+            | Expression::BigIntLiteral(_)
+            | Expression::StringLiteral(_)
+            | Expression::TemplateLiteral(_)
+            | Expression::ArrayExpression(_)
+            | Expression::ObjectExpression(_)
+            | Expression::ParenthesizedExpression(_)
+            | Expression::StaticMemberExpression(_)
+            | Expression::ComputedMemberExpression(_)
+            | Expression::CallExpression(_)
+            | Expression::ChainExpression(_)
+            | Expression::TSNonNullExpression(_)
+    )
+}
+
+/// Whether `e` reads the same written twice, and holds nothing this migration rewrites: a name, or a text.
+fn pure(e: &Expression) -> bool {
+    match e {
+        Expression::Identifier(id) => id.name != "memory",
+        Expression::StringLiteral(_) | Expression::NumericLiteral(_) => true,
+        Expression::TemplateLiteral(t) => {
+            t.expressions.iter().all(|e| matches!(e, Expression::Identifier(id) if id.name != "memory"))
+        }
+        _ => false,
+    }
+}
+
+/// Whether what `e` holds mentions `memory` or `bot.memory`.
+#[derive(Default)]
+struct Mentions {
+    found: bool,
+}
+
+impl<'a> Visit<'a> for Mentions {
+    fn visit_identifier_reference(&mut self, id: &IdentifierReference<'a>) {
+        self.found |= id.name == "memory";
+    }
+
+    fn visit_static_member_expression(&mut self, s: &StaticMemberExpression<'a>) {
+        self.found |= s.property.name == "memory";
+        walk::walk_static_member_expression(self, s);
+    }
+}
+
+fn mentions(e: &Expression) -> bool {
+    let mut m = Mentions::default();
+    m.visit_expression(e);
+    m.found
+}
+
+/// The rewrites of `memory_objects`. Spans are (start, end) in bytes.
+struct Memories<'s, 'e> {
+    src: &'s str,
+    edits: &'e mut Edits,
+    /// The script declares `memory`.
+    own: bool,
+    /// The starts of the expression statements that are items of a list of statements, where one may be two.
+    listed: HashSet<u32>,
+    /// The calls that are expression statements.
+    statements: HashSet<(u32, u32)>,
+    /// The calls rewritten as a chain of `set`s.
+    done: HashSet<(u32, u32)>,
+    /// The members of the methods rewritten with their calls.
+    handled: HashSet<(u32, u32)>,
+    /// The memories' words read by a rewritten method or `size`: whether they are rewritten where they are, else they
+    /// are part of what the rewrite writes anew.
+    receivers: HashMap<(u32, u32), bool>,
+    /// The starts of the `memory`s read as `memory.world`, `memory.user` or `memory.of`.
+    named: HashSet<u32>,
+    /// The `bot.memory`s read as an object: a field, `in`, `Object.keys`.
+    used: HashSet<(u32, u32)>,
+}
+
+fn span(s: oxc_span::Span) -> (u32, u32) {
+    (s.start, s.end)
+}
+
+impl Memories<'_, '_> {
+    fn text(&self, (at, end): (u32, u32)) -> &str {
+        &self.src[at as usize..end as usize]
+    }
+
+    /// The memory written whole as it is now, parentheses and `!` kept.
+    fn written(&self, r: &Recv) -> String {
+        format!("{}{}{}", self.text((r.at, r.core.0)), r.mem.words(), self.text((r.core.1, r.end)))
+    }
+
+    /// Where a statement goes after another on the line of the one at `at`: on a line of its own, as indented.
+    fn separator(&self, at: u32) -> String {
+        let line = self.src[..at as usize].rfind('\n').map_or(0, |i| i + 1);
+        let lead = &self.src[line..at as usize];
+        if lead.chars().all(|c| c == ' ' || c == '\t') { format!("\n{lead}") } else { " ".to_owned() }
+    }
+
+    /// `m.set(a, x).set(b, y)`, a statement of a list: `m[a] = x; m[b] = y`, the first `set` rewritten as one alone.
+    fn set_chain(&mut self, s: &ExpressionStatement, c: &CallExpression) {
+        let mut calls = Vec::new();
+        let mut x = c;
+        let r = loop {
+            let Expression::StaticMemberExpression(m) = &x.callee else { return };
+            if m.optional || x.optional || m.property.name != "set" {
+                return;
+            }
+            calls.push(x);
+            if let Some(r) = receiver(&m.object, self.own) {
+                break r;
+            }
+            let Expression::CallExpression(inner) = &m.object else { return };
+            x = inner;
+        };
+        if calls.len() < 2 || !matches!(r.mem, Mem::Bot | Mem::World) {
+            return;
+        }
+        calls.reverse();
+        let first = span(calls[0].span);
+        for c in &calls[1..] {
+            self.done.insert(span(c.span));
+        }
+        if !self.listed.contains(&s.span.start) {
+            self.edits.stuck(s.span.start, s.span.end, format!("{}.set(…).set(…) outside a block", r.mem.old()));
+            return;
+        }
+        self.statements.insert(first);
+        let (sep, words) = (self.separator(s.span.start), r.mem.words());
+        for w in calls.windows(2) {
+            let (before, c) = (w[0], w[1]);
+            let args: Option<Vec<&Expression>> = c.arguments.iter().map(|a| a.as_expression()).collect();
+            let Some([k, v]) = args.as_deref() else {
+                self.edits.stuck(c.span.start, c.span.end, "Cannot be rewritten here".to_owned());
+                return;
+            };
+            if let Expression::StaticMemberExpression(m) = &c.callee {
+                self.handled.insert(span(m.span));
+            }
+            self.edits.place([
+                (before.span.end, k.span().start, format!(";{sep}{words}[")),
+                (k.span().end, v.span().start, "] = ".to_owned()),
+                (v.span().end, c.span.end, String::new()),
+            ]);
+        }
+    }
+
+    /// `m.name(args)` on memory `r`.
+    fn method(&mut self, c: &CallExpression, m: &StaticMemberExpression, r: &Recv) {
+        let name = m.property.name.as_str();
+        let (at, end) = span(c.span);
+        if r.mem == Mem::User {
+            if name == "keys" && !c.arguments.is_empty() {
+                self.edits.stuck(
+                    at,
+                    end,
+                    "memory.user.keys(prefix): filter bot.userMemory.keys() by the prefix".into(),
+                );
+            }
+            return;
+        }
+        if !r.mem.methods().contains(&name) {
+            return;
+        }
+        self.handled.insert(span(m.span));
+        let old = format!("{}.{name}", r.mem.old());
+        let args: Option<Vec<&Expression>> = c.arguments.iter().map(|a| a.as_expression()).collect();
+        let statement = self.statements.contains(&(at, end));
+        let plain = !m.optional && !c.optional && args.is_some();
+        let args = args.unwrap_or_default();
+        let written = self.written(r);
+        let (keyed, now) = (format!("write it with {}[key]", r.mem.now()), r.mem.now());
+        let words = |s: &mut Self, rewritten: bool| {
+            s.receivers.insert(r.core, rewritten);
+        };
+        let edits: Vec<(u32, u32, String)> = match (name, args.as_slice()) {
+            ("get", [k]) if m.optional && !c.optional => {
+                words(self, true);
+                vec![(r.end, k.span().start, "?.[".into()), (k.span().end, end, "]".into())]
+            }
+            _ if !plain && m.optional => {
+                return self.edits.stuck(at, end, format!("{}?.{name}(…): test {now} first", r.mem.old()));
+            }
+            _ if !plain => return self.edits.stuck(at, end, "Cannot be rewritten here".to_owned()),
+            ("get", [k]) => {
+                words(self, true);
+                vec![(r.end, k.span().start, "[".into()), (k.span().end, end, "]".into())]
+            }
+            ("has", [k]) => {
+                if r.mentions {
+                    return self.edits.stuck(at, end, "Cannot be rewritten here".to_owned());
+                }
+                words(self, false);
+                let (open, close) = if tight(k) { ("(", "") } else { ("((", ")") };
+                vec![(at, k.span().start, open.into()), (k.span().end, end, format!("{close} in {written})"))]
+            }
+            ("keys", []) => {
+                words(self, true);
+                vec![(r.at, r.at, "Object.keys(".into()), (r.end, end, ")".into())]
+            }
+            ("keys", [_]) => {
+                return self.edits.stuck(at, end, format!("{old}(prefix): filter Object.keys({now}) by the prefix"));
+            }
+            ("set" | "getAndSet", [k, v]) if statement => {
+                words(self, true);
+                vec![
+                    (r.end, k.span().start, "[".into()),
+                    (k.span().end, v.span().start, "] = ".into()),
+                    (v.span().end, end, String::new()),
+                ]
+            }
+            ("delete", [k]) if statement => {
+                words(self, true);
+                vec![(at, at, "delete ".into()), (r.end, k.span().start, "[".into()), (k.span().end, end, "]".into())]
+            }
+            ("clear", []) if statement => {
+                words(self, false);
+                vec![(at, end, format!("for (const key of Object.keys({written})) delete {written}[key]"))]
+            }
+            ("getAndIncrement" | "incrementAndGet", [k]) if statement && pure(k) => {
+                words(self, false);
+                let k = self.text(span(k.span()));
+                vec![(at, end, format!("{written}[{k}] = ({written}[{k}] ?? 0) + 1"))]
+            }
+            ("getAndAdd", [k, n]) if statement && pure(k) => {
+                words(self, false);
+                let k = self.text(span(k.span()));
+                let (open, close) = if tight(n) { ("", "") } else { ("(", ")") };
+                vec![
+                    (at, n.span().start, format!("{written}[{k}] = ({written}[{k}] ?? 0) + {open}")),
+                    (n.span().end, end, close.into()),
+                ]
+            }
+            ("setIfAbsent", [k, v]) if statement && pure(k) && self.listed_call(c) => {
+                words(self, false);
+                let k = self.text(span(k.span()));
+                vec![
+                    (at, v.span().start, format!("if (!({k} in {written})) {written}[{k}] = ")),
+                    (v.span().end, end, String::new()),
+                ]
+            }
+            (
+                "set" | "delete" | "clear" | "getAndSet" | "getAndIncrement" | "incrementAndGet" | "getAndAdd"
+                | "setIfAbsent" | "compareAndSet",
+                _,
+            ) if !statement => {
+                return self.edits.stuck(at, end, format!("{old}(…) answers here: {keyed}"));
+            }
+            _ => return self.edits.stuck(at, end, format!("{old}(…): {keyed}")),
+        };
+        self.edits.place(edits);
+    }
+
+    /// Whether call `c` is a statement of a list of statements.
+    fn listed_call(&self, c: &CallExpression) -> bool {
+        self.listed.contains(&c.span.start)
+    }
+
+    fn stuck(&mut self, (at, end): (u32, u32), why: impl Into<String>) {
+        self.edits.stuck(at, end, why.into());
+    }
+}
+
+impl<'a> Visit<'a> for Memories<'_, '_> {
+    fn visit_statements(&mut self, it: &oxc_allocator::Vec<'a, Statement<'a>>) {
+        for s in it {
+            if let Statement::ExpressionStatement(e) = s {
+                self.listed.insert(e.span.start);
+            }
+        }
+        walk::walk_statements(self, it);
+    }
+
+    fn visit_expression_statement(&mut self, s: &ExpressionStatement<'a>) {
+        if let Expression::CallExpression(c) = &s.expression {
+            self.statements.insert(span(c.span));
+            self.set_chain(s, c);
+        }
+        walk::walk_expression_statement(self, s);
+    }
+
+    fn visit_call_expression(&mut self, c: &CallExpression<'a>) {
+        if let Expression::StaticMemberExpression(m) = &c.callee {
+            if !self.done.contains(&span(c.span))
+                && let Some(r) = receiver(&m.object, self.own)
+            {
+                self.method(c, m, &r);
+            }
+            if matches!(&m.object, Expression::Identifier(id) if id.name == "Object")
+                && matches!(m.property.name.as_str(), "keys" | "values" | "entries")
+                && let Some(b) = c.arguments.first().and_then(|a| a.as_expression()).and_then(bot_memory)
+            {
+                self.used.insert(b);
+            }
+        }
+        walk::walk_call_expression(self, c);
+    }
+
+    fn visit_computed_member_expression(&mut self, c: &ComputedMemberExpression<'a>) {
+        if let Some(b) = bot_memory(&c.object) {
+            self.used.insert(b);
+        }
+        walk::walk_computed_member_expression(self, c);
+    }
+
+    fn visit_binary_expression(&mut self, b: &BinaryExpression<'a>) {
+        if b.operator == BinaryOperator::In
+            && let Some(m) = bot_memory(&b.right)
+        {
+            self.used.insert(m);
+        }
+        walk::walk_binary_expression(self, b);
+    }
+
+    fn visit_static_member_expression(&mut self, s: &StaticMemberExpression<'a>) {
+        let at = span(s.span);
+        if !self.own
+            && let Expression::Identifier(id) = &s.object
+            && id.name == "memory"
+        {
+            self.named.insert(id.span.start);
+            let mem = match s.property.name.as_str() {
+                "world" => Some(Mem::World),
+                "user" => Some(Mem::User),
+                "of" => Some(Mem::Peer),
+                _ => None,
+            };
+            match (mem, self.receivers.get(&at)) {
+                (Some(Mem::User), _) => self.edits.place([(at.0, at.1, Mem::User.words().to_owned())]),
+                (Some(mem), Some(true)) => self.edits.place([(at.0, at.1, mem.words().to_owned())]),
+                (Some(_), Some(false)) => {}
+                (Some(mem), None) => self.stuck(at, format!("{} used whole: use {}, an object", mem.old(), mem.now())),
+                (None, _) => self.stuck(at, "`memory` used other than as memory.world, memory.user, memory.of(name)"),
+            }
+        }
+        if let Some(r) = receiver(&s.object, self.own)
+            && r.mem != Mem::User
+        {
+            let name = s.property.name.as_str();
+            if name == "size" {
+                if s.optional {
+                    self.stuck(at, format!("{}?.size: test {} first", r.mem.old(), r.mem.now()));
+                } else {
+                    self.receivers.insert(r.core, true);
+                    self.edits.place([(r.at, r.at, "Object.keys(".to_owned()), (r.end, at.1, ").length".to_owned())]);
+                }
+            } else if r.mem.methods().contains(&name) {
+                if !self.handled.contains(&at) {
+                    self.stuck(at, format!("{}.{name} not called", r.mem.old()));
+                }
+            } else if r.mem == Mem::Bot {
+                self.used.insert(r.core);
+            }
+        }
+        if !s.optional
+            && s.property.name == "memory"
+            && matches!(&s.object, Expression::Identifier(id) if id.name == "bot")
+            && !self.receivers.contains_key(&at)
+            && !self.used.contains(&at)
+        {
+            self.stuck(at, "bot.memory used whole: an object now, not a Map");
+        }
+        walk::walk_static_member_expression(self, s);
+    }
+
+    fn visit_identifier_reference(&mut self, id: &IdentifierReference<'a>) {
+        if !self.own && id.name == "memory" && !self.named.contains(&id.span.start) {
+            self.stuck(span(id.span), "`memory` used other than as memory.world, memory.user, memory.of(name)");
+        }
+    }
+
+    fn visit_ts_type_reference(&mut self, t: &TSTypeReference<'a>) {
+        if let TSTypeName::IdentifierReference(id) = &t.type_name
+            && matches!(id.name.as_str(), "BotMemory" | "MemoryReads" | "WorldMemory" | "PeerMemory")
+        {
+            self.stuck(span(id.span), format!("The type {}: Memory now", id.name));
+        }
+        walk::walk_ts_type_reference(self, t);
+    }
+}
+
 /// A number as a script writes it, times `k`, written as a script would: exactly, in decimal.
 fn times(raw: &str, k: u32) -> Option<String> {
     let raw: String = raw.chars().filter(|&c| c != '_').collect();
@@ -488,9 +1122,39 @@ fn times(raw: &str, k: u32) -> Option<String> {
     Some(if f.is_empty() { i.to_owned() } else { format!("{i}.{f}") })
 }
 
+/// `raw`, a number as a script writes it, × `num` / `den`, rounded up to a whole number; None past 2^128.
+fn times_up(raw: &str, num: u32, den: u32) -> Option<String> {
+    let exact = times(raw, num)?;
+    if exact.contains('e') {
+        return None;
+    }
+    let (int, frac) = exact.split_once('.').unwrap_or((&exact, ""));
+    let digits: u128 = format!("{int}{frac}").parse().ok()?;
+    let below = (den as u128).checked_mul(10u128.checked_pow(frac.len() as u32)?)?;
+    Some(digits.div_ceil(below).to_string())
+}
+
 #[cfg(test)]
 mod tests {
-    use super::times;
+    use super::{times, times_up};
+
+    #[test]
+    fn a_number_written_times_a_fraction_is_rounded_up_to_a_whole_one() {
+        for (raw, want) in [
+            ("336000", "1000000"),
+            ("42000", "125000"),
+            ("168000", "500000"),
+            ("1", "3"),
+            ("250000", "744048"),
+            ("0.5", "2"),
+            ("1e3", "2977"),
+            ("0x10", "48"),
+            ("0", "0"),
+        ] {
+            assert_eq!(times_up(raw, 1_000_000, 336_000).as_deref(), Some(want), "{raw}");
+        }
+        assert_eq!(times_up("1e40", 1_000_000, 336_000), None);
+    }
 
     #[test]
     fn a_number_written_times_k_is_exact() {

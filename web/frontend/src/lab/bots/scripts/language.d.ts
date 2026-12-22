@@ -7,9 +7,9 @@
 // It narrows as TypeScript narrows it: `best == undefined`,
 // `best === undefined`, `best != undefined`, `best !== undefined`, `!best`,
 // `if (best)`, `best ? … : …`, `best!`. A function may return one, typed
-// `T | undefined`, with `return undefined`. `best?.distance` and `best?.at(0)`
-// read undefined where `best` is, and go on where it is not; `?.[i]` is written
-// `?.at(i)`.
+// `T | undefined`, with `return undefined`. `best?.distance`, `best?.at(0)` and
+// `best?.[i]` read undefined where `best` is, and go on where it is not. A
+// function or method is never undefined, so there is no `?.()`.
 //
 // `??` goes on past what is not there, a value's undefined or an action's
 // done(): `best ?? other` is `other` where `best` is undefined,
@@ -22,103 +22,122 @@
 // to it, `a.push(x)`, `a[i] = x`, `s.add(x)`, is seen through every variable
 // and list that holds it, this tick and the next.
 //
-// @cost A step is 14 mCPU: a value read, an operation, a call, a statement, a
+// An object, `{x: 1, name: "tree"}`, is one too: its fields read and written
+// as JavaScript's, `o.x`, `o[key]`, `o.x = 2`, `delete o.x`, `"x" in o`,
+// `{...o, y: 3}`, and listed in JavaScript's order by `Object.keys(o)`,
+// `Object.values(o)` and `Object.entries(o)`. A key is a text, or a number as
+// its text. It holds values, no methods, getters or setters, and has no
+// prototype: a field is never one of every JavaScript object's own
+// (`toString`, `constructor`, `__proto__`), and `for…of` goes through
+// `Object.entries(o)`, not `o`.
+//
+// @cost A step is 42 CPU: a value read, an operation, a call, a statement, a
 //   loop's turn. A member's line is what it costs beside the steps of what it is
 //   read on and of its arguments, and names the extras that apply:
-//   - text: +14 mCPU per 32 characters of text written (a template, `+`, a
-//     note), compared (the shorter of two) or kept; a number written with a
-//     fraction, +560 mCPU; a list written, +14 mCPU per item.
-//   - first change: a list made this tick, as it is first changed: +14 mCPU per
+//   - text: +42 CPU per 32 characters of text written (a template, `+`, a
+//     note), compared (the shorter of two) or kept; a whole number written, +84
+//     CPU, one with a fraction, +1,680 CPU; a list written, +42 CPU per item.
+//   - first change: a list made this tick, as it is first changed: +42 CPU per
 //     item.
-//   - kept change: a list, Set or Map from an earlier tick, changed: +14 mCPU.
+//   - kept change: a list, Set or Map from an earlier tick, changed: +105 CPU.
+//   - object: `{…}`, +252 CPU, and each field as it is added. While it has a
+//     shape, 32 fields at most none of which was deleted or added by a computed
+//     key, a field the code names (`o.x`) is read for +42 CPU, written for +84
+//     and added for +336; else, and by a computed key (`o[k]`), with `in` and
+//     `delete`, a field is a Map's key: +126 CPU found, +210 CPU added, and +42
+//     CPU per 16 characters of the key. Giving up its shape, +168 CPU per place
+//     of the index it takes.
 //   - keeping: what a top-level variable, or a list, Set or Map kept, comes to
-//     hold: its text as text; a list, Set or Map kept for the first time, +56
-//     mCPU and +14 mCPU per item (a Map's entry, 28), once however many hold
-//     it.
+//     hold: its text as text; a list, Set or Map kept for the first time, +294
+//     CPU and +42 CPU per item (a Map's entry, 84), once however many hold it.
 
 interface String {
-    /** @cost 14 mCPU, +14 mCPU per 32 characters */
+    /** @cost 84 CPU, +42 CPU per 32 characters */
     readonly length: number;
-    /** @cost 14 mCPU, +14 mCPU per 8 characters of both texts */
+    /**
+     * @cost 84 CPU, +42 CPU per 8 characters of the text and per 4 of what it
+     * seeks
+     */
     includes(text: string): boolean;
     /**
      * Where `text` first is; -1 when it is not.
-     * @cost 14 mCPU, +14 mCPU per 8 characters of both texts
+     * @cost 84 CPU, +42 CPU per 8 characters of the text and per 4 of what it
+     * seeks
      */
     indexOf(text: string): number;
 }
 
 interface ReadonlyArray<T> {
-    /** @cost 14 mCPU */
+    /** @cost 42 CPU */
     readonly length: number;
     /**
      * The item at `index`; from the end when negative.
-     * @cost 14 mCPU
+     * @cost 42 CPU
      */
     at(index: number): T | undefined;
     /**
-     * @cost 14 mCPU, +14 mCPU per 4 items; seeking a text, that times 1 + its
+     * @cost 42 CPU, +42 CPU per 4 items; seeking a text, that times 1 + its
      * characters / 8
      */
     includes(item: T): boolean;
     /**
      * Where `item` first is; -1 when it is not.
-     * @cost 14 mCPU, +14 mCPU per 4 items; seeking a text, that times 1 + its
+     * @cost 42 CPU, +42 CPU per 4 items; seeking a text, that times 1 + its
      * characters / 8
      */
     indexOf(item: T): number;
-    /** @cost 14 mCPU */
+    /** @cost 42 CPU */
     readonly [n: number]: T;
-    /** @cost 14 mCPU per item, a for…of's turn or a spread's */
+    /** @cost 42 CPU per item, a for…of's turn or a spread's */
     [Symbol.iterator](): IterableIterator<T>;
 }
 interface Array<T> {
-    /** @cost 14 mCPU */
+    /** @cost 42 CPU */
     readonly length: number;
     /**
      * The item at `index`; from the end when negative.
-     * @cost 14 mCPU
+     * @cost 42 CPU
      */
     at(index: number): T | undefined;
     /**
-     * @cost 14 mCPU, +14 mCPU per 4 items; seeking a text, that times 1 + its
+     * @cost 42 CPU, +42 CPU per 4 items; seeking a text, that times 1 + its
      * characters / 8
      */
     includes(item: T): boolean;
     /**
      * Where `item` first is; -1 when it is not.
-     * @cost 14 mCPU, +14 mCPU per 4 items; seeking a text, that times 1 + its
+     * @cost 42 CPU, +42 CPU per 4 items; seeking a text, that times 1 + its
      * characters / 8
      */
     indexOf(item: T): number;
     /**
      * Its new length.
-     * @cost 14 mCPU, +14 mCPU per item given; extras: first change, kept
-     * change, keeping
+     * @cost 42 CPU, +42 CPU per item given; extras: first change, kept change,
+     * keeping
      */
     push(...items: T[]): number;
     /**
      * Its last item, taken off; undefined when it has none.
-     * @cost 14 mCPU; extras: first change, kept change
+     * @cost 42 CPU; extras: first change, kept change
      */
     pop(): T | undefined;
     /**
      * Its first item, taken off; undefined when it has none.
-     * @cost 14 mCPU; extras: first change, kept change
+     * @cost 42 CPU; extras: first change, kept change
      */
     shift(): T | undefined;
     /**
      * Its new length.
-     * @cost 14 mCPU, +14 mCPU per item given; extras: first change, kept
-     * change, keeping
+     * @cost 42 CPU, +42 CPU per item given; extras: first change, kept change,
+     * keeping
      */
     unshift(...items: T[]): number;
     /**
-     * @cost 14 mCPU; written (`a[i] = x`), +14 mCPU per item it adds past the
+     * @cost 42 CPU; written (`a[i] = x`), +42 CPU per item it adds past the
      * end; extras: first change, kept change, keeping
      */
     [n: number]: T;
-    /** @cost 14 mCPU per item, a for…of's turn or a spread's */
+    /** @cost 42 CPU per item, a for…of's turn or a spread's */
     [Symbol.iterator](): IterableIterator<T>;
 }
 
@@ -130,107 +149,106 @@ interface Array<T> {
 // index grows. A for…of goes on to the entries added as it goes, and past those
 // deleted, as JavaScript's does. Hand the game a list, `[...s]`, not a Set.
 interface ReadonlySet<T> {
-    /** @cost 14 mCPU */
+    /** @cost 42 CPU */
     readonly size: number;
-    /** @cost 56 mCPU, +14 mCPU per 16 characters of a text key */
+    /** @cost 168 CPU, +42 CPU per 16 characters of a text key */
     has(value: T): boolean;
     /**
      * Its keys, in order: for `for…of` and `[...s.keys()]`.
-     * @cost 14 mCPU, +14 mCPU per entry
+     * @cost 42 CPU, +42 CPU per entry
      */
     keys(): IterableIterator<T>;
     /**
      * Its keys, in order, as for a Map its values.
-     * @cost 14 mCPU, +14 mCPU per entry
+     * @cost 42 CPU, +42 CPU per entry
      */
     values(): IterableIterator<T>;
     /**
      * Each key twice, `[key, key]`, as a Map's entries are.
-     * @cost 14 mCPU, +42 mCPU per entry
+     * @cost 42 CPU, +168 CPU per entry
      */
     entries(): IterableIterator<[T, T]>;
-    /** @cost 14 mCPU per entry, a for…of's turn or a spread's */
+    /** @cost 42 CPU per entry, a for…of's turn or a spread's */
     [Symbol.iterator](): IterableIterator<T>;
 }
 interface Set<T> extends ReadonlySet<T> {
     /**
-     * @cost 84 mCPU, +14 mCPU per 16 characters of a text key; for a key not
+     * @cost 252 CPU, +42 CPU per 16 characters of a text key; for a key not
      * there, extras: kept change, keeping; and now and then, as its index
-     * grows, +28 mCPU per entry and per one deleted since it last grew, and +14
-     * mCPU per 16 characters of each text key; on one kept from an earlier
-     * tick, +14 mCPU more per entry and per one deleted, as it is copied to
-     * undo
+     * grows, +168 CPU per entry and per one deleted since it last grew, and +42
+     * CPU per 16 characters of each text key; on one kept from an earlier tick,
+     * +42 CPU more per entry and per one deleted, as it is copied to undo
      */
     add(value: T): this;
     /**
      * Whether it was there.
-     * @cost 56 mCPU, +14 mCPU per 16 characters of a text key; where it was
+     * @cost 168 CPU, +42 CPU per 16 characters of a text key; where it was
      * there, extras: kept change; and now and then, as the deleted outnumber
-     * the entries, +14 mCPU per entry and per one deleted, and +14 mCPU per 16
-     * characters of each text key; on one kept from an earlier tick, +14 mCPU
+     * the entries, +42 CPU per entry and per one deleted, and +42 CPU per 16
+     * characters of each text key; on one kept from an earlier tick, +42 CPU
      * more per entry and per one deleted, as it is copied to undo; while a
      * for…of goes through it, that for…of pays this as it ends
      */
     delete(value: T): boolean;
     /**
-     * @cost 28 mCPU, +14 mCPU per entry and per one deleted since it last grew;
+     * @cost 84 CPU, +42 CPU per entry and per one deleted since it last grew;
      * extras: kept change
      */
     clear(): void;
 }
 interface SetConstructor {
     /**
-     * @cost 14 mCPU, +28 mCPU per entry given, +14 mCPU per 16 characters of a
-     * text key; given a Map, +28 mCPU more per entry, as its pair is made
+     * @cost 42 CPU, +84 CPU per entry given, +42 CPU per 16 characters of a
+     * text key; given a Map, +126 CPU more per entry, as its pair is made
      */
     new <T>(items?: Iterable<T>): Set<T>;
 }
 declare var Set: SetConstructor;
 
 interface ReadonlyMap<K, V> {
-    /** @cost 14 mCPU */
+    /** @cost 42 CPU */
     readonly size: number;
-    /** @cost 56 mCPU, +14 mCPU per 16 characters of a text key */
+    /** @cost 168 CPU, +42 CPU per 16 characters of a text key */
     has(key: K): boolean;
     /**
      * The key's value; undefined when it has none.
-     * @cost 56 mCPU, +14 mCPU per 16 characters of a text key
+     * @cost 168 CPU, +42 CPU per 16 characters of a text key
      */
     get(key: K): V | undefined;
-    /** @cost 14 mCPU, +14 mCPU per entry */
+    /** @cost 42 CPU, +42 CPU per entry */
     keys(): IterableIterator<K>;
-    /** @cost 14 mCPU, +14 mCPU per entry */
+    /** @cost 42 CPU, +42 CPU per entry */
     values(): IterableIterator<V>;
-    /** @cost 14 mCPU, +42 mCPU per entry */
+    /** @cost 42 CPU, +168 CPU per entry */
     entries(): IterableIterator<[K, V]>;
     /**
      * Each entry as `[key, value]`.
-     * @cost 42 mCPU per entry, a for…of's turn or a spread's, as its pair is
+     * @cost 168 CPU per entry, a for…of's turn or a spread's, as its pair is
      * made
      */
     [Symbol.iterator](): IterableIterator<[K, V]>;
 }
 interface Map<K, V> extends ReadonlyMap<K, V> {
     /**
-     * @cost 84 mCPU, +14 mCPU per 16 characters of a text key; extras: kept
-     * change, keeping; for a new key, now and then, as its index grows, +28
-     * mCPU per entry and per one deleted since it last grew, and +14 mCPU per
-     * 16 characters of each text key; on one kept from an earlier tick, +14
-     * mCPU more per entry and per one deleted, as it is copied to undo
+     * @cost 252 CPU, +42 CPU per 16 characters of a text key; extras: kept
+     * change, keeping; for a new key, now and then, as its index grows, +168
+     * CPU per entry and per one deleted since it last grew, and +42 CPU per 16
+     * characters of each text key; on one kept from an earlier tick, +42 CPU
+     * more per entry and per one deleted, as it is copied to undo
      */
     set(key: K, value: V): this;
     /**
      * Whether it was there.
-     * @cost 56 mCPU, +14 mCPU per 16 characters of a text key; where it was
+     * @cost 168 CPU, +42 CPU per 16 characters of a text key; where it was
      * there, extras: kept change; and now and then, as the deleted outnumber
-     * the entries, +14 mCPU per entry and per one deleted, and +14 mCPU per 16
-     * characters of each text key; on one kept from an earlier tick, +14 mCPU
+     * the entries, +42 CPU per entry and per one deleted, and +42 CPU per 16
+     * characters of each text key; on one kept from an earlier tick, +42 CPU
      * more per entry and per one deleted, as it is copied to undo; while a
      * for…of goes through it, that for…of pays this as it ends
      */
     delete(key: K): boolean;
     /**
-     * @cost 28 mCPU, +14 mCPU per entry and per one deleted since it last grew;
+     * @cost 84 CPU, +42 CPU per entry and per one deleted since it last grew;
      * extras: kept change
      */
     clear(): void;
@@ -238,48 +256,77 @@ interface Map<K, V> extends ReadonlyMap<K, V> {
 interface MapConstructor {
     /**
      * Of `[key, value]` lists: a key given twice keeps its first place and its last value.
-     * @cost 14 mCPU, +28 mCPU per entry given, +14 mCPU per 16 characters of a
+     * @cost 42 CPU, +84 CPU per entry given, +42 CPU per 16 characters of a
      * text key
      */
     new <K, V>(entries?: Iterable<readonly [K, V]>): Map<K, V>;
 }
 declare var Map: MapConstructor;
 
-/** @cost 14 mCPU */
+/** @cost 42 CPU */
 declare const Infinity: number;
 
 interface Math {
     /**
      * The smallest of the numbers.
-     * @cost 14 mCPU
+     * @cost 42 CPU
      */
     min(...values: number[]): number;
     /**
      * The largest of the numbers.
-     * @cost 14 mCPU
+     * @cost 42 CPU
      */
     max(...values: number[]): number;
-    /** @cost 14 mCPU */
+    /** @cost 42 CPU */
     abs(x: number): number;
     /**
      * Rounded down.
-     * @cost 14 mCPU
+     * @cost 42 CPU
      */
     floor(x: number): number;
     /**
      * Rounded up.
-     * @cost 14 mCPU
+     * @cost 42 CPU
      */
     ceil(x: number): number;
     /**
      * Rounded to the nearest whole number.
-     * @cost 14 mCPU
+     * @cost 42 CPU
      */
     round(x: number): number;
-    /** @cost 14 mCPU */
+    /** @cost 42 CPU */
     sqrt(x: number): number;
 }
 declare const Math: Math;
+
+interface ObjectConstructor {
+    /**
+     * Its fields' names: those that are whole numbers first, by number, then the rest in the order they were added.
+     * @cost 42 CPU, +42 CPU per field; where a field's name is a whole number,
+     * +42 CPU per field times the bits of their count, as they are sorted
+     */
+    keys(o: object): string[];
+    /**
+     * Its fields' values, in `keys`' order.
+     * @cost 42 CPU, +42 CPU per field; where a field's name is a whole number,
+     * +42 CPU per field times the bits of their count, as they are sorted
+     */
+    values<T>(o: {readonly [field: string]: T}): T[];
+    /**
+     * Its fields as `[name, value]` lists, in `keys`' order.
+     * @cost 42 CPU, +168 CPU per field; where a field's name is a whole number,
+     * +42 CPU per field times the bits of their count, as they are sorted
+     */
+    entries<T>(o: {readonly [field: string]: T}): [string, T][];
+    /**
+     * The fields of each of `from` set in `o`, in order, each in `keys`' order: `o`.
+     * @cost 42 CPU, +42 CPU per field copied, and each set as `o[k] = v` sets
+     * it, named where the object it is copied from has a shape; extras: object,
+     * kept change, keeping
+     */
+    assign<T extends object>(o: T, ...from: (object | null | undefined)[]): T;
+}
+declare const Object: ObjectConstructor;
 
 // TypeScript needs these to check a script; no script calls them.
 

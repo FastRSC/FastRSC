@@ -88,14 +88,125 @@ fn a_script_a_migration_cannot_rewrite_is_left_as_it_is_and_named() {
     assert_eq!(migrate("x", API_VERSION + 1).expect_err("later").message, "Written for a later API");
 }
 
+/// `text` through the memory migration alone, at its version.
+fn memories(text: &str) -> Result<String, String> {
+    let v = MIGRATIONS.iter().position(|m| m.covers.contains(&"BotMemory.get")).expect("the memory migration") as u32;
+    match apply(&MIGRATIONS[v as usize], text, v) {
+        Ok((out, _)) => Ok(out),
+        Err(e) => {
+            let units: Vec<u16> = text.encode_utf16().collect();
+            Err(format!("{}: {}", String::from_utf16_lossy(&units[e.at as usize..e.end as usize]), e.message))
+        }
+    }
+}
+
+#[test]
+fn a_memory_is_read_and_written_as_an_object() {
+    for (old, new) in [
+        ("x = bot.memory.get(k);", "x = bot.memory[k];"),
+        ("x = (bot.memory).get<number>(k);", "x = (bot.memory)[k];"),
+        ("x = !bot.memory.has(a || b);", "x = !((a || b) in bot.memory);"),
+        (
+            "x = bot.memory.keys(); y = bot.memory.size;",
+            "x = Object.keys(bot.memory); y = Object.keys(bot.memory).length;",
+        ),
+        ("bot.memory.set(k, bot.memory.get(j));", "bot.memory[k] = bot.memory[j];"),
+        ("if (a) bot.memory.delete(k);", "if (a) delete bot.memory[k];"),
+        ("bot.memory.clear();", "for (const key of Object.keys(bot.memory)) delete bot.memory[key];"),
+        (
+            "{\n  bot.memory.set(a, 1).set(b, 2).set(c, 3);\n}",
+            "{\n  bot.memory[a] = 1;\n  bot.memory[b] = 2;\n  bot.memory[c] = 3;\n}",
+        ),
+        (
+            "x = memory.world.get(k) ?? memory.world.size;",
+            "x = bot.worldMemory[k] ?? Object.keys(bot.worldMemory).length;",
+        ),
+        ("memory.world.getAndSet(k, v);", "bot.worldMemory[k] = v;"),
+        ("memory.world.incrementAndGet(`n${i}`);", "bot.worldMemory[`n${i}`] = (bot.worldMemory[`n${i}`] ?? 0) + 1;"),
+        ("memory.world.getAndAdd(k, n);", "bot.worldMemory[k] = (bot.worldMemory[k] ?? 0) + n;"),
+        ("x = memory.of(n)!.get(k);", "x = bot.botMemory(n)![k];"),
+        ("x = memory.of(\"a\")!.size;", "x = Object.keys(bot.botMemory(\"a\")!).length;"),
+        ("const u = memory.user; u.getAndAdd(k, 1);", "const u = bot.userMemory; u.getAndAdd(k, 1);"),
+        ("x = memory.user.keys().length;", "x = bot.userMemory.keys().length;"),
+        // A script's own `memory` is none of these.
+        ("const memory = new Map(); memory.set(k, 1);", "const memory = new Map(); memory.set(k, 1);"),
+    ] {
+        assert_eq!(memories(old).as_deref(), Ok(new), "{old}");
+        assert_eq!(memories(new).as_deref(), Ok(new), "{new}: again");
+    }
+}
+
+#[test]
+fn a_memory_method_whose_answer_the_object_has_not_is_stuck() {
+    for (text, at, why) in [
+        (
+            "x = bot.memory.set(k, 1);",
+            "bot.memory.set(k, 1)",
+            "bot.memory.set(…) answers here: write it with bot.memory[key]",
+        ),
+        (
+            "if (bot.memory.delete(k)) f();",
+            "bot.memory.delete(k)",
+            "bot.memory.delete(…) answers here: write it with bot.memory[key]",
+        ),
+        (
+            "x = memory.world.getAndIncrement(k);",
+            "memory.world.getAndIncrement(k)",
+            "memory.world.getAndIncrement(…) answers here: write it with bot.worldMemory[key]",
+        ),
+        (
+            "memory.world.getAndIncrement(f());",
+            "memory.world.getAndIncrement(f())",
+            "memory.world.getAndIncrement(…): write it with bot.worldMemory[key]",
+        ),
+        (
+            "memory.world.compareAndSet(k, 1, 2);",
+            "memory.world.compareAndSet(k, 1, 2)",
+            "memory.world.compareAndSet(…): write it with bot.worldMemory[key]",
+        ),
+        (
+            "if (a) memory.world.setIfAbsent(k, 1); else b();",
+            "memory.world.setIfAbsent(k, 1)",
+            "memory.world.setIfAbsent(…): write it with bot.worldMemory[key]",
+        ),
+        (
+            "if (a) bot.memory.set(a, 1).set(b, 2);",
+            "bot.memory.set(a, 1).set(b, 2);",
+            "bot.memory.set(…).set(…) outside a block",
+        ),
+        (
+            "x = bot.memory.keys(\"k\");",
+            "bot.memory.keys(\"k\")",
+            "bot.memory.keys(prefix): filter Object.keys(bot.memory) by the prefix",
+        ),
+        (
+            "x = memory.user.keys(\"k\");",
+            "memory.user.keys(\"k\")",
+            "memory.user.keys(prefix): filter bot.userMemory.keys() by the prefix",
+        ),
+        ("x = memory.of(n)?.has(k);", "memory.of(n)?.has(k)", "memory.of(…)?.has(…): test bot.botMemory(name) first"),
+        ("x = memory.of(n).get?.(k);", "memory.of(n).get?.(k)", "Cannot be rewritten here"),
+        ("x = memory.of(n)?.size;", "memory.of(n)?.size", "memory.of(…)?.size: test bot.botMemory(name) first"),
+        ("const p = memory.of(n);", "memory.of", "memory.of(…) used whole: use bot.botMemory(name), an object"),
+        ("f(memory.world);", "memory.world", "memory.world used whole: use bot.worldMemory, an object"),
+        ("const m = bot.memory;", "bot.memory", "bot.memory used whole: an object now, not a Map"),
+        ("const g = bot.memory.get;", "bot.memory.get", "bot.memory.get not called"),
+        ("const m = memory;", "memory", "`memory` used other than as memory.world, memory.user, memory.of(name)"),
+        ("let m: WorldMemory;", "WorldMemory", "The type WorldMemory: Memory now"),
+    ] {
+        assert_eq!(memories(text), Err(format!("{at}: {why}")), "{text}");
+    }
+}
+
 #[test]
 fn a_script_with_nothing_to_rewrite_is_as_it_was() {
     let text = "export function onTick() {\n    return bot.sceneryAt(1, 2) && bot.npc(3);\n}\n";
     assert_eq!(migrate(text, 0), Ok(Migrated { text: text.to_owned(), changes: Vec::new() }));
 }
 
-/// The repo's scripts and the library are written against the latest version: no migration has anything left to change
-/// in them.
+/// The repo's scripts and the library are written against the latest version, which they record by being in the repo:
+/// no migration has anything left to change in them. One that rescales numbers is not asked, as it rescales a script of
+/// the latest version too, which its version keeps it from.
 #[test]
 fn the_repos_scripts_and_library_are_at_the_latest_version() {
     let mut checked = 0;
@@ -106,8 +217,10 @@ fn the_repos_scripts_and_library_are_at_the_latest_version() {
             continue;
         }
         let text = read(&p);
-        let m = migrate(&text, 0).unwrap_or_else(|e| panic!("{name}: {e:?}"));
-        assert_eq!(m.changes, Vec::new(), "{name}: cargo run --example migrate -- 0 <its path>");
+        for (v, m) in MIGRATIONS.iter().enumerate().filter(|(_, m)| !m.rescales) {
+            let (_, n) = apply(m, &text, v as u32).unwrap_or_else(|e| panic!("{name}: {e:?}"));
+            assert_eq!(n, 0, "{name}: {} (cargo run --example migrate -- {v} <its path>)", m.note);
+        }
         checked += 1;
     }
     assert!(checked > 1, "the scripts");

@@ -30,12 +30,15 @@ public final class SessionTokenRows {
     private static final String ONE_NOW = "(SELECT " + NOW_MS + " AS ms) n";
 
     /**
-     * A scalar subquery, true where the token whose SHA-256 is its one parameter opens the account {@code a} (of {@link
+     * A scalar subquery, true where the token whose SHA-256 is its first parameter opens the account {@code a} (of {@link
      * CharacterRows#ACCOUNTS}) in the realm of the character {@code c} now, null otherwise: of the account or of none (a
-     * launcher's or a runner's, every account), still its user's, of that realm or every realm, not expired.
+     * launcher's or a runner's, every account), still its user's, of that realm or every realm, not expired, and a hosted
+     * bot's token where its second parameter is true, a hosted seat's login, and any other kind where it is false
+     * (D-hosted-engine).
      */
     static final String OPENS = "(SELECT true FROM session_tokens t WHERE t.token_hash = ? AND (t.account_id = a.id OR t.account_id IS NULL)"
-            + " AND t.user_id = a.user_id AND (t.realm IS NULL OR t.realm = c.realm) AND t.expires_ms > " + NOW_MS + ")";
+            + " AND t.user_id = a.user_id AND (t.realm IS NULL OR t.realm = c.realm) AND t.expires_ms > " + NOW_MS
+            + " AND (t.kind = 'hosted') = ?)";
 
     private static final SecureRandom RANDOM = new SecureRandom();
 
@@ -64,6 +67,25 @@ public final class SessionTokenRows {
             p.executeUpdate();
         }
         return token;
+    }
+
+    /**
+     * Keeps {@code token} as a hosted bot's (docs/hosted-engine.md): it opens the character of the account named
+     * {@code username} on {@code realm} to a seat of the hosted engine's link alone, for {@code unusedMs} unused and
+     * {@code idleMs} past each use. False for no such account. A deliberate deviation (design §2, D-hosted-engine).
+     */
+    public static boolean keepHosted(Connection c, String username, short realm, String token, long unusedMs, long idleMs)
+            throws SQLException {
+        try (PreparedStatement p = c.prepareStatement("INSERT INTO session_tokens (token_hash, kind, account_id, user_id, realm,"
+                + " created_ms, expires_ms, idle_ms) SELECT ?, 'hosted', a.id, a.user_id, ?, n.ms, n.ms + ?, ? FROM accounts a, "
+                + ONE_NOW + " WHERE lower(a.username) = lower(?)")) {
+            p.setBytes(1, SessionTokens.digest(token));
+            p.setShort(2, realm);
+            p.setLong(3, unusedMs);
+            p.setLong(4, idleMs);
+            p.setString(5, username);
+            return p.executeUpdate() == 1;
+        }
     }
 
     /**
@@ -223,7 +245,7 @@ public final class SessionTokenRows {
      */
     public static SessionTokens.Kind kind(Connection c, byte[] hash) throws SQLException {
         try (PreparedStatement p = c.prepareStatement("SELECT t.kind = 'browser' AND t.website_session IS NOT NULL FROM session_tokens t"
-                + " WHERE t.token_hash = ? AND (t.expires_ms > " + NOW_MS + " OR " + IN_USE + ")")) {
+                + " WHERE t.token_hash = ? AND t.kind <> 'hosted' AND (t.expires_ms > " + NOW_MS + " OR " + IN_USE + ")")) {
             p.setBytes(1, hash);
             try (java.sql.ResultSet rs = p.executeQuery()) {
                 return !rs.next() ? SessionTokens.Kind.NONE : rs.getBoolean(1) ? SessionTokens.Kind.BROWSER : SessionTokens.Kind.SESSION;

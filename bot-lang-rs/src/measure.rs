@@ -38,9 +38,22 @@ pub const TESTED: u16 = 1404;
 /// The host's other answers: `aside`, `said`, `remaining`, `shared`, `peer_memory`, `read_shared`, `ticks_compared`.
 pub const HOST_OTHER: u16 = 1405;
 
-const STMTS: [&str; 12] =
-    ["Let", "SetLocal", "SetGlobal", "SetItem", "Expr", "If", "While", "For", "Switch", "Break", "Continue", "Return"];
-const EXPRS: [&str; 31] = [
+const STMTS: [&str; 13] = [
+    "Let",
+    "SetLocal",
+    "SetGlobal",
+    "SetItem",
+    "Expr",
+    "If",
+    "While",
+    "For",
+    "Switch",
+    "Break",
+    "Continue",
+    "Return",
+    "SetField",
+];
+const EXPRS: [&str; 34] = [
     "Undef",
     "Memory",
     "Num",
@@ -71,7 +84,10 @@ const EXPRS: [&str; 31] = [
     "DefOf",
     "Math",
     "Index",
-    "?",
+    "Object",
+    "Field",
+    "Delete",
+    "In",
 ];
 
 /// The kind `k` names, as a report shows it.
@@ -86,8 +102,8 @@ pub fn name(k: u16) -> String {
         TESTING => "host testing".into(),
         TESTED => "host tested".into(),
         HOST_OTHER => "host other".into(),
-        _ if (STMT..STMT + 12).contains(&k) => format!("S::{}", STMTS[(k - STMT) as usize]),
-        _ if (EXPR..EXPR + 31).contains(&k) => format!("X::{}", EXPRS[(k - EXPR) as usize]),
+        _ if (STMT..STMT + 13).contains(&k) => format!("S::{}", STMTS[(k - STMT) as usize]),
+        _ if (EXPR..EXPR + 34).contains(&k) => format!("X::{}", EXPRS[(k - EXPR) as usize]),
         _ if (MEMBER..BOT).contains(&k) => format!("X::Member .{}", name_of(k - MEMBER)),
         _ if (BOT..MATH).contains(&k) => format!("X::Bot bot.{}", name_of(k - BOT)),
         _ if (MATH..CMP).contains(&k) => {
@@ -132,6 +148,7 @@ pub(crate) fn stmt(s: &S) -> u16 {
         S::Break => 9,
         S::Continue => 10,
         S::Return(_) => 11,
+        S::SetField { .. } => 12,
     }
 }
 
@@ -175,6 +192,10 @@ pub(crate) fn expr(x: &X) -> u16 {
         X::Def { .. } => EXPR + 26,
         X::DefOf { .. } => EXPR + 27,
         X::Index { .. } => EXPR + 29,
+        X::Object { .. } => EXPR + 30,
+        X::Field { .. } => EXPR + 31,
+        X::Delete { .. } => EXPR + 32,
+        X::In { .. } => EXPR + 33,
     }
 }
 

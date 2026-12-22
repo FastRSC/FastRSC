@@ -96,6 +96,8 @@ public final class PlayerTick {
 
     /** Closes the player's connection, the server's side of {@code connectionClosed}. */
     public java.util.function.Consumer<Player> dropConnection = p -> {};
+    /** Closes a hosted player's seat, telling its engine why (EngineFrames' {@code CLOSED_*}). D-hosted-engine. */
+    public java.util.function.ObjIntConsumer<Player> dropHosted = (p, code) -> {};
 
     /** {@code Server.FAILED_TICKS_BEFORE_KICK} (Server.java:668). */
     private static final int FAILED_TICKS_BEFORE_KICK = 3;
@@ -113,6 +115,26 @@ public final class PlayerTick {
                     // Contained, the packet's action alone fails, as a plugin's does (PluginHandler.java:254-272); the
                     // packets behind it are handled.
                     world.notBuilt.contain(e, fastrsc.server.NotBuilt.who(p), "packet " + f.opcode());
+                } catch (fastrsc.server.protocol.MalformedPacket e) {
+                    if (!(p.attached.isEmpty() ? p.hosted : f.hosted())) {
+                        throw e;
+                    }
+                    if (!p.attached.isEmpty()) {
+                        // A seat beside another session closes alone, its commands still queued dropped, and the
+                        // character plays on: a deliberate deviation (design §2, D-attach).
+                        world.log("A malformed command from hosted player " + p.username + ", its seat closed: " + e.getMessage());
+                        p.incoming.removeIf(Frame::hosted);
+                        dropHosted.accept(p, fastrsc.server.net.EngineFrames.CLOSED_MALFORMED);
+                        continue;
+                    }
+                    // A hosted command the server cannot read closes its seat alone, the rest of its queue dropped, and
+                    // the player leaves as a lost connection does, a deliberate deviation (design §2, D-hosted-engine).
+                    world.log("A malformed command from hosted player " + p.username + ", its seat closed: " + e.getMessage());
+                    p.connectionClosed = true;
+                    p.incoming.clear();
+                    dropHosted.accept(p, fastrsc.server.net.EngineFrames.CLOSED_MALFORMED);
+                    p.unregister(Player.Force.WAIT_UNTIL_COMBAT_ENDS, fastrsc.server.persist.LoginHistory.End.ERROR, "malformed command");
+                    break;
                 }
             }
         }
@@ -309,10 +331,18 @@ public final class PlayerTick {
             world.sceneryMorphReset.accept(p);
         }
         p.out.discard();
+        for (Player.Attached a : p.attached) {
+            a.out.discard();
+        }
         p.send(new fastrsc.server.protocol.Outbound.LogoutConfirm());
         // The confirm is written alone and the channel closed behind it (ActionSender.java:1130-1153), so
-        // what the resets queue for this player is never written, nor ISAAC-encoded.
+        // what the resets queue for this player is never written, nor ISAAC-encoded. Every session of the character is
+        // sent its confirm and closed, a deliberate deviation (design §2, D-attach).
         byte[] confirm = p.out.take();
+        byte[][] confirms = new byte[p.attached.size()][];
+        for (int i = 0; i < confirms.length; i++) {
+            confirms[i] = p.attached.get(i).out.take();
+        }
         actions.resetAll(p);
         // A player unregistered in a fight, by force or with a menu open, has the fight ended, its opponent's side too
         // (Player.java:2730-2733).
@@ -321,6 +351,10 @@ public final class PlayerTick {
         }
         p.out.discard();
         p.out.raw(confirm);
+        for (int i = 0; i < confirms.length; i++) {
+            p.attached.get(i).out.discard();
+            p.attached.get(i).out.raw(confirms[i]);
+        }
         // The last opponent is forgotten, and its own last opponent if that is this account (Player.java:2735-2740;
         // Player.equals, :1032-1038). An NPC the player left before that one keeps the account, which its roam knows
         // again after a relogin (NpcBehavior.java:119).

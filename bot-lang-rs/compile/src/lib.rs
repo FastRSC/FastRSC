@@ -3,8 +3,7 @@
 //! import each other. tests/snapshot.json holds what it gives for a curated set of programs.
 //!
 //! It is a crate of its own so that the runtime, which a server loads compiled scripts into, needs no parser. It
-//! builds for wasm32 as it is, for the lab's pages (src/wasm.rs), where the one module is the runtime too, with its
-//! own exports (bot_lang's page.rs): the lab runs its bots' scripts on it.
+//! builds for wasm32 as it is, for the lab's pages (src/wasm.rs).
 
 mod api;
 mod compiler;
@@ -20,9 +19,6 @@ mod wasm;
 
 use crate::ir::{Fn, Global, Json};
 pub use crate::modules::{Files, LIBRARY, LIBRARY_SOURCE, is_runnable};
-/// The runtime's exports, in the lab's module with the compiler's.
-#[cfg(target_arch = "wasm32")]
-pub use bot_lang::page;
 
 /// An error at a span of a file, in UTF-16 code units.
 #[derive(Clone, Debug, PartialEq, Eq)]

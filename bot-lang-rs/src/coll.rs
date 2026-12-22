@@ -1,4 +1,4 @@
-//! Sets and Maps: objects with a home (obj.rs), each equal only to itself. Its entries keep the order their keys were
+//! Sets, Maps and a script's objects (`{a: 1}`): objects with a home (obj.rs), each equal only to itself. Its entries keep the order their keys were
 //! first added in. Two keys are one where JavaScript's SameValueZero says so (`same` with `zero`): numbers by value,
 //! NaN one key and the zeros one, texts by their content, defs by kind and id, Ticks by their tick, and lists, things
 //! seen, commands, Sets and Maps each by itself.
@@ -12,11 +12,17 @@
 //! drawn from the system's randomness where there is one (`state`): a script can neither choose keys whose hashes
 //! collide nor learn which did, since what it is charged and the order it reads entries in are the same whatever the
 //! hashes.
+//!
+//! A script's object is a Map of text keys, its fields, while it has a shape (shape.rs) without the index: the shape
+//! finds a field among its few. It takes the index, and has no shape from then on, once a field is deleted, added by a
+//! computed key, or past `MAX_SHAPED` (`unshape`).
 
 use crate::api::{ITEM_BYTES, SLOT_BYTES};
 use crate::program::Program;
+use crate::shape::Shape;
 use crate::value::{Heap, Value, same, serial_of, str_of};
 use std::hash::{BuildHasher, Hasher, RandomState};
+use std::rc::Rc;
 use std::sync::OnceLock;
 
 /// A slot of an entry deleted: probed past, never the end of a probe.
@@ -28,6 +34,10 @@ const DEAD_MIN: usize = 8;
 /// A Set's or Map's entries and index.
 pub struct CollData<P> {
     pub(crate) map: bool,
+    /// A script's object: a Map of text keys.
+    pub(crate) obj: bool,
+    /// An object's shape, while it has one: its fields' names in its keys' order, and no index.
+    pub(crate) shape: Option<Rc<Shape>>,
     pub(crate) keys: Vec<Value<P>>,
     /// A Map's values, by their keys' places; none for a Set.
     pub(crate) vals: Vec<Value<P>>,
@@ -44,6 +54,8 @@ impl<P: Clone> Clone for CollData<P> {
     fn clone(&self) -> Self {
         CollData {
             map: self.map,
+            obj: self.obj,
+            shape: self.shape.clone(),
             keys: self.keys.clone(),
             vals: self.vals.clone(),
             dead: self.dead.clone(),
@@ -62,9 +74,17 @@ pub(crate) fn slots_for(n: usize) -> usize {
 
 /// The keyed hash, its key drawn once a process from the system's randomness (std's `RandomState`; a page's
 /// WebAssembly has none, and its key is then a constant: only its own scripts run there).
-fn state() -> &'static RandomState {
+pub(crate) fn state() -> &'static RandomState {
     static STATE: OnceLock<RandomState> = OnceLock::new();
     STATE.get_or_init(RandomState::new)
+}
+
+/// A text key's hash (`hash`'s): a program's texts have theirs made once (`Program::str_hash`).
+pub(crate) fn text_hash(s: &str) -> u64 {
+    let mut h = state().build_hasher();
+    h.write_u8(7);
+    h.write(s.as_bytes());
+    h.finish()
 }
 
 /// A key's hash: the same for two keys `same` with `zero` holds for.
@@ -98,10 +118,8 @@ pub(crate) fn hash<P>(prog: &Program, heap: &Heap<P>, v: &Value<P>) -> u64 {
             h.write_u8(10);
             h.write_usize(std::rc::Rc::as_ptr(r) as usize);
         }
-        Value::Lit(_) | Value::Text { .. } | Value::Kept(_) => {
-            h.write_u8(7);
-            h.write(str_of(prog, heap, v).expect("text").as_bytes());
-        }
+        Value::Lit(i) => return prog.str_hash(*i),
+        Value::Text { .. } | Value::Kept(_) => return text_hash(str_of(prog, heap, v).expect("text")),
         _ => {
             h.write_u8(8);
             h.write_u32(serial_of(heap, v).expect("an object"));
@@ -148,7 +166,64 @@ fn slot_of(table: &[u64], h: u64, i: usize) -> usize {
 
 impl<P: Clone> CollData<P> {
     pub(crate) fn new(map: bool) -> Self {
-        CollData { map, keys: Vec::new(), vals: Vec::new(), dead: Vec::new(), live: 0, table: Vec::new(), tombs: 0 }
+        CollData {
+            map,
+            obj: false,
+            shape: None,
+            keys: Vec::new(),
+            vals: Vec::new(),
+            dead: Vec::new(),
+            live: 0,
+            table: Vec::new(),
+            tombs: 0,
+        }
+    }
+
+    /// A script's object of no fields, of the empty shape.
+    pub(crate) fn new_obj() -> Self {
+        CollData { obj: true, shape: Some(Shape::empty()), ..CollData::new(true) }
+    }
+
+    /// An object of no fields with room for `n`.
+    pub(crate) fn new_obj_for(n: usize) -> Self {
+        let mut c = CollData::new_obj();
+        c.keys.reserve_exact(n);
+        c.vals.reserve_exact(n);
+        c.dead.reserve_exact(n);
+        c
+    }
+
+    /// Field `key`, of hash `h`, added after the others, its object's shape `next`, which is its shape's with it.
+    pub(crate) fn push_field(&mut self, key: Value<P>, val: Value<P>, next: Rc<Shape>) -> usize {
+        self.shape = Some(next);
+        self.keys.push(key);
+        self.vals.push(val);
+        self.dead.push(false);
+        self.live += 1;
+        self.keys.len() - 1
+    }
+
+    /// The last field, added by `push_field`, taken back: the object of shape `was` again.
+    pub(crate) fn pop_field(&mut self, was: Rc<Shape>) {
+        self.shape = Some(was);
+        self.keys.pop();
+        self.vals.pop();
+        self.dead.pop();
+        self.live -= 1;
+    }
+
+    /// The object without its shape, found by its index from now on: the shape it had.
+    pub(crate) fn unshape(&mut self, prog: &Program, heap: &Heap<P>) -> Rc<Shape> {
+        let was = self.shape.take().expect("a shape");
+        self.rebuild(prog, heap, false);
+        was
+    }
+
+    /// The object of shape `was` again, its index dropped: as it was before `unshape`.
+    pub(crate) fn reshape(&mut self, was: Rc<Shape>) {
+        self.shape = Some(was);
+        self.table = Vec::new();
+        self.tombs = 0;
     }
 
     /// The entries' places, dead ones too: what a for…of goes through.
@@ -160,6 +235,9 @@ impl<P: Clone> CollData<P> {
     /// Where `key`, of hash `h`, is among the entries.
     #[inline]
     pub(crate) fn find(&self, prog: &Program, heap: &Heap<P>, key: &Value<P>, h: u64) -> Option<usize> {
+        if let Some(s) = &self.shape {
+            return s.find(h, |i| same(prog, heap, &self.keys[i], key, true));
+        }
         probe(&self.table, h, |i| same(prog, heap, &self.keys[i], key, true)).ok()
     }
 

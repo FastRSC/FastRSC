@@ -31,7 +31,8 @@ import openrsc.mapbake.WorldBake;
  * {@code nav.wasm} and {@code wasm-gc-module-runtime.js}. The bot lab runs the realm's world from the bake: {@code
  * --world-bundle} is the folder of its world bundle ({@code :sandbox}'s {@code WorldBundle}, its one {@code
  * world-*.bundle}), {@code --world-module} the folder of the world's module and its runtime ({@code :sandbox}'s {@code
- * world.wasm} and {@code world-runtime.js}). Exits 0 when baked or already current, 2 on arguments it cannot use, 1 when
+ * world.wasm} and {@code world-runtime.js}); the bake adds what stands in the realm as the lab's bots read it ({@link
+ * RulerWorld}). Exits 0 when baked or already current, 2 on arguments it cannot use, 1 when
  * the bake failed. Without {@code --client-cache}, the bake has no 3D world; without the lab's two, no lab. With {@code
  * --world3d}, the 3D world {@link World3dBake} baked of the same inputs into that folder, which the bake takes in place of
  * exporting it again. With {@code --walker-tools}, the folder of the walker's tools, the hosted planner's files of this
@@ -57,6 +58,8 @@ public final class RealmBake {
     /** The world's module and the runtime that loads it, which the lab runs the bundle in. */
     public static final String WORLD_MODULE = "api/lab/world.wasm";
     public static final String WORLD_RUNTIME = "api/lab/world-runtime.js";
+    /** What stands in the realm as the lab's bots read it ({@link RulerWorld}): the hosted engine's placement. */
+    public static final String WORLD_PLACEMENT = "api/lab/placement.tsv";
 
     /** The options a bake may go without: the client's cache, without which it has no 3D world. */
     private static final List<String> OPTIONAL =
@@ -201,16 +204,19 @@ public final class RealmBake {
             NavFiles.add(out, in, o.get("--nav-web"), o.get("--walker-tools"), keep, System.out::println);
             if (o.containsKey("--world-bundle")) {
                 Path world = Files.createTempFile("world", ".json");
+                Path placement = Files.createTempFile("placement", ".tsv");
                 try {
+                    RulerWorld.write(dataRoot, o.get("--conf").toString(), placement);
                     String landscape = in.world().has(WorldProfile.Feature.CUSTOM_LANDSCAPE) ? "custom" : "authentic";
                     Files.writeString(world, "{\"conf\":\"" + o.get("--conf").toString().replace("\\", "/")
                             + "\",\"landscape\":\"" + landscape + "\"}\n");
                     Path module = o.get("--world-module");
                     Rebake.add(out, Map.of(WORLD_BUNDLE, worldBundle(o.get("--world-bundle")), WORLD_JSON, world,
-                            WORLD_MODULE, module.resolve("world.wasm"), WORLD_RUNTIME, module.resolve("world-runtime.js")), keep,
-                            System.out::println);
+                            WORLD_MODULE, module.resolve("world.wasm"), WORLD_RUNTIME, module.resolve("world-runtime.js"),
+                            WORLD_PLACEMENT, placement), keep, System.out::println);
                 } finally {
                     Files.deleteIfExists(world);
+                    Files.deleteIfExists(placement);
                 }
             }
         } catch (Exception e) {

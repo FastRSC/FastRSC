@@ -404,6 +404,28 @@ public final class Outbox {
     /** A buffer {@link #lend} handed out, once it is sent and no longer read; any thread. */
     public final java.util.function.Consumer<byte[]> giveBack = b -> spare.compareAndSet(null, b);
 
+    /** Where an outbox stood, between frames: {@link #rollBack} drops what was written after. */
+    public record Mark(int len, int later, int opcodes, int viewUpdates) {}
+
+    /** Where it stands now, between frames. */
+    public Mark mark() {
+        if (frameStart >= 0) {
+            throw new IllegalStateException("a mark within a frame");
+        }
+        return new Mark(len, later.size(), opcodes, viewUpdates);
+    }
+
+    /** Back to {@code m}: what was written since is dropped, unsent. */
+    public void rollBack(Mark m) {
+        if (frameStart >= 0 || len < m.len() || later.size() < m.later()) {
+            throw new IllegalStateException("a roll back within a frame or past a take");
+        }
+        len = m.len();
+        later.subList(m.later(), later.size()).clear();
+        opcodes = m.opcodes();
+        viewUpdates = m.viewUpdates();
+    }
+
     /** Drops everything written since the last take, as upstream drops packets a closing channel never writes. */
     public void discard() {
         later.clear();

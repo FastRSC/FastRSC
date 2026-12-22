@@ -26,6 +26,9 @@ final class MemoryStore implements WorldStore {
     /** Each account's state, which an account change writes and a save of its character leaves as it is. */
     private final Map<String, AccountState> accounts = new LinkedHashMap<>();
 
+    /** Each account's hosted bot's token, by its SHA-256 (docs/hosted-engine.md §4): no lapse in a world this short. */
+    private final Map<String, byte[]> hosted = new LinkedHashMap<>();
+
     @Override
     public CompletableFuture<Optional<CharacterRow>> load(String username) {
         CharacterRow r = rows.get(username.toLowerCase(Locale.ROOT));
@@ -180,6 +183,32 @@ final class MemoryStore implements WorldStore {
     @Override
     public CompletableFuture<Boolean> auctionLanded(long characterId, long key) {
         return CompletableFuture.completedFuture(false);
+    }
+
+    /**
+     * The account and its login data, and whether {@code token} is the account's hosted bot's token where the login is a
+     * hosted seat's, which no other token opens. A deliberate deviation (design §2, D-hosted-engine).
+     */
+    @Override
+    public CompletableFuture<Optional<ForLogin>> loadForLogin(String username, byte[] token, boolean hostedSeat) {
+        String key = username.toLowerCase(Locale.ROOT);
+        CharacterRow r = rows.get(key);
+        if (r == null) {
+            return CompletableFuture.completedFuture(Optional.empty());
+        }
+        boolean opens = hostedSeat && token != null && java.util.Arrays.equals(token, hosted.get(key));
+        return CompletableFuture.completedFuture(Optional.of(new ForLogin(withAccount(r), new LoginData(r.password(), "", 0), opens)));
+    }
+
+    /** Keeps {@code token} as the account's hosted bot's token: false for no such account. */
+    @Override
+    public CompletableFuture<Boolean> keepHostedToken(String username, String token, long unusedMs, long idleMs) {
+        String key = username.toLowerCase(Locale.ROOT);
+        if (!rows.containsKey(key)) {
+            return CompletableFuture.completedFuture(false);
+        }
+        hosted.put(key, fastrsc.server.login.SessionTokens.digest(token));
+        return CompletableFuture.completedFuture(true);
     }
 
     @Override

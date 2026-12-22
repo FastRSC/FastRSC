@@ -626,25 +626,30 @@
 :sleepwords:test	fastrsc.tools.sleepwords.SleepwordPicturesTest	27.5
 :stock-ui:stockUi	+	240.2
 :test-inputs:test	fastrsc.testing.TestInputsTest	0.1
-:web:browserTest	fastrsc.web.AuctionsBrowserTest	7.2
-:web:browserTest	fastrsc.web.CharactersBrowserTest	18.5
-:web:browserTest	fastrsc.web.HiscoresBrowserTest	4.6
-:web:browserTest	fastrsc.web.HomePageBrowserTest	82.2
-:web:browserTest	fastrsc.web.LinkPageBrowserTest	25.6
-:web:browserTest	fastrsc.web.PageStateBrowserTest	20.4
-:web:browserTest	fastrsc.web.PlaceholdersBrowserTest	16.5
-:web:browserTest	fastrsc.web.PlayBrowserTest	9.8
-:web:browserTest	fastrsc.web.RealmCardsBrowserTest	130.0
-:web:browserTest	fastrsc.web.SiteTourMiddleBrowserTest	136.8
-:web:browserTest	fastrsc.web.SiteTourNarrowBrowserTest	149.5
-:web:browserTest	fastrsc.web.SiteTourWideBrowserTest	178.5
-:web:browserTest	fastrsc.web.StaffEditBrowserTest	11.6
-:web:browserTest	fastrsc.web.StaffOnlineBrowserTest	10.3
-:web:browserTest	fastrsc.web.StaffPageBrowserTest	83.1	61.8
-:web:browserTest	fastrsc.web.StaffSortBrowserTest	3.5
-:web:browserTest	fastrsc.web.StockGuiBrowserTest	16.5
-:web:browserTest	fastrsc.web.ViewAsBrowserTest	49.4
-:web:browserTest	fastrsc.web.WalkToBrowserTest	98.2	49.6
+:web:browserTest	fastrsc.web.AuctionsBrowserTest	20.2
+:web:browserTest	fastrsc.web.CharactersBrowserTest	46.4
+:web:browserTest	fastrsc.web.HiscoresBrowserTest	21.2
+:web:browserTest	fastrsc.web.HomePageBrowserTest	84.2
+:web:browserTest	fastrsc.web.LabEditorBrowserTest	64.1
+:web:browserTest	fastrsc.web.LabPageFilesBrowserTest	130.6
+:web:browserTest	fastrsc.web.LabPageMenuBrowserTest	133.1
+:web:browserTest	fastrsc.web.LabPageRunBrowserTest	67.6
+:web:browserTest	fastrsc.web.LabPageWindowsBrowserTest	227.5
+:web:browserTest	fastrsc.web.LinkPageBrowserTest	3.1
+:web:browserTest	fastrsc.web.PageStateBrowserTest	36.8
+:web:browserTest	fastrsc.web.PlaceholdersBrowserTest	15.8
+:web:browserTest	fastrsc.web.PlayBrowserTest	10.0
+:web:browserTest	fastrsc.web.RealmCardsBrowserTest	142.0
+:web:browserTest	fastrsc.web.SiteTourMiddleBrowserTest	150.9
+:web:browserTest	fastrsc.web.SiteTourNarrowBrowserTest	169.2
+:web:browserTest	fastrsc.web.SiteTourWideBrowserTest	142.8
+:web:browserTest	fastrsc.web.StaffEditBrowserTest	33.2
+:web:browserTest	fastrsc.web.StaffOnlineBrowserTest	9.6
+:web:browserTest	fastrsc.web.StaffPageBrowserTest	92.7	72.4
+:web:browserTest	fastrsc.web.StaffSortBrowserTest	4.6
+:web:browserTest	fastrsc.web.StockGuiBrowserTest	14.8
+:web:browserTest	fastrsc.web.ViewAsBrowserTest	23.2
+:web:browserTest	fastrsc.web.WalkToBrowserTest	112.4	62.7
 :web:compileJava	+	6.5
 :web:compileTestJava	+	1.8
 :web:frontend:bundleHome	+	2.8
@@ -653,9 +658,12 @@
 :web:frontend:lint	+	51.5
 :web:frontend:nodeSetup	+	12.0
 :web:frontend:npmCi	+	30.0
-:web:frontend:test	+	39.8
+:web:frontend:test	+	13.6
 :web:frontend:typecheck	+	13.0
+:web:frontend:worldTest	+	314.5
 :web:jar	+	3.5
+:web:labBakes	+	470.0
+:web:labNpcSpawns	+	10.5
 :web:shadowJar	+	11.3
 :web:test	fastrsc.web.AuctionEndpointsTest	11.4
 :web:test	fastrsc.web.AuditLinesTest	0.0

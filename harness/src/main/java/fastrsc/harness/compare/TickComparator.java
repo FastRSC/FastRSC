@@ -39,12 +39,29 @@ public final class TickComparator {
     private final Map<Integer, FrameIndex> expectedFrames = new HashMap<>();
     private final Map<Integer, FrameIndex> actualFrames = new HashMap<>();
     private long rngAgreedThrough = Rec.NO_TICK;
+    /** Connections whose bytes are not compared: the relabel replay's, which it compares itself. */
+    private final java.util.Set<Integer> skipped = new java.util.HashSet<>();
+    /** RNG purposes left out of the digest's comparison, with the RNG category's hash, which they are part of. */
+    private final java.util.Set<String> ignoredPurposes = new java.util.HashSet<>();
 
     public TickComparator(Recording expected, Recording actual, List<Normaliser> normalisers, boolean serverEvents) {
         this.expected = expected;
         this.actual = actual;
         this.normalisers = List.copyOf(normalisers);
         this.serverEvents = serverEvents;
+    }
+
+    /** Leaves connection {@code conn}'s bytes out of the comparison from now on. */
+    public void skip(int conn) {
+        skipped.add(conn);
+    }
+
+    /**
+     * Leaves the draws of {@code purpose} out of the digest's comparison, and so the RNG category's hash: the relabel
+     * replay's, where a seat draws no session id where its recorded socket did.
+     */
+    public void ignorePurpose(String purpose) {
+        ignoredPurposes.add(purpose);
     }
 
     /** The last tick after which every RNG stream's draw count agreed; {@link Rec#NO_TICK} if none. */
@@ -75,6 +92,9 @@ public final class TickComparator {
         List<Finding> control = new ArrayList<>();
         List<Finding> bytes = new ArrayList<>();
         for (int conn : conns()) {
+            if (skipped.contains(conn)) {
+                continue;
+            }
             ConnLog e = expected.conns().get(conn);
             ConnLog a = actual.conns().get(conn);
             if (serverEvents) {
@@ -206,6 +226,9 @@ public final class TickComparator {
     public List<Finding> compareTail(long lastTick) {
         List<Finding> out = new ArrayList<>();
         for (int conn : conns()) {
+            if (skipped.contains(conn)) {
+                continue;
+            }
             ConnLog e = expected.conns().get(conn);
             ConnLog a = actual.conns().get(conn);
             Finding b = bytes(lastTick, conn, e, a, tail(e, lastTick), tail(a, lastTick));
@@ -379,6 +402,9 @@ public final class TickComparator {
 
     private Finding.Digest digest(long tick, DigestState e, DigestState a, int eMask, int aMask, boolean bytesAgree) {
         int differ = e.differingCategories(a);
+        if (!ignoredPurposes.isEmpty()) {
+            differ &= ~(1 << Category.RNG.ordinal());
+        }
         List<String> categories = new ArrayList<>();
         for (Category c : Category.values()) {
             if ((differ & (1 << c.ordinal())) != 0) {
@@ -386,7 +412,7 @@ public final class TickComparator {
             }
         }
         List<Finding.RngDiff> rng = new ArrayList<>();
-        int differing = rngDiff(e.rng(), a.rng(), rng);
+        int differing = rngDiff(without(e.rng()), without(a.rng()), rng);
         if (differing == 0 && tick != Rec.NO_TICK) {
             rngAgreedThrough = tick;
         }
@@ -395,6 +421,17 @@ public final class TickComparator {
             return null;
         }
         return new Finding.Digest(tick, tickLabel, e.nowMs(), a.nowMs(), eMask, aMask, categories, rng, differing, bytesAgree);
+    }
+
+    /** {@code r} without the draws of the purposes left out; groups by purpose where it kept no rows. */
+    private DigestFrame.Rng without(DigestFrame.Rng r) {
+        if (ignoredPurposes.isEmpty()) {
+            return r;
+        }
+        return switch (r) {
+            case DigestFrame.Rows x -> new DigestFrame.Rows(x.rows().stream().filter(row -> !ignoredPurposes.contains(row.purpose())).toList());
+            case DigestFrame.Groups g -> new DigestFrame.Groups(g.groups().stream().filter(x -> !ignoredPurposes.contains(x.purpose())).toList());
+        };
     }
 
     /**

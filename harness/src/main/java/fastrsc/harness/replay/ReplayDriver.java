@@ -91,6 +91,10 @@ public final class ReplayDriver {
     private final List<String> notes = new ArrayList<>();
     private final Boot boot;
     private RecordCodec.ServerDigest lastDigest;
+    /** The relabel replay's choice of players to play as seats, or null for a plain replay. */
+    private Relabel.Config relabelConfig;
+    private Relabel relabel;
+    private TickComparator comparator;
     private String savedNotCompared = "the target did not boot";
     private int savedCompared = -1;
     /** Where the replay's time went, in nanoseconds: the boot, the target's ticks, the tail and SAVED, the whole run. */
@@ -160,9 +164,26 @@ public final class ReplayDriver {
         return actual;
     }
 
-    /** What the reader of a report should know about this run. */
+    /**
+     * Plays the players {@code config} chooses as hosted seats ({@link Relabel}, the relabel replay), from the next
+     * {@link #replay} on.
+     */
+    public void relabel(Relabel.Config config) {
+        this.relabelConfig = config;
+    }
+
+    /** What the relabelling did, or null for a plain replay or one that did not boot. */
+    public String relabelSummary() {
+        return relabel == null ? null : relabel.summary();
+    }
+
+    /** What the reader of a report should know about this run, what the relabelling did last. */
     public List<String> notes() {
-        return List.copyOf(notes);
+        List<String> all = new ArrayList<>(notes);
+        if (relabel != null) {
+            all.add(relabel.summary());
+        }
+        return List.copyOf(all);
     }
 
     /** How many saved characters the recording's end held when the replay compared them; -1 when it did not. */
@@ -242,18 +263,24 @@ public final class ReplayDriver {
     private Outcome run(boolean compare, long stopAfter) {
         long tick = Rec.NO_TICK;
         long runStart = System.nanoTime();
+        EngineFeedSink feed = null;
         try (RecordingStream stream = RecordingStream.open(recording.path(), DivergenceReport.WINDOW)) {
             expected = stream.recording();
             long t0 = System.nanoTime();
             boot();
             bootNs = System.nanoTime() - t0;
+            feed = EngineFeedSink.open(recording.path(), target);
             savedNotCompared = compare ? savedRefusal(recording, target) : "the replay only drives to a tick";
             replayInfo.put("saved", savedNotCompared == null);
             emit(new Rec.Meta(recording.meta().withReplay(replayInfo).text()));
             target.initDigest();
             long k = stream.next();
             emit(new Rec.Init(digestFrame()));
-            TickComparator comparator = new TickComparator(expected, actual, options.normalisers(), false);
+            comparator = new TickComparator(expected, actual, options.normalisers(), false);
+            if (relabelConfig != null) {
+                relabel = new Relabel(relabelConfig, recording, target, comparator::ignorePurpose);
+                relabel.start();
+            }
             if (compare) {
                 List<Finding> f = comparator.compareInit();
                 if (!f.isEmpty()) {
@@ -272,6 +299,9 @@ public final class ReplayDriver {
                 long t1 = System.nanoTime();
                 boolean ran = target.tickOnce(options.tickTimeoutMs());
                 tickNs += System.nanoTime() - t1;
+                if (feed != null && ran) {
+                    feed.tick();
+                }
                 if (!ran) {
                     control.add(new Finding.TickNotRun(k, "tickOnce(" + options.tickTimeoutMs() + " ms) returned false"));
                     return finish(compare ? diverged(stream, k, control, comparator.rngAgreedThrough(), null)
@@ -313,6 +343,13 @@ public final class ReplayDriver {
             return finish(new Outcome.Failed(tick, Failures.describe(e)), tick);
         } finally {
             runNs = System.nanoTime() - runStart;
+            if (feed != null) {
+                try {
+                    feed.close();
+                } catch (IOException e) {
+                    throw new java.io.UncheckedIOException(e);
+                }
+            }
             for (ReplayConnection c : conns.values()) {
                 try {
                     c.close();
@@ -335,7 +372,6 @@ public final class ReplayDriver {
 
     public final class Stepped implements AutoCloseable {
         private RecordingStream stream;
-        private TickComparator comparator;
         private long last = Rec.NO_TICK;
         private long k = Rec.NO_TICK;
         private final List<Finding> control = new ArrayList<>();
@@ -367,6 +403,10 @@ public final class ReplayDriver {
                 k = stream.next();
                 emit(new Rec.Init(digestFrame()));
                 comparator = new TickComparator(expected, actual, options.normalisers(), false);
+                if (relabelConfig != null) {
+                    relabel = new Relabel(relabelConfig, recording, target, comparator::ignorePurpose);
+                    relabel.start();
+                }
                 List<Finding> f = comparator.compareInit();
                 if (!f.isEmpty()) {
                     return outcome = finish(diverged(stream, Rec.NO_TICK, f, Rec.NO_TICK, null), Rec.NO_TICK);
@@ -567,13 +607,39 @@ public final class ReplayDriver {
                 target.seed(seed);
                 emit(h);
             }
+            // A hosted bot's token the host kept, as the website mints one
+            if (r instanceof Rec.Host h && h.call().equals("hostedToken") && h.args().size() == 2
+                    && h.args().get(0) instanceof String username && h.args().get(1) instanceof String token) {
+                if (!target.hostedToken(username, token)) {
+                    throw new IllegalStateException("the target has no account " + username + " to keep a hosted token for");
+                }
+                emit(h);
+            }
         }
         boolean opened = false;
         for (Rec.ConnOpen open : opensBefore(k)) {
-            ReplayConnection rc = new ReplayConnection(open.conn(), target.port(), (int) options.acceptTimeoutMs());
-            int ordinal = target.awaitAccepted(rc.localPort(), options.acceptTimeoutMs());
+            ReplayConnection rc;
+            int ordinal;
+            int seat = relabel == null || open.engine() ? -1 : relabel.open(open);
+            if (seat >= 0) {
+                // Played as a hosted seat, which took the connection's accept ordinal: its bytes are the relabel's to check.
+                comparator.skip(open.conn());
+                if (seat != open.conn()) {
+                    findings.add(new Finding.ConnEvent(open.conn(), "accept", "ordinal " + open.conn(), "seat ordinal " + seat));
+                    return;
+                }
+                continue;
+            }
+            if (open.engine()) {
+                // A hosted engine's link, which the target opens in memory
+                ordinal = target.engineOpen();
+                rc = ReplayConnection.engine(open.conn(), target, ordinal);
+            } else {
+                rc = ReplayConnection.socket(open.conn(), target.port(), (int) options.acceptTimeoutMs());
+                ordinal = target.awaitAccepted(rc.localPort(), options.acceptTimeoutMs());
+            }
             conns.put(open.conn(), rc);
-            emit(new Rec.ConnOpen(open.conn(), rc.localPort(), open.tick(), open.inTick()));
+            emit(new Rec.ConnOpen(open.conn(), rc.engine() ? Rec.ConnOpen.ENGINE : rc.localPort(), open.tick(), open.inTick()));
             if (ordinal != open.conn()) {
                 findings.add(new Finding.ConnEvent(open.conn(), "accept", "ordinal " + open.conn(), ordinal < 0 ? "not accepted" : "ordinal " + ordinal));
                 return;
@@ -590,7 +656,8 @@ public final class ReplayDriver {
             }
         }
         for (Map.Entry<Integer, Long> e : deliverTo.entrySet()) {
-            Finding f = deliver(e.getKey(), k, e.getValue());
+            Finding f = relabel != null && relabel.has(e.getKey()) ? relabel.deliver(e.getKey(), k, e.getValue(), expected.conns().get(e.getKey()))
+                    : deliver(e.getKey(), k, e.getValue());
             if (f != null) {
                 findings.add(f);
                 return;
@@ -598,6 +665,14 @@ public final class ReplayDriver {
         }
         for (Rec r : sortedByConn(due, Rec.ClientClose.class)) {
             Rec.ClientClose c = (Rec.ClientClose) r;
+            if (relabel != null && relabel.has(c.conn())) {
+                if (tickFollows && closesAfterLoginAnswer(expected.conns().get(c.conn()), k)) {
+                    closeAfterPass.put(c.conn(), c);
+                } else {
+                    relabel.close(c.conn());
+                }
+                continue;
+            }
             ReplayConnection rc = conns.get(c.conn());
             if (rc == null || rc.closed()) {
                 continue;
@@ -611,7 +686,9 @@ public final class ReplayDriver {
             rc.readTo(before, deadline());
             emitOutTail(c.conn(), rc);
             rc.close();
-            target.closedOn(rc.localPort());
+            if (!rc.engine()) {
+                target.closedOn(rc.localPort());
+            }
             emit(c);
         }
     }
@@ -688,7 +765,10 @@ public final class ReplayDriver {
             }
         }
         rc.write(e.in(), pending, to);
-        target.wroteOn(rc.localPort(), rc.written());
+        // A hosted engine's link hands its bytes to the world as they are written.
+        if (!rc.engine()) {
+            target.wroteOn(rc.localPort(), rc.written());
+        }
         long next = inEmitted.getOrDefault(conn, 0L);
         for (ConnLog.InChunk c : e.inChunks()) {
             if (c.start() >= to) {
@@ -723,7 +803,9 @@ public final class ReplayDriver {
                 rc.readTo(Math.max(end, e.outAtPeerClose()), deadline());
                 emitOut(rc, e, k);
                 rc.close();
-                target.closedOn(rc.localPort());
+                if (!rc.engine()) {
+                    target.closedOn(rc.localPort());
+                }
                 emit(close);
                 continue;
             }
@@ -731,6 +813,15 @@ public final class ReplayDriver {
             rc.readTo(sc != null && sc.tick() <= k ? Math.max(end, sc.offset()) : end, deadline());
             emitOut(rc, e, k);
             serverClose(rc, e, k, k, findings);
+        }
+        if (relabel != null) {
+            relabel.afterTick(k, expected.conns(), findings);
+            for (Integer conn : List.copyOf(closeAfterPass.keySet())) {
+                if (relabel.has(conn)) {
+                    closeAfterPass.remove(conn);
+                    relabel.close(conn);
+                }
+            }
         }
     }
 

@@ -62,7 +62,10 @@ public final class ConnLog {
         long start = in.end();
         in.append(r.bytes());
         inChunks.add(new InChunk(start, in.end(), r.outSeen()));
-        inFrames.extend(in, false);
+        // A hosted engine's link carries its own frames, no client's.
+        if (open == null || !open.engine()) {
+            inFrames.extend(in, false);
+        }
     }
 
     /** The LOGIN record: an authentic client's keys frame its inbound stream past the login. */

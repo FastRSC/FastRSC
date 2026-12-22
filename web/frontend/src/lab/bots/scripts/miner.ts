@@ -31,6 +31,7 @@ let banking = false;
 const food: Items = [ItemId.SHARK, ItemId.LOBSTER, ItemId.TROUT];
 const pickaxes: Items = [ItemId.IRON_PICKAXE, ItemId.BRONZE_PICKAXE];
 const ores: Items = [ItemId.IRON_ORE, ItemId.COPPER_ORE];
+const rocks = [SceneryId.ROCK_IRON, SceneryId.ROCK_IRON2];
 
 export function onTick(): Action {
     return (
@@ -40,7 +41,7 @@ export function onTick(): Action {
         bank() ??
         bagFromBank() ??
         sleep() ??
-        gather([SceneryId.ROCK_IRON, SceneryId.ROCK_IRON2]) ??
+        gather(rocks) ??
         walkTo(75, 544)
     );
 }

@@ -27,7 +27,7 @@ import type {AddressInfo} from "node:net";
 import {join} from "node:path";
 import {fileURLToPath} from "node:url";
 import ts from "typescript";
-import {checkWalkFiles, walkerModule} from "../lab/bots/game/walker.ts";
+import {checkWalkFiles, walkerModule} from "../lab/planner/walker.ts";
 import {REALMS, type Realm} from "../lab/bots/lang/api.ts";
 
 const FRONTEND = fileURLToPath(new URL("../../", import.meta.url));
@@ -45,7 +45,7 @@ const COMMON = {version: VERSION, license: "SEE LICENSE IN LICENSE", type: "modu
 export type Bakes = Partial<Record<Realm, string>>;
 
 /** What the page boots a realm's world from, in its bake's api/lab/ (docs/deploy.md). */
-const LAB_FILES = ["world.json", "world.wasm", "world-runtime.js", "world.bundle"];
+const LAB_FILES = ["world.json", "world.wasm", "world-runtime.js", "world.bundle", "placement.tsv"];
 
 /** The api/ folder of the bake `folder`'s bake.json names, `realm`'s; refused without the lab's world in it. */
 export function bakeApi(realm: Realm, folder: string): string {
@@ -87,10 +87,12 @@ function write(dir: string, pkg: Json) {
 }
 
 /**
- * What the page's bundle takes from Gradle, built from this checkout as it is: the compiler and the walker for
- * WebAssembly, the stock assets, the renderer's whereabouts.
+ * What the page's bundle takes from Gradle, built from this checkout as it is: the compiler, the walker and the engine
+ * for WebAssembly, the stock assets, the renderer's whereabouts.
  */
-const BUNDLE_INPUTS = ["renderer", "stockAssets", "compilerWasm", "walkerWasm"].map((t) => `:web:frontend:${t}`);
+const BUNDLE_INPUTS = ["renderer", "stockAssets", "compilerWasm", "walkerWasm", "engineWasm"].map(
+    (t) => `:web:frontend:${t}`,
+);
 
 /**
  * Refused when the page's walker does not read `realm`'s walker file and the hosted planner's files of it in its bake's

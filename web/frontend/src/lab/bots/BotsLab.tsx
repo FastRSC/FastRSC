@@ -15,11 +15,12 @@ import {BotWindows} from "@rsc-map-renderer/livemap/BotWindows.tsx";
 import type {ItemDefs} from "@rsc-map-renderer/livemap/api.ts";
 import {CharacterPanel} from "./CharacterPanel.tsx";
 import {QuotaStrip} from "./QuotaStrip.tsx";
+import {WakeView} from "./WakeView.tsx";
 import {TickProfile} from "./TickProfile.tsx";
 import "./bots.css";
 import {clock} from "./world.ts";
 import {TICK_MS, type LogLine} from "./game/lab.ts";
-import type {TickUse} from "./game/budget.ts";
+import type {TickUse} from "./game/cpu.ts";
 import {useStable} from "../../useStable.ts";
 import {isSeed} from "./game/seed.ts";
 import {
@@ -31,9 +32,9 @@ import {
     type Snapshot,
     type ToWorker,
 } from "./game/protocol.ts";
-import type {MemoryKind, MemoryPart} from "./lang/machine.ts";
+import type {MemoryKind} from "./game/engine.ts";
 import {keepMemory, keptMemory, type Kept} from "./memory.ts";
-import type {Logged, Origin} from "./game/session.ts";
+import {MAX_BOTS, nameRefused, type BotSpec} from "./game/session.ts";
 import {steadied} from "./game/steady.ts";
 import {answered, beside, lookAt, shownRun, type Looked, type TickRecord} from "./game/ticks.ts";
 import LabWorker from "./game/worker.ts?worker";
@@ -48,6 +49,7 @@ import {fnKey} from "./lang/names.ts";
 import type {Compiled} from "./lang/ir.ts";
 import {checkModule, compileModules, type FileError, type Files, importedFiles, isRunnable} from "./lang/modules.ts";
 import {FIRST} from "./scriptSources.ts";
+import {freeName} from "./examples.ts";
 import {defCount, defName, npc} from "./gamedata/index.ts";
 import type {Folder} from "./folder.ts";
 import {FileTree} from "./FileTree.tsx";
@@ -58,7 +60,7 @@ import {Workspace} from "./workspace.ts";
 import {RoutePanel, type HintShown, type RouteEnd, type RouteShown} from "../planner/RoutePanel.tsx";
 import {routeMarksOverlay} from "../planner/marks.ts";
 import {routePoints, type RoutesAnswer} from "../planner/routes.ts";
-import type {Tile} from "./game/route.ts";
+import type {Tile} from "../planner/walker.ts";
 
 const SPEEDS = [1, 2, 4, 16, 64];
 /** The view's height in tiles as it opens on the bot. */
@@ -86,6 +88,9 @@ function storeTree(open: boolean): void {
     store(TREE_KEY, open ? "open" : "closed");
 }
 
+/** Whether the wake view's badges and totals are shown, as the page was last left. */
+const WAKE_KEY = "fastrsc.lab.wake";
+
 function stored(key: string): string | null {
     try {
         return localStorage.getItem(key);
@@ -104,6 +109,21 @@ function store(key: string, value: string): void {
 
 /** The browser's storage, for the bots' memory. */
 const KEPT: Kept = {getItem: stored, setItem: store};
+
+/** The bots a folder's runs start with, in their order, as the page last left them: a name and a script each. */
+function fleetStored(key: string): BotSpec[] {
+    try {
+        const saved = JSON.parse(stored(`${key}fleet`) ?? "[]") as unknown;
+        if (!Array.isArray(saved)) return [];
+        return saved.flatMap((b: unknown) => {
+            const {name, entry} = (b ?? {}) as Partial<BotSpec>;
+            return typeof name === "string" && typeof entry === "string" ? [{name, entry}] : [];
+        });
+    } catch {
+        // Not ours: started again.
+        return [];
+    }
+}
 
 /** The editor of a folder as the page last left it: its tabs, the one shown, and the script Run runs (null: the file shown). */
 interface Editor {
@@ -127,24 +147,6 @@ function editorStored(key: string, files: Files): Editor {
         active: there(saved.active) && tabs.includes(saved.active) ? saved.active : (tabs[0] ?? null),
         run: run !== null && files.has(run) ? run : null,
     };
-}
-
-/** A replay catching up in a worker of its own: to the bot's tick `to`, at `at`, its boot's ms and its ticks' so far. */
-interface Catching {
-    worker: Worker;
-    off: () => void;
-    to: number;
-    at: number;
-    bootMs: number;
-    ms: number;
-    ticks: number;
-}
-
-/** A replay caught up, shown in the live run's place: its latest snapshot. */
-interface Replay {
-    worker: Worker;
-    off: () => void;
-    snap: Snapshot;
 }
 
 /** The realms by name, as the lab offers them. */
@@ -236,6 +238,11 @@ export function BotsLab({
     const [traits, setTraits] = useState<Traits>(ALL_TRAITS);
     const [booted, setBooted] = useState(false);
     const [failed, setFailed] = useState<string | null>(null);
+    // The build has no engine (`nobots`): the page runs no bots.
+    const [noBots, setNoBots] = useState(false);
+    // The bots the runs start with, the first running the script Run runs; the run's own are in its snapshots.
+    const [fleet, setFleet] = useState<BotSpec[]>([]);
+    const [adding, setAdding] = useState<{name: string; entry: string} | null>(null);
     const [speed, setSpeed] = useState(1);
     // Whether the camera follows the bot: a drag lets go of it, Recenter, a realm switch or a Reset takes it again.
     const [pinned, setPinned] = useState(true);
@@ -272,6 +279,7 @@ export function BotsLab({
     const [goTo, setGoTo] = useState<{tab: string; line: number; n: number} | null>(null);
     const [openedFn, setOpenedFn] = useState("onTick");
     const [treeOpen, setTreeOpen] = useState(treeStored);
+    const [wakeOpen, setWakeOpen] = useState(() => stored(WAKE_KEY) === "open");
     // The realm of the runs: its world is the one drawn, and the editor shows the API as its.
     const [realm, setRealm] = useState<Realm>(realms[0]);
     const realmRef = useRef(realm);
@@ -288,102 +296,83 @@ export function BotsLab({
     const shownActive = active !== null && shownTabs.includes(active) ? active : null;
     const openPath = shownActive !== null && files.has(shownActive) ? shownActive : null;
 
-    // The live run's worker; a replay's, once it has caught up (`replay`), is the one the page tells (`activeRef`).
-    const [worker, setWorker] = useState(() => new LabWorker({name: "lab world"}));
-    const activeRef = useRef<Worker>(worker);
-    // A replay catching up, in a worker of its own: the tick it goes to, and where it is.
-    const [catching, setCatching] = useState<Catching | null>(null);
-    const catchingRef = useRef<Catching | null>(null);
-    // A replay caught up and shown in the live run's place, its latest snapshot; `off` its listener's end.
-    const [replay, setReplay] = useState<Replay | null>(null);
-    const replayRef = useRef<Replay | null>(null);
-    /** The memory the latest replay holds, by part, and the realm it runs in. */
-    const replayMemoryRef = useRef<{worker: Worker; realm: Realm; memory: Map<string, MemoryPart>} | null>(null);
-    // The latest snapshot, a replay's while one is shown, while it is of the realm picked: after a switch, nothing until
-    // the new run's first.
-    const shownSnap = replay?.snap ?? latest;
-    const snap = shownSnap?.realm === realm ? shownSnap : null;
-    // The tick a replay was asked for, until the run's history comes.
-    const replayAskRef = useRef<number | null>(null);
-    const beginReplayRef = useRef<(origin: Origin, log: Logged[], to: number, end: number) => void>(() => undefined);
-    const speedRef = useRef(1);
+    // The run's worker.
+    const [worker] = useState(() => new LabWorker({name: "lab world"}));
+    // The latest snapshot, while it is of the realm picked: after a switch, nothing until the new run's first.
+    const snap = latest?.realm === realm ? latest : null;
     // The camera the view opens with: on the bot, where its first snapshot puts it.
     const cameraRef = useRef<SharedCamera | null>(null);
-    // The worker told to pause, until a snapshot of it paused comes: one of it running, posted before it paused, is
-    // passed over, so the pause shows with the next snapshot drawn.
-    const pausingRef = useRef<Worker | null>(null);
+    // The worker told to pause, until a snapshot of the run paused comes: one of it running, posted before it paused,
+    // is passed over, so the pause shows with the next snapshot drawn.
+    const pausingRef = useRef(false);
     const tell = (m: ToWorker) => {
-        if (m.k === "run" || m.k === "open") pausingRef.current = m.k === "run" && !m.on ? activeRef.current : null;
-        activeRef.current.postMessage(m);
+        if (m.k === "run" || m.k === "open") pausingRef.current = m.k === "run" && !m.on;
+        worker.postMessage(m);
     };
-    /** Whether `m` from `from` is passed over: a snapshot of it running after it was told to pause. */
-    const passedOver = (from: Worker, m: Snapshot) => {
-        if (pausingRef.current !== from) return false;
-        if (!m.running) pausingRef.current = null;
-        else from.postMessage({k: "drawn"} satisfies ToWorker);
+    /** Whether `m` is passed over: a snapshot of the run running after it was told to pause. */
+    const passedOver = (m: Snapshot) => {
+        if (!pausingRef.current) return false;
+        if (!m.running) pausingRef.current = false;
+        else worker.postMessage({k: "drawn"} satisfies ToWorker);
         return m.running;
     };
     // The first script opens once the world is up and the folder read, whichever is last.
     const firstOpenRef = useRef(() => undefined as unknown);
-    /** What any run's worker says of itself: a run started, a tick looked at, a route asked, a failure. */
-    const heardOfRun = (from: Worker, m: FromWorker) => {
+    /** What the worker says of its run: a run started, a tick looked at, a route asked, a failure. */
+    const heardOfRun = (m: FromWorker) => {
         if (m.k === "started") {
             setRouteHint(null);
             setQuests(m.quests);
             setTraits(m.traits);
         } else if (m.k === "inspected") {
-            if (from === activeRef.current) setInspect((now) => answered(now, m.seed, m.tick, m.record));
+            setInspect((now) => answered(now, m.seed, m.tick, m.record));
         } else if (m.k === "routed") {
             const w = routeAsksRef.current.waiting.get(m.id);
             routeAsksRef.current.waiting.delete(m.id);
             if (m.answer === null) w?.[1](new Error(m.failed ?? "No answer"));
             else w?.[0](m.answer);
-        } else if (m.k === "history") {
-            const to = replayAskRef.current;
-            replayAskRef.current = null;
-            if (to !== null) beginReplayRef.current(m.origin, m.log, to, m.end);
         } else if (m.k === "error") setFailed(m.message);
     };
     const heardRef = useRef(heardOfRun);
     useEffect(() => {
         heardRef.current = heardOfRun;
     });
-    // Each worker's snapshot the page has taken and not yet drawn: the worker is told once a render has drawn it
-    // (worker.ts `drawn`).
-    const undrawnRef = useRef(new Map<Worker, Snapshot>());
-    // Each worker's last snapshot taken: the next keeps its parts that did not change (steady.ts).
-    const takenRef = useRef(new WeakMap<Worker, Snapshot>());
-    const take = (from: Worker, m: Snapshot) => {
-        const last = takenRef.current.get(from) ?? null;
+    // The snapshot the page has taken and not yet drawn: the worker is told once a render has drawn it (worker.ts
+    // `drawn`).
+    const undrawnRef = useRef<Snapshot | null>(null);
+    // The last snapshot taken: the next keeps its parts that did not change (steady.ts).
+    const takenRef = useRef<Snapshot | null>(null);
+    const take = (m: Snapshot) => {
+        const last = takenRef.current;
         // Memory comes when it changed: shown as the last said it until then.
         const memory = m.memory ?? (last?.memory ? {saved: [], shown: last.memory.shown} : null);
         const s = steadied(last, {...m, memory});
-        takenRef.current.set(from, s);
-        undrawnRef.current.set(from, s);
+        takenRef.current = s;
+        undrawnRef.current = s;
         return s;
     };
     useEffect(() => {
-        for (const [w, s] of undrawnRef.current) {
-            if (s !== latest && s !== replay?.snap) continue;
-            w.postMessage({k: "drawn"} satisfies ToWorker);
-            undrawnRef.current.delete(w);
-        }
+        if (undrawnRef.current === null || undrawnRef.current !== latest) return;
+        worker.postMessage({k: "drawn"} satisfies ToWorker);
+        undrawnRef.current = null;
     });
     useEffect(() => {
         const heard = (e: MessageEvent<FromWorker>) => {
             const m = e.data;
             if (m.k === "tick") {
                 if (m.memory) keepMemory(KEPT, m.memory.saved, m.realm);
-                if (passedOver(worker, m)) return;
+                if (passedOver(m)) return;
                 if (m.at && !cameraRef.current) cameraRef.current = {x: m.at.x, z: m.at.y % FLOOR_ROWS, zoom: ZOOM};
-                setLatest(take(worker, m));
+                setLatest(take(m));
             } else if (m.k === "listening") {
                 worker.postMessage({k: "boot", realm, root: roots[realm] ?? ""} satisfies ToWorker);
+            } else if (m.k === "nobots") {
+                setNoBots(true);
             } else if (m.k === "booted") {
                 bootedRef.current = true;
                 setBooted(true);
                 firstOpenRef.current();
-            } else heardRef.current(worker, m);
+            } else heardRef.current(m);
         };
         // A worker whose code did not load says nothing of itself.
         const lost = () => setFailed("The world could not start");
@@ -397,124 +386,6 @@ export function BotsLab({
         // The worker is the page's, as are the roots.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [worker]);
-
-    /** The replay caught up or catching up ended: the live run's worker the page's again. */
-    const endReplay = () => {
-        for (const r of [catchingRef.current, replayRef.current]) {
-            r?.off();
-            r?.worker.terminate();
-        }
-        catchingRef.current = null;
-        replayRef.current = null;
-        setCatching(null);
-        setReplay(null);
-        activeRef.current = worker;
-        setInspect(null);
-    };
-    /** The run of `origin` and `log`, the world's ticks to `end` its own, replayed to the bot's tick `to`. */
-    const beginReplay = (origin: Origin, log: Logged[], to: number, end: number) => {
-        const old = catchingRef.current;
-        old?.off();
-        old?.worker.terminate();
-        const w = new LabWorker({name: "lab replay"});
-        const runRealm = realmRef.current;
-        // The memory the replay holds, kept should it go on as the live run (`continueReplay`).
-        const memory = new Map<string, MemoryPart>();
-        const held = (parts: readonly MemoryPart[]) => {
-            for (const p of parts) memory.set(`${p.kind} ${p.name}`, p);
-        };
-        held(origin.memory ?? []);
-        replayMemoryRef.current = {worker: w, realm: runRealm, memory};
-        const heard = (e: MessageEvent<FromWorker>) => {
-            const m = e.data;
-            if (m.k === "tick" && m.memory) held(m.memory.saved);
-            if (m.k === "listening") {
-                w.postMessage({
-                    k: "replay",
-                    realm: runRealm,
-                    root: roots[runRealm] ?? "",
-                    origin,
-                    log,
-                    to,
-                    end,
-                } satisfies ToWorker);
-                w.postMessage({k: "speed", times: speedRef.current} satisfies ToWorker);
-            } else if (m.k === "replaying") {
-                const c = catchingRef.current;
-                if (c?.worker !== w) return;
-                const next = {...c, at: m.tick, ms: m.ms, ticks: m.ticks, bootMs: m.bootMs};
-                catchingRef.current = next;
-                setCatching(next);
-            } else if (m.k === "tick") {
-                if (passedOver(w, m)) return;
-                const c = catchingRef.current;
-                if (c?.worker === w) {
-                    // Caught up: shown in place of what was, the page's words now its.
-                    console.info(
-                        `replay: booted in ${String(c.bootMs)} ms, ${String(c.ticks)} ticks in ${String(c.ms)} ms`,
-                    );
-                    const before = replayRef.current;
-                    before?.off();
-                    before?.worker.terminate();
-                    catchingRef.current = null;
-                    setCatching(null);
-                    activeRef.current = w;
-                    setInspect(null);
-                }
-                if (activeRef.current !== w) return;
-                const next = {worker: w, off, snap: take(w, m)};
-                replayRef.current = next;
-                setReplay(next);
-            } else if (m.k === "error") {
-                setFailed(m.message);
-                if (catchingRef.current?.worker === w) endReplay();
-            } else if (m.k !== "booted") heardRef.current(w, m);
-        };
-        const lost = () => {
-            setFailed("The replay could not start");
-            endReplay();
-        };
-        w.addEventListener("message", heard);
-        w.addEventListener("error", lost);
-        const off = () => {
-            w.removeEventListener("message", heard);
-            w.removeEventListener("error", lost);
-        };
-        const c: Catching = {worker: w, off, to, at: 0, ms: 0, ticks: 0, bootMs: 0};
-        catchingRef.current = c;
-        setCatching(c);
-    };
-    useEffect(() => {
-        beginReplayRef.current = beginReplay;
-    });
-    /** The run shown replayed to the bot's tick `to`: paused, its history asked for. */
-    const replayTo = (to: number) => {
-        replayAskRef.current = to;
-        tell({k: "run", on: false});
-        tell({k: "history"});
-    };
-    /** The replay shown goes on as the live run, the run it replayed and its later ticks gone. */
-    const continueReplay = () => {
-        const r = replayRef.current;
-        if (!r) return;
-        const kept = replayMemoryRef.current;
-        if (kept?.worker === r.worker) keepMemory(KEPT, [...kept.memory.values()], kept.realm);
-        r.worker.postMessage({k: "cut"} satisfies ToWorker);
-        r.off();
-        replayRef.current = null;
-        setReplay(null);
-        activeRef.current = r.worker;
-        setLatest(r.snap);
-        setInspect(null);
-        setWorker(r.worker);
-        // The files as the editor has them, to the run, as any edit.
-        sentRef.current = null;
-        const w = wsRef.current;
-        if (w && entry !== null && w.all.has(entry)) {
-            unsentRef.current = {files: w.all, entry};
-            sendClean();
-        }
-    };
 
     // The files last sent to the run: an edit sends them again only when a text changed.
     const sentRef = useRef<Files | null>(null);
@@ -541,6 +412,7 @@ export function BotsLab({
                 setTabs(restored.tabs);
                 setActive(restored.active);
                 setRunConfig(restored.run);
+                setFleet(fleetStored(w.folder.key));
                 stop = w.subscribe(() => changedRef.current());
                 firstOpenRef.current();
             },
@@ -561,8 +433,18 @@ export function BotsLab({
         };
     }, [folder]);
 
+    /** The bots of the runs to come, kept for the folder's next visit. */
+    const fleetNow = () => {
+        const w = wsRef.current;
+        return w ? fleetStored(w.folder.key) : [];
+    };
+    const keepFleet = (next: BotSpec[]) => {
+        setFleet(next);
+        const w = wsRef.current;
+        if (w) store(`${w.folder.key}fleet`, JSON.stringify(next));
+    };
     /**
-     * A new run, its bot running the script at `path` from the start, paused unless `play`: from the seed typed, else a
+     * A new run, its first bot running the script at `path` from the start, the others theirs, paused unless `play`: from the seed typed, else a
      * random one, or `seed` when given; in `runIn`, the realm picked. Files that do not compile start the world all the
      * same, the bot with no script until they do.
      */
@@ -575,10 +457,15 @@ export function BotsLab({
         const w = wsRef.current;
         if (!w) return;
         setFailed(null);
-        endReplay();
         setEntry(path);
         setOpenedFn("onTick");
         const all = w.all;
+        const kept = fleetNow().filter((b, i) => i === 0 || all.has(b.entry));
+        const bots =
+            kept.length === 0
+                ? [{name: LAB_BOT, entry: path}]
+                : kept.map((b, i) => (i === 0 ? {...b, entry: path} : b));
+        keepFleet(bots);
         const r = compileModules(all, path);
         setErrors(r.ok ? [] : r.errors);
         setBroken(r.ok ? [] : r.errors);
@@ -594,10 +481,14 @@ export function BotsLab({
             realm: runIn,
             root,
             files: all,
-            entry: path,
+            bots,
             seed: typed === "" ? null : typed,
             run: false,
-            memory: keptMemory(KEPT, LAB_BOT, runIn),
+            memory: keptMemory(
+                KEPT,
+                bots.map((b) => b.name),
+                runIn,
+            ),
         });
         if (play && r.ok) whenClean(path, () => tell({k: "run", on: true}));
     };
@@ -615,7 +506,7 @@ export function BotsLab({
         unsentRef.current = null;
         if (same(sentRef.current, u.files)) return;
         sentRef.current = u.files;
-        tell({k: "edit", files: u.files, entry: u.entry});
+        tell({k: "edit", files: u.files});
     };
     /** `act`, a run or a step of the script at `path`, done now or once TypeScript has checked it: if it is clean. */
     const whenClean = (path: string, act: () => void) => {
@@ -719,7 +610,8 @@ export function BotsLab({
         setRouteEnds({from: null, to: null});
         setRouteShown(null);
         setRouteHint(null);
-        if (entry !== null) restart(entry, r);
+        const first = fleetNow().at(0)?.entry ?? entry;
+        if (first !== null) restart(first, r);
     };
     const firstDoneRef = useRef(false);
     useEffect(() => {
@@ -770,6 +662,13 @@ export function BotsLab({
         if (dir) return ws.mkdir(path);
         await ws.create(path);
         openTab(path);
+    };
+    /** The example at `path` copied into the person's files, under a name they have no file or folder of, and shown. */
+    const copied = async (path: string) => {
+        if (!ws) return;
+        const to = freeName(path.slice(path.lastIndexOf("/") + 1), (p) => ws.all.has(p) || ws.dirs.includes(p));
+        await ws.create(to, ws.all.get(path) ?? "");
+        openTab(to);
     };
 
     const runnable = useMemo(() => new Set([...files].filter(([, t]) => isRunnable(t)).map(([p]) => p)), [files]);
@@ -905,7 +804,47 @@ export function BotsLab({
     };
     const itemNames = useMemo(() => itemDefs(), []);
     const running = snap?.running ?? false;
-    // A stopped script is paused, but for a bot the world logged out, which only a Reset brings back.
+    // The script of the run's first bot: the one Run runs when it is the run's.
+    const runEntry = fleet.at(0)?.entry ?? entry;
+    /** The bot named `name` shown: its log, its run and its script's code. */
+    const select = (name: string) => {
+        tell({k: "select", name});
+        const spec = snap?.fleet.find((b) => b.name === name);
+        const w = wsRef.current;
+        if (!spec || !w || spec.entry === entry) return;
+        setEntry(spec.entry);
+        setOpenedFn("onTick");
+        const r = compileModules(w.all, spec.entry);
+        setBroken(r.ok ? [] : r.errors);
+        setProgram(r.ok ? r.program : null);
+    };
+    const addBot = (spec: BotSpec) => {
+        const why = nameRefused(spec.name, snap?.fleet.map((b) => b.name) ?? []);
+        if (why !== null) {
+            setFailed(why);
+            return;
+        }
+        setFailed(null);
+        setAdding(null);
+        tell({k: "add", bot: spec});
+        keepFleet([...fleetNow(), spec]);
+    };
+    const removeBot = (name: string) => {
+        tell({k: "remove", name});
+        keepFleet(fleetNow().filter((b) => b.name !== name));
+        const next = snap?.fleet.find((b) => b.name !== name);
+        if (snap?.name === name && next) select(next.name);
+    };
+    /** A name for the next bot: the first's, numbered. */
+    const nextName = () => {
+        const taken = new Set(snap?.fleet.map((b) => b.name.toLowerCase()) ?? []);
+        for (let n = 2; ; n++) {
+            const name = `${LAB_BOT}${String(n)}`;
+            if (!taken.has(name.toLowerCase())) return name;
+        }
+    };
+    // A stopped script is paused, and a bot the world logged out parked: but for a bot whose seat is gone, which only a
+    // Reset brings back.
     const stuck = snap ? !snap.resumable : false;
     // The tick looked at, while it is of this run; its record once the worker has answered.
     const looked = snap && inspect?.seed === snap.seed ? inspect : null;
@@ -930,6 +869,7 @@ export function BotsLab({
     const stableCreated = useStable(created);
     const stableMoved = useStable(moved);
     const stableDeleted = useStable(deleted);
+    const stableCopied = useStable(copied);
     // Esc goes back to live; the arrows look at the tick before or after, where the strip has it.
     const keysRef = useRef({look, ticks: snap?.uses ?? [], tick: looked?.tick ?? null});
     useEffect(() => {
@@ -980,7 +920,7 @@ export function BotsLab({
     const reset = () => {
         setPinned(true);
         setSpawnAt(null);
-        const path = target !== null && !targetElsewhere ? target : entry;
+        const path = target !== null && !targetElsewhere ? target : runEntry;
         if (path !== null) restart(path, realm, true);
     };
 
@@ -1035,12 +975,12 @@ export function BotsLab({
                     disabled={
                         !snap ||
                         (!running &&
-                            (target === null || targetBlocked || targetElsewhere || (target === entry && stuck)))
+                            (target === null || targetBlocked || targetElsewhere || (target === runEntry && stuck)))
                     }
                     onClick={() => {
                         if (running) tell({k: "run", on: false});
                         else if (target === null || targetElsewhere) return;
-                        else if (target === entry) whenClean(target, () => tell({k: "run", on: true}));
+                        else if (target === runEntry) whenClean(target, () => tell({k: "run", on: true}));
                         else restart(target, realm, true);
                     }}
                 >
@@ -1066,7 +1006,6 @@ export function BotsLab({
                             className={x === speed ? "on" : ""}
                             onClick={() => {
                                 setSpeed(x);
-                                speedRef.current = x;
                                 tell({k: "speed", times: x});
                             }}
                         >
@@ -1105,6 +1044,7 @@ export function BotsLab({
                         onCreate={stableCreated}
                         onRename={stableMoved}
                         onDelete={stableDeleted}
+                        onCopy={stableCopied}
                     />
                     <div className="bl-script">
                         <div className="bl-head">
@@ -1166,23 +1106,24 @@ export function BotsLab({
                             looked={looked ? {tick: looked.tick, record} : null}
                             edited={record?.run != null && record.runSource !== entryText}
                             onLive={() => look(null)}
-                            replay={
-                                catching
-                                    ? {catching}
-                                    : replay
-                                      ? {at: replay.snap.uses.at(-1)?.tick ?? replay.snap.tick}
-                                      : null
-                            }
-                            onReplay={looked?.record ? () => replayTo(looked.tick) : null}
-                            onCancel={() => {
-                                const c = catchingRef.current;
-                                c?.off();
-                                c?.worker.terminate();
-                                catchingRef.current = null;
-                                setCatching(null);
+                        />
+                        <WakeView
+                            wake={looked ? (record?.wake ?? null) : (snap?.wake ?? null)}
+                            why={looked ? (record?.why ?? null) : (snap?.evals.at(-1)?.why ?? null)}
+                            slots={snap?.slots ?? NO_SLOTS}
+                            open={wakeOpen}
+                            onOpen={(o) => {
+                                setWakeOpen(o);
+                                store(WAKE_KEY, o ? "open" : "closed");
                             }}
-                            onContinue={continueReplay}
-                            onBack={endReplay}
+                            evals={snap?.evals ?? NO_EVALS}
+                            program={program}
+                            onGo={(p) => {
+                                const tab = program?.files[p.file];
+                                if (tab === undefined) return;
+                                setScriptView("code");
+                                setGoTo((g) => ({tab, line: p.line + 1, n: (g?.n ?? 0) + 1}));
+                            }}
                         />
                         <QuotaStrip uses={snap?.uses ?? NO_USES} pinned={lookedUse} onPick={stableLook} />
                         {looked && lookedUse && (
@@ -1231,6 +1172,68 @@ export function BotsLab({
                 </section>
                 <section className="bl-world">
                     <div className="bl-map" ref={mapRef}>
+                        {snap && (
+                            <div className="bl-fleet" role="group" aria-label="Bots">
+                                {snap.fleet.map((b) => (
+                                    <span
+                                        key={b.name}
+                                        className={`bl-chip${b.name === snap.name ? " on" : ""}${b.stopped ? " stopped" : ""}`}
+                                    >
+                                        <button type="button" onClick={() => select(b.name)}>
+                                            {b.name}
+                                        </button>
+                                        <button
+                                            type="button"
+                                            aria-label={`Remove ${b.name}`}
+                                            onClick={() => removeBot(b.name)}
+                                        >
+                                            ×
+                                        </button>
+                                    </span>
+                                ))}
+                                {adding ? (
+                                    <form
+                                        onSubmit={(e) => {
+                                            e.preventDefault();
+                                            addBot({name: adding.name.trim(), entry: adding.entry});
+                                        }}
+                                    >
+                                        <input
+                                            aria-label="Name"
+                                            value={adding.name}
+                                            maxLength={12}
+                                            spellCheck={false}
+                                            onChange={(e) => setAdding({...adding, name: e.target.value})}
+                                        />
+                                        <select
+                                            aria-label="Script"
+                                            value={adding.entry}
+                                            onChange={(e) => setAdding({...adding, entry: e.target.value})}
+                                        >
+                                            {scripts.map((p) => (
+                                                <option key={p} value={p}>
+                                                    {p}
+                                                </option>
+                                            ))}
+                                        </select>
+                                        <button type="submit" disabled={!files.has(adding.entry)}>
+                                            Add
+                                        </button>
+                                        <button type="button" onClick={() => setAdding(null)}>
+                                            Cancel
+                                        </button>
+                                    </form>
+                                ) : (
+                                    <button
+                                        type="button"
+                                        disabled={snap.fleet.length >= MAX_BOTS || scripts.length === 0}
+                                        onClick={() => setAdding({name: nextName(), entry: target ?? scripts[0]})}
+                                    >
+                                        Add bot
+                                    </button>
+                                )}
+                            </div>
+                        )}
                         {snap?.at && (
                             <World3DView
                                 ref={viewRef}
@@ -1296,7 +1299,11 @@ export function BotsLab({
                                 </button>
                             ))}
                         {!snap && (
-                            <p className="bl-booting">{failed ?? (booted ? "Logging in" : "Booting the world")}</p>
+                            <p className="bl-booting">
+                                {noBots
+                                    ? "No bots in this build"
+                                    : (failed ?? (booted ? "Logging in" : "Booting the world"))}
+                            </p>
                         )}
                         {snap && spawnAt && (
                             <NpcPicker
@@ -1327,7 +1334,7 @@ export function BotsLab({
                         className={`bl-status${snap?.stopped || saidBroken.length > 0 || saidTypes.length > 0 || saidElsewhere ? " stopped" : ""}`}
                     >
                         {snap?.stopped
-                            ? `Stopped: ${snap.stopped}`
+                            ? (snap.parked ?? `Stopped: ${snap.stopped}`)
                             : saidBroken.length > 0
                               ? errorText(saidBroken, files)
                               : types && saidTypes.length > 0
@@ -1382,8 +1389,8 @@ const NO_ANSWERS: readonly Answer[] = [];
 
 const MEMORY_PARTS = [
     ["bot", "bot.memory"],
-    ["world", "memory.world"],
-    ["user", "memory.user"],
+    ["world", "bot.worldMemory"],
+    ["user", "bot.userMemory"],
 ] as const;
 
 /** The bots' memory: each part's entries, and a Clear for it. */
@@ -1471,90 +1478,36 @@ function errorText(errors: readonly FileError[], files: Files): string {
     return `${e.file}:${String(line)}: ${e.message}${more}`;
 }
 const NO_DIRS: readonly string[] = [];
+const NO_EVALS: Snapshot["evals"] = [];
+const NO_SLOTS: Snapshot["slots"] = [];
 
 /**
  * Why the last tick ran the script or did not, and how many of the recent ticks ran it; or, a tick `looked` at, why it
  * did, the tick whose run and variables are shown for it, whether the code was `edited` since, and that the map is live.
- * A replay catching up says how far it is; one shown, its tick, and leads on as the run or back to it.
  */
 function EvalStrip({
     evals,
     looked,
     edited,
     onLive,
-    replay,
-    onReplay,
-    onCancel,
-    onContinue,
-    onBack,
 }: {
     evals: Snapshot["evals"];
     looked: {tick: number; record: TickRecord | null} | null;
     edited: boolean;
     onLive: () => void;
-    replay: {catching: Catching} | {at: number} | null;
-    onReplay: (() => void) | null;
-    onCancel: () => void;
-    onContinue: () => void;
-    onBack: () => void;
 }) {
     const ticks = evals;
     const r = looked?.record;
     const last = looked ? (r ? {why: r.why, out: r.out} : undefined) : ticks.at(-1);
     const n = ticks.filter((t) => t.why != null).length;
-    const shown = replay !== null && "at" in replay;
     return (
         <div className={`bl-evals${looked ? " looked" : ""}`}>
-            {replay &&
-                ("catching" in replay ? (
-                    <span className="bl-look replaying" role="group" aria-label="Replay">
-                        <span className="bl-look-tick">Replay</span>
-                        <span
-                            className="bl-replay-bar"
-                            role="progressbar"
-                            aria-valuemin={0}
-                            aria-valuemax={replay.catching.to}
-                            aria-valuenow={replay.catching.at}
-                        >
-                            <b
-                                style={{
-                                    width: `${String(Math.min(100, (100 * replay.catching.at) / Math.max(1, replay.catching.to)))}%`,
-                                }}
-                            />
-                        </span>
-                        <span className="bl-replay-n">
-                            {replay.catching.bootMs === 0
-                                ? "Booting the world"
-                                : `${String(replay.catching.at)} / ${String(replay.catching.to)}`}
-                        </span>
-                        <button type="button" onClick={onCancel}>
-                            Cancel
-                        </button>
-                    </span>
-                ) : (
-                    <span className="bl-look replay" role="group" aria-label="Replay">
-                        <span className="bl-look-tick">Replay · Tick {replay.at}</span>
-                        <button type="button" onClick={onContinue}>
-                            Continue from here
-                        </button>
-                        <button type="button" onClick={onBack}>
-                            Live
-                        </button>
-                    </span>
-                ))}
             {looked && (
                 <span className="bl-look" role="group" aria-label="Tick shown">
                     <span className="bl-look-tick">Tick {looked.tick}</span>
-                    {onReplay && (
-                        <button type="button" onClick={onReplay}>
-                            Replay
-                        </button>
-                    )}
-                    {!shown && (
-                        <button type="button" onClick={onLive}>
-                            Live
-                        </button>
-                    )}
+                    <button type="button" onClick={onLive}>
+                        Live
+                    </button>
                 </span>
             )}
             <span className="bl-evaltext">

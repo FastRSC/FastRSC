@@ -267,15 +267,20 @@ public final class Packets {
      * then its handler. A packet the parser throws on throws before anything is handled.
      */
     public void handle(Player p, Frame f) {
+        if (f.relabel()) {
+            f = relabelled(p, f);
+        }
         context.p = p;
         Inbound in;
         int duel = (world.inbound != null && context.duelDeclinable() ? fastrsc.server.ops.InboundLog.DUEL_DECLINABLE : 0)
-                | (f.map() ? fastrsc.server.ops.InboundLog.MAP : 0);
+                | (f.map() ? fastrsc.server.ops.InboundLog.MAP : 0) | (f.hosted() ? fastrsc.server.ops.InboundLog.HOSTED : 0);
         try {
             // A map control's command is the custom client's, whatever the session's family:
-            // a deliberate deviation (design §2, D-map-control).
-            in = fastrsc.server.protocol.Codecs.decoder(f.map() ? fastrsc.server.protocol.ClientProfile.Family.CUSTOM
-                    : p.profile.family()).decode(f, context);
+            // a deliberate deviation (design §2, D-map-control). A hosted bot's is a typed command, read into the record
+            // the custom client's packet makes: a deliberate deviation (design §2, D-hosted-engine).
+            in = (f.hosted() ? fastrsc.server.protocol.HostedDecoder.INSTANCE
+                    : fastrsc.server.protocol.Codecs.decoder(f.map() ? fastrsc.server.protocol.ClientProfile.Family.CUSTOM
+                            : p.profile.family())).decode(f, context);
         } catch (MalformedPacket e) {
             inbound(p, f, fastrsc.server.ops.InboundLog.WITHHELD | fastrsc.server.ops.InboundLog.MALFORMED | duel);
             throw e;
@@ -315,6 +320,40 @@ public final class Packets {
         } finally {
             world.audit.scope = null;
         }
+    }
+
+    /**
+     * What the relabel replay found its seats could not send, one line each: the tick, the player, the custom client's
+     * opcode and why. The host reads and clears it ({@code GameServer.engineRelabelMisses}).
+     */
+    public final java.util.List<String> relabelMisses = new java.util.ArrayList<>();
+
+    /**
+     * A recorded custom client's packet on a hosted seat (the relabel replay, {@link Frame#relabel}), as the parse state now
+     * reads it: the command that reads into the same record ({@code HostedEncoder}), as the seat's engine would send it. A
+     * packet no command reads into (one the custom parser refuses or reads as nothing, an op or a field no command has) is
+     * a miss: it is handled as the custom client's packet, so the replay goes on as recorded.
+     * A deliberate deviation (design §2, D-hosted-engine).
+     */
+    private Frame relabelled(Player p, Frame f) {
+        Frame custom = new Frame(f.opcode(), f.payload(), f.wireBytes(), f.joined(), f.length(), null, false, false);
+        String why;
+        context.p = p;
+        try {
+            Inbound in = fastrsc.server.protocol.Codecs.decoder(fastrsc.server.protocol.ClientProfile.Family.CUSTOM).decode(custom, context);
+            byte[] command = in == null ? null : fastrsc.server.protocol.HostedEncoder.command(in, context);
+            if (command != null) {
+                byte[] fields = java.util.Arrays.copyOfRange(command, 1, command.length);
+                return new Frame(command[0] & 0xFF, fields, command.length, f.joined(), fields.length, null, false, true);
+            }
+            why = in == null ? "reads as nothing" : "no command reads into " + in;
+        } catch (RuntimeException e) {
+            why = "the custom parser refuses it: " + e.getMessage();
+        } finally {
+            context.p = null;
+        }
+        relabelMisses.add(world.tick() + " " + p.username + " " + f.opcode() + " " + why);
+        return custom;
     }
 
     /** {@code f} into the world's inbound log, where it keeps one. */

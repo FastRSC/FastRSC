@@ -12,6 +12,7 @@ import {
     KIMCHI_WALL_ROWS,
     NPC_ROWS,
     PRAYER_ROWS,
+    QUEST_ROWS,
     SCENERY_ROWS,
     SPELL_ROWS,
     STOCK,
@@ -141,7 +142,7 @@ export interface SpellData {
 const SKILL_OF = (id: number) => SKILLS.at(id) ?? "";
 
 /**
- * One record per realm and id, made the first time it is asked for: a bot's view (game/facts.ts) asks per thing in view
+ * One record per realm and id, made the first time it is asked for: a page asks per thing it shows
  * per tick.
  */
 function once<T>(make: (id: number, realm: Realm) => T): (id: number, realm?: Realm) => T {
@@ -205,17 +206,24 @@ export function itemNamed(name: string): ItemData | null {
     return id === undefined ? null : itemOf(id);
 }
 
-/** The ids of the defs of the kind named `name`, of either realm. */
+/** The ids of the defs of the kind named `name`, of either realm, in id order. */
 export function named(kind: DefKind, name: string): number[] {
-    const names = (NAMED[kind] ??= NAMES[kind]());
-    const ids: number[] = [];
-    names.forEach((n, id) => {
-        if (n === name) ids.push(id);
-    });
-    return ids;
+    const ids = (NAMED[kind] ??= byName(NAMES[kind]())).get(name);
+    return ids === undefined ? [] : [...ids];
 }
 
-const NAMED: Partial<Record<DefKind, readonly string[]>> = {};
+/** Each name's ids, in id order: made once a kind. */
+function byName(names: readonly string[]): Map<string, number[]> {
+    const m = new Map<string, number[]>();
+    names.forEach((n, id) => {
+        const ids = m.get(n);
+        if (ids === undefined) m.set(n, [id]);
+        else ids.push(id);
+    });
+    return m;
+}
+
+const NAMED: Partial<Record<DefKind, Map<string, number[]>>> = {};
 
 /** Each kind's names, by id. */
 const NAMES: Record<DefKind, () => readonly string[]> = {
@@ -314,3 +322,13 @@ export function prayerNamed(name: string): {id: number; name: string; level: num
     const id = PRAYER_IDS.get(name);
     return id === undefined ? null : {id, name, level: PRAYER_ROWS[id][1]};
 }
+
+/** A quest of the quest list: its id and name, and whether it is Kimchi's alone (a custom quest). */
+export interface QuestData {
+    id: number;
+    name: string;
+    kimchiOnly: boolean;
+}
+
+/** Every quest, in the quest list's order, Kimchi's own among them. */
+export const QUESTS: readonly QuestData[] = QUEST_ROWS.map(([id, name, , kimchiOnly]) => ({id, name, kimchiOnly}));

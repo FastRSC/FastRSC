@@ -202,6 +202,7 @@ public final class WebMain implements AutoCloseable {
         configurations.add(StaffEditEndpoints.class);
         configurations.add(AuctionEndpoints.class);
         configurations.add(LauncherEndpoints.class);
+        configurations.add(HostedEndpoints.class);
         configurations.add(SiteBoot.class);
         configurations.add(SiteIcons.class);
         WebSessions sessions = new WebSessions(backend, settings.mapPolicy());

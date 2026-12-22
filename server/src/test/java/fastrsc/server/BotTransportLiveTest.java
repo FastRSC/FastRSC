@@ -440,9 +440,10 @@ class BotTransportLiveTest {
                 assertNotNull(o, "open " + i + " answered");
                 ok += o.status() == BotWire.OK ? 1 : 0;
             }
-            assertTrue(ok >= 1, "the first login of the second is let in");
+            // Token opens are held to no login rate (D-bot-logins).
+            assertEquals(4, ok, "every open let in, past max_logins_per_second");
             assertTrue(!Files.readString(Path.of(server.logFile())).contains("past login_reads_per_second"),
-                    "four logins in a tick from one host, every one read: the opens past max_logins_per_second refused by it");
+                    "four logins in a tick from one host, every one read");
         } finally {
             server.close();
         }

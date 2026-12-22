@@ -139,9 +139,9 @@ names! {
         Delete = "delete",
         Clear = "clear",
         Memory = "memory",
-        World = "world",
-        User = "user",
-        Of = "of",
+        WorldMemory = "worldMemory",
+        UserMemory = "userMemory",
+        BotMemory = "botMemory",
         Done = "done",
         Ok = "ok",
         GetAndSet = "getAndSet",
@@ -155,6 +155,21 @@ names! {
         NpcsAt = "npcsAt",
         PlayersAt = "playersAt",
         GroundItemsAt = "groundItemsAt",
+        PrivateMessages = "privateMessages",
+        TradeRequests = "tradeRequests",
+        TradeWindow = "tradeWindow",
+        AskedAt = "askedAt",
+        Screen = "screen",
+        Theirs = "theirs",
+        Ours = "ours",
+        Accepted = "accepted",
+        TheyAccepted = "theyAccepted",
+        Text = "text",
+        Xp = "xp",
+        QuestStage = "questStage",
+        QuestPoints = "questPoints",
+        EquipmentStat = "equipmentStat",
+        Kills = "kills",
     }
 }
 
@@ -188,6 +203,11 @@ names! {
         PrayerOff = "prayerOff",
         SetCombatStyle = "setCombatStyle",
         AnswerSleep = "answerSleep",
+        TradeWith = "tradeWith",
+        Offer = "offer",
+        AcceptTrade = "acceptTrade",
+        DeclineTrade = "declineTrade",
+        PrivateMessage = "privateMessage",
     }
 }
 
@@ -205,6 +225,10 @@ names! {
         List = "list",
         Set = "Set",
         Map = "Map",
+        ObjectKeys = "Object.keys",
+        ObjectValues = "Object.values",
+        ObjectEntries = "Object.entries",
+        ObjectAssign = "Object.assign",
     }
 }
 
@@ -261,25 +285,21 @@ pub const MAX_COMMANDS: usize = 4;
 /// The most calls running at once, onTick aside.
 pub const MAX_CALLS: u32 = 64;
 
-// The work a tick takes is counted in units, a unit a mCPU: about a nanosecond of one core of the reference machine,
-// the production host as calibrated (docs/bot-lang-work.md has what each charge was measured at). The prices are that
-// machine's nanoseconds and stay what they are on any other: the same count in the lab and on a host and on every
-// machine, never a time. A faster host gives its bots more to spend (`EARN`). The lab's TypeScript reads these from
-// the engine (`costs_json`, its wasm's `costs`), and the script type files' cost lines are written from them
-// (tests/docs.rs).
-
-/// The units a CPU is, as a script's author reads work: a mCPU is a unit, so a CPU is about a microsecond.
-pub const UNITS_PER_CPU: u32 = 1_000;
+// The work a tick takes is counted in units, a unit a CPU: a millionth of a full bucket (`BUCKET`), priced against one
+// core of the reference machine, the production host as calibrated, where a CPU is about 0.336 ns (docs/bot-lang-work.md
+// has what each charge was measured at). The prices stay what they are on any machine: the same count in the lab and on
+// a host and on every machine, never a time. A faster host may make some things cheaper, the budget kept. A script reads
+// the units as they are (`bot.cpu`), and the lab shows them so, whole. The lab's TypeScript reads these from the engine (`costs_json`, its
+// wasm's `costs`), and the script type files' cost lines are written from them (tests/docs.rs).
 
 /// A step: a node evaluated, a statement run or a loop gone round once, about 14 ns. Until each is measured on its
 /// own, the other prices are counted in steps: an item made or gone through costs one.
-pub const STEP: u32 = 14;
+pub const STEP: u32 = 42;
 
-/// What a logged-in bot earns each tick, in units: 42 CPU, some 42 µs of the reference machine's core a tick. A
-/// host's speed sets it, and only it: on a faster host a bot earns more, and what each thing costs stays.
-pub const EARN: u32 = 42_000;
+/// What a logged-in bot earns each tick, in units: 125,000 CPU, some 42 µs of the reference machine's core a tick.
+pub const EARN: u32 = 125_000;
 
-/// The most a bot's bucket holds, in units: 8 ticks' earnings, 336 CPU.
+/// The most a bot's bucket holds, in units: 8 ticks' earnings, 1,000,000 CPU.
 pub const BUCKET: u32 = 8 * EARN;
 
 /// The most work one tick may take, in units: a full bucket.
@@ -288,15 +308,19 @@ pub const BUDGET: u32 = 8 * EARN;
 /// The fault of a tick past `BUDGET`, as the lab's page words it: its 8 shares are 8 ticks' earnings.
 pub const RUNAWAY: &str = "More than 8 shares of work in one tick: a loop that never ends?";
 
-/// A new route's flat price, in units: 168 CPU, whatever it plans (the walker's `step::PLAN_PRICE` in its own units,
+/// A new route's flat price, in units: 500,000 CPU, whatever it plans (the walker's `step::PLAN_PRICE` in its own units,
 /// `NEAREST_WORK_NUM` over `NEAREST_WORK_DEN` a unit, as the ruler's tests check).
 pub const ROUTE_PLAN: u32 = 12_000 * NEAREST_WORK_NUM / NEAREST_WORK_DEN;
 
 /// Text written, compared or measured: a `STEP` per this many UTF-16 units of it (a shift).
 pub const TEXT_SHIFT: u32 = 5;
 
-/// Text searched (`includes`, `indexOf`): a `STEP` per this many UTF-16 units of the text and what it seeks (a shift).
+/// Text searched (`includes`, `indexOf`): a `STEP` per this many UTF-16 units of the text, and of what it seeks twice
+/// over (a shift).
 pub const SEARCH_SHIFT: u32 = 3;
+
+/// A text's method (`length`, `includes`, `indexOf`), beside its node's `STEP` and what its length costs.
+pub const TEXT_METHOD: u32 = STEP;
 
 /// A list scanned (`includes`, `indexOf`): a `STEP` per this many items (a shift), and per item a text sought adds a
 /// `STEP` per 8 of its UTF-16 units. Any other item made or gone through (copied by a spread, written, kept, flattened,
@@ -304,7 +328,27 @@ pub const SEARCH_SHIFT: u32 = 3;
 pub const SCAN_SHIFT: u32 = 2;
 
 /// A list, Set or Map as it becomes kept between ticks, beside its items: its home and its count.
-pub const KEEP_LIST: u32 = 4 * STEP;
+pub const KEEP_LIST: u32 = 7 * STEP;
+
+/// An object moved into a store, beside `KEEP_LIST`: given its id there, saved as a record of its own, and its record
+/// taken off once the store lets it go.
+pub const STORE_OBJECT: u32 = 22 * STEP;
+
+/// An object a value of an object moved into a store, beside its `STEP`: saved as the other's id there.
+pub const STORE_REF: u32 = 3 * STEP;
+
+/// A text made in the tick put in a list by `push` or `unshift`, beside its `STEP`.
+pub const TEXT_ITEM: u32 = 3 * STEP / 2;
+
+/// An object of another graph (a store's, another bot's) held by a place of a bot's: the bot counted among its holders.
+pub const HOLD: u32 = 6 * STEP;
+
+/// `bot.memory` or `bot.worldMemory` read, beside its node: its store's root, as the object it is.
+pub const MEMORY: u32 = 4 * STEP;
+
+/// A key of an object without a shape gone through in JavaScript's order (`Object.keys`), beside its `STEP`: looked
+/// at for a whole number.
+pub const KEY_ORDER: u32 = 2 * STEP;
 
 /// A Set's or Map's entry made (`new Set`, `new Map`), beside its key's text, at twice `TEXT_SHIFT`'s rate (hashed, then
 /// compared): its key hashed, its place in the index found, the key and its value placed.
@@ -315,28 +359,32 @@ pub const ENTRY: u32 = 2 * STEP;
 pub const FIND: u32 = 3 * STEP;
 
 /// A Map's entry as a list, `[key, value]` (`for…of`, `entries()`, a spread): made.
-pub const PAIR: u32 = 2 * STEP;
+pub const PAIR: u32 = 3 * STEP;
 
 /// A change to a list, Set or Map made before the tick: what undoing the tick would take back, journalled.
-pub const KEPT_CHANGE: u32 = STEP;
+pub const KEPT_CHANGE: u32 = 5 * STEP / 2;
 
-/// `bot.memory`'s objects at most, as `MAX_KEPT` counts a variable's: apart from the variables'.
+/// `bot.memory`'s objects at most, a bot's, as `MAX_KEPT` counts a variable's: apart from the variables'.
 pub const MAX_MEMORY: u32 = 64 << 10;
 
-/// `memory.world` (a user's on one world) and `memory.user` (a user's on all) at most: each key's bytes and its
-/// value's as saved (mem.rs).
+/// `bot.worldMemory`'s objects at most, a user's on one world, as `MAX_MEMORY` counts them; `bot.userMemory`, a user's
+/// on all, each key's bytes and its value's as saved (mem.rs).
 pub const MAX_SHARED: u32 = 64 << 10;
 
-/// One value of `memory.world` or `memory.user` at most, as saved.
+/// One value of `bot.userMemory` at most, as saved.
 pub const MAX_SHARED_VALUE: u32 = 16 << 10;
 
-/// The requests of `memory.user` one tick may make.
+/// The requests of `bot.userMemory` one tick may make.
 pub const MAX_REQUESTS: u32 = 64;
 
 /// A value copied into shared memory: a `STEP`, one a value it holds (itself too), `COPY_OBJECT` an object, and one
 /// per 2^COPY_SHIFT bytes of it as saved.
 pub const COPY_SHIFT: u32 = 4;
-pub const COPY_OBJECT: u32 = 8 * STEP;
+pub const COPY_OBJECT: u32 = 16 * STEP;
+
+/// An item of an object copied into a store (`bot.memory.k = bot.worldMemory.k`), beside `COPY_OBJECT`: read, and
+/// written to the copy.
+pub const COPY_ITEM: u32 = 3 * STEP / 2;
 
 /// A value copied out of shared memory, or out of another bot's, is made anew: a `STEP`, `READ_VALUE` a value it
 /// holds, `READ_TEXT` more a text, `READ_OBJECT` an object, and a `STEP` per 2^COPY_SHIFT bytes of it as saved.
@@ -348,14 +396,40 @@ pub const READ_OBJECT: u32 = 12 * STEP;
 /// kept to undo.
 pub const PUT: u32 = 5 * STEP;
 
-/// A place of a Set's or Map's index made again, as `add` or `set` finds it full: gone through, its key hashed again.
-pub const REHASH: u32 = 2 * STEP;
+/// An object's field named in the code, read or set where it has it, beside its node: found by the object's shape
+/// (shape.rs), as a list's item by its index.
+pub const FIELD: u32 = STEP;
 
-/// An object of `bot.memory` saved again, once a tick it changes, beside a `STEP` a `ITEM_BYTES` of what it keeps.
+/// An object's field named in the code set where it has it, beside its node: found as `FIELD`, and set as a list's
+/// item.
+pub const FIELD_SET: u32 = 2 * STEP;
+
+/// An object's field added by its shape (shape.rs), beside its node: the shape found, or made, and the field put last.
+/// Made, as the shapes a script makes are found by none other's objects, it costs half as much again.
+pub const FIELD_ADD: u32 = 8 * STEP;
+
+/// The most fields an object of a shape has (shape.rs).
+pub const MAX_SHAPED: usize = 32;
+
+/// A place of a Set's or Map's index made again, as `add` or `set` finds it full: gone through, its key hashed again.
+pub const REHASH: u32 = 4 * STEP;
+
+/// A Set or Map of a store cleared, saved again whole, beside a `STEP` a `ITEM_BYTES` of what it held.
 pub const RESAVE: u32 = 12 * STEP;
 
-/// A request of `memory.user`, sent at the tick's end and done at the user's, beside copying its values in.
-pub const REQUEST: u32 = 20 * STEP;
+/// A list of a store changed, saved, at its first change in a tick: its changes gone through and written as one edit
+/// of its record, beside `SAVE_ITEM` an item.
+pub const SAVE_LIST: u32 = 10 * STEP;
+
+/// An item of a list of a store added, taken off or written, saved: its change replayed, the item written as it is
+/// once the tick is over, and the list's saved edits folded into its record once they take as much.
+pub const SAVE_ITEM: u32 = 8 * STEP;
+
+/// An entry of a Set, Map or object of a store set or deleted, saved: beside its key's and value's texts.
+pub const SAVE_ENTRY: u32 = 14 * STEP;
+
+/// A request of `bot.userMemory`, sent at the tick's end and done at the user's, beside copying its values in.
+pub const REQUEST: u32 = 22 * STEP;
 
 /// What a Set's or Map's index counts as made or kept, a slot of it: there are two slots or more an entry.
 pub const SLOT_BYTES: u32 = 8;
@@ -372,6 +446,9 @@ pub const ANSWER_ITEM: u32 = 2 * STEP;
 /// A number written that is not a whole number below 2^53: its digits are the float formatter's.
 pub const FRACTION: u32 = 40 * STEP;
 
+/// A whole number below 2^53 written: its digits.
+pub const DIGITS: u32 = 2 * STEP;
+
 /// The longest text, in UTF-16 units.
 pub const MAX_TEXT: usize = 65_536;
 
@@ -381,7 +458,7 @@ pub const MAX_LIST: usize = 16_384;
 /// The deepest lists nest.
 pub const MAX_DEPTH: u8 = 64;
 
-/// The values a page reads of one at most (page.rs `put`): lists that hold each other, or one list many times, are
+/// The values a page reads of one at most: lists that hold each other, or one list many times, are
 /// written out whole, and past this undefined.
 pub const MAX_PUT: u32 = 1 << 16;
 
@@ -424,13 +501,15 @@ pub fn host_cost(name: Name) -> u32 {
     FACT + match name {
         Name::Route => 20 * STEP,
         Name::NearestScenery | Name::NearestWall | Name::NearestNpc | Name::NearestGroundItem | Name::NearestPlayer => {
-            NEAREST_BASE
+            NEAREST_AGAIN
         }
         Name::SeenBy => 20 * STEP,
         Name::Arrives | Name::Reachable => 20 * STEP,
         Name::Scenery | Name::Walls | Name::Npcs | Name::Players | Name::GroundItems => VIEW_LIST,
         Name::SceneryAt | Name::WallsAt | Name::NpcsAt | Name::PlayersAt | Name::GroundItemsAt => VIEW_AT,
-        Name::HeardAt | Name::Messages => 20 * STEP,
+        Name::HeardAt | Name::Messages | Name::PrivateMessages => 20 * STEP,
+        // The quest's name found among the client's, sorted: some 70 ns at most of 64 quests, whatever is sought.
+        Name::QuestStage => 8 * STEP,
         Name::Count
         | Name::Item
         | Name::Wearing
@@ -439,7 +518,10 @@ pub fn host_cost(name: Name) -> u32 {
         | Name::Banked
         | Name::ShopStock
         | Name::ShopPrice
-        | Name::Menu => 4 * STEP,
+        | Name::Menu
+        | Name::TradeRequests
+        | Name::Theirs
+        | Name::Ours => 4 * STEP,
         _ => 0,
     }
 }
@@ -468,8 +550,36 @@ pub const VIEW_CELL: u32 = STEP;
 /// A thing read from the view's tables and tested: whether the bot sees it, and against the call's filters.
 pub const VIEW_ITEM: u32 = STEP;
 
-/// A `nearest*`'s own work beside the cells and things it reads and the walker's search.
-pub const NEAREST_BASE: u32 = 20 * STEP;
+/// A `nearest*` asked again in the tick, beside `FACT`: the question made of its arguments and hashed, found among
+/// the tick's answers (the host's `ASKS_KEPT`, the last of them the most to pass) and its answer handed back. A tick
+/// of such calls of a def alone with a command of `MAX_HOST_TEXT` characters, the most one takes, ran 0.93 of its
+/// charge at its worst on the reference machine; a def of a list given beside it is `ARG_ITEM`'s, which covers it.
+pub const NEAREST_AGAIN: u32 = 11 * STEP;
+
+/// A fact asked again in the run, beside `FACT`, where it is less than the fact's `host_cost`: the question written
+/// of its arguments and hashed, looked for in the slots its hash leads to among the run's (asks.rs) and compared, its
+/// answer made anew (its list's items `ANSWER_ITEM` each besides, its arguments' `ARG_ITEM`), no call made. The
+/// costliest the probes found is `nearestNpc` asked again of a def and a command of `MAX_HOST_TEXT` characters
+/// (bot-lang-rs/ruler/probes p-near-again): `NEAREST_AGAIN` together with `FACT`.
+pub const ASK_AGAIN: u32 = NEAREST_AGAIN - FACT;
+
+/// Whether a fact's question is kept by the run's asks (asks.rs), and so answered again for `again_cost` when asked
+/// again in the run, and asked again by the skip gate when what its answer was read from changed: every fact of the
+/// host's but `bot.route`, whose steps buy plans and which keeps its own (`ROUTES_KEPT`), and `bot.now`, the
+/// runtime's to mark.
+pub fn asked_again(name: Name) -> bool {
+    !matches!(name, Name::Route | Name::Now)
+}
+
+/// What a fact asked again in the run costs beside its node, in place of its `host_cost`: `ASK_AGAIN` beside `FACT`,
+/// or its `host_cost` where that is less.
+pub fn again_cost(name: Name) -> u32 {
+    host_cost(name).min(FACT + ASK_AGAIN)
+}
+
+/// A `nearest*` not asked again in the tick, beside its `host_cost`, which the host charges (`Cx::charge`, value.ts's
+/// `Meter`): its own work beside the cells and things it reads and the walker's search.
+pub const NEAREST_FRESH: u32 = 9 * STEP;
 
 /// `bot.seenBy`'s groups (`[{npcIds, npcs, range}, …]`), the most a call takes: each group's options are three of
 /// its arguments.
@@ -487,11 +597,13 @@ pub fn command_cost(cmd: Command) -> u32 {
         | Command::PrayerOn
         | Command::PrayerOff
         | Command::SetCombatStyle
-        | Command::AnswerSleep => 20,
-        Command::Use | Command::Attack | Command::Equip | Command::Unequip | Command::Cast => 32,
-        Command::Drop | Command::DepositWorn | Command::EquipFromBank => 44,
+        | Command::AnswerSleep
+        | Command::AcceptTrade
+        | Command::DeclineTrade => 20,
+        Command::Use | Command::Attack | Command::Equip | Command::Unequip | Command::Cast | Command::TradeWith => 32,
+        Command::Drop | Command::DepositWorn | Command::EquipFromBank | Command::PrivateMessage => 44,
         Command::Withdraw | Command::ItemCommand | Command::Interact => 64,
-        Command::Deposit | Command::Buy | Command::Sell => 76,
+        Command::Deposit | Command::Buy | Command::Sell | Command::Offer => 76,
         Command::TalkTo => 80,
         Command::Take => 104,
         Command::Walk => 106,
@@ -511,7 +623,7 @@ pub const SIGHT_TEST: u32 = STEP;
 /// `bot.route`'s work beyond its cost when the host steps a navigator toward the tile, which it charges
 /// (`Cx::charge`, `route_step_units`): the step's own part, with the near walk's work on top. The tile asked again in
 /// the tick, a stretch followed and a kept "no route" cost `host_cost` alone; a new plan comes off the bot's budget at
-/// its flat price (the lab's game/budget.ts), the call's cost with it, and nothing else.
+/// its flat price (the lab's game/cpu.ts), the call's cost with it, and nothing else.
 pub const ROUTE_STEP: u32 = 480 * STEP;
 
 /// About the most walker work a `bot.route` step that plans nothing does (`walk_local_work`'s delta: its near walk's
@@ -545,16 +657,30 @@ pub const NEAR_WALK: u32 = 40;
 pub const NEAREST_STEPS: u32 = 40;
 
 /// A walker search's work as the walker counts it (`Local::work`), in units: times `NEAREST_WORK_NUM` over
-/// `NEAREST_WORK_DEN`, which the host charges (`Cx::charge`, value.ts's `Meter`) beside the fact's `host_cost`: a
+/// `NEAREST_WORK_DEN`, rounded up, which the host charges (`Cx::charge`, value.ts's `Meter`) beside the fact's `host_cost`: a
 /// `nearest*`'s, `reachable`'s and `bot.route`'s near walk. A `nearest*` that shows nothing to search for searches
 /// nothing. The walker's allowance and a new plan's price (`step::PLAN_PRICE`) are in its units too: a host allows it
 /// `walker_allowance` of what the tick has left.
-pub const NEAREST_WORK_NUM: u32 = STEP;
-pub const NEAREST_WORK_DEN: u32 = 1;
+pub const NEAREST_WORK_NUM: u32 = 125;
+pub const NEAREST_WORK_DEN: u32 = 3;
 
-/// What a walker search's `work` (the walker's units) is charged, in units.
+/// `nearestScenery`'s and `nearestWall`'s search, read off their sites' baked distances, in the walker's units
+/// (`NEAREST_WORK_NUM`), as the engine's tests check: each scenery or wall in view of the defs asked of (the walker's
+/// `step::TARGET_UNITS` and `SITE_TARGET_UNITS`), each one near enough that its distances are read
+/// (`SITE_LOOKUP_UNITS`), and each tile of the walk to the nearest (`near::WALK_TILE_UNITS`).
+pub const NEAREST_SITE_TARGET: u32 = 4;
+pub const NEAREST_SITE_LOOKUP: u32 = 5;
+pub const NEAREST_WALK_TILE: u32 = 6;
+
+/// About the most work the near search's flood does (`near::units`), a `nearest*` other than `nearestScenery`'s and
+/// `nearestWall`'s: all 40 layers stepped, every row of its square read, goals on each of its edge tiles, from the most
+/// open squares of either realm's map (`examples/nearest_cost.rs`, "full flood"), in units: what the docs tell. Its
+/// time was 39 µs at the most, 0.93 of its charge.
+pub const NEAREST_FLOOD_WORK: u32 = 3_036 * NEAREST_WORK_NUM / NEAREST_WORK_DEN;
+
+/// What a walker search's `work` (the walker's units) is charged, in units, rounded up.
 pub fn nearest_units(work: u64) -> u32 {
-    u32::try_from(work.saturating_mul(NEAREST_WORK_NUM as u64) / NEAREST_WORK_DEN as u64).unwrap_or(u32::MAX)
+    u32::try_from(work.saturating_mul(NEAREST_WORK_NUM as u64).div_ceil(NEAREST_WORK_DEN as u64)).unwrap_or(u32::MAX)
 }
 
 /// What the tick has left, `left` units, as the walker's allowance in its own units (`NEAREST_WORK_NUM`): a new
@@ -571,7 +697,6 @@ pub fn costs_json() -> String {
     let commands: serde_json::Map<String, serde_json::Value> =
         Command::ALL.iter().map(|&c| (c.as_str().to_owned(), command_cost(c).into())).collect();
     serde_json::json!({
-        "unitsPerCpu": UNITS_PER_CPU,
         "step": STEP,
         "earn": EARN,
         "bucket": BUCKET,

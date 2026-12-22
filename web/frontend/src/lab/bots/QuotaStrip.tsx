@@ -6,14 +6,14 @@ import {
     cpu,
     cpuText,
     KINDS,
-    POOLED,
+    notches,
     scaleTop,
     spentIn,
     summary,
     USE_KEPT,
     type Kind,
     type TickUse,
-} from "./game/budget.ts";
+} from "./game/cpu.ts";
 import {BUDGET, EARN} from "./lang/costs.ts";
 
 const NAMES: Record<Kind, string> = {
@@ -77,9 +77,9 @@ function TickTip({use, left}: {use: TickUse; left: number}) {
 }
 
 /**
- * A bot's CPU over its last ticks (game/budget.ts): its bucket, or pooled the one its world's bots share, how full of
- * what it holds at most; each tick's CPU by kind as a stacked bar on a linear scale fitted to the ticks shown, its axis labelled, a line at the CPU a tick earns while the scale reaches it, a line on its own scale, from empty to full, at what each tick had to spend, a skipped tick marked through, one whose script did not run a stub at its foot, and
- * the numbers, the last tick's and the mean, the bot's and pooled all the bots' together. What took it is on the code's lines
+ * A bot's CPU over its last ticks (game/cpu.ts): its bucket, how full of
+ * what it holds at most, notched at each tick's earnings and as wide as the strip; each tick's CPU by kind as a stacked bar on a linear scale fitted to the ticks shown, its axis labelled, a line at the CPU a tick earns while the scale reaches it, a line on its own scale, from empty to full, at what each tick had to spend, a skipped tick marked through, one whose script did not run a stub at its foot, and
+ * the numbers, the last tick's and the mean. What took it is on the code's lines
  * (CodePane). A tick's column hovered lists its CPU; clicked, it is `onPick`ed, and the numbers are the `pinned` tick's,
  * its column marked, while one is.
  */
@@ -117,23 +117,28 @@ export const QuotaStrip = memo(function QuotaStrip({
     const pinnedAt = pinned ? uses.findIndex((u) => u.tick === pinned.tick) : -1;
     const cap = last ? last.cap : CARRY;
     // Before its first tick: a new bot's own bucket is full, the pool empty.
-    const saved = last ? last.saved : POOLED ? 0 : cap;
+    const saved = last ? last.saved : cap;
     return (
         <div className="bl-quota">
             <div className="bl-quota-now">
                 <div className={`bl-bucket${last?.skipped ? " empty" : ""}`} key={last?.skipped ? last.tick : "bucket"}>
-                    <span className="bl-quota-label">Bucket</span>
+                    <div className="bl-bucket-head">
+                        <span className="bl-quota-label">Bucket</span>
+                        <table className="bl-quota-nums">
+                            <tbody>
+                                <tr>
+                                    <Amount units={saved} />
+                                    <td className="of">of {cpu(cap).value}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
                     <span className="bl-bucket-bar" role="img" aria-label="CPU saved">
                         <b style={{width: `${String(bucket(saved, cap) * 100)}%`}} />
+                        {notches(cap).map((at) => (
+                            <i key={at} style={{left: `${String(at * 100)}%`}} />
+                        ))}
                     </span>
-                    <table className="bl-quota-nums">
-                        <tbody>
-                            <tr>
-                                <Amount units={saved} />
-                                <td className="of">of {cpu(cap).value}</td>
-                            </tr>
-                        </tbody>
-                    </table>
                 </div>
                 <div className="bl-quota-chart">
                     <div className="bl-quota-axis" aria-hidden="true">
@@ -241,13 +246,6 @@ export const QuotaStrip = memo(function QuotaStrip({
                         <Amount units={last ? spentIn(last) : null} />
                         <Amount units={s.ticks > 0 ? KINDS.reduce((n, k) => n + s.mean[k], 0) : null} />
                     </tr>
-                    {POOLED && (
-                        <tr>
-                            <th scope="row">All bots</th>
-                            <Amount units={last ? last.all : null} />
-                            <Amount units={s.ticks > 0 ? s.all : null} />
-                        </tr>
-                    )}
                     <tr className={s.skipped > 0 ? "bad" : ""}>
                         <th scope="row">
                             <i className="skipped" />

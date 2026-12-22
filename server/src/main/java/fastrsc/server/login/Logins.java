@@ -43,6 +43,13 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
      */
     public boolean passwordLogins = true;
     /**
+     * {@code token_joins_per_tick}: the logins a token alone opens (a bot channel's, a hosted seat's: no bcrypt runs for
+     * them) a tick admits, in a count of their own beside {@code max_logins_per_server_per_tick}, which then holds the
+     * password logins alone (docs/bot-transport.md §5.1), a deliberate deviation (design §2, D-bot-logins). It counts what
+     * their joins cost the game thread, in hosted seats' joins ({@link #tokenJoinCost}).
+     */
+    public int tokenJoinsPerTick = fastrsc.server.Settings.TOKEN_JOINS_PER_TICK;
+    /**
      * {@code account_recovery}: whether accounts keep recovery questions and contact details and a forgotten password is
      * recovered by them, as upstream. Off, none is kept and no password is recovered, each request answered as for an
      * account that never set them, a deliberate deviation (design §2, D-security-details-unkept), and every forgotten
@@ -193,6 +200,8 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
     public java.util.function.Function<String, fastrsc.server.social.Backbone.Account> account = name -> null;
     private long arrivals;
     private int processedThisTick;
+    /** What the token logins admitted this tick cost, in seats' joins ({@link #tokenJoinsPerTick}). */
+    private int tokenJoinsThisTick;
 
     /** Who is in the world already, by username hash. */
     public interface OnlineCheck {
@@ -556,7 +565,12 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
                 boolean periodic = sv.periodic() && !release && !p.durableSave && edits.isEmpty();
                 List<fastrsc.server.persist.Handover> rides = rides(p);
                 CharacterRow row = built.get(i);
-                rows.add(new CharacterStore.ToSave(row, release, periodic, group, rides, j == null ? 0 : jointIds.get(j), edits));
+                // A hosted bot's memory as its seat holds it, in the same transaction: the character and its memory are of
+                // one save (docs/hosted-engine.md §10), a deliberate deviation (design §2, D-hosted-engine).
+                fastrsc.server.persist.HostedMemory.Saved hosted = p.hostedMemory == null ? null : p.hostedMemory.take(release
+                        ? fastrsc.server.persist.HostedMemory.FINAL : periodic ? fastrsc.server.persist.HostedMemory.PERIODIC
+                        : fastrsc.server.persist.HostedMemory.DURABLE);
+                rows.add(new CharacterStore.ToSave(row, release, periodic, group, rides, j == null ? 0 : jointIds.get(j), edits, hosted));
                 if (release) {
                     historyClosed(p, row);
                     fence.asked(p, true);
@@ -588,6 +602,7 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
                 Cluster c = j == null ? null : clusters.get(j);
                 List<fastrsc.server.persist.Handover> rides = rows.get(i).handovers();
                 List<fastrsc.server.persist.StaffEditDone> carried = rows.get(i).staffEdits();
+                fastrsc.server.persist.HostedMemory.Saved hosted = rows.get(i).hosted();
                 java.util.concurrent.CompletableFuture<Void> durable = done.durable().get(i);
                 handoff.then(done.saves().get(i), (v, e) -> {
                     if (j != null) {
@@ -607,6 +622,9 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
                     }
                     if (e == null) {
                         committed(sv.player(), pass, durable);
+                        if (hosted != null) {
+                            sv.player().hostedMemory.stored(hosted);
+                        }
                     }
                     saved(sv, e);
                 });
@@ -651,17 +669,34 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
             due.addAll(waiting);
             waiting.clear();
             due.addAll(batch);
-            long bound = (long) cap * (long) Math.ceil(CLIENT_TIMEOUT_MS / (double) world.gameTick);
+            long ticks = (long) Math.ceil(CLIENT_TIMEOUT_MS / (double) world.gameTick);
+            long bound = (long) cap * ticks;
+            long tokenBound = (long) tokenJoinsPerTick * ticks;
+            int passwordsWaiting = 0;
+            int tokensWaiting = 0;
             for (int i = 0; i < due.size(); i++) {
                 ExecutorRequest r = due.get(i);
                 if (i < waited && r.session().closed) {
                     continue;
                 }
-                if (processedThisTick < cap) {
+                // A login a token alone opens is admitted in a count of its own, the password logins' cap theirs alone:
+                // both in the one shuffled order, a deliberate deviation (design §2, D-bot-logins). A hosted seat's
+                // waits whatever the wait: it has no socket to time out (D-hosted-engine).
+                int cost = r instanceof LoginRequest l && tokenOnly(l) ? tokenJoinCost(l) : 0;
+                boolean token = cost > 0;
+                if (token ? tokenJoinsThisTick == 0 || tokenJoinsThisTick + cost <= tokenJoinsPerTick : processedThisTick < cap) {
                     lane.add(r);
-                    processedThisTick++;
-                } else if (waiting.size() < bound) {
+                    if (token) {
+                        tokenJoinsThisTick += cost;
+                    } else {
+                        processedThisTick++;
+                    }
+                } else if (token && (r.session().connection.hosted() || tokensWaiting < tokenBound)) {
                     waiting.add(r);
+                    tokensWaiting++;
+                } else if (!token && passwordsWaiting < bound) {
+                    waiting.add(r);
+                    passwordsWaiting++;
                 }
             }
             prefetch();
@@ -2618,6 +2653,7 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
     /** A tick has run: the per-tick login cap starts over (Server.java:764). */
     public void tickDone() {
         processedThisTick = 0;
+        tokenJoinsThisTick = 0;
     }
 
     /**
@@ -2647,8 +2683,10 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
             done.run();
             return;
         }
-        // validateLogin's first test, before the account is read (LoginRequest.java:172-174), once per request.
-        if (!filter.shouldAllowLogin(r.session().connection.hostAddress(), false)) {
+        // validateLogin's first test, before the account is read (LoginRequest.java:172-174), once per request. A login a
+        // token alone opens is not counted in it nor held to it, its count a tick's (token_joins_per_tick): a
+        // deliberate deviation (design §2, D-bot-logins).
+        if (!tokenOnly(r) && !filter.shouldAllowLogin(r.session().connection.hostAddress(), false)) {
             answer(r, LOGIN_ATTEMPTS_EXCEEDED, null, NOT_RENAMED);
             done.run();
             return;
@@ -2767,7 +2805,9 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
         if (mapLogin(r)) {
             return store.loadForLogin(username, null).thenApply(read -> new Read(read, read.isPresent()));
         }
-        return store.loadForLogin(username, tokenOnly(r) ? SessionTokens.lookup(r.password()) : null).thenCompose(read -> read.isEmpty()
+        // A hosted seat's token is a hosted bot's, which nothing else opens: a deliberate deviation (design §2, D-hosted-engine).
+        return store.loadForLogin(username, tokenOnly(r) ? SessionTokens.lookup(r.password()) : null,
+                r.session().connection.hosted()).thenCompose(read -> read.isEmpty()
                 ? java.util.concurrent.CompletableFuture.completedFuture(new Read(read, false))
                 : read.get().token() ? java.util.concurrent.CompletableFuture.completedFuture(new Read(read, true))
                 : noPassword(r) ? java.util.concurrent.CompletableFuture.completedFuture(new Read(read, false))
@@ -2782,6 +2822,14 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
      */
     private static boolean tokenOnly(LoginRequest r) {
         return r.session().connection.botChannel();
+    }
+
+    /**
+     * What a token login's join costs the game thread, in hosted seats' joins: a seat's 1 (about 0.4 ms), a bot channel's
+     * 4, for the login state and the first view it is sent (about 1.5 ms). D-bot-logins.
+     */
+    private static int tokenJoinCost(LoginRequest r) {
+        return r.session().connection.hosted() ? 1 : 4;
     }
 
     /**
@@ -2980,7 +3028,8 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
         int group = found.map(CharacterRow::groupId).orElse(USER);
         boolean admin = filter.isHostAdmin(ip) || group == OWNER || group == ADMIN;
         int refusal = 0;
-        if (filter.guessesExceeded(ip, admin)) {
+        // A host's password guesses hold its password logins alone: a deliberate deviation (design §2, D-bot-logins).
+        if (!tokenOnly(r) && filter.guessesExceeded(ip, admin)) {
             refusal = LOGIN_ATTEMPTS_EXCEEDED;
         } else if (filter.isHostIpBanned(ip) && !admin) {
             refusal = ACCOUNT_TEMP_DISABLED;
@@ -2996,6 +3045,10 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
                 filter.addPasswordAttempt(ip);
             }
             refusal = INVALID_CREDENTIALS;
+        } else if (attachable(r, username, matches, data)) {
+            // A login of a character in the world here attaches a session to it, which neither the world's size, the
+            // host's players nor the claim count again: a deliberate deviation (design §2, D-attach).
+            refusal = ATTACH;
         } else if (online.count() >= config.game().maxPlayers() && !admin) {
             refusal = WORLD_IS_FULL;
         } else if (online.online(usernameToHash(username)) || fence.holds(usernameToHash(username))) {
@@ -3015,6 +3068,29 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
             refusal = IP_IN_USE;
         } else if (data.isPresent() && banned(data.get().banned()) != 0) {
             refusal = banned(data.get().banned());
+        }
+        if (refusal == ATTACH) {
+            if (admin) {
+                filter.addAdminHost(ip);
+            }
+            CharacterRow row = found.get();
+            if (r.rev235() == null) {
+                attach(r, row, done);
+                return;
+            }
+            // A 235 client's nonces are held to its account's as any login's (LoginRequest.java:270-273).
+            handoff.then(store.insertLoginAttempt(row.id(), recorded(ip), world.wallTime() / 1000, r.clientVersion(),
+                    r.rev235().nonceString()), (inserted, e) -> {
+                        if (e != null) {
+                            unsuccessful(r, e, done);
+                        } else if (!inserted) {
+                            answer(r, INVALID_CREDENTIALS, row, NOT_RENAMED);
+                            done.run();
+                        } else {
+                            attach(r, row, done);
+                        }
+                    });
+            return;
         }
         if (refusal == ACCOUNT_LOGGEDIN) {
             Player holder = fence.player(usernameToHash(username));
@@ -3044,6 +3120,86 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
             }
             claim(r, row, changeType, done);
         }
+    }
+
+    /** {@link #validate}'s mark for a login that attaches to its character's player here, no answer of the client's. */
+    private static final int ATTACH = -1;
+
+    /**
+     * {@code sessions_per_character}: how many sessions one character may have on the world at once, its first among
+     * them; 1 attaches none. A deliberate deviation (design §2, D-attach).
+     */
+    public int sessionsPerCharacter = 1;
+
+    /**
+     * How many sessions {@code p}, a player this world holds, has now, or -1 where no session attaches to it: not yet in
+     * the world, leaving, played from the map, or its session another world's. The world's to say. D-attach.
+     */
+    public java.util.function.ToIntFunction<Player> sessions = p -> -1;
+
+    /** A session attaching to its character's player at the next tick: its connection's session, the player, the login. */
+    public record Attach(Session session, Player player, LoginRequest request) {}
+
+    private final List<Attach> attaching = new ArrayList<>();
+
+    /** The sessions answered as attaching since the last call, in the order answered, for the tick about to start. */
+    public List<Attach> takeAttaches() {
+        List<Attach> out = List.copyOf(attaching);
+        attaching.clear();
+        return out;
+    }
+
+    /**
+     * Whether {@code r}, whose credentials match, attaches to its character's player here: one the world holds in it and
+     * lets a session attach to, the login's client and the player's both of the custom protocol (a session is served by
+     * the player's profile; another family's login is refused as already logged in), under {@link #sessionsPerCharacter}
+     * with the attaches answered and not yet made, its account not banned. A map control's login attaches to nothing: it
+     * has a path of its own (D-map-control). D-attach.
+     */
+    private boolean attachable(LoginRequest r, String username, boolean matches, Optional<CharacterStore.LoginData> data) {
+        if (sessionsPerCharacter <= 1 || !matches || mapLogin(r)) {
+            return false;
+        }
+        Player holder = fence.player(usernameToHash(username));
+        if (holder == null || !holder.profile.customClient() || !r.profile().customClient()) {
+            return false;
+        }
+        int n = sessions.applyAsInt(holder);
+        if (n < 0) {
+            return false;
+        }
+        for (Attach a : attaching) {
+            if (a.player() == holder) {
+                n++;
+            }
+        }
+        if (n >= sessionsPerCharacter) {
+            log.accept("a login of " + username + " past its " + sessionsPerCharacter + " sessions, refused as already logged in");
+            return false;
+        }
+        return !(data.isPresent() && banned(data.get().banned()) != 0);
+    }
+
+    /**
+     * {@code r} answered as the login its account's group is answered, and its session attached to the character's player
+     * at the next tick's start ({@link #takeAttaches}): no player made, no claim, no slot. D-attach.
+     */
+    private void attach(LoginRequest r, CharacterRow row, Runnable done) {
+        retrying.remove(r);
+        Player holder = fence.player(usernameToHash(row.username()));
+        if (holder == null || sessions.applyAsInt(holder) < 0) {
+            // Left meanwhile: the login is answered as the character's state now answers it.
+            answer(r, ACCOUNT_LOGGEDIN, null, NOT_RENAMED);
+            done.run();
+            return;
+        }
+        int response = LOGIN_SUCCESSFUL[row.groupId()];
+        boolean legacy = r.clientVersion() <= 204;
+        int code = !legacy ? response : r.clientVersion() < 93 ? retroCode(response) : legacyCode(response);
+        r.session().connection.write(new byte[] {(byte) code});
+        world.metrics.loginAnswered(response, true);
+        attaching.add(new Attach(r.session(), holder, r));
+        done.run();
     }
 
     /**

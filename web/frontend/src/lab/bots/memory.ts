@@ -1,7 +1,7 @@
 // The bots' memory as the page keeps it between runs and visits: each part in the browser's storage, its bytes as
-// base64 (lang/machine.ts's `MemoryPart`). A bot's is its character's, the world's its realm's, the user's one.
+// base64 (game/engine.ts's `MemoryPart`). A bot's is its character's, the world's its realm's, the user's one.
 import type {Realm} from "./lang/api.ts";
-import type {MemoryKind, MemoryPart} from "./lang/machine.ts";
+import type {MemoryKind, MemoryPart} from "./game/engine.ts";
 
 const PREFIX = "fastrsc.lab.memory";
 
@@ -35,14 +35,17 @@ export interface Kept {
     setItem(key: string, value: string): void;
 }
 
-/** The memory a run of `realm` starts with, for the bot named `bot`: each part kept, none for one never kept. */
-export function keptMemory(kept: Kept, bot: string, realm: Realm): MemoryPart[] {
+/**
+ * The memory a run of `realm` starts with, for the bots named `bots`: each part kept, none for one never kept. A bot's
+ * memory stays kept when it leaves the run, for the next of its name.
+ */
+export function keptMemory(kept: Kept, bots: readonly string[], realm: Realm): MemoryPart[] {
     const parts: MemoryPart[] = [];
     for (const [kind, name] of [
-        ["bot", bot],
-        ["world", ""],
-        ["user", ""],
-    ] as const) {
+        ...bots.map((b) => ["bot", b] as const),
+        ["world", ""] as const,
+        ["user", ""] as const,
+    ]) {
         const text = kept.getItem(memoryKey(kind, name, realm));
         const bytes = text === null ? null : fromBase64(text);
         if (bytes !== null) parts.push({kind, name, bytes});

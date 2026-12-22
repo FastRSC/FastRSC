@@ -254,10 +254,57 @@ public final class Exports {
         });
     }
 
+    /** Each player's look as the world feed shows it, as JSON ({@link fastrsc.server.GameServer#labLooks}). */
+    @JSExport
+    public static JSPromise<JSString> labLooks() {
+        return JSPromise.callAsync(() -> {
+            try {
+                return JSString.valueOf(world().labLooks());
+            } catch (java.util.concurrent.TimeoutException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+    }
+
     /** The quests a character's stages are of, as JSON ({@link fastrsc.server.player.LabCharacter#quests}). */
     @JSExport
     public static String labQuests() {
         return fastrsc.server.player.LabCharacter.quests();
+    }
+
+    /** A link to the world as the hosted engine's, in memory: its number. */
+    @JSExport
+    public static int engineOpen() {
+        return world().engineOpen();
+    }
+
+    /** The engine's bytes on link {@code link}. */
+    @JSExport
+    public static void engineWrite(int link, Int8Array bytes) {
+        world().engineWrite(link, bytes.copyToJavaArray());
+    }
+
+    /** What the world wrote on link {@code link} since the last read; null once it closed the link and all was read. */
+    @JSExport
+    public static Int8Array engineRead(int link) {
+        byte[] b = world().engineRead(link);
+        return b == null ? null : Int8Array.copyFromJavaArray(b);
+    }
+
+    /** The engine closes link {@code link}. */
+    @JSExport
+    public static void engineClose(int link) {
+        world().engineClose(link);
+    }
+
+    /** Keeps {@code token} as the hosted bot's token of {@code username}'s character: false for no such character. */
+    @JSExport
+    public static boolean hostedToken(String username, String token) {
+        try {
+            return world().hostedToken(username, token);
+        } catch (java.util.concurrent.TimeoutException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /** The world's digest of its last tick. */

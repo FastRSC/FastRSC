@@ -1,7 +1,7 @@
-// A paused run's edits of the bot's character: each made at the tick boundary the run is paused at and shown at once,
-// to the panel and to the bot's own client, with no tick taken; the script's first tick on resuming reads them.
+// A paused run's edits of a bot's character: each made at the tick boundary the run is paused at and shown at once, to
+// the panel and to what the bot's engine has of the world, with no tick taken; the script's first tick on resuming reads
+// them.
 import assert from "node:assert/strict";
-import {walkCommand} from "../../../world/play/walk.ts";
 import {REALMS} from "../lang/api.ts";
 import type {StaffEdit} from "../../../staff/api.ts";
 import {nodeWorldSource, worldTest} from "./nodeWorld.ts";
@@ -29,39 +29,25 @@ for (const realm of REALMS) {
     void worldTest(
         `a paused run's edits show at once, and the script reads them on resuming, on ${realm}`,
         async () => {
-            const s = await LabSession.start(nodeWorldSource(realm), {seed: "11", ...oneFile(READER)});
+            const s = await LabSession.start(nodeWorldSource(realm), {
+                seed: "11",
+                ...oneFile(READER),
+                bots: [{name: "Reader", entry: "script.ts"}],
+            });
             await s.step();
             await s.step();
-            const c = s.bot.client;
-            const v = c.view;
-            const w = c.world;
-            assert.ok(v && w, "logged in");
-            const from = {x: v.self.x, y: v.self.y};
+            const b = s.bot("Reader");
+            const r = b?.report;
+            assert.ok(b && r?.inWorld, "logged in");
+            const from = {x: r.at[0], y: r.at[1]};
             assert.deepEqual(
-                {x: s.script?.state["script.ts#x"], y: s.script?.state["script.ts#y"]},
+                {x: Number(b.state["script.ts#x"]), y: Number(b.state["script.ts#y"])},
                 from,
                 "the script read where it stands",
             );
 
-            // A tile it could walk to, 5 to 8 tiles off.
-            let to: {x: number; y: number} | null = null;
-            for (let d = 5; d <= 8 && to === null; d++)
-                for (const [dx, dy] of [
-                    [d, 0],
-                    [-d, 0],
-                    [0, d],
-                    [0, -d],
-                ]) {
-                    const t = {x: from.x + dx, y: from.y + dy};
-                    if (walkCommand(w, {kind: "tile", x: t.x, z: t.y})) {
-                        to = t;
-                        break;
-                    }
-                }
-            assert.ok(to, "a tile near to move to");
-
+            const to = {x: from.x + 3, y: from.y};
             const tick = s.tick;
-            const clientTick = c.tick;
             const edits: StaffEdit[] = [
                 {kind: "stat", skill: ATTACK, current: 37, max: 37},
                 {kind: "location", x: to.x, y: to.y},
@@ -70,47 +56,32 @@ for (const realm of REALMS) {
             ];
             // As the worker makes each while paused: the page's edit, made at once.
             for (const [i, edit] of edits.entries()) {
-                assert.equal(s.input({k: "character", n: i + 1, edit}), null);
+                assert.equal(s.input({k: "character", name: "Reader", n: i + 1, edit}), null);
                 await s.applyInputs();
             }
             assert.deepEqual(
-                s.answers().map((a) => a.refused),
+                s.answers("Reader").map((a) => a.refused),
                 edits.map(() => null),
                 "each made",
             );
             assert.equal(s.tick, tick, "no world tick taken");
-            assert.equal(c.tick, clientTick, "no client tick taken");
-            assert.deepEqual(
-                s.log.map((l) => l.tick),
-                edits.map(() => tick),
-                "each logged at the boundary",
-            );
 
             // The panel: the world's character.
-            const ch = await s.character();
+            const ch = await s.character("Reader");
             assert.ok(ch);
             assert.deepEqual({x: ch.x, y: ch.y}, to, "the world's tile");
             assert.deepEqual(ch.skills[ATTACK], {...ch.skills[ATTACK], current: 37, max: 37});
             assert.equal(ch.inventory.find((h) => h.item === COINS)?.amount, 50);
             assert.equal(ch.quests.find((q) => q.id === BLACK_KNIGHTS_FORTRESS)?.stage, 1);
 
-            // The bot's client: its view, which the map draws and the script reads, and its client world, which it walks by.
-            assert.deepEqual({x: v.self.x, y: v.self.y}, to, "the client's own tile");
-            assert.deepEqual(
-                {x: w.midRegionBaseX + w.playerLocalX, y: w.midRegionBaseZ + w.playerLocalZ},
-                to,
-                "the client world's tile",
-            );
-            assert.equal(v.client.stats?.current[ATTACK], 37, "the client's Attack");
-            assert.equal(v.client.stats.base[ATTACK], 37, "the client's base Attack");
-            assert.equal(c.held().inventory.find((h) => h.id === COINS)?.amount, 50, "the client's coins");
-            assert.equal(
-                v.client.quests?.find((q) => q.id === BLACK_KNIGHTS_FORTRESS)?.stage,
-                1,
-                "the client's quest stage",
-            );
+            // The bot's engine: what the map draws and the script reads.
+            const shown = b.report;
+            assert.ok(shown);
+            assert.deepEqual({x: shown.at[0], y: shown.at[1]}, to, "the engine's own tile");
+            assert.deepEqual(shown.levels[ATTACK], [37, 37], "the engine's Attack");
+            assert.equal(shown.inventory.find(([id]) => id === COINS)?.[1], 50, "the engine's coins");
             assert.ok(
-                s.bot.log.some((l) => l.server && l.text.includes("teleported")),
+                b.log.some((l) => l.server && l.text.includes("teleported")),
                 "the teleport's line in the bot's log",
             );
 
@@ -119,14 +90,15 @@ for (const realm of REALMS) {
             assert.equal(s.tick, tick + 1);
             assert.deepEqual(
                 {
-                    x: s.script?.state["script.ts#x"],
-                    y: s.script?.state["script.ts#y"],
-                    attack: s.script?.state["script.ts#attack"],
-                    coins: s.script?.state["script.ts#coins"],
+                    x: Number(b.state["script.ts#x"]),
+                    y: Number(b.state["script.ts#y"]),
+                    attack: Number(b.state["script.ts#attack"]),
+                    coins: Number(b.state["script.ts#coins"]),
                 },
                 {...to, attack: 37, coins: 50},
                 "what the script read on its first tick",
             );
+            s.close();
         },
     );
 }

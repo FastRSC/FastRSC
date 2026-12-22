@@ -40,6 +40,7 @@ public final class Verifier implements AutoCloseable {
      * @param referenceJar the jar that gives the expected side's {@code dump()} through a second replay;
      *     null means the target when the target is the recorded jar
      * @param systemProperties set before the first target loads: they decide static flags at class init
+     * @param relabel the players each replay plays as hosted seats ({@link Relabel}), or null for plain replays
      */
     public record Config(
             Path targetJar,
@@ -51,7 +52,14 @@ public final class Verifier implements AutoCloseable {
             boolean dumps,
             ReplayDriver.Options options,
             Map<String, String> systemProperties,
-            boolean freshLoaders) {}
+            boolean freshLoaders,
+            Relabel.Config relabel) {
+
+        public Config(Path targetJar, List<Path> dataRoots, Path outDir, Path logDir, Path referenceJar, boolean dataCheck, boolean dumps,
+                ReplayDriver.Options options, Map<String, String> systemProperties, boolean freshLoaders) {
+            this(targetJar, dataRoots, outDir, logDir, referenceJar, dataCheck, dumps, options, systemProperties, freshLoaders, null);
+        }
+    }
 
     public enum Status {
         CLEAN,
@@ -226,6 +234,9 @@ public final class Verifier implements AutoCloseable {
         long releasing = 0;
         try {
             driver = new ReplayDriver(expected, target, boot, config.options(), writer, info);
+            if (config.relabel() != null) {
+                driver.relabel(config.relabel());
+            }
             outcome = driver.replay();
             notes.addAll(driver.notes());
             reusable = !(outcome instanceof ReplayDriver.Outcome.Failed);
@@ -240,7 +251,8 @@ public final class Verifier implements AutoCloseable {
         return switch (outcome) {
             case ReplayDriver.Outcome.Clean c ->
                     new FileResult(file, Status.CLEAN, c.ticks(), c.ticks() + " ticks, " + info.get("mode").asString()
-                            + ", " + savedDetail(driver) + (boot.covered() ? "" : ", conf not covered"), null, millis(start),
+                            + ", " + savedDetail(driver) + (boot.covered() ? "" : ", conf not covered")
+                            + (driver.relabelSummary() == null ? "" : "; " + driver.relabelSummary()), null, millis(start),
                             boot.covered(), driver.savedCompared() >= 0);
             case ReplayDriver.Outcome.Refused r -> new FileResult(file, Status.REFUSED, 0, r.reason(), null, millis(start), boot.covered());
             case ReplayDriver.Outcome.Failed f -> new FileResult(file, Status.FAILED, 0,
@@ -264,7 +276,8 @@ public final class Verifier implements AutoCloseable {
                     Meta.JSON.writerWithDefaultPrettyPrinter().writeValueAsString(report.json()));
         }
         Finding first = d.findings().getFirst();
-        return new FileResult(file, Status.DIVERGED, d.tick(), "at " + tickLabel(d.tick()) + ": " + first.summary(), report, millis(start),
+        return new FileResult(file, Status.DIVERGED, d.tick(), "at " + tickLabel(d.tick()) + ": " + first.summary()
+                + (driver.relabelSummary() == null ? "" : "; " + driver.relabelSummary()), report, millis(start),
                 boot.covered(), driver.savedCompared() >= 0);
     }
 

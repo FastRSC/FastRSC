@@ -160,7 +160,7 @@ class LabEditorBrowserTest {
         browser.viewport(1920, 1080, false);
         String page = "http://127.0.0.1:" + Objects.requireNonNull(f.web).port() + "/lab/bots";
         browser.navigate(page);
-        await("document.querySelector('.bl-tree-row[data-path=\"woodcutter.ts\"]') != null", LOAD_MS);
+        await("document.querySelector('.bl-tree-row[data-path=\"examples/woodcutter.ts\"]') != null", LOAD_MS);
         browser.eval("localStorage.setItem('fastrsc.lab.file:near.ts', `" + NEAR + "`);"
                 + " localStorage.setItem('fastrsc.lab.open', 'near.ts');");
         browser.navigate(page);

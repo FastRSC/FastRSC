@@ -1,51 +1,38 @@
 // Every template, each its own bot at its place, in one real world of each realm: each does its job within its ticks;
-// and what a script does on the realm it was not written for.
+// what a script does on the realm it was not written for; and a run's bots, added and removed as it runs.
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
+import type {TestContext} from "node:test";
 import {item, itemId, named, scenery} from "../gamedata/index.ts";
 import {REALMS, type Realm} from "../lang/api.ts";
-import {BUDGET, SIGHT_TEST, SIGHT_WALK, VIEW_CELL, VIEW_ITEM} from "../lang/costs.ts";
-import {compileModules} from "../lang/compiler.ts";
-import {hostOf} from "../lang/host.ts";
-import type {Compiled} from "../lang/ir.ts";
-import {start} from "../lang/machine.ts";
-import {defValue, isDef, type Handle, type TickResult, type Value} from "../lang/value.ts";
-import type {Ref} from "../world.ts";
-import {clientView} from "./facts.ts";
-import type {LabBot, LabWorld, Script} from "./lab.ts";
-import {bootLabWorld, worldTest} from "./nodeWorld.ts";
-import {startOf, type Start} from "./start.ts";
-
-/** `src` compiled as a script alone. */
-const alone = (src: string) => compileModules(new Map([["script.ts", src]]), "script.ts");
+import {compileModules, type Files} from "../lang/modules.ts";
+import type {TickResult} from "../lang/value.ts";
+import {engineGap, nodeWorldSource, worldTest} from "./nodeWorld.ts";
+import {type BotSpec, type Input, type LabBot, LabSession, MAX_BOTS} from "./session.ts";
+import {StartRefused, startOf} from "./start.ts";
 
 const SCRIPTS = new URL("../scripts/", import.meta.url);
 const source = (file: string) => readFileSync(new URL(file, SCRIPTS), "utf8");
 
-function compiled(src: string): Compiled {
-    const r = alone(src);
-    if (!r.ok) assert.fail(r.errors.map((e) => e.message).join("\n"));
-    return r.program;
-}
-
 const heard = (b: LabBot, text: string) => b.log.filter((l) => l.server && l.text.includes(text)).length;
-/** Where a template's bot starts on `realm`: its scriptConfig's start. */
-const placeOf = (file: string, realm: Realm): Start["setup"] => {
-    const setup = startOf(compiled(source(file)).config, realm).setup;
-    // fishcook.ts's level 40 character is one Al Kharid's scorpions (level 21) still attack: whether one does on its
-    // way to the net spots is the route's and the scorpion's wandering, and a bot attacked there fishes between
-    // fights for hundreds of ticks. Here its combat levels are ones they leave be.
-    if (file !== "fishcook.ts") return setup;
-    return {...setup, levels: {...setup.levels, 0: 50, 1: 50, 2: 50, 3: 50}};
-};
 const holding = (b: LabBot, name: string) =>
-    (b.client.view?.client.inventory ?? []).filter((i) => item(i.id).name === name).reduce((n, i) => n + i.amount, 0);
+    (b.report?.inventory ?? []).filter(([id]) => item(id).name === name).reduce((n, [, amount]) => n + amount, 0);
+/** A variable of `b`'s script's entry, as its templates show it. */
+const variable = (b: LabBot, name: string) => b.state[`${b.entry}#${name}`];
+
+/** Where a template's bot starts on `realm`: its scriptConfig's start. */
+function startTile(file: string, realm: Realm): [number, number] {
+    const r = compileModules(new Map([[file, source(file)]]), file);
+    if (!r.ok) assert.fail(r.errors.map((e) => e.message).join("\n"));
+    const {x, y} = startOf(r.program.config, realm).setup;
+    return [x, y];
+}
 
 interface Job {
     file: string;
     /** What it is to have done. */
     what: string;
-    done: (b: LabBot, s: Script) => boolean;
+    done: (b: LabBot) => boolean;
     /** Ticks it is given. */
     within: number;
 }
@@ -66,7 +53,7 @@ const JOBS: Job[] = [
     {
         file: "miner.ts",
         what: "fills its pack with iron ore and banks it",
-        done: (_, s) => s.state["script.ts#trips"] === 1 && s.state["script.ts#banking"] === false,
+        done: (b) => variable(b, "trips") === "1" && variable(b, "banking") === "false",
         within: 600,
     },
     {
@@ -126,48 +113,66 @@ const JOBS: Job[] = [
     },
 ];
 
-/** `program` started for `b`, its defs its import's, on `b`'s realm. */
-function scriptFor(b: LabBot, program: Compiled): Script {
-    const host = hostOf(clientView(b.client, b.refs, b.followed), b.client.realm);
-    return {program, ...start(program, host)};
-}
+/** Every template, at its own path. */
+const TEMPLATES: Files = new Map(JOBS.map((j) => [j.file, source(j.file)]));
 
-/** Bots at `places` in `world`, logged in. */
-async function joined(world: LabWorld, places: [string, Start["setup"]][]): Promise<LabBot[]> {
-    const bots = places.map(([name, place]) => world.join({name, ...place}));
-    // The world lets in a few logins a tick.
-    for (let i = 0; i < 20 && bots.some((b) => b.client.view === null); i++) await world.tick();
-    for (const b of bots) assert.ok(b.client.view, `${b.client.name} logged in`);
-    return bots;
-}
+/** A bot of each job, named for it: 12 characters at most. */
+const botOf = (j: Job, i: number): BotSpec => ({
+    name: `Lab${String(i)}${j.file.replace(".ts", "").slice(0, 12 - 3 - String(i).length)}`,
+    entry: j.file,
+});
+
+/**
+ * fishcook.ts's level 40 character is one Al Kharid's scorpions (level 21) still attack: whether one does on its way to
+ * the net spots is the route's and the scorpion's wandering, and a bot attacked there fishes between fights for
+ * hundreds of ticks. Here its combat levels are ones they leave be, set before its script's first tick.
+ */
+const fightersLeftBe = (name: string): Input[] =>
+    [0, 1, 2, 3].map((skill, n) => ({
+        k: "character",
+        name,
+        n: n + 1,
+        edit: {kind: "stat", skill, current: 50, max: 50},
+    }));
 
 for (const realm of REALMS) {
     void worldTest(`each template does its job in the real world, on ${realm}`, (t) => jobs(realm, t));
 }
 
-async function jobs(realm: Realm, t: Parameters<Parameters<typeof worldTest>[1]>[0]): Promise<void> {
-    const world = await bootLabWorld(realm);
-    const bots = await joined(
-        world,
-        JOBS.map((j, i) => [`Lab${String(i)}${j.file.replace(".ts", "").slice(0, 7)}`, placeOf(j.file, realm)]),
-    );
-    const scripts = new Map<LabBot, Script>(bots.map((b, i) => [b, scriptFor(b, compiled(source(JOBS[i].file)))]));
-    const doneAt = new Map<LabBot, number>();
-    const last = Math.max(...JOBS.map((j) => j.within));
-    for (let tick = 1; tick <= last && doneAt.size < bots.length; tick++) {
-        await world.step(scripts);
-        for (const [i, [b, s]] of [...scripts].entries()) {
-            if (!doneAt.has(b) && JOBS[i].done(b, s)) doneAt.set(b, tick);
+async function jobs(realm: Realm, t: TestContext): Promise<void> {
+    const doneAt = new Map<string, number>();
+    const logs = new Map<string, string>();
+    // A run has 8 bots at most: the jobs in runs of 8.
+    for (let from = 0; from < JOBS.length; from += MAX_BOTS) {
+        const part = JOBS.slice(from, from + MAX_BOTS);
+        const bots = part.map((j, i) => botOf(j, from + i));
+        const s = await LabSession.start(nodeWorldSource(realm), {seed: "1", files: TEMPLATES, bots});
+        for (const [i, j] of part.entries())
+            if (j.file === "fishcook.ts") for (const input of fightersLeftBe(bots[i].name)) s.input(input);
+        const last = Math.max(...part.map((j) => j.within));
+        for (let tick = 1; tick <= last && doneAt.size < from + part.length; tick++) {
+            await s.step();
+            for (const [i, j] of part.entries()) {
+                const b = s.bot(bots[i].name) ?? assert.fail(bots[i].name);
+                if (!doneAt.has(j.file) && j.done(b)) doneAt.set(j.file, tick);
+            }
         }
+        for (const spec of bots) {
+            const b = s.bot(spec.name) ?? assert.fail(spec.name);
+            logs.set(
+                spec.entry,
+                b.log
+                    .slice(-8)
+                    .map((l) => `${String(l.tick)} ${l.text}`)
+                    .join("\n"),
+            );
+        }
+        s.close();
     }
-    for (const [i, j] of JOBS.entries()) {
-        await t.test(`${j.file} ${j.what}`, () => {
-            const b = bots[i];
-            const at = doneAt.get(b);
-            const tail = b.log
-                .slice(-8)
-                .map((l) => `${String(l.tick)} ${l.text}`)
-                .join("\n");
+    for (const j of JOBS) {
+        await t.test(`${j.file} ${j.what}`, engineGap(`${j.file} ${j.what}`), () => {
+            const at = doneAt.get(j.file);
+            const tail = logs.get(j.file) ?? "";
             assert.ok(at !== undefined && at <= j.within, `not within ${String(j.within)} ticks; last heard:\n${tail}`);
             t.diagnostic(`${j.file}: ${String(at)} ticks`);
         });
@@ -178,123 +183,249 @@ for (const realm of REALMS) {
     void worldTest(
         `a gatherer told it stood still too long steps aside and is not logged out, on ${realm}`,
         async (t) => {
-            // Kimchi's 10 minutes cut to 2, its rule kept: its chopper goes from tree to tree in less than 10.
-            const world = await bootLabWorld(realm, realm === "kimchi" ? {idle_timer: "120000"} : {});
-            if (realm === "kimchi") {
-                const {tickMs, idleTimeOut, idleInFights} = world.traits;
+            // Kimchi's 10 minutes cut to 2, its rule kept: its chopper goes from tree to tree in less than 10. The
+            // time-out after the warning is the same 139 ticks as the realm's, which its engine reads.
+            const overrides = realm === "kimchi" ? {idle_timer: "120000"} : undefined;
+            const s = await LabSession.start(nodeWorldSource(realm, false, overrides), {
+                seed: "1",
+                files: TEMPLATES,
+                bots: [{name: "Labstill", entry: "powerchopper.ts"}],
+            });
+            const {tickMs, idleTimeOut, idleInFights} = s.world.traits;
+            if (realm === "kimchi")
                 assert.deepEqual(
                     {tickMs, idleTimeOut, idleInFights},
                     {tickMs: 430, idleTimeOut: 139, idleInFights: true},
                 );
-            }
-            const [b] = await joined(world, [["Labstill", placeOf("powerchopper.ts", realm)]]);
-            const scripts = new Map<LabBot, Script>([[b, scriptFor(b, compiled(source("powerchopper.ts")))]]);
+            const b = s.bot("Labstill") ?? assert.fail("the bot");
             let stepped = -1;
-            for (let tick = 1; tick <= 2000 && (stepped < 0 || tick <= stepped + 150); tick++) {
-                await world.step(scripts);
+            const last = 2000;
+            for (let tick = 1; tick <= last && (stepped < 0 || tick <= stepped + 150); tick++) {
+                await s.step();
                 if (stepped < 0 && b.run?.chain.some((c) => c.fn === "moveOn")) stepped = tick;
             }
             assert.ok(stepped > 0, "stepped aside");
             assert.equal(heard(b, "Please move to a new area"), 1, "warned once");
-            assert.ok(!world.world.closed(b.client.conn), "still logged in");
+            assert.ok(b.report?.inWorld, "still logged in");
             const after = b.log.filter((l) => l.server && l.tick > stepped && l.text.includes("You get some wood"));
             assert.ok(after.length > 0, `still chopping after it stepped aside at ${String(stepped)}`);
             t.diagnostic(`stepped aside at tick ${String(stepped)}`);
+            s.close();
         },
     );
 }
+
+/**
+ * Checks bot.seenBy against npc.sees of the NPCs each of its options names, one option a tick, over tiles about the bot:
+ * each it found otherwise named in `wrong`, and the tiles seen and not counted.
+ */
+const SEEN_BY = (realm: Realm) => {
+    const [x, y] = startTile("stallthief.ts", realm);
+    return `export const scriptConfig: ScriptConfig = {lab: {start: {x: ${String(x)}, y: ${String(y)}}}};
+let wrong: string[] = [];
+let seen = 0;
+let unseen = 0;
+let inView = 0;
+let bakers = 0;
+let n = 0;
+let k = 0;
+let checked = 0;
+
+function among(npc: Npc, group: readonly Npc[]): boolean {
+    for (const m of group) if (m.index == npc.index) return true;
+    return false;
+}
+
+function sights(tiles: [number, number][], watchers: Npc[], range: number): boolean[] {
+    const out: boolean[] = [];
+    for (const t of tiles) {
+        let s = false;
+        for (const w of watchers) {
+            const dx = w.x > t[0] ? w.x - t[0] : t[0] - w.x;
+            const dy = w.y > t[1] ? w.y - t[1] : t[1] - w.y;
+            const far = dx > dy ? dx : dy;
+            if (!s && far <= range && w.sees(t[0], t[1])) s = true;
+        }
+        out.push(s);
+    }
+    return out;
+}
+
+/** bot.seenBy of the tiles with the options of the check \`n\`, written in place as its options are. */
+function seenByAll(tiles: [number, number][], two: Npc[], last: Npc[]): readonly boolean[] {
+    if (n == 0) return bot.seenBy(tiles, {});
+    if (n == 1) return bot.seenBy(tiles, {npcIds: NpcId.BAKER});
+    if (n == 2) return bot.seenBy(tiles, {npcs: two});
+    if (n == 3) return bot.seenBy(tiles, {npcIds: [NpcId.BAKER], npcs: last, range: 6});
+    if (n == 4) return bot.seenBy(tiles, {range: 3});
+    return bot.seenBy(tiles, {npcIds: [], npcs: []});
+}
+
+/** The same of one tile. */
+function seenByOne(x: number, y: number, two: Npc[], last: Npc[]): boolean {
+    if (n == 0) return bot.seenBy(x, y, {});
+    if (n == 1) return bot.seenBy(x, y, {npcIds: NpcId.BAKER});
+    if (n == 2) return bot.seenBy(x, y, {npcs: two});
+    if (n == 3) return bot.seenBy(x, y, {npcIds: [NpcId.BAKER], npcs: last, range: 6});
+    if (n == 4) return bot.seenBy(x, y, {range: 3});
+    return bot.seenBy(x, y, {npcIds: [], npcs: []});
+}
+
+function check(what: string, tiles: [number, number][], two: Npc[], last: Npc[], want: boolean[]): void {
+    const got = seenByAll(tiles, two, last);
+    let same = got.length == want.length;
+    let i = 0;
+    for (const t of tiles) {
+        if (got[i] != want[i]) same = false;
+        if (seenByOne(t[0], t[1], two, last) != want[i]) same = false;
+        if (want[i]) seen += 1;
+        else unseen += 1;
+        i += 1;
+    }
+    if (!same) wrong.push(what);
+}
+
+export function onTick(): Action {
+    if (checked >= 6) return idle();
+    const npcs = bot.npcs();
+    const baked = bot.npcs(NpcId.BAKER);
+    inView = npcs.length;
+    bakers = baked.length;
+    const two: Npc[] = [];
+    let last: Npc[] = [];
+    for (const m of npcs) {
+        if (two.length < 2) two.push(m);
+        last = [m];
+    }
+    const names = ["any", "the baker", "two NPCs", "either", "within 3", "none"];
+    // Five tiles of the 25 about the bot a tick, within a tick's work: column \`k\`.
+    const tiles: [number, number][] = [];
+    let dy = -8;
+    while (dy <= 8) {
+        tiles.push([bot.x - 8 + k * 4, bot.y + dy]);
+        dy += 4;
+    }
+    const watchers: Npc[] = [];
+    for (const m of npcs) {
+        const byId = n == 1 || n == 3 ? among(m, baked) : false;
+        const picked = n == 2 ? among(m, two) : n == 3 ? among(m, last) : false;
+        if (n == 0 || n == 4 || byId || picked) watchers.push(m);
+    }
+    const range = n == 3 ? 6 : n == 4 ? 3 : 100000;
+    check(names[n], tiles, two, last, sights(tiles, watchers, range));
+    k += 1;
+    if (k == 5) {
+        k = 0;
+        n += 1;
+        checked += 1;
+    }
+    return idle();
+}
+`;
+};
 
 for (const realm of REALMS) {
-    void worldTest(
-        `bot.seenBy is npc.sees of the NPCs its options name, and charges its work, on ${realm}`,
-        async () => {
-            const world = await bootLabWorld(realm);
-            const [b] = await joined(world, [["Labseen", placeOf("stallthief.ts", realm)]]);
-            for (let i = 0; i < 5; i++) await world.tick();
-            const host = hostOf(clientView(b.client, b.refs, b.followed), realm);
-            let charged = 0;
-            host.meter?.({
-                left: () => BUDGET,
-                charge: (u) => (charged += u),
-                fault: (m) => assert.fail(m),
-            });
-            // In the tables' order, which is the order seenBy goes through them in.
-            const npcs = host.bot("npcs", []) as Handle[];
-            const fact = (n: Handle, name: string, args: Value[] | null = null) => host.member(n, name, args);
-            const baker = named("npc", "Baker")[0];
-            assert.ok(
-                npcs.some((n) => (fact(n, "def") as {id: number}).id === baker),
-                "the baker in view",
-            );
-            assert.ok(npcs.length >= 4, `NPCs in view: ${String(npcs.length)}`);
-            const me = {x: Number(host.bot("x", null)), y: Number(host.bot("y", null))};
-            // The tables' cells read for the NPCs in view, and the NPCs in them.
-            const t = world.tables.get();
-            const v = b.client.view;
-            assert.ok(v !== null, "a view");
-            const read = t.listed(t.npcCells, true, v, me.x, me.y, (n) => n);
-            const reading = read.cells * VIEW_CELL + read.read * VIEW_ITEM;
-            const tiles: [number, number][] = [];
-            for (let dx = -9; dx <= 9; dx += 2) for (let dy = -9; dy <= 9; dy += 3) tiles.push([me.x + dx, me.y + dy]);
-            const cases: [string, Value, Value, Value][] = [
-                ["any", undefined, undefined, undefined],
-                ["the baker", defValue("npc", baker), undefined, undefined],
-                ["two NPCs", undefined, npcs.slice(0, 2), undefined],
-                ["either", [defValue("npc", baker)], npcs.slice(-1), 6],
-                ["within 3", undefined, undefined, 3],
-                ["none", [], [], undefined],
-            ];
-            const answers: boolean[] = [];
-            for (const [what, ids, picked, range] of cases) {
-                const counts = (n: Handle) => {
-                    const def = fact(n, "def");
-                    const id = isDef(def) ? def.id : -1;
-                    const any = ids === undefined && picked === undefined;
-                    const byId = Array.isArray(ids) ? ids : ids === undefined ? [] : [ids];
-                    return (
-                        any ||
-                        byId.some((d) => isDef(d) && d.id === id) ||
-                        (Array.isArray(picked) && picked.some((p) => (p as Handle).of === n.of))
-                    );
-                };
-                const watchers = npcs.filter(counts);
-                let units = reading + npcs.length * SIGHT_TEST;
-                const want = tiles.map(([x, y]) => {
-                    for (const n of watchers) {
-                        units += SIGHT_TEST;
-                        const far = Math.max(Math.abs(Number(fact(n, "x")) - x), Math.abs(Number(fact(n, "y")) - y));
-                        if (!(far <= (range === undefined ? Infinity : Number(range)))) continue;
-                        units += SIGHT_WALK;
-                        if (fact(n, "sees", [x, y]) === true) return true;
-                    }
-                    return false;
-                });
-                charged = 0;
-                const got = host.bot("seenBy", [tiles, undefined, ids, picked, range]);
-                assert.deepEqual(got, want, what);
-                answers.push(...want);
-                assert.equal(charged, units, `${what}: its work`);
-                const one = tiles.map(([x, y]) => host.bot("seenBy", [x, y, ids, picked, range]));
-                assert.deepEqual(one, want, `${what}, a tile at a time`);
-            }
-            assert.ok(answers.includes(true) && answers.includes(false), "some tiles seen, some not");
-            assert.deepEqual(host.bot("seenBy", [[[0.5, 1], [-1, 2], [me.x], "a"]]), [false, false, false, false]);
-        },
-    );
+    void worldTest(`bot.seenBy is npc.sees of the NPCs its options name, on ${realm}`, async () => {
+        const s = await oneBot(realm, "Labseen", SEEN_BY(realm));
+        const b = s.bot("Labseen") ?? assert.fail("the bot");
+        for (let i = 0; i < 150 && variable(b, "checked") !== "6"; i++) await s.step();
+        assert.equal(b.stopped, null);
+        assert.equal(variable(b, "checked"), "6", "each option checked");
+        assert.ok(Number(variable(b, "bakers")) > 0, "the baker in view");
+        assert.ok(Number(variable(b, "inView")) >= 4, `NPCs in view: ${variable(b, "inView")}`);
+        assert.equal(variable(b, "wrong"), "", "seenBy as sees says, each option and a tile at a time");
+        assert.ok(Number(variable(b, "seen")) > 0 && Number(variable(b, "unseen")) > 0, "some tiles seen, some not");
+        s.close();
+    });
 }
 
-/** Ticks of `scripts`, each tick's run of each bot kept, until `until` holds or `ticks` have passed. */
-async function ran(
-    world: LabWorld,
-    scripts: Map<LabBot, Script>,
-    ticks: number,
-    until: () => boolean = () => false,
-): Promise<Map<LabBot, TickResult[]>> {
-    const runs = new Map<LabBot, TickResult[]>([...scripts.keys()].map((b) => [b, []]));
+/**
+ * A script that asks bot.seenBy of three tiles by the bakers stall, the bakers its watchers, and reads nothing else:
+ * its answer is the bakers within `SEEN_RANGE` of the tiles, whatever else moves.
+ */
+const SEEN_TILES: [number, number][] = [
+    [543, 598],
+    [546, 598],
+    [545, 601],
+];
+const SEEN_RANGE = 5;
+const SEEN_WAKES = (realm: Realm) => {
+    const [x, y] = startTile("stallthief.ts", realm);
+    return `export const scriptConfig: ScriptConfig = {lab: {start: {x: ${String(x)}, y: ${String(y)}}}};
+export function onTick(): Action {
+    const seen = bot.seenBy(${JSON.stringify(SEEN_TILES)}, [{npcIds: NpcId.BAKER, range: ${String(SEEN_RANGE)}}]);
+    return seen[0] ? idle() : idle();
+}
+`;
+};
+
+for (const realm of REALMS) {
+    void worldTest(`bot.seenBy is asked again for the NPCs that may change its answer alone, on ${realm}`, async () => {
+        const s = await oneBot(realm, "Labwake", SEEN_WAKES(realm));
+        const b = s.bot("Labwake") ?? assert.fail("the bot");
+        const bakers = new Set(named("npc", "Baker"));
+        const xs = SEEN_TILES.map((t) => t[0]);
+        const ys = SEEN_TILES.map((t) => t[1]);
+        // The bakers in view within range of the tiles, and every NPC in view, each by index.
+        const near = (n: [number, number, number, number, ...unknown[]]) =>
+            bakers.has(n[1]) &&
+            Math.max(Math.min(...xs) - n[2], n[2] - Math.max(...xs), Math.min(...ys) - n[3], n[3] - Math.max(...ys)) <=
+                SEEN_RANGE;
+        const shown = (only: boolean) =>
+            JSON.stringify(
+                (b.report?.view?.npcs ?? [])
+                    .filter((n) => !only || near(n))
+                    .map((n) => [n[0], n[1], n[2], n[3]])
+                    .sort((p, q) => p[0] - q[0]),
+            );
+        let atRun: string | null = null;
+        let lastAll = "";
+        let asked = 0;
+        let slept = 0;
+        let last = -1;
+        for (let tick = 0; tick < 400; tick++) {
+            await s.step();
+            const e = b.evals.at(-1);
+            if (e === undefined || e.tick === last) continue;
+            last = e.tick;
+            const relevant = shown(true);
+            const all = shown(false);
+            if (atRun !== null) {
+                const changed: boolean = relevant !== atRun;
+                // A baker's step asks the question again: the script runs if its answer changed.
+                assert.equal(
+                    e.why !== null || e.same === true,
+                    changed,
+                    `tick ${String(e.tick)}: ${e.why ?? (e.same ? "asked again" : "skipped")}, ${atRun} to ${relevant}`,
+                );
+                if (changed) asked += 1;
+                else if (all !== lastAll) slept += 1;
+            }
+            if (e.why !== null || e.same) atRun = relevant;
+            lastAll = all;
+        }
+        assert.equal(b.stopped, null);
+        assert.ok(asked > 5, `a baker's step asked it again ${String(asked)} times`);
+        assert.ok(slept > 50, `another NPC's step asked it nothing, ${String(slept)} times`);
+        s.close();
+    });
+}
+
+/** `files` as a run of one bot named `name` starts them: its script's errors failing the test. */
+function oneBot(realm: Realm, name: string, script: string): Promise<LabSession> {
+    const files = new Map([["script.ts", script]]);
+    const r = compileModules(files, "script.ts");
+    if (!r.ok) assert.fail(r.errors.map((e) => e.message).join("\n"));
+    return LabSession.start(nodeWorldSource(realm), {seed: "1", files, bots: [{name, entry: "script.ts"}]});
+}
+
+/** Ticks of `s`, each tick's run of `b` kept, until `until` holds or `ticks` have passed. */
+async function ran(s: LabSession, b: LabBot, ticks: number, until: () => boolean = () => false): Promise<TickResult[]> {
+    const runs: TickResult[] = [];
     for (let tick = 1; tick <= ticks && !until(); tick++) {
-        const before = new Map([...scripts.keys()].map((b) => [b, b.run]));
-        await world.step(scripts);
-        for (const b of scripts.keys()) if (b.run && b.run !== before.get(b)) runs.get(b)?.push(b.run);
+        const before = b.run;
+        await s.step();
+        if (b.run && b.run !== before) runs.push(b.run);
     }
     return runs;
 }
@@ -309,10 +440,13 @@ const bagged = (runs: TickResult[]) =>
     );
 
 void worldTest("on Radium the woodcutter packs a sleeping bag, sleeps in it when tired, and chops on", async (t) => {
-    const world = await bootLabWorld("radium");
-    const [b] = await joined(world, [["Labsleeper", placeOf("woodcutter.ts", "radium")]]);
-    const scripts = new Map<LabBot, Script>([[b, scriptFor(b, compiled(source("woodcutter.ts")))]]);
-    const runs = (await ran(world, scripts, 3000)).get(b) ?? [];
+    const s = await LabSession.start(nodeWorldSource("radium"), {
+        seed: "1",
+        files: TEMPLATES,
+        bots: [{name: "Labsleeper", entry: "woodcutter.ts"}],
+    });
+    const b = s.bot("Labsleeper") ?? assert.fail("the bot");
+    const runs = await ran(s, b, 3000);
     assert.ok(bagged(runs).length > 0, "took the bag and slept in it");
     const woke = runs.filter((r) => r.sent.some((x) => x.packet.k === "sleepWord"));
     assert.ok(woke.length > 0, "answered the sleep screen once rested");
@@ -324,27 +458,46 @@ void worldTest("on Radium the woodcutter packs a sleeping bag, sleeps in it when
         `chopping at tick ${String(wood.at(-1)?.tick)}`,
     );
     t.diagnostic(`${String(woke.length)} sleeps; ${String(wood.length)} logs`);
+    s.close();
 });
 
 void worldTest("on Kimchi the woodcutter neither packs nor uses a sleeping bag, banked though one is", async () => {
-    const world = await bootLabWorld("kimchi");
-    // A pack all but full of logs, so that it banks soon.
-    const place = placeOf("woodcutter.ts", "kimchi");
-    const logs = Array.from({length: 26}, () => ({id: itemId("Willow Logs"), amount: 1}));
-    // A sleeping bag banked, which Kimchi's start has not.
-    const bank = [...(place.bank ?? []), {id: itemId("Sleeping Bag"), amount: 1}];
-    const [b] = await joined(world, [
-        ["Labkimchi", {...place, inventory: [...(place.inventory ?? []), ...logs], bank}],
-    ]);
-    const s = scriptFor(b, compiled(source("woodcutter.ts")));
-    const banked = () => s.state["script.ts#trips"] === 1 && s.state["script.ts#banking"] === false;
-    const runs = (await ran(world, new Map([[b, s]]), 600, banked)).get(b) ?? [];
-    assert.ok(banked(), `banked a pack: ${JSON.stringify(s.state["script.ts#trips"])} trips`);
+    const s = await LabSession.start(nodeWorldSource("kimchi"), {
+        seed: "1",
+        files: TEMPLATES,
+        bots: [{name: "Labkimchi", entry: "woodcutter.ts"}],
+    });
+    // A pack all but full of logs, so that it banks soon, and a sleeping bag banked, which Kimchi's start has not.
+    const edits: Input[] = [
+        {
+            k: "character",
+            name: "Labkimchi",
+            n: 1,
+            edit: {kind: "spawn", to: "bank", item: BAG, noted: false, amount: 1},
+        },
+        ...Array.from({length: 26}, (_, i): Input => ({
+            k: "character",
+            name: "Labkimchi",
+            n: i + 2,
+            edit: {kind: "spawn", to: "inventory", item: itemId("Willow Logs"), noted: false, amount: 1},
+        })),
+    ];
+    for (const e of edits) assert.equal(s.input(e), null);
+    const b = s.bot("Labkimchi") ?? assert.fail("the bot");
+    const banked = () => variable(b, "trips") === "1" && variable(b, "banking") === "false";
+    const runs = await ran(s, b, 600, banked);
+    assert.deepEqual(
+        s.answers("Labkimchi").filter((a) => a.refused != null),
+        [],
+        "the bag banked and the logs packed",
+    );
+    assert.ok(banked(), `banked a pack: ${variable(b, "trips")} trips`);
     // Past the bank, where Radium's would take the bag, and back to the willows.
-    runs.push(...((await ran(world, new Map([[b, s]]), 60)).get(b) ?? []));
+    runs.push(...(await ran(s, b, 60)));
     assert.deepEqual(bagged(runs), []);
     assert.equal(holding(b, "Sleeping Bag"), 0);
     assert.equal(b.stopped, null);
+    s.close();
 });
 
 const KIMCHI_ONLY = `const crushers = bot.realm == "kimchi" ? bot.count(ItemId.BONECRUSHER) : 0;
@@ -357,56 +510,171 @@ export function onTick(): Action {
 void worldTest(
     "a Kimchi-only def used on Radium stops the bot, naming it; behind bot.realm it is never used",
     async () => {
-        const world = await bootLabWorld("radium");
-        const [plain, checked] = await joined(world, [
-            ["Labcrusher", placeOf("woodcutter.ts", "radium")],
-            ["Labchecked", placeOf("woodcutter.ts", "radium")],
-        ]);
         const unchecked = KIMCHI_ONLY.replaceAll('bot.realm == "kimchi" && ', "");
-        assert.ok(!alone(unchecked).ok, "unchecked, a script of both realms does not compile");
+        const alone = compileModules(new Map([["script.ts", unchecked]]), "script.ts");
+        assert.ok(!alone.ok, "unchecked, a script of both realms does not compile");
         // Declared Kimchi's, it compiles; the lab would not run it on Radium.
         const declared = `export const scriptConfig = {realms: ["kimchi"]};\n${unchecked}`;
-        const scripts = new Map<LabBot, Script>([
-            [plain, scriptFor(plain, compiled(declared))],
-            [checked, scriptFor(checked, compiled(KIMCHI_ONLY))],
-        ]);
-        await ran(world, scripts, 5);
-        assert.equal(plain.stopped, "Error: Bonecrusher exists only on Kimchi; check bot.realm first.");
-        assert.equal(checked.stopped, null);
+        const s = await LabSession.start(nodeWorldSource("radium"), {
+            seed: "1",
+            files: new Map([
+                ["declared.ts", declared],
+                ["checked.ts", KIMCHI_ONLY],
+            ]),
+            bots: [
+                {name: "Labcrusher", entry: "declared.ts"},
+                {name: "Labchecked", entry: "checked.ts"},
+            ],
+        });
+        for (let i = 0; i < 5; i++) await s.step();
+        assert.equal(s.bot("Labcrusher")?.stopped, "Error: Bonecrusher exists only on Kimchi; check bot.realm first.");
+        assert.equal(s.bot("Labchecked")?.stopped, null);
+        s.close();
     },
 );
+
+/** The placement's scenery about a tile of more than one tile, turned a quarter: id, x, y, as the world has it. */
+function turnedAbout(x: number, y: number): [number, number, number][] {
+    const tsv = readFileSync(new URL("../../../../target/lab-place/radium.tsv", import.meta.url), "utf8");
+    return tsv.split("\n").flatMap((line) => {
+        const [kind, ...cells] = line.split("\t");
+        const [id, sx, sy, dir] = cells.map(Number);
+        if (kind !== "scenery" || Math.max(Math.abs(sx - x), Math.abs(sy - y)) > 12) return [];
+        const d = scenery(id, "radium");
+        return d.width !== d.height && dir % 4 !== 0 ? [[id, sx, sy] as [number, number, number]] : [];
+    });
+}
+
+/** Finds each of `turned` from its anchor and its far corner, and the walls at a wall's tile. */
+const CORNERS = (turned: [number, number, number][]) => {
+    const checks = turned.map(([id, x, y]) => {
+        const d = scenery(id, "radium");
+        // Turned, its width runs north to south: the far corner off its anchor.
+        return `[${String(id)}, ${String(x)}, ${String(y)}, ${String(x + d.height - 1)}, ${String(y + d.width - 1)}]`;
+    });
+    return `export const scriptConfig: ScriptConfig = {lab: {start: {x: 501, y: 456}}};
+const TURNED: number[][] = [${checks.join(", ")}];
+let wrong: string[] = [];
+let walls = -1;
+let listed = -1;
+let nothing = false;
+export function onTick(): Action {
+    wrong = [];
+    for (const t of TURNED) {
+        const at = bot.sceneryAt(t[1], t[2]);
+        const far = bot.sceneryAt(t[3], t[4]);
+        if (at === undefined || at.def.id != t[0] || far === undefined || far.def.id != t[0]) wrong.push(\`\${t[1]},\${t[2]}\`);
+    }
+    nothing = bot.sceneryAt(-1, -1) === undefined;
+    const all = bot.walls();
+    if (all.length > 0) {
+        walls = bot.wallsAt(all[0].x, all[0].y).length;
+        listed = 0;
+        for (const w of all) if (w.x == all[0].x && w.y == all[0].y) listed += 1;
+    }
+    return idle();
+}
+`;
+};
 
 void worldTest(
     "bot.sceneryAt finds scenery from any tile it covers, turned as it stands; wallsAt lists the walls at its tile",
     async () => {
-        const world = await bootLabWorld("radium");
-        const [b] = await joined(world, [["Labcorner", placeOf("woodcutter.ts", "radium")]]);
-        const v = clientView(b.client, b.refs, b.followed);
-        const view = b.client.view;
-        assert.ok(view);
-        const at = (fact: string, x: number, y: number) => v.of(v.me(fact, [x, y]) as Ref, "def", null);
-        const walls = (x: number, y: number) => (v.me("wallsAt", [x, y]) as Ref[]).map((r) => v.of(r, "def", null));
-        const turned = [...view.scenery.values()].filter((s) => {
-            const d = scenery(s.id, "radium");
-            return d.width !== d.height && s.dir !== null && s.dir !== 0 && s.dir !== 4;
-        });
+        const turned = turnedAbout(501, 456);
         assert.ok(turned.length > 0, "a turned scenery of more than one tile in view");
-        for (const s of turned) {
-            const d = scenery(s.id, "radium");
-            const where = `${d.name} at ${String(s.x)}, ${String(s.y)}`;
-            // Turned, its width runs north to south: the far corner off its anchor.
-            assert.deepEqual(at("sceneryAt", s.x + d.height - 1, s.y + d.width - 1), {def: "scenery", id: s.id}, where);
-            assert.deepEqual(at("sceneryAt", s.x, s.y), {def: "scenery", id: s.id}, where);
-        }
-        assert.deepEqual(at("sceneryAt", -1, -1), {def: "scenery", id: -1}, "nothing there");
-        const wall = [...view.boundaries.values()][0];
-        assert.ok(wall, "a wall in view");
+        const s = await oneBot("radium", "Labcorner", CORNERS(turned));
+        const b = s.bot("Labcorner") ?? assert.fail("the bot");
+        await s.step();
+        await s.step();
+        assert.equal(b.stopped, null);
+        assert.equal(variable(b, "wrong"), "", "each found from its corners");
+        assert.equal(variable(b, "nothing"), "true", "nothing there");
+        assert.ok(Number(variable(b, "walls")) > 0, "a wall in view");
+        assert.equal(variable(b, "walls"), variable(b, "listed"), "the walls at its tile, each listed");
+        s.close();
+    },
+);
+
+const STANDS = "export function onTick(): Action {\n    return idle();\n}\n";
+
+void worldTest(
+    "a run's bots start where their scripts say; one added as it runs joins, one removed leaves; 8 at most, each named once",
+    async () => {
+        const files: Files = new Map([...TEMPLATES, ["stands.ts", STANDS]]);
+        const s = await LabSession.start(nodeWorldSource("radium"), {
+            seed: "3",
+            files,
+            bots: [
+                {name: "Cutter", entry: "woodcutter.ts"},
+                {name: "Thief", entry: "stallthief.ts"},
+            ],
+        });
         assert.deepEqual(
-            walls(wall.x, wall.y),
-            [...view.boundaries.values()]
-                .filter((w) => w.x === wall.x && w.y === wall.y)
-                .sort((p, q) => (p.dir ?? 0) - (q.dir ?? 0))
-                .map((w) => ({def: "wall", id: w.id})),
+            s.bots.map((b) => [b.name, b.report?.at]),
+            [
+                ["Cutter", startTile("woodcutter.ts", "radium")],
+                ["Thief", startTile("stallthief.ts", "radium")],
+            ],
+            "each at its script's start, in the order given",
+        );
+        for (let i = 0; i < 5; i++) await s.step();
+
+        // Added: logged in, its start made, then its script run.
+        assert.equal(s.input({k: "add", bot: {name: "Fisher", entry: "fisher.ts"}}), null);
+        await s.step();
+        const fisher = s.bot("Fisher") ?? assert.fail("added");
+        for (let i = 0; i < 20 && fisher.starting !== null; i++) await s.step();
+        assert.equal(fisher.starting, null, "in the world");
+        assert.deepEqual(fisher.report?.at, startTile("fisher.ts", "radium"), "at its script's start");
+        assert.equal(fisher.run, null, "its script not run before its start is made");
+        await s.step();
+        assert.ok(fisher.run, "its script runs");
+
+        // Removed: gone from the run, its character logged out.
+        assert.equal(s.input({k: "remove", name: "Thief"}), null);
+        await s.step();
+        assert.deepEqual(
+            s.bots.map((b) => b.name),
+            ["Cutter", "Fisher"],
+        );
+        let gone = false;
+        for (let i = 0; i < 30 && !gone; i++) {
+            await s.step();
+            gone = (await s.character("Thief")) === null;
+        }
+        assert.ok(gone, "the removed bot's character logged out");
+        assert.ok(s.bot("Cutter")?.report?.inWorld && fisher.report.inWorld, "the others play on");
+
+        // Each named once, whatever its case; 8 at most.
+        assert.match(s.input({k: "add", bot: {name: "cutter", entry: "stands.ts"}}) ?? "", /named cutter already/);
+        assert.match(s.input({k: "add", bot: {name: "Too long a name", entry: "stands.ts"}}) ?? "", /1 to 12/);
+        for (let i = 0; i < MAX_BOTS - 2; i++)
+            assert.equal(s.input({k: "add", bot: {name: `Stand${String(i)}`, entry: "stands.ts"}}), null);
+        assert.equal(
+            s.input({k: "add", bot: {name: "Ninth", entry: "stands.ts"}}),
+            `A run has ${String(MAX_BOTS)} bots at most`,
+        );
+        await s.step();
+        for (let i = 0; i < 20 && s.bots.some((b) => b.starting !== null); i++) await s.step();
+        assert.equal(s.bots.length, MAX_BOTS);
+        assert.ok(
+            s.bots.every((b) => b.report?.inWorld),
+            "all 8 in the world",
+        );
+        s.close();
+
+        const many = Array.from({length: MAX_BOTS + 1}, (_, i) => ({name: `Stand${String(i)}`, entry: "stands.ts"}));
+        await assert.rejects(LabSession.start(nodeWorldSource("radium"), {seed: "3", files, bots: many}), StartRefused);
+        await assert.rejects(
+            LabSession.start(nodeWorldSource("radium"), {
+                seed: "3",
+                files,
+                bots: [
+                    {name: "Twin", entry: "stands.ts"},
+                    {name: "twin", entry: "stands.ts"},
+                ],
+            }),
+            StartRefused,
         );
     },
 );

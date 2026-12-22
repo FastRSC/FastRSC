@@ -1,145 +1,164 @@
 // What a bot wears, on a world whose inventory keeps it (Radium) and on one with an equipment tab (Kimchi): what the
-// lab shows, what the script reads, and its commands to wear and take off.
+// engine reports and the world holds, what the script reads, and its commands to wear and take off.
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {itemId} from "../gamedata/index.ts";
 import {REALMS, type Realm} from "../lang/api.ts";
-import {compileModules} from "../lang/compiler.ts";
-import {hostOf} from "../lang/host.ts";
-import type {Compiled} from "../lang/ir.ts";
-import {start} from "../lang/machine.ts";
-import {clientView} from "./facts.ts";
 import type {Packet} from "../world.ts";
-import type {LabBot, LabWorld, Script, Setup} from "./lab.ts";
-import {bootLabWorld, worldTest} from "./nodeWorld.ts";
-import {startOf} from "./start.ts";
+import {nodeWorldSource, worldTest} from "./nodeWorld.ts";
 import {BANK} from "./ready.ts";
-
-/** `src` compiled as a script alone. */
-const alone = (src: string) => compileModules(new Map([["script.ts", src]]), "script.ts");
+import {LabSession, type LabBot} from "./session.ts";
 
 const SCRIPTS = new URL("../scripts/", import.meta.url);
 
-function compiled(src: string): Compiled {
-    const r = alone(src);
-    if (!r.ok) assert.fail(r.errors.map((e) => e.message).join("\n"));
-    return r.program;
-}
-
-function scriptFor(b: LabBot, src: string): Script {
-    const program = compiled(src);
-    const host = hostOf(clientView(b.client, b.refs, b.followed), b.client.realm);
-    return {program, ...start(program, host)};
-}
-
-/** Wears the sword carried. */
-const WEAR = `export function onTick(): Action {
-    const sword = bot.item(ItemId.BRONZE_SHORT_SWORD);
-    return sword && !bot.wearing(ItemId.BRONZE_SHORT_SWORD) ? bot.equip(sword) : done();
-}
-`;
-
-/** Takes off what it wears. */
-const REMOVE = `export function onTick(): Action {
-    for (const w of bot.worn) return bot.unequip(w);
-    return done();
-}
-`;
-
 const SWORD = itemId("Bronze Short Sword");
 const AXE = itemId("Iron Axe");
+const RING = 1314;
 
-async function joined(world: LabWorld, setup: Setup): Promise<LabBot> {
-    const b = world.join(setup);
-    for (let i = 0; i < 20 && b.client.view === null; i++) await world.tick();
-    assert.ok(b.client.view, "logged in");
-    return b;
+/** What each script keeps of what the bot reads of the sword, every tick. */
+const READ = `let wearing = false;
+let free = 0;
+let count = 0;
+let carried = 0;
+let wornCount = 0;
+let worn = 0;
+let item = "";
+let wornItem = "";
+
+function read(): void {
+    wearing = bot.wearing(ItemId.BRONZE_SHORT_SWORD);
+    free = bot.freeSlots;
+    count = bot.count(ItemId.BRONZE_SHORT_SWORD);
+    carried = bot.count(ItemId.BRONZE_SHORT_SWORD, {worn: false});
+    wornCount = bot.count(ItemId.BRONZE_SHORT_SWORD, {worn: true});
+    worn = bot.worn.length;
+    item = bot.item(ItemId.BRONZE_SHORT_SWORD)?.worn ? "worn" : "carried";
+    wornItem = bot.item(ItemId.BRONZE_SHORT_SWORD, {worn: true}) !== undefined ? "found" : "none";
+}
+`;
+
+/**
+ * A script of `body`, its imports `head`, the bot starting at `start` holding `inventory` (scriptConfig's items); for
+ * Kimchi alone when `kimchi`.
+ */
+const script = (body: string, start: {x: number; y: number}, inventory = "", head = "", kimchi = false) => `${head}
+${READ}
+export function onTick(): Action {
+    read();
+    ${body}
+}
+export const scriptConfig = {${kimchi ? `realms: ["kimchi"], ` : ""}lab: {start: {x: ${String(start.x)}, y: ${String(start.y)}}, inventory: [${inventory}]}};
+`;
+
+const WEAR = `const sword = bot.item(ItemId.BRONZE_SHORT_SWORD);
+    return sword && !bot.wearing(ItemId.BRONZE_SHORT_SWORD) ? bot.equip(sword) : done();`;
+const REMOVE = `for (const w of bot.worn) return bot.unequip(w);
+    return done();`;
+
+/** A run of `realm` of the bot `name` running `src` as script.ts. */
+async function started(realm: Realm, name: string, src: string): Promise<{s: LabSession; b: LabBot}> {
+    const s = await LabSession.start(nodeWorldSource(realm), {
+        seed: "1",
+        files: new Map([["script.ts", src]]),
+        bots: [{name, entry: "script.ts"}],
+    });
+    return {s, b: s.bot(name) ?? assert.fail("no bot")};
 }
 
-/** Runs `s` until `until` holds, at most `max` ticks; whether it came to. */
-async function ran(world: LabWorld, b: LabBot, s: Script, until: () => boolean, max = 20): Promise<boolean> {
-    for (let i = 0; i < max && !until(); i++) await world.step(new Map([[b, s]]));
+/**
+ * The bot's script now `src`, run until `until` holds, `max` ticks at most; whether it came to. What it sent goes into
+ * `sent`.
+ */
+async function ran(s: LabSession, src: string, until: () => boolean, max = 20, sent: Packet[] = []): Promise<boolean> {
+    assert.equal(s.input({k: "edit", files: new Map([["script.ts", src]])}), null);
+    for (let i = 0; i < max && !until(); i++) {
+        await s.step();
+        for (const b of s.bots) for (const x of b.run?.sent ?? []) sent.push(x.packet);
+    }
     return until();
 }
 
-const read = (b: LabBot, name: string, args: unknown[] | null = null) =>
-    clientView(b.client, b.refs, b.followed).me(name, args);
+/** The ids the engine has the bot wearing in its equipment tab, in order. */
+const tabbed = (b: LabBot) => (b.report?.worn ?? []).map(([, id]) => id).sort((p, q) => p - q);
+/** The engine's inventory of the bot: id, amount and whether worn. */
+const pack = (b: LabBot) =>
+    (b.report?.inventory ?? []).map(([id, amount, bits]) => ({id, amount, worn: (bits & 1) !== 0}));
 
 for (const realm of REALMS) {
     void worldTest(`a bot wears a sword and takes it off, on ${realm}`, async () => {
-        const world = await bootLabWorld(realm);
-        const tab = world.flags.equipmentTab;
+        const start = {x: 505, y: 441};
+        const {s, b} = await started(
+            realm,
+            "Labworn",
+            script("return idle();", start, "{item: ItemId.BRONZE_SHORT_SWORD, amount: 1}"),
+        );
+        const tab = s.world.flags.equipmentTab;
         assert.equal(tab, realm === "kimchi", "the world's equipment tab");
-        const b = await joined(world, {name: "Labworn", x: 505, y: 441, inventory: [{id: SWORD, amount: 1}]});
-        const sword = [{def: "item", id: SWORD}];
-        assert.equal(read(b, "wearing", [sword]), false);
-        assert.equal(read(b, "freeSlots"), 29);
-        assert.deepEqual(b.client.held().equipment, tab ? [] : null);
+        await s.step();
+        assert.equal(b.state["script.ts#wearing"], "false");
+        assert.equal(b.state["script.ts#free"], "29");
+        assert.deepEqual(tabbed(b), []);
 
-        assert.ok(
-            await ran(world, b, scriptFor(b, WEAR), () => read(b, "wearing", [sword]) === true),
-            "wearing the sword",
-        );
-        const held = b.client.held();
+        const wears = script(WEAR, start);
+        assert.ok(await ran(s, wears, () => b.state["script.ts#wearing"] === "true"), "wearing the sword");
         if (tab) {
-            assert.deepEqual(held.inventory, [], "out of the inventory");
-            assert.deepEqual(
-                held.equipment?.map((e) => e.id),
-                [SWORD],
-                "in the equipment tab",
-            );
-            assert.equal(read(b, "freeSlots"), 30);
+            assert.deepEqual(pack(b), [], "out of the inventory");
+            assert.deepEqual(tabbed(b), [SWORD], "in the equipment tab");
+            assert.equal(b.state["script.ts#free"], "30");
         } else {
-            assert.deepEqual(held.inventory, [{id: SWORD, amount: 1, wielded: true}], "worn in its slot");
-            assert.equal(held.equipment, null);
-            assert.equal(read(b, "freeSlots"), 29);
+            assert.deepEqual(pack(b), [{id: SWORD, amount: 1, worn: true}], "worn in its slot");
+            assert.deepEqual(tabbed(b), []);
+            assert.equal(b.state["script.ts#free"], "29");
         }
-        assert.equal((read(b, "worn") as unknown[]).length, 1);
-        assert.equal(read(b, "count", [sword]), 1);
+        assert.equal(b.state["script.ts#worn"], "1");
+        assert.equal(b.state["script.ts#count"], "1");
 
-        assert.ok(
-            await ran(world, b, scriptFor(b, REMOVE), () => read(b, "wearing", [sword]) === false),
-            "took it off",
+        assert.ok(await ran(s, script(REMOVE, start), () => b.state["script.ts#wearing"] === "false"), "took it off");
+        assert.deepEqual(pack(b), [{id: SWORD, amount: 1, worn: false}], "back in the inventory");
+        assert.deepEqual(tabbed(b), []);
+        assert.equal(b.state["script.ts#free"], "29");
+        const ch = await s.character("Labworn");
+        assert.deepEqual(
+            ch?.inventory.map((h) => h.item),
+            [SWORD],
+            "the world's character carries it",
         );
-        assert.deepEqual(b.client.held().inventory, [{id: SWORD, amount: 1, wielded: false}], "back in the inventory");
-        assert.deepEqual(b.client.held().equipment, tab ? [] : null);
-        assert.equal(read(b, "freeSlots"), 29);
+        s.close();
     });
 }
 
 void worldTest("on Kimchi the woodcutter chops and banks with its axe in the equipment tab", async () => {
-    const realm: Realm = "kimchi";
-    const world = await bootLabWorld(realm);
     // A pack all but full of logs, so that it banks soon.
-    const place = startOf(compiled(readFileSync(new URL("woodcutter.ts", SCRIPTS), "utf8")).config, realm).setup;
-    const logs = Array.from({length: 26}, () => ({id: itemId("Willow Logs"), amount: 1}));
-    const b = await joined(world, {name: "Labaxe", ...place, inventory: [{id: AXE, amount: 1, w: true}, ...logs]});
-    assert.deepEqual(
-        b.client.held().equipment?.map((e) => e.id),
-        [AXE],
-        "the axe in the equipment tab",
+    const woodcutter = readFileSync(new URL("woodcutter.ts", SCRIPTS), "utf8");
+    const kimchiPack = `inventory: [
+                {item: ItemId.IRON_AXE, amount: 1, worn: true},
+                {item: ItemId.DRAGON_WOODCUTTING_AXE, amount: 1},
+            ],`;
+    assert.ok(woodcutter.includes(kimchiPack), "the woodcutter's Kimchi pack");
+    const src = woodcutter.replace(
+        kimchiPack,
+        `inventory: [{item: ItemId.IRON_AXE, amount: 1, worn: true}, {item: ItemId.WILLOW_LOGS, amount: 26}],`,
     );
-    const s = scriptFor(b, readFileSync(new URL("woodcutter.ts", SCRIPTS), "utf8"));
+    const {s, b} = await started("kimchi", "Labaxe", src);
+    assert.deepEqual(tabbed(b), [AXE], "the axe in the equipment tab");
     const sent: Packet[] = [];
-    const banked = () => s.state["script.ts#trips"] === 1 && s.state["script.ts#banking"] === false;
-    for (let i = 0; i < 600 && !banked(); i++) {
-        await world.step(new Map([[b, s]]));
+    const step = async () => {
+        await s.step();
         for (const x of b.run?.sent ?? []) sent.push(x.packet);
-    }
-    assert.ok(banked(), `banked a pack: ${JSON.stringify(s.state["script.ts#trips"])} trips`);
-    for (let i = 0; i < 300 && !b.log.some((l) => l.server && l.text.includes("You get some wood")); i++) {
-        await world.step(new Map([[b, s]]));
-        for (const x of b.run?.sent ?? []) sent.push(x.packet);
-    }
-    assert.ok(
-        b.log.some((l) => l.server && l.text.includes("You get some wood")),
-        "chopping again",
-    );
-    assert.deepEqual(
-        b.client.held().equipment?.map((e) => e.id),
-        [AXE],
-        "the axe worn throughout",
-    );
+    };
+    const banked = () => b.state["script.ts#trips"] === "1" && b.state["script.ts#banking"] === "false";
+    for (let i = 0; i < 600 && !banked(); i++) await step();
+    assert.ok(banked(), `banked a pack: ${b.state["script.ts#trips"] ?? "no"} trips`);
+    const chopping = () => b.log.slice(-40).some((l) => l.server && l.text.includes("You get some wood"));
+    const before = b.logged;
+    for (
+        let i = 0;
+        i < 300 && !b.log.some((l) => l.n >= before && l.server && l.text.includes("You get some wood"));
+        i++
+    )
+        await step();
+    assert.ok(chopping(), "chopping again");
+    assert.deepEqual(tabbed(b), [AXE], "the axe worn throughout");
     const axeMoves = sent.filter(
         (p) =>
             p.k === "equip" ||
@@ -149,49 +168,26 @@ void worldTest("on Kimchi the woodcutter chops and banks with its axe in the equ
     );
     assert.deepEqual(axeMoves, [], "no axe banked, bought or moved");
     assert.equal(b.stopped, null);
+    s.close();
 });
-
-/** A script of `body` on Kimchi, with the library's `openBank`. */
-const kimchi = (body: string) => `import {openBank} from "@fastrsc/library";
-export const scriptConfig = {realms: ["kimchi"]};
-export function onTick(): Action {
-    ${body}
-}
-`;
-const RING = 1314;
 
 void worldTest(
     "on Kimchi an item in the equipment tab is checked, used on a wall, dropped, banked and worn from the bank",
     async () => {
-        const world = await bootLabWorld("kimchi");
-        const b = await joined(world, {
-            name: "Labtab",
-            ...BANK,
-            inventory: [
-                {id: RING, amount: 1, w: true},
-                {id: SWORD, amount: 1, w: true},
-            ],
-        });
-        const worn = () =>
-            b.client
-                .held()
-                .equipment?.map((e) => e.id)
-                .sort((p, q) => p - q);
-        assert.deepEqual(
-            worn(),
-            [SWORD, RING].sort((p, q) => p - q),
-            "both in the equipment tab",
-        );
+        const kimchi = (body: string) =>
+            script(
+                body,
+                BANK,
+                "{item: ItemId.RING_OF_RECOIL, amount: 1, worn: true}, {item: ItemId.BRONZE_SHORT_SWORD, amount: 1, worn: true}",
+                `import {openBank} from "@fastrsc/library";`,
+                true,
+            );
+        const {s, b} = await started("kimchi", "Labtab", kimchi("return idle();"));
+        const both = [SWORD, RING].sort((p, q) => p - q);
+        assert.deepEqual(tabbed(b), both, "both in the equipment tab");
         const heard = (text: string) => () => b.log.some((l) => l.server && l.text.includes(text));
         const sent: Packet[] = [];
-        const run = async (body: string, until: () => boolean, max = 40) => {
-            const s = scriptFor(b, kimchi(body));
-            for (let i = 0; i < max && !until(); i++) {
-                await world.step(new Map([[b, s]]));
-                for (const x of b.run?.sent ?? []) sent.push(x.packet);
-            }
-            return until();
-        };
+        const run = (body: string, until: () => boolean, max = 40) => ran(s, kimchi(body), until, max, sent);
         const ring = `bot.item(ItemId.RING_OF_RECOIL, {worn: true})`;
 
         assert.ok(
@@ -203,115 +199,111 @@ void worldTest(
         );
         assert.ok(sent.some((p) => p.k === "wornCommand"));
 
-        const before = b.log.length;
+        const before = b.logged;
         assert.ok(
             await run(
                 `const r = ${ring}; const w = bot.walls().at(0); return r && w ? bot.use(r, w) : done();`,
-                () => sent.some((p) => p.k === "useWorn") && b.log.slice(before).some((l) => l.server),
+                () => sent.some((p) => p.k === "useWorn") && b.log.some((l) => l.n >= before && l.server),
             ),
             "the wall's answer",
         );
-        assert.deepEqual(
-            worn(),
-            [SWORD, RING].sort((p, q) => p - q),
-            "still worn",
-        );
+        assert.deepEqual(tabbed(b), both, "still worn");
 
         assert.ok(
             await run(
                 `const s = bot.item(ItemId.BRONZE_SHORT_SWORD, {worn: true}); return s ? bot.drop(s) : done();`,
-                () => !worn()?.includes(SWORD),
+                () => !tabbed(b).includes(SWORD),
             ),
             "the sword dropped off the equipment tab",
         );
-        assert.equal(read(b, "count", [[{def: "item", id: SWORD}]]), 0);
+        await s.step();
+        assert.equal(b.state["script.ts#count"], "0");
         assert.ok(
-            b.client.view?.items.some((g) => g.id === SWORD),
+            b.report?.view?.ground.some(([, , id]) => id === SWORD),
             "the sword on the ground",
         );
 
-        const inBank = (id: number) => b.client.view?.client.bank.items.find((i) => i.id === id)?.amount ?? 0;
+        const inBank = async (id: number) =>
+            (await s.character("Labtab"))?.bank.find((i) => i.item === id)?.amount ?? 0;
         assert.ok(
             await run(
                 `if (!bot.bankOpen) return openBank(); const r = ${ring}; return r ? bot.depositWorn(r) : done();`,
-                () => inBank(RING) === 1,
+                () => !tabbed(b).includes(RING),
                 80,
             ),
-            "the ring banked straight off the equipment tab",
+            "the ring off the equipment tab",
         );
-        assert.deepEqual(worn(), []);
+        assert.equal(await inBank(RING), 1, "the ring banked straight off the equipment tab");
+        assert.deepEqual(tabbed(b), []);
         assert.ok(
             await run(
                 `return bot.wearing(ItemId.RING_OF_RECOIL) ? done() : bot.equipFromBank(ItemId.RING_OF_RECOIL);`,
-                () => worn()?.includes(RING) === true,
+                () => tabbed(b).includes(RING),
             ),
             "the ring worn from the bank",
         );
-        assert.equal(inBank(RING), 0);
+        assert.equal(await inBank(RING), 0);
         assert.ok(
-            await run(`return bot.worn.length > 0 ? bot.depositWorn() : done();`, () => inBank(RING) === 1),
+            await run(`return bot.worn.length > 0 ? bot.depositWorn() : done();`, () => tabbed(b).length === 0),
             "all worn banked",
         );
-        assert.deepEqual(worn(), []);
-        assert.deepEqual(b.client.held().inventory, [], "nothing came into the inventory");
+        assert.equal(await inBank(RING), 1);
+        assert.deepEqual(pack(b), [], "nothing came into the inventory");
         assert.equal(b.stopped, null);
+        s.close();
     },
 );
 
 /** A sword carried before one worn: the bank's deposit takes the last of an item's slots. */
-const SWORDS = [
-    {id: SWORD, amount: 1},
-    {id: SWORD, amount: 1, w: true},
-];
+const SWORDS = "{item: ItemId.BRONZE_SHORT_SWORD, amount: 1}, {item: ItemId.BRONZE_SHORT_SWORD, amount: 1, worn: true}";
 
 for (const realm of REALMS) {
     void worldTest(
         `bot.item finds and bot.count counts a worn or a carried one, and bankDeposit banks only the carried, on ${realm}`,
         async () => {
-            const world = await bootLabWorld(realm);
-            const b = await joined(world, {name: "Labpick", ...BANK, inventory: SWORDS});
-            const sword = [{def: "item", id: SWORD}];
-            const tab = world.flags.equipmentTab;
-            assert.deepEqual(read(b, "item", [sword]), {kind: "slot", id: 0}, "any: the inventory's first");
-            assert.deepEqual(read(b, "item", [sword, false]), {kind: "slot", id: 0}, "carried");
-            assert.deepEqual(
-                read(b, "item", [sword, true]),
-                tab ? {kind: "worn", id: b.client.held().equipment?.[0]?.slot} : {kind: "slot", id: 1},
-                "worn",
+            const head = `import {bankDeposit} from "@fastrsc/library";`;
+            const {s, b} = await started(realm, "Labpick", script("return idle();", BANK, SWORDS, head));
+            await s.step();
+            assert.equal(b.state["script.ts#item"], "carried", "any: the inventory's first");
+            assert.equal(b.state["script.ts#wornItem"], "found", "worn");
+            assert.equal(b.state["script.ts#count"], "2", "any");
+            assert.equal(b.state["script.ts#carried"], "1", "carried");
+            assert.equal(b.state["script.ts#wornCount"], "1", "worn");
+            assert.ok(
+                await ran(
+                    s,
+                    script("return bankDeposit(ItemId.BRONZE_SHORT_SWORD);", BANK, SWORDS, head),
+                    () => b.state["script.ts#count"] === "1",
+                    80,
+                ),
+                "one sword banked",
             );
-            assert.equal(read(b, "count", [sword]), 2, "any");
-            assert.equal(read(b, "count", [sword, false]), 1, "carried");
-            assert.equal(read(b, "count", [sword, true]), 1, "worn");
-            const s = scriptFor(
-                b,
-                `import {bankDeposit} from "@fastrsc/library";
-export function onTick(): Action {
-    return bankDeposit(ItemId.BRONZE_SHORT_SWORD);
-}
-`,
-            );
-            const inBank = () => b.client.view?.client.bank.items.find((i) => i.id === SWORD)?.amount ?? 0;
-            assert.ok(await ran(world, b, s, () => inBank() === 1, 80), "one sword banked");
-            assert.equal(read(b, "wearing", [sword]), true, "the worn one kept");
-            assert.equal(read(b, "count", [sword]), 1);
+            assert.equal(b.state["script.ts#wearing"], "true", "the worn one kept");
+            assert.equal((await s.character("Labpick"))?.bank.find((i) => i.item === SWORD)?.amount, 1);
             assert.equal(b.stopped, null);
+            s.close();
         },
     );
 }
 
 void worldTest("on Radium the bank's deposit of an item worn last takes the worn one", async () => {
-    const world = await bootLabWorld("radium");
-    const b = await joined(world, {name: "Labbank", ...BANK, inventory: SWORDS});
-    const sword = [{def: "item", id: SWORD}];
-    const s = scriptFor(
-        b,
-        `import {openBank} from "@fastrsc/library";
-export function onTick(): Action {
-    if (!bot.bankOpen) return openBank();
-    return bot.count(ItemId.BRONZE_SHORT_SWORD) == 2 ? bot.deposit(ItemId.BRONZE_SHORT_SWORD, 1) : done();
-}
-`,
+    const head = `import {openBank} from "@fastrsc/library";`;
+    const {s, b} = await started("radium", "Labbank", script("return idle();", BANK, SWORDS, head));
+    assert.ok(
+        await ran(
+            s,
+            script(
+                `if (!bot.bankOpen) return openBank();
+    return bot.count(ItemId.BRONZE_SHORT_SWORD) == 2 ? bot.deposit(ItemId.BRONZE_SHORT_SWORD, 1) : done();`,
+                BANK,
+                SWORDS,
+                head,
+            ),
+            () => b.state["script.ts#count"] === "1",
+            80,
+        ),
+        "one deposited",
     );
-    assert.ok(await ran(world, b, s, () => read(b, "count", [sword]) === 1, 80), "one deposited");
-    assert.equal(read(b, "wearing", [sword]), false, "the worn one went");
+    assert.equal(b.state["script.ts#wearing"], "false", "the worn one went");
+    s.close();
 });

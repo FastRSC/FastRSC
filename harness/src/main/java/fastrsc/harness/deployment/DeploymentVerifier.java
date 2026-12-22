@@ -7,6 +7,7 @@ import fastrsc.harness.replay.Boot;
 import fastrsc.harness.replay.DataRoots;
 import fastrsc.harness.replay.DeploymentTarget;
 import fastrsc.harness.replay.Failures;
+import fastrsc.harness.replay.Relabel;
 import fastrsc.harness.replay.ReplayDriver;
 import fastrsc.harness.rrec.Rec;
 import fastrsc.harness.rrec.RrecWriter;
@@ -70,11 +71,21 @@ public final class DeploymentVerifier {
         }
     }
 
+    /** The tables a relabel replay does not compare: what a token seat's login writes that its socket's did not. */
+    private static final List<String> RELABEL_ROWS_LEFT_OUT = List.of("game_sessions", "session_tokens");
+
     /**
      * @param dataRoot the data root every world boots from; it must have the digest each world's META names
      * @param outDir where each world's replay {@code .rrec}, its report and the replay's manifest go, or null
+     * @param relabel the players each world's replay plays as hosted seats ({@link Relabel}), or null for plain replays
      */
-    public record Config(Path targetJar, Path dataRoot, Path outDir, Path logDir, boolean dataCheck, ReplayDriver.Options options) {}
+    public record Config(Path targetJar, Path dataRoot, Path outDir, Path logDir, boolean dataCheck, ReplayDriver.Options options,
+            Relabel.Config relabel) {
+
+        public Config(Path targetJar, Path dataRoot, Path outDir, Path logDir, boolean dataCheck, ReplayDriver.Options options) {
+            this(targetJar, dataRoot, outDir, logDir, dataCheck, options, null);
+        }
+    }
 
     private DeploymentVerifier() {}
 
@@ -135,6 +146,9 @@ public final class DeploymentVerifier {
                                 RrecWriter.Options.recording());
                 writers.add(writer);
                 ReplayDriver d = new ReplayDriver(r, target.world(w.number()), boots.get(i), config.options(), writer, info);
+                if (config.relabel() != null) {
+                    d.relabel(config.relabel());
+                }
                 drivers.add(d);
                 steps.add(d.stepped());
             }
@@ -154,7 +168,15 @@ public final class DeploymentVerifier {
             }
             if (stop == null) {
                 Map<String, Manifest.Table> rows = Manifest.rows(target.rows());
-                rowsDiffer = Manifest.rowsDiffer(manifest.rows(), rows);
+                Map<String, Manifest.Table> recordedRows = new java.util.TreeMap<>(manifest.rows());
+                Map<String, Manifest.Table> replayedRows = new java.util.TreeMap<>(rows);
+                if (config.relabel() != null) {
+                    // A token seat's login keeps its hosted token and claims its session by it, where the socket's claimed it
+                    // by its password: the relabel replay holds the rest of the rows the same.
+                    recordedRows.keySet().removeAll(RELABEL_ROWS_LEFT_OUT);
+                    replayedRows.keySet().removeAll(RELABEL_ROWS_LEFT_OUT);
+                }
+                rowsDiffer = Manifest.rowsDiffer(recordedRows, replayedRows);
                 List<Manifest.World> files = manifest.worlds();
                 replayed = new Manifest(manifest.bus(), manifest.realms(), files, manifest.ticks(), rows, manifest.label());
                 if (config.outDir() != null) {
@@ -162,7 +184,9 @@ public final class DeploymentVerifier {
                 }
                 status = rowsDiffer.isEmpty() ? Status.CLEAN : Status.DIVERGED;
                 detail = rowsDiffer.isEmpty() ? manifest.worlds().size() + " worlds, " + manifest.ticks() + " ticks each, bytes, digests,"
-                        + " bus, saved characters and rows the same" : "the deployment's rows differ";
+                        + " bus, saved characters and rows the same" + (config.relabel() == null ? ""
+                                : " (" + String.join(" and ", RELABEL_ROWS_LEFT_OUT) + " not compared: relabelled)")
+                        : "the deployment's rows differ";
             } else {
                 status = switch (stop) {
                     case ReplayDriver.Outcome.Diverged d -> Status.DIVERGED;

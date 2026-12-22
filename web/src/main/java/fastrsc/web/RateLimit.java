@@ -55,7 +55,9 @@ final class RateLimit extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-        boolean write = !READ_METHODS.contains(request.getMethod().toUpperCase(Locale.ROOT)) || request.getRequestURI().endsWith("/start");
+        // A user's script files' writes are held to their own count (HostedEndpoints), the lab's sync many a minute.
+        boolean write = !request.getRequestURI().startsWith("/api/me/scripts/")
+                && (!READ_METHODS.contains(request.getMethod().toUpperCase(Locale.ROOT)) || request.getRequestURI().endsWith("/start"));
         long wait = admit(addresses.of(request), write);
         if (wait > 0) {
             response.setStatus(429);

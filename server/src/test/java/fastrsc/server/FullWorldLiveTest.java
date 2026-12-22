@@ -42,20 +42,33 @@ class FullWorldLiveTest {
             List<LiveWorld.Client> in = new CopyOnWriteArrayList<>();
             Thread keeper = Thread.ofVirtual().start(() -> heartbeats(in));
             try {
-                List<Socket> fill = new ArrayList<>();
+                // Each filler's answer read as it comes, so its heartbeats start once it is in: read in the order sent, one
+                // in late would hold back the heartbeats of those the world took before it.
+                List<Integer> refused = new CopyOnWriteArrayList<>();
+                List<Thread> readers = new ArrayList<>();
                 for (int i = 0; i < slots - 1; i++) {
                     Socket s = live.connect();
                     s.getOutputStream().write(live.loginFrame("f" + i));
                     s.getOutputStream().flush();
-                    fill.add(s);
+                    readers.add(Thread.ofVirtual().start(() -> {
+                        try {
+                            s.setSoTimeout(120_000);
+                            int answer = s.getInputStream().read();
+                            if ((answer & 0x40) == 0) {
+                                refused.add(answer);
+                                return;
+                            }
+                            s.setSoTimeout(0);
+                            in.add(new LiveWorld.Client(s));
+                        } catch (IOException e) {
+                            refused.add(-1);
+                        }
+                    }));
                 }
-                for (Socket s : fill) {
-                    s.setSoTimeout(120_000);
-                    int answer = s.getInputStream().read();
-                    assertTrue((answer & 0x40) != 0, "a filler logged in: " + answer);
-                    s.setSoTimeout(0);
-                    in.add(new LiveWorld.Client(s));
+                for (Thread t : readers) {
+                    t.join();
                 }
+                assertTrue(refused.isEmpty(), "every filler logged in: " + refused);
                 waitFor(live, () -> online(live) == slots - 1, "the world list one short of full");
 
                 // Two logins validated before the next tick: each passes max_players on the 1,999 in the list, and only one

@@ -40,6 +40,11 @@ public final class MemoryTransport implements Transport {
         return 0;
     }
 
+    @Override
+    public synchronized int takeOrdinal() {
+        return nextOrdinal++;
+    }
+
     /** A client's connection from {@code clientPort} and {@code host}, accepted now: the next accept ordinal. */
     public synchronized Memory connect(int clientPort, String host) {
         if (sink == null) {

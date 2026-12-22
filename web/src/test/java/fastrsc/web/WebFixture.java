@@ -142,8 +142,8 @@ final class WebFixture implements AutoCloseable {
         realms.put("radium", List.of(1));
         realms.put("kimchi", List.of(2));
         return new WebFixture(dir, realms, null, true, Map.of(
-                "radium", new Baked(labBake("radium", "uranium.conf"), "uranium.conf"),
-                "kimchi", new Baked(labBake("kimchi", "rsccoleslaw.conf"), "rsccoleslaw.conf")), extraSettings);
+                "radium", new Baked(labBake("radium"), "uranium.conf"),
+                "kimchi", new Baked(labBake("kimchi"), "rsccoleslaw.conf")), extraSettings);
     }
 
     /** A realm's real bake and the conf it is of. */
@@ -153,25 +153,16 @@ final class WebFixture implements AutoCloseable {
     static final String NAV_WEB = "fastrsc.web.navWeb";
 
     /**
-     * Where {@link #labBake} finds the world's module and its runtime ({@code :sandbox}'s {@code worldModule}), and the lab's
-     * world bundles, one folder a realm ({@code :sandbox}'s {@code labBundle}), which {@code :web:browserTest} names.
+     * Where {@link #labBake} finds the lab's realms' bakes, a folder a realm, which {@code :web:labBakes} makes and {@code
+     * :web:browserTest} names.
      */
-    static final String WORLD_MODULE = "fastrsc.web.worldModule";
-    static final String LAB_BUNDLE = "fastrsc.web.labBundle";
-    /**
-     * Where {@link #labBake} finds radium's 3D world ({@code :web}'s {@code labMap3d}, a folder a realm), and the client's
-     * cache it is of, which {@code :web:browserTest} names.
-     */
-    static final String LAB_WORLD3D = "fastrsc.web.labWorld3d";
-    static final String CLIENT_CACHE = "fastrsc.web.clientCache";
+    static final String LAB_BAKES = "fastrsc.web.labBakes";
 
     /**
      * Where {@link #radiumBake} finds {@code :realm-bake}'s runtime classpath, which {@code :web:browserTest} names: the bake
      * runs on its own, as {@code mapBake} runs it, for the 2D map's baker stays out of the website's classpath.
      */
     static final String REALM_BAKE = "fastrsc.web.realmBakeClasspath";
-    /** The folder of the walker's tools (:bot-lang-rs:walkerTools), empty in a build without the walker. */
-    static final String WALKER_TOOLS = "fastrsc.web.walkerTools";
     private static final Map<String, Path> BAKES = new ConcurrentHashMap<>();
 
     /**
@@ -182,21 +173,25 @@ final class WebFixture implements AutoCloseable {
      * JVM's exit; the bake's log goes to the test's output.
      */
     static Path radiumBake() throws Exception {
-        return realBake("radium", "uranium.conf", false);
+        return realBake("radium", "uranium.conf");
     }
 
     /**
-     * As {@link #radiumBake}, the realm {@code key}'s of {@code conf}, with the bot lab's world in it: the realm's world
-     * bundle ({@code -Dfastrsc.web.labBundle}) and the world's module ({@code -Dfastrsc.web.worldModule}); radium's with
-     * its 3D world ({@link #LAB_WORLD3D}).
+     * As {@link #radiumBake}, the realm {@code key}'s, with the bot lab's world in it: the realm's world bundle and the
+     * world's module, the hosted planner's files where the build has the walker, and radium's 3D world; made by {@code
+     * :web:labBakes} ({@link #LAB_BAKES}), once a build.
      */
-    static Path labBake(String key, String conf) throws Exception {
-        return realBake(key, conf, true);
+    static Path labBake(String key) {
+        String bakes = System.getProperty(LAB_BAKES);
+        if (bakes == null || !Files.isDirectory(Path.of(bakes, key))) {
+            throw new IllegalStateException("no lab bake of " + key + ": -D" + LAB_BAKES + "=<:web:labBakes' folder>, which"
+                    + " :web:browserTest gives, is " + bakes);
+        }
+        return Path.of(bakes, key);
     }
 
-    private static synchronized Path realBake(String key, String conf, boolean lab) throws Exception {
-        String id = key + (lab ? " lab" : "");
-        Path made = BAKES.get(id);
+    private static synchronized Path realBake(String key, String conf) throws Exception {
+        Path made = BAKES.get(key);
         if (made != null) {
             return made;
         }
@@ -229,38 +224,6 @@ final class WebFixture implements AutoCloseable {
                 "-Xmx1g", "-cp", classpath, RealmBake.class.getName(), "--out", bake.toString(), "--data-root",
                 root.toString(), "--conf", conf, "--key", key, "--npc-spawns", spawns.resolve(key + ".json").toString(),
                 "--nav-web", navWeb));
-        if (lab) {
-            String module = System.getProperty(WORLD_MODULE);
-            String bundles = System.getProperty(LAB_BUNDLE);
-            if (module == null || !Files.isRegularFile(Path.of(module, "world.wasm"))) {
-                throw new IllegalStateException("no world module: -D" + WORLD_MODULE + "=<:sandbox's worldModule>, which"
-                        + " :web:browserTest gives, is " + module);
-            }
-            if (bundles == null || !Files.isDirectory(Path.of(bundles, key))) {
-                throw new IllegalStateException("no lab bundle of " + key + ": -D" + LAB_BUNDLE + "=<:sandbox's labBundle>,"
-                        + " which :web:browserTest gives, is " + bundles);
-            }
-            command.addAll(List.of("--world-bundle", Path.of(bundles, key).toString(), "--world-module", module));
-            // The hosted planner's files, which the lab's bots route with: where the build has the walker's tools.
-            String tools = System.getProperty(WALKER_TOOLS);
-            if (tools != null && Files.isRegularFile(Path.of(tools, "table"))) {
-                command.addAll(List.of("--walker-tools", tools));
-            }
-            // Radium's 3D world, which the lab's world view draws; kimchi's bake goes without one.
-            if (key.equals("radium")) {
-                String world3d = System.getProperty(LAB_WORLD3D);
-                String cache = System.getProperty(CLIENT_CACHE);
-                if (world3d == null || !Files.isDirectory(Path.of(world3d, key))) {
-                    throw new IllegalStateException("no 3D world of " + key + ": -D" + LAB_WORLD3D + "=<web's labMap3d>,"
-                            + " which :web:browserTest gives, is " + world3d);
-                }
-                if (cache == null || !Files.isDirectory(Path.of(cache))) {
-                    throw new IllegalStateException("no client cache: -D" + CLIENT_CACHE + ", which :web:browserTest gives,"
-                            + " is " + cache);
-                }
-                command.addAll(List.of("--client-cache", cache, "--world3d", Path.of(world3d, key).toString()));
-            }
-        }
         Process p = new ProcessBuilder(command).redirectErrorStream(true).start();
         long start = System.nanoTime();
         try (var lines = new java.io.BufferedReader(new java.io.InputStreamReader(p.getInputStream()))) {
@@ -268,8 +231,8 @@ final class WebFixture implements AutoCloseable {
                 System.out.printf("realm bake +%ds: %s%n", (System.nanoTime() - start) / 1_000_000_000L, line);
             }
         }
-        assertEquals(0, p.waitFor(), id + " baked");
-        BAKES.put(id, bake);
+        assertEquals(0, p.waitFor(), key + " baked");
+        BAKES.put(key, bake);
         return bake;
     }
 

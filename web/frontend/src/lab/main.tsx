@@ -4,6 +4,8 @@ import "@rsc-map-renderer/world3d/ui/tokens.css";
 import "../font.css";
 import {BotsLab} from "./bots/BotsLab";
 import {browserFolder} from "./bots/folder.ts";
+import {madeOverToExamples, withExamples} from "./bots/examples.ts";
+import {SHIPPED} from "./bots/shippedSamples.ts";
 import {API_VERSION, MIGRATIONS, migrate} from "./bots/lang/compiler.ts";
 import {dismissUpgrade, undoUpgrade, upgradeStored} from "./bots/upgrade.ts";
 import {STARTER} from "./bots/scriptSources.ts";
@@ -31,7 +33,8 @@ else
                 return;
             }
             setAssetRoot(roots[first] ?? "", true);
-            const folder = browserFolder(localStorage, STARTER, {api: API_VERSION});
+            madeOverToExamples(localStorage, SHIPPED, STARTER);
+            const folder = withExamples(browserFolder(localStorage, new Map(), {api: API_VERSION}), STARTER);
             const notes = MIGRATIONS.map((m) => m.note);
             const upgraded = upgradeStored(localStorage, {version: API_VERSION, notes, migrate});
             const upgrade = upgraded && {

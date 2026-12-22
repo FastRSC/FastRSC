@@ -26,8 +26,9 @@ const haul: Items = ItemId.CAKE;
 const food: Items = [ItemId.CAKE, ItemId.SHARK, ItemId.LOBSTER, ItemId.TROUT];
 // Who catches a thief, and how far each looks: the stall's owner 7 tiles, a
 // guard 4 (Thieving.java:75-78, Functions.java:614-616), both from where they
-// stand 3 ticks after the click (Thieving.java:64), so one more for a watcher
-// stepping in.
+// stand 4 NPC moves after the tick that clicks: the click goes with the next
+// tick, and the theft waits 3 more (Thieving.java:64). One more for a watcher
+// stepping in keeps most of the catches off.
 const owner = NpcId.BAKER;
 const ownerRange = 8;
 const guard = NpcId.GUARD_ARDOUGNE;
@@ -36,6 +37,9 @@ const stallX = 544;
 const stallY = 599;
 const bankX = 551;
 const bankY = 607;
+// The stall, full or emptied, looked up once: in view as the bot sees it, from
+// afar as the map places it.
+const stall = bot.sceneryAt(stallX, stallY, stalls);
 
 let banking = false;
 // The nearest tile beside the stall, and the nearest no watcher sees, the
@@ -63,18 +67,12 @@ export function onTick(): Action {
     );
 }
 
-/** The stall, full or emptied, when in view. */
-function inView(): Scenery | undefined {
-    return bot.sceneryAt(stallX, stallY, stalls);
-}
-
 /**
  * Caught, it stands where a watcher sees it: it walks to a tile beside the
  * stall none sees, out of the fight, or to the bank when there is none.
  */
 function caught(): Action {
     if (!bot.opponent && !bot.playerOpponent) return done();
-    const stall = inView();
     if (stall) spot(stall);
     return stall && hiddenX >= 0
         ? walkTo(hiddenX, hiddenY)
@@ -105,7 +103,6 @@ function bank(): Action {
  * such; with every tile seen, waits on the nearest till one is not.
  */
 function steal(): Action {
-    const stall = inView();
     if (!stall) return walkTo(stallX, stallY + 2);
     spot(stall);
     if (hiddenX < 0)
@@ -125,10 +122,9 @@ function spot(stall: Scenery): void {
     hiddenY = -1;
     nearX = -1;
     nearY = -1;
-    const tiles = ringOf(stall);
-    // No tile is nearer than the bot's own: beside the stall and hidden, it is
-    // both. The stall's own tiles are blocked, so within the ring's bounds is on
-    // it.
+    // No tile is nearer than the bot's own: beside the stall, it is the
+    // nearest, and the nearest hidden one when none sees it. The stall's own
+    // tiles are blocked, so within the ring's bounds is on it.
     if (
         bot.x >= stall.x - 1 &&
         bot.x <= stall.x + stall.def.width &&
@@ -137,17 +133,8 @@ function spot(stall: Scenery): void {
     ) {
         nearX = bot.x;
         nearY = bot.y;
-        if (
-            !bot.seenBy(bot.x, bot.y, [
-                {npcIds: owner, range: ownerRange},
-                {npcIds: guard, range: guardRange},
-            ])
-        ) {
-            hiddenX = bot.x;
-            hiddenY = bot.y;
-        }
     }
-    if (hiddenX < 0) search(tiles);
+    search(ringOf(stall));
 }
 
 /**
@@ -160,13 +147,21 @@ function search(tiles: [number, number][]): void {
         {npcIds: owner, range: ownerRange},
         {npcIds: guard, range: guardRange},
     ]);
+    // Beside the stall with every tile seen, there is nothing to look for.
+    if (nearX < 0 || seen.includes(false)) nearestOf(tiles, seen);
+}
+
+/** `search`'s look through the tiles, `seen` saying which a watcher sees. */
+function nearestOf(tiles: [number, number][], seen: readonly boolean[]): void {
+    const x = bot.x;
+    const y = bot.y;
     let hidden = -1;
     let hiddenAway = Infinity;
     let nearest = -1;
     let nearestAway = Infinity;
     let i = 0;
     for (const t of tiles) {
-        const d = Math.max(Math.abs(t[0] - bot.x), Math.abs(t[1] - bot.y));
+        const d = Math.max(Math.abs(t[0] - x), Math.abs(t[1] - y));
         if (d < nearestAway) {
             nearest = i;
             nearestAway = d;

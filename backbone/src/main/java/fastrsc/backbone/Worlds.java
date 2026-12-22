@@ -30,13 +30,17 @@ public final class Worlds implements AutoCloseable {
     private volatile boolean closing;
     /** The bot transports of the JVM's worlds, one a realm: one link serves every world of a realm here. */
     private final fastrsc.server.net.BotTransport.Shared bots;
+    /** The hosted engine's hubs of the JVM's worlds, one a realm: one link reaches every world of a realm here. */
+    private final fastrsc.server.net.EngineLinks.Shared engines;
     /** Where a world that fails fast exits ({@code GameServer.failFast}), each reboot's too. */
     private volatile java.util.function.IntConsumer exit = status -> {};
 
-    private Worlds(DeploymentConfig config, Deployment deployment, List<World> worlds, fastrsc.server.net.BotTransport.Shared bots) {
+    private Worlds(DeploymentConfig config, Deployment deployment, List<World> worlds, fastrsc.server.net.BotTransport.Shared bots,
+            fastrsc.server.net.EngineLinks.Shared engines) {
         this.config = config;
         this.deployment = deployment;
         this.bots = bots;
+        this.engines = engines;
         this.worlds = new java.util.concurrent.CopyOnWriteArrayList<>(worlds);
     }
 
@@ -54,18 +58,19 @@ public final class Worlds implements AutoCloseable {
         Deployment deployment = new Deployment(db, bus, c.expiry(), c.busRetention());
         List<World> booted = new ArrayList<>();
         fastrsc.server.net.BotTransport.Shared bots = new fastrsc.server.net.BotTransport.Shared();
+        fastrsc.server.net.EngineLinks.Shared engines = new fastrsc.server.net.EngineLinks.Shared();
         try {
             for (String realm : c.realms()) {
                 deployment.defineRealm(realm);
             }
             for (DeploymentConfig.World w : c.worlds()) {
-                booted.add(bootOne(c, deployment, w, exit, bots));
+                booted.add(bootOne(c, deployment, w, exit, bots, engines));
             }
         } catch (IOException | RuntimeException e) {
-            new Worlds(c, deployment, booted, bots).close();
+            new Worlds(c, deployment, booted, bots, engines).close();
             throw e;
         }
-        Worlds out = new Worlds(c, deployment, booted, bots);
+        Worlds out = new Worlds(c, deployment, booted, bots, engines);
         out.exit = exit;
         return out;
     }
@@ -76,12 +81,13 @@ public final class Worlds implements AutoCloseable {
      * cores they share.
      */
     private static World bootOne(DeploymentConfig c, Deployment deployment, DeploymentConfig.World w,
-            java.util.function.IntConsumer exit, fastrsc.server.net.BotTransport.Shared bots) throws IOException {
+            java.util.function.IntConsumer exit, fastrsc.server.net.BotTransport.Shared bots,
+            fastrsc.server.net.EngineLinks.Shared engines) throws IOException {
         WorldNode node = deployment.register(w.number(), w.name(), w.realm(), w.takeOver());
         node.gameLogRetention(c.gameLogRetentionDays());
         node.loginHistoryRetention(c.loginHistoryRetentionDays());
         GameServer server;
-        DeploymentHost host = new DeploymentHost(node, w.storeLanes(), w.lazyAutosaves()).botTransports(bots);
+        DeploymentHost host = new DeploymentHost(node, w.storeLanes(), w.lazyAutosaves()).botTransports(bots).engineLinks(engines);
         try {
             node.startHeartbeat(c.heartbeat());
             server = GameServer.boot(host, w.dataRoot(), w.conf(), w.overrides(), w.logDir());
@@ -133,7 +139,7 @@ public final class Worlds implements AutoCloseable {
                         continue;
                     }
                     try {
-                        worlds.set(worlds.indexOf(w), bootOne(config, deployment, w.config(), exit, bots));
+                        worlds.set(worlds.indexOf(w), bootOne(config, deployment, w.config(), exit, bots, engines));
                     } catch (IOException | RuntimeException e) {
                         System.err.println("world " + w.config().number() + " (" + w.config().name() + ") could not boot again: " + e);
                         worlds.remove(w);
@@ -174,6 +180,7 @@ public final class Worlds implements AutoCloseable {
             w.node().close();
         }
         bots.close();
+        engines.close();
         deployment.close();
     }
 }

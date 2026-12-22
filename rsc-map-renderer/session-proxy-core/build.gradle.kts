@@ -25,11 +25,17 @@ tasks.processResources {
     from(livePageFiles) { into("static") }
 }
 
+// The manifest goes on the module jar, which the merged jar inherits: set on the merged jar, it reaches the module
+// jar only in a build that configures the merged one, and the module jar's bytes, and the cache key of every task
+// that reads it, would depend on what the build was asked for.
+tasks.jar {
+    manifest { attributes("Main-Class" to "openrsc.sessionproxy.SessionProxyMain") }
+}
+
 // The proxy as one self-contained jar, apart from the module's own jar.
 tasks.shadowJar {
     archiveFileName = "session-proxy.jar"
     destinationDirectory = layout.buildDirectory
-    manifest { attributes("Main-Class" to "openrsc.sessionproxy.SessionProxyMain") }
     // Spring's modules each list what they contribute in files of the same name, which the merged jar
     // holds one of: each is the modules' lists joined.
     val springLists = listOf(

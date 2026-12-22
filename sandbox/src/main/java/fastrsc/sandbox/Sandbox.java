@@ -102,14 +102,13 @@ public final class Sandbox implements AutoCloseable {
 
     /**
      * What a bot reads of the world's rules, as JSON: {@code tickMs}, the game tick; {@code idleTimeOut}, the ticks from
-     * the warning to stand still no longer to the time-out; {@code idleInFights}, whether a fight's ticks count to it;
-     * {@code walk}, what a walker reads of the world's NPCs ({@link GameServer#labWalkNpcs}).
+     * the warning to stand still no longer to the time-out; {@code idleInFights}, whether a fight's ticks count to it.
      */
     public String serverTraits() {
         var game = server.config().game();
         var idle = fastrsc.server.player.PlayerEvents.idleTimer(game.gameTick(), game.idleTimer());
         return "{\"tickMs\":" + game.gameTick() + ",\"idleTimeOut\":" + idle.timeOutTicks() + ",\"idleInFights\":"
-                + idle.countsFights() + ",\"walk\":" + server.labWalkNpcs() + "}";
+                + idle.countsFights() + "}";
     }
 
     /** The connections made so far. */
@@ -179,6 +178,36 @@ public final class Sandbox implements AutoCloseable {
     /** The NPCs waiting to respawn, as JSON ({@link GameServer#labRespawns}). */
     public String labRespawns() throws TimeoutException {
         return server.labRespawns();
+    }
+
+    /** Each player's look as the world feed shows it, as JSON ({@link GameServer#labLooks}). */
+    public String labLooks() throws TimeoutException {
+        return server.labLooks();
+    }
+
+    /** A link to the world as the hosted engine's, in memory (docs/hosted-engine.md §1): its number. */
+    public int engineOpen() {
+        return server.engineOpen();
+    }
+
+    /** The engine's {@code bytes} on link {@code link}, handed to the world now. */
+    public void engineWrite(int link, byte[] bytes) {
+        server.engineWrite(link, bytes);
+    }
+
+    /** What the world wrote on link {@code link} since the last read; null once it closed the link and all was read. */
+    public byte[] engineRead(int link) {
+        return server.engineRead(link);
+    }
+
+    /** The engine closes link {@code link}: its seats stay as silent connections. */
+    public void engineClose(int link) {
+        server.engineClose(link);
+    }
+
+    /** Keeps {@code token} as the hosted bot's token of {@code username}'s character: false for no such character. */
+    public boolean hostedToken(String username, String token) throws TimeoutException {
+        return server.hostedToken(username, token);
     }
 
     /** The digest's entities as JSON (record/replay §10.6), the last tick's. */

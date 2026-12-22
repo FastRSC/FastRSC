@@ -21,6 +21,8 @@ import java.util.function.Consumer;
  *   <li>{@code PLAYER}: the index (2), the character id (varint), the client family's ordinal (1), the name (a length
  *       byte, then ASCII).
  *   <li>{@code LOST}: how many packets the disk lost before this record (varint).
+ *   <li>{@code SESSION}: the player's index (2), its character id (varint), 1 for a session attached or 0 for one let
+ *       go of while another stays (1), the connection's accept ordinal (varint).
  *   <li>{@code SEGMENT}: the format (1), the world's number (varint), its flags (1: bank notes, drop X, equipment tab),
  *       its server name and its realm (a length byte, then ASCII each).
  * </ul>
@@ -40,6 +42,8 @@ public final class InboundRecords {
     public record Player(long tick, int index, long databaseId, int family, String name) implements Rec {}
 
     public record Lost(long packets) implements Rec {}
+
+    public record Session(long tick, int index, long databaseId, boolean attached, int ordinal) implements Rec {}
 
     public record Segment(int world, int configFlags, String server, String realm) implements Rec {}
 
@@ -90,6 +94,12 @@ public final class InboundRecords {
                     out.accept(new Player(tick, index, id, family, b.text()));
                 }
                 case InboundLog.LOST -> out.accept(new Lost(b.varLong()));
+                case InboundLog.SESSION -> {
+                    int index = b.short2();
+                    long id = b.varLong();
+                    boolean attached = b.u8() == 1;
+                    out.accept(new Session(tick, index, id, attached, (int) b.varLong()));
+                }
                 case InboundLog.SEGMENT -> {
                     b.u8();
                     int world = (int) b.varLong();
@@ -140,7 +150,9 @@ public final class InboundRecords {
         }
         try {
             ClientProfile.Family read = (p.flags() & InboundLog.MAP) != 0 ? ClientProfile.Family.CUSTOM : ClientProfile.Family.values()[family];
-            Inbound in = Codecs.decoder(read).decode(new Frame(p.opcode(), p.payload(), p.payload().length, true,
+            fastrsc.server.protocol.Decoder decoder = (p.flags() & InboundLog.HOSTED) != 0 ? fastrsc.server.protocol.HostedDecoder.INSTANCE
+                    : Codecs.decoder(read);
+            Inbound in = decoder.decode(new Frame(p.opcode(), p.payload(), p.payload().length, true,
                     p.length()), context((p.flags() & InboundLog.DUEL_DECLINABLE) != 0, configFlags));
             return in == null ? "opcode " + p.opcode() + " (nothing to process)" : fields(in);
         } catch (RuntimeException e) {

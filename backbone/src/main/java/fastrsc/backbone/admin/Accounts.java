@@ -201,6 +201,8 @@ public final class Accounts {
         this.users = new Users(this, this.db, this.keys, clock);
         this.ipBans = new IpBans(this, this.db, clock);
         this.launchers = new Launchers(this, this.db, clock);
+        this.scripts = new ScriptFiles(this.db);
+        this.hosted = new HostedBots(this.db, deployment.expiry());
         this.staffReads = new StaffReads(deployment, this, this.db, StaffReads.LOG_TIMEOUT, clock);
     }
 
@@ -209,6 +211,8 @@ public final class Accounts {
     private final Users users;
     private final IpBans ipBans;
     private final Launchers launchers;
+    private final ScriptFiles scripts;
+    private final HostedBots hosted;
     /** {@code public_clients_only}, as {@link #addressRules} set it: off, upstream's, until then. */
     private volatile boolean publicOnly;
     /** The names of {@code operator_local_accounts}, as {@link #addressRules} set them: none until then. */
@@ -243,6 +247,16 @@ public final class Accounts {
     /** The launcher's and runners' sessions (docs/launcher.md §4). */
     public Launchers launchers() {
         return launchers;
+    }
+
+    /** The users' bot script files. */
+    public ScriptFiles scripts() {
+        return scripts;
+    }
+
+    /** The users' hosted bots. */
+    public HostedBots hosted() {
+        return hosted;
     }
 
     /** The deployment's IP bans and IP mutes, as the staff pages change them. */

@@ -39,6 +39,8 @@ const food: Items = [ItemId.SHARK, ItemId.LOBSTER, ItemId.TROUT];
 const pickaxes: Items = [ItemId.IRON_PICKAXE, ItemId.BRONZE_PICKAXE];
 const ores: Items = [ItemId.IRON_ORE, ItemId.COPPER_ORE];
 const iron = [SceneryId.ROCK_IRON, SceneryId.ROCK_IRON2];
+const copper = [SceneryId.ROCK_COPPER, SceneryId.ROCK_COPPER2];
+const ironLevel = SceneryId.ROCK_IRON.level;
 
 export function onTick(): Action {
     return (
@@ -104,10 +106,8 @@ function bank(): Action {
 
 /** Iron when the Mining level allows it and a rock has some, else copper. */
 function mineBest(): Action {
-    const copper = [SceneryId.ROCK_COPPER, SceneryId.ROCK_COPPER2];
     return (
-        (SceneryId.ROCK_IRON.level <= bot.level("Mining")
-            ? gather(iron)
-            : done()) ?? gather(copper)
+        (ironLevel <= bot.level("Mining") ? gather(iron) : done()) ??
+        gather(copper)
     );
 }

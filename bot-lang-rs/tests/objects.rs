@@ -129,12 +129,12 @@ export function onTick(): Action {{
     );
     let p = compile(&src);
     let mut m = Machine::new();
-    let mut host = World { x: 3.0, read: Vec::new(), npcs: 0, store: None };
+    let mut host = World { x: 3.0, read: Vec::new(), npcs: 0 };
     let mut bot = m.start(&p, &mut host).expect("a start");
     let o = m.tick_within(&p, &mut bot, &mut host, false, BUDGET);
     assert!(o.error().is_none(), "{step}: {:?}", o.error());
     let d: f64 = shown(&p, &m, &bot, &host, "d").parse().expect("a number");
-    (d * 1000.0).round() as u32
+    d.round() as u32
 }
 
 #[test]
@@ -282,4 +282,35 @@ export function onTick(): Action {
         shown(&p, &m, &bot, &host, "out"),
         "1,7,3,4,undefined,undefined,undefined,undefined,undefined,8 b,c,k0,k1,k2,k3,k4,k5,k6,k7,k8,k9,k10,k11,k12,k13,k14,k15,k16,k17,k18,k19 4,v"
     );
+}
+
+/// A comparison of a member with a number, its object no thing of the game's, or of the game's fact the host does not
+/// test: each side evaluated once, the left first. One with what is no number faults.
+#[test]
+fn a_member_compared_is_evaluated_once() {
+    let src = "let out = \"\";
+let n = 0;
+function f(): number[] { n += 1; return [1, 2]; }
+export function onTick(): Action {
+    const q = [[1], [2, 2], [3, 3, 3]];
+    const a = q.shift()!.length < 5;
+    const b = 3 < q.shift()!.length;
+    const c = f().length < 5;
+    const d = q.length < q.shift()!.length;
+    const e = bot.x < n + f()[0];
+    const h = n + f()[0] <= bot.x;
+    out += `${a} ${b} ${c} ${d} ${e} ${h} ${q.length} ${n}`;
+    return idle();
+}
+";
+    let (p, mut m, mut bot, mut host) = started(src);
+    assert_eq!(tick(&p, &mut m, &mut bot, &mut host), None);
+    assert_eq!(shown(&p, &m, &bot, &host, "out"), "true false true true false true 0 3");
+    let src = "export function onTick(): Action {
+    const u: number[] = [];
+    return u.length < u[0]! ? idle() : done();
+}
+";
+    let (p, mut m, mut bot, mut host) = started(src);
+    assert_eq!(tick(&p, &mut m, &mut bot, &mut host).as_deref(), Some("Not a number."));
 }

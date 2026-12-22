@@ -74,6 +74,7 @@
 :server:test fastrsc.server.BotLinkWorldsLiveTest
 :server:test fastrsc.server.ClansTest
 :server:test fastrsc.server.FlushAtCloseLiveTest
+:server:test fastrsc.server.HostedPidOrderTest$ExactOrder
 :server:test fastrsc.server.LogoutAttributesTest
 :server:test fastrsc.server.SaneSessionsLiveTest$LogoutTick
 :server:test fastrsc.server.SaveFaultsLiveTest

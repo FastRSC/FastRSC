@@ -14,12 +14,18 @@ dependencies {
     testImplementation(testFixtures(project(":nav")))
 }
 
+// The manifest goes on the module jar, which the merged jar inherits: set on the merged jar, it reaches the module
+// jar only in a build that configures the merged one, and the module jar's bytes, and the cache key of every task
+// that reads it, would depend on what the build was asked for.
+tasks.jar {
+    manifest { attributes("Main-Class" to "openrsc.map.MapRendererMain") }
+}
+
 // The command-line tool as one self-contained jar, apart from the module's own jar.
 tasks.shadowJar {
     archiveFileName = "rsc-map-renderer.jar"
     // Target/rsc-map-renderer.jar, where the scripts look.
     destinationDirectory = layout.buildDirectory
-    manifest { attributes("Main-Class" to "openrsc.map.MapRendererMain") }
     mergeServiceFiles()
     // Dependencies' module descriptors and jar signatures do not hold for the merged jar.
     exclude("module-info.class", "META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA")

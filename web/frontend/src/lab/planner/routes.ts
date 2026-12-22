@@ -3,8 +3,8 @@
 // world knows between the ends, judged for those facts (judge.ts).
 
 import type {RoutePoint} from "@rsc-map-renderer/world3d/api.ts";
-import type {HostedRoute} from "../bots/game/walker.ts";
-import type {Tile} from "../bots/game/route.ts";
+import type {HostedRoute} from "./walker.ts";
+import type {Tile} from "./walker.ts";
 
 /** The kind of a transport that is a walk through the void (the walker's table::VOID_WALK). */
 export const VOID_WALK = "VoidWalk";
@@ -180,7 +180,7 @@ export interface RoutesVerdict {
     agrees: boolean;
 }
 
-/** The bot's state as of a tick, a route hint's (lab.ts `RouteHint`), as the panel shows what it was planned for. */
+/** The bot's state as of a tick, a route hint's (answer.ts `RouteHint`), as the panel shows what it was planned for. */
 export interface StateShown {
     tick: number;
     freeSlots: number;

@@ -8,7 +8,7 @@ export interface Span {
     end: number;
 }
 
-export type BinOp = "+" | "-" | "*" | "/" | "%" | "<" | "<=" | ">" | ">=" | "==" | "!=" | "&&" | "||" | "??";
+export type BinOp = "+" | "-" | "*" | "/" | "%" | "<" | "<=" | ">" | ">=" | "==" | "!=" | "&&" | "||" | "??" | "in";
 export type AssignOp = "=" | "+=" | "-=" | "*=" | "/=" | "%=";
 
 export type Expr = Span &
@@ -22,7 +22,8 @@ export type Expr = Span &
         | {k: "local"; slot: number; name: string}
         /** A top-level variable or constant of any file of the program: its index in `globals`, and its name. */
         | {k: "global"; g: number; name: string}
-        | {k: "un"; op: "!" | "-" | "+"; e: Expr}
+        /** `delete e`, of an object's field: `e` a `member` or an `index`. */
+        | {k: "un"; op: "!" | "-" | "+" | "delete"; e: Expr}
         | {k: "bin"; op: BinOp; l: Expr; r: Expr}
         | {k: "cond"; c: Expr; t: Expr; f: Expr}
         /** A call of a function of the program: its index in `fns`, and its name. */
@@ -47,15 +48,23 @@ export type Expr = Span &
         | {k: "def"; kind: DefKind; id: number; text: string}
         /** A def looked up by a value: `ItemDef.byId(n)`, by "id", or `ItemDef.byName(name)`, by "name". */
         | {k: "defOf"; kind: DefKind; by: "id" | "name"; e: Expr}
-        /** A function of the language's own: one of Math's, or `list`. */
+        /** A function of the language's own: one of Math's or Object's (`Object.keys`), or `list`. */
         | {k: "math"; name: string; args: Expr[]}
-        | {k: "index"; e: Expr; i: Expr}
+        | {k: "index"; e: Expr; i: Expr; opt?: true}
+        /** An object literal: its properties in order, each a field by its name, a field by a computed key, or a spread. */
+        | {k: "obj"; props: Prop[]}
     );
+
+export type Prop = {key: string; v: Expr} | {at: Expr; v: Expr} | {spread: Expr};
 
 /** A call the chart shows as a step: a command, or a function of the script's or the library's. */
 export type Call = Expr & {k: "call" | "cmd"};
 
-export type Target = {k: "local"; slot: number; name: string} | {k: "global"; g: number; name: string};
+export type Target =
+    | {k: "local"; slot: number; name: string}
+    | {k: "global"; g: number; name: string}
+    | {k: "index"; e: Expr; i: Expr}
+    | {k: "field"; e: Expr; name: string};
 
 export type Stmt = Span &
     (

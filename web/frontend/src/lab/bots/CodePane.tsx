@@ -10,6 +10,7 @@ import type {Compiled} from "./lang/ir.ts";
 import type {FileError, Files} from "./lang/modules.ts";
 import type {TickResult} from "./lang/value.ts";
 import {API_FILES, LIBRARY_ITEMS, LIBRARY_SOURCE} from "./scriptSources.ts";
+import {isExample} from "./examples.ts";
 import {DataTips, Tooltip} from "@rsc-map-renderer/world3d";
 import "./code.css";
 import {History, type Place} from "./history.ts";
@@ -455,7 +456,7 @@ export function CodePane(props: {
                 if (from !== null && editor.getModel()) views.set(from, editor.saveViewState());
                 const first = editor.getModel() === null && from === null;
                 editor.setModel(model);
-                editor.updateOptions({readOnly: !model || !isScript(model)});
+                editor.updateOptions({readOnly: !model || !isScript(model) || (tab !== null && isExample(tab))});
                 const view = tab === null ? undefined : views.get(tab);
                 if (view) editor.restoreViewState(view);
                 shownRef.current = model ? tab : null;

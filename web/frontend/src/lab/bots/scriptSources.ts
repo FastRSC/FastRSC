@@ -6,6 +6,7 @@ import KIMCHI from "./scripts/kimchi.d.ts?raw";
 import SCRIPT_LIB from "./scripts/language.d.ts?raw";
 import LIBRARY from "./scripts/library.ts?raw";
 import type {Declared} from "./lang/declarations.ts";
+import {exampleOf} from "./examples.ts";
 
 export const LIBRARY_SOURCE = LIBRARY;
 
@@ -26,7 +27,7 @@ export const API_FILES: readonly Declared[] = [
     ).map(([path, text]) => ({path: path.replace("./scripts/", ""), text})),
 ];
 
-/** The files a new workspace starts with: the lab's scripts, by path. */
+/** The shipped scripts, by name: the lab's examples (examples.ts). */
 export const STARTER: ReadonlyMap<string, string> = new Map(
     Object.entries(import.meta.glob<string>("./scripts/*.ts", {query: "?raw", import: "default", eager: true}))
         .map(([path, text]) => [path.replace("./scripts/", ""), text] as const)
@@ -34,7 +35,7 @@ export const STARTER: ReadonlyMap<string, string> = new Map(
 );
 
 /** The script a new workspace opens first. */
-export const FIRST = "woodcutter.ts";
+export const FIRST = exampleOf("woodcutter.ts");
 
 /** The library's functions as the library pane lists them: the signature and its doc comment. */
 export const LIBRARY_ITEMS = [

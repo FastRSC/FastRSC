@@ -60,7 +60,7 @@ public class TopicHub {
     private static final int MAX_SUBSCRIPTIONS = 32;
     private static final int MAX_PEER_SUBSCRIPTIONS = 64;
     private static final int MAX_ANONYMOUS_STATES = 1024;
-    private static final int MAX_FRAME_CHARS = 8 << 20;
+    private static final int MAX_FRAME_CHARS = 16 << 20;
     private static final Object GONE = new Object();
 
     /** How often a polled topic whose source reports its changes ({@link #touch}) is read anyway. */

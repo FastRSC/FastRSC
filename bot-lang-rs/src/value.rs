@@ -44,14 +44,13 @@ pub enum Value<P> {
         kind: u8,
         id: i32,
     },
-    /// `bot.memory`, `memory`, `memory.world`, `memory.user`, or another bot's memory (`memory.of`), by `kind`
-    /// (mem.rs `MEM_*`): that one's `id` in the run's `run` (`Machine::peers`).
+    /// `bot.userMemory`, by `kind` (run.rs `MEM_USER`); `run` and `id` are 0.
     Mem {
         kind: u8,
         run: u32,
         id: u32,
     },
-    /// A request made of `memory.user`, and its answer once done.
+    /// A request made of `bot.userMemory`, and its answer once done.
     Req(Rc<crate::mem::ReqCell>),
     /// A moment, as the game's tick it is: compared and moved by its methods alone (`isAfter`, `after`), no number.
     /// With the run it was read from `bot.now` in, by the machine's count, or moved from one so read; else 0
@@ -315,6 +314,9 @@ impl<'a, P: Clone> Vals<'a, P> {
         let Value::Obj(o) = v else { return None };
         let data = o.data.borrow();
         let Data::Coll(c) = &*data else { return None };
+        if c.obj {
+            return None;
+        }
         let mut out = Vec::with_capacity(c.live * if c.map { 2 } else { 1 });
         for i in (0..c.keys.len()).filter(|&i| !c.dead[i]) {
             out.push(c.keys[i].clone());
@@ -323,6 +325,20 @@ impl<'a, P: Clone> Vals<'a, P> {
             }
         }
         Some((c.map, out))
+    }
+
+    /// A script's object's fields, each its name and value, in JavaScript's order; None for a value that is none.
+    pub fn fields(&self, v: &Value<P>) -> Option<Vec<(String, Value<P>)>> {
+        let Value::Obj(o) = v else { return None };
+        let data = o.data.borrow();
+        let Data::Coll(c) = &*data else { return None };
+        if !c.obj {
+            return None;
+        }
+        let name = |i: usize| str_of(self.prog, self.heap, &c.keys[i]).unwrap_or("").to_owned();
+        let mut order: Vec<usize> = (0..c.keys.len()).filter(|&i| !c.dead[i]).collect();
+        order.sort_by_key(|&i| (crate::shape::index_of(&name(i)).map_or(u64::MAX, u64::from), i));
+        Some(order.into_iter().map(|i| (name(i), c.vals[i].clone())).collect())
     }
 
     /// A command's name and packet; None for a value that is not a command.

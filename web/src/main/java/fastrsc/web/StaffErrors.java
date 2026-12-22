@@ -71,6 +71,20 @@ class StaffErrors {
         };
     }
 
+    /** A change of a user's script files or hosted bots refused, with its status and details. */
+    @ExceptionHandler(fastrsc.backbone.admin.HostedRefused.class)
+    ResponseEntity<Map<String, Object>> hosted(fastrsc.backbone.admin.HostedRefused e) {
+        Map<String, Object> o = new LinkedHashMap<>();
+        o.put("error", e.error());
+        o.put("message", e.getMessage());
+        o.putAll(e.details());
+        ResponseEntity.BodyBuilder b = ResponseEntity.status(e.status()).header(HttpHeaders.CACHE_CONTROL, "no-store");
+        if (e.status() == 429) {
+            b.header(HttpHeaders.RETRY_AFTER, "60");
+        }
+        return b.body(o);
+    }
+
     @ExceptionHandler(Database.DatabaseException.class)
     ResponseEntity<Map<String, Object>> database(Database.DatabaseException e) {
         if (Database.connectionLost(e) || Database.poolTimeout(e)) {

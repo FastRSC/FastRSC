@@ -170,12 +170,14 @@ class DeployExamplesTest {
             Map.entry("auction_max_listings_per_item", "5"),
             Map.entry("public_clients_only", "true"), Map.entry("fastrsc_websocket", "true"),
             Map.entry("upstream_websocket", "false"), Map.entry("password_changes", "false"), Map.entry("password_logins", "true"),
-            Map.entry("account_recovery", "false"));
+            Map.entry("account_recovery", "false"), Map.entry("sessions_per_character", "4"));
+    /** Upstream's settings both realms change (their confs' headers, docs/deploy.md). */
+    private static final Map<String, String> CHANGED = Map.of("max_logins_per_server_per_tick", "12");
 
     /**
      * Each realm's conf reads, with {@code connections.conf} before it, as upstream's conf of the realm reads (a copy at
      * 273e630b6 in the test resources), but for the lines its header names: the per-world keys and the two nothing reads
-     * left out, Discord off, the Kimchi realm's welcome text, and fastrsc's own settings added. So every setting a player can observe is upstream's: Uranium's
+     * left out, Discord off, the password logins a tick, the Kimchi realm's welcome text, and fastrsc's own settings added. So every setting a player can observe is upstream's: Uranium's
      * for the Radium realm, Coleslaw's for the Kimchi realm.
      */
     @Test
@@ -195,6 +197,7 @@ class DeployExamplesTest {
             Map<String, String> actual = new java.util.TreeMap<>(ours.values());
             expected.keySet().removeAll(LEFT_OUT);
             expected.replaceAll((k, v) -> k.startsWith("want_discord_") ? "false" : v);
+            expected.putAll(CHANGED);
             if (r[0].equals("kimchi")) {
                 expected.put("welcome_text", "Enjoy botting on this coleslaw-like world!");
                 expected.put("want_experience_cap", "false");

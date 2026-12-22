@@ -21,11 +21,17 @@ public final class Rrec {
               verify --target <jar> [--data-root <dir>…] <files or dirs…>
                      [--jobs N] [--out DIR] [--log-dir DIR] [--reference <jar>] [--shuffle SEED]
                      [--tick-timeout MS] [--read-timeout MS] [--no-data-check] [--no-dump] [--fresh-loaders]
-                     [--live-view]
+                     [--live-view] [--relabel <names>|every-other|fraction=P [--relabel-seed S]
+                     [--relabel-allow <kind>=<reason>…] [--relabel-interests <names>|none]]
                                                 replay each into a fresh server of <jar>, compare tick by tick;
                                                 each takes the data root its META names, or a --data-root of
                                                 the same digest; --live-view runs fastrsc's view without the
-                                                test capability's self-checks, as a live world does
+                                                test capability's self-checks, as a live world does;
+                                                --relabel plays the chosen custom-client players as hosted
+                                                seats (docs/hosted-engine.md §4); kinds: opN, login-version,
+                                                login-uid, login-limits, login-reconnect; the seats' bots
+                                                care about --relabel-interests (§8: players, npcs, ground,
+                                                chat, fx, social, requests, feeds), every one unless named
               verify-deployment --target <deployment jar> --data-root <dir> [--out DIR] [--log-dir DIR]
                      [--database <jdbc url> [--database-user U]] [--no-data-check] <manifest or its dir>
                                                 replay a deployment's worlds together in lockstep on an empty

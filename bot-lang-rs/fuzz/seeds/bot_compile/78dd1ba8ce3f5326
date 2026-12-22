@@ -1,0 +1,5 @@
+import {gather} from "@fastrsc/library";
+export const scriptConfig: ScriptConfig = {lab: {start: {x: 512, y: 443}}};
+export function onTick(): Action {
+    return gather(SceneryId.TREE_WILLOW);
+}

@@ -10,30 +10,109 @@ import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.net.SocketTimeoutException;
 
-/** One replayed client: a plain TCP socket that writes recorded bytes and keeps what it reads until released. */
+/**
+ * One replayed client that writes recorded bytes and keeps what it reads until released: a plain TCP socket, or a link
+ * to the world as the hosted engine's ({@link #engine}), which the target carries in memory.
+ */
 final class ReplayConnection implements Closeable {
 
+    /** The bytes' way to and from the target. */
+    private interface Pipe {
+        void write(byte[] b) throws IOException;
+
+        /** Up to {@code max} bytes into {@code buf}, waiting at most {@code waitMs}: 0 for none yet, -1 at the end. */
+        int read(byte[] buf, int max, long waitMs) throws IOException;
+
+        void close() throws IOException;
+    }
+
     final int conn;
-    private final Socket socket;
-    private final InputStream in;
-    private final OutputStream out;
+    private final Pipe pipe;
+    private final int localPort;
+    private final boolean engine;
     private final StreamWindow read = new StreamWindow(1 << 12);
     private final byte[] buf = new byte[1 << 16];
     private long written;
     private boolean eof;
     private boolean closed;
 
-    ReplayConnection(int conn, int serverPort, int connectTimeoutMs) throws IOException {
+    private ReplayConnection(int conn, Pipe pipe, int localPort, boolean engine) {
         this.conn = conn;
-        this.socket = new Socket();
-        socket.setTcpNoDelay(true);
-        socket.connect(new InetSocketAddress(InetAddress.getLoopbackAddress(), serverPort), connectTimeoutMs);
-        this.in = socket.getInputStream();
-        this.out = socket.getOutputStream();
+        this.pipe = pipe;
+        this.localPort = localPort;
+        this.engine = engine;
     }
 
+    /** A plain TCP socket to the target's game port, connected now. */
+    static ReplayConnection socket(int conn, int serverPort, int connectTimeoutMs) throws IOException {
+        Socket socket = new Socket();
+        socket.setTcpNoDelay(true);
+        socket.connect(new InetSocketAddress(InetAddress.getLoopbackAddress(), serverPort), connectTimeoutMs);
+        InputStream in = socket.getInputStream();
+        OutputStream out = socket.getOutputStream();
+        return new ReplayConnection(conn, new Pipe() {
+            public void write(byte[] b) throws IOException {
+                out.write(b);
+                out.flush();
+            }
+
+            public int read(byte[] into, int max, long waitMs) throws IOException {
+                socket.setSoTimeout((int) Math.min(Integer.MAX_VALUE, Math.max(1, waitMs)));
+                try {
+                    return in.read(into, 0, max);
+                } catch (SocketTimeoutException e) {
+                    return 0;
+                }
+            }
+
+            public void close() throws IOException {
+                socket.close();
+            }
+        }, socket.getLocalPort(), false);
+    }
+
+    /**
+     * A link to {@code target} as the hosted engine's, opened now: its ordinal is the target's. What the world writes on it
+     * is there by the end of the call that wrote it, so a read waits for nothing.
+     */
+    static ReplayConnection engine(int conn, TargetServer target, int ordinal) {
+        return new ReplayConnection(conn, new Pipe() {
+            private byte[] pending = new byte[0];
+            private int at;
+
+            public void write(byte[] b) {
+                target.engineWrite(ordinal, b);
+            }
+
+            public int read(byte[] into, int max, long waitMs) {
+                if (at == pending.length) {
+                    byte[] got = target.engineRead(ordinal);
+                    if (got == null) {
+                        return -1;
+                    }
+                    pending = got;
+                    at = 0;
+                }
+                int n = Math.min(max, pending.length - at);
+                System.arraycopy(pending, at, into, 0, n);
+                at += n;
+                return n;
+            }
+
+            public void close() {
+                target.engineClose(ordinal);
+            }
+        }, ordinal, true);
+    }
+
+    /** The client port: a socket's own, or an engine link's ordinal, which the target knows it by. */
     int localPort() {
-        return socket.getLocalPort();
+        return localPort;
+    }
+
+    /** Whether this is a hosted engine's link, which the target reads as it is written and closes as it is told. */
+    boolean engine() {
+        return engine;
     }
 
     long written() {
@@ -44,12 +123,10 @@ final class ReplayConnection implements Closeable {
         return read.end();
     }
 
-    /** What was read, from the first byte not yet released. */
     StreamWindow read() {
         return read;
     }
 
-    /** Lets go of the bytes read before {@code offset}. */
     void release(long offset) {
         read.release(offset);
     }
@@ -62,17 +139,15 @@ final class ReplayConnection implements Closeable {
         return closed;
     }
 
-    /** Writes bytes {@code [from, to)} of {@code s}. */
     void write(StreamWindow s, long from, long to) throws IOException {
         if (to <= from) {
             return;
         }
-        out.write(s.copy(from, to));
-        out.flush();
+        pipe.write(s.copy(from, to));
         written += to - from;
     }
 
-    /** Reads until {@code target} bytes in all, never past it; false on EOF or at the deadline. */
+    /** Reads until {@code target} bytes are in; false at the deadline, the end or a close. */
     boolean readTo(long target, long deadlineNanos) throws IOException {
         while (read.end() < target) {
             if (eof || closed) {
@@ -82,26 +157,23 @@ final class ReplayConnection implements Closeable {
             if (left <= 0) {
                 return false;
             }
-            socket.setSoTimeout((int) Math.min(Integer.MAX_VALUE, Math.max(1, left)));
-            int n;
-            try {
-                n = in.read(buf, 0, (int) Math.min(buf.length, target - read.end()));
-            } catch (SocketTimeoutException e) {
-                return false;
-            }
+            int n = pipe.read(buf, (int) Math.min(buf.length, target - read.end()), left);
             if (n < 0) {
                 eof = true;
                 return false;
+            }
+            if (n == 0) {
+                if (engine) {
+                    return false;
+                }
+                continue;
             }
             read.append(buf, 0, n);
         }
         return true;
     }
 
-    /**
-     * Reads whatever arrives within {@code waitMs}, and notes EOF. Returns how many bytes came: anything
-     * past what the recording holds is a divergence.
-     */
+    /** Reads what comes within {@code waitMs}; the bytes read. */
     int drain(long waitMs) throws IOException {
         if (eof || closed) {
             return 0;
@@ -113,16 +185,16 @@ final class ReplayConnection implements Closeable {
             if (left <= 0) {
                 return got;
             }
-            socket.setSoTimeout((int) Math.max(1, left));
-            int n;
-            try {
-                n = in.read(buf);
-            } catch (SocketTimeoutException e) {
-                return got;
-            }
+            int n = pipe.read(buf, buf.length, left);
             if (n < 0) {
                 eof = true;
                 return got;
+            }
+            if (n == 0) {
+                if (engine) {
+                    return got;
+                }
+                continue;
             }
             read.append(buf, 0, n);
             got += n;
@@ -133,7 +205,7 @@ final class ReplayConnection implements Closeable {
     public void close() throws IOException {
         if (!closed) {
             closed = true;
-            socket.close();
+            pipe.close();
         }
     }
 }

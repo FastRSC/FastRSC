@@ -52,10 +52,26 @@ interface LabFields {
         readonly item: ItemDef;
         readonly amount: number;
     }[];
-    /** Quest stages by quest name, as the quest list names them: -1 is done. */
-    readonly quests?: {readonly [quest: string]: number};
+    /**
+     * Quest stages by quest name, as the quest list names them (hover a name
+     * for what its stages mean): `{"Cook's assistant": 1}`. `"done"` is every
+     * quest of the realm done; `{all: "done", …}` is every quest done but the
+     * ones it names, at their stages.
+     */
+    readonly quests?: "done" | QuestStages;
     /**
      * The character's cache, by key: a whole number, a text or true or false.
      */
     readonly cache?: {readonly [key: string]: number | string | boolean};
 }
+
+/** Quest stages by quest name; `all: "done"` is every other quest done. */
+type QuestStages = {readonly all?: "done"} & {
+    readonly [Q in keyof QuestNames]?: QuestStage;
+};
+
+/**
+ * A quest's stage: `0` not started, `-1` done, and each quest's own between
+ * (hover the quest's name). A few quests end at `-2` instead, done another way.
+ */
+type QuestStage = number;

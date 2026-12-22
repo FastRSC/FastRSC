@@ -387,6 +387,8 @@ public final class PgCharacterStore implements WorldStore {
         long joint;
         /** The staff edits made to the character not yet known stored, marked made in the transaction that writes it. */
         List<fastrsc.server.persist.StaffEditDone> staffEdits = List.of();
+        /** What of a hosted bot's memory changed, written in the transaction that writes the character; null for none. */
+        fastrsc.server.persist.HostedMemory.Saved hosted;
         /** The audit log's flush when it was asked for, which its commit waits for; 0 for none. */
         long auditFlush;
         /**
@@ -665,8 +667,17 @@ public final class PgCharacterStore implements WorldStore {
      */
     @Override
     public CompletableFuture<Optional<ForLogin>> loadForLogin(String username, byte[] token) {
+        return loadForLogin(username, token, false);
+    }
+
+    /**
+     * {@link #loadForLogin(String, byte[])}, a hosted bot's token opening a hosted seat's login alone.
+     * A deliberate deviation (design §2, D-hosted-engine).
+     */
+    @Override
+    public CompletableFuture<Optional<ForLogin>> loadForLogin(String username, byte[] token, boolean hosted) {
         return login("login", () -> {
-            Read r = loginLine.autoCommit(c -> readAccount(c, realmId, username, token, keys));
+            Read r = loginLine.autoCommit(c -> readAccount(c, realmId, username, token, hosted, keys));
             Optional<CharacterRow> row = row(r);
             if (row.isPresent() && r.sessionEpoch() >= 0) {
                 if (seen.size() == SEEN) {
@@ -688,6 +699,12 @@ public final class PgCharacterStore implements WorldStore {
     @Override
     public CompletableFuture<SessionTokens.Kind> tokenKind(byte[] token) {
         return login("token", () -> loginLine.autoCommit(c -> SessionTokenRows.kind(c, token)));
+    }
+
+    @Override
+    public CompletableFuture<Boolean> keepHostedToken(String username, String token, long unusedMs, long idleMs) {
+        return login("hosted token", () -> loginLine.autoCommit(c -> SessionTokenRows.keepHosted(c, username, realmId, token,
+                unusedMs, idleMs)));
     }
 
     @Override
@@ -737,12 +754,12 @@ public final class PgCharacterStore implements WorldStore {
 
     /** The account named {@code username}, null without one. */
     private Read read(Connection c, String username) throws SQLException {
-        return readAccount(c, realmId, username, null, keys);
+        return readAccount(c, realmId, username, null, false, keys);
     }
 
     /** {@code username}'s character in {@code realm} as a login reads it, null without one: for a bench of the read. */
     public static CharacterRow readCharacter(Connection c, String realm, String username, CacheKeys keys) throws SQLException {
-        Read r = readAccount(c, realmId(c, realm), username, null, keys);
+        Read r = readAccount(c, realmId(c, realm), username, null, false, keys);
         return r == null || r.stored() == null ? null : r.stored().row();
     }
 
@@ -759,11 +776,13 @@ public final class PgCharacterStore implements WorldStore {
         }
     }
 
-    private static Read readAccount(Connection c, short realm, String username, byte[] token, CacheKeys keys) throws SQLException {
+    private static Read readAccount(Connection c, short realm, String username, byte[] token, boolean hosted, CacheKeys keys)
+            throws SQLException {
         try (PreparedStatement p = c.prepareStatement(READ)) {
             p.setBytes(1, token);
-            p.setShort(2, realm);
-            p.setString(3, username);
+            p.setBoolean(2, hosted);
+            p.setShort(3, realm);
+            p.setString(4, username);
             return readAccount(c, p, keys);
         }
     }
@@ -772,8 +791,9 @@ public final class PgCharacterStore implements WorldStore {
     private Read readById(Connection c, long id) throws SQLException {
         try (PreparedStatement p = c.prepareStatement(READ_BY_ID)) {
             p.setBytes(1, null);
-            p.setShort(2, realmId);
-            p.setLong(3, id);
+            p.setBoolean(2, false);
+            p.setShort(3, realmId);
+            p.setLong(4, id);
             return readAccount(c, p, keys);
         }
     }
@@ -1411,8 +1431,9 @@ public final class PgCharacterStore implements WorldStore {
         }
         try (PreparedStatement p = c.prepareStatement(READ_BY_ID)) {
             p.setBytes(1, null);
-            p.setShort(2, realm);
-            p.setLong(3, characterId);
+            p.setBoolean(2, false);
+            p.setShort(3, realm);
+            p.setLong(4, characterId);
             Read r = readAccount(c, p, keys);
             return r == null || r.stored() == null ? null : new StoredRow(r.stored().row(), r.stored().seq());
         }
@@ -2559,6 +2580,7 @@ public final class PgCharacterStore implements WorldStore {
             w.handovers = s.handovers();
             w.joint = s.joint();
             w.staffEdits = s.staffEdits();
+            w.hosted = s.hosted();
             if (s.group() == 0) {
                 byLane.computeIfAbsent(lane(w.hash), k -> new ArrayList<>()).add(w);
             } else {
@@ -2675,6 +2697,37 @@ public final class PgCharacterStore implements WorldStore {
                 }
             }
         }
+    }
+
+    /**
+     * What of hosted bots' memory the written characters' saves carry, in the transaction that writes them: each store as
+     * the latest save that changed it has it (docs/hosted-engine.md §10). A character whose session was lost writes none.
+     * A deliberate deviation (design §2, D-hosted-engine).
+     */
+    private void writeHostedMemory(Connection c, List<Change> changes, Outcome o) throws SQLException {
+        for (Change ch : changes) {
+            if (o.lost.contains(ch.held.image.id())) {
+                continue;
+            }
+            fastrsc.server.persist.HostedMemory.Saved last = null;
+            for (Write w : ch.writes) {
+                if (w.hosted == null) {
+                    continue;
+                }
+                last = last == null ? w.hosted : new fastrsc.server.persist.HostedMemory.Saved(w.hosted.userId(), w.hosted.world(),
+                        w.hosted.bot() != null ? w.hosted.bot() : last.bot(),
+                        w.hosted.worldMemory() != null ? w.hosted.worldMemory() : last.worldMemory(),
+                        w.hosted.user() != null ? w.hosted.user() : last.user());
+            }
+            if (last != null) {
+                HostedMemoryRows.write(c, ch.held.image.id(), last);
+            }
+        }
+    }
+
+    @Override
+    public CompletableFuture<fastrsc.server.persist.HostedMemory.Loaded> hostedMemory(long id, int world) {
+        return login("hosted memory", () -> loginLine.autoCommit(c -> HostedMemoryRows.read(c, id, world)));
     }
 
     @Override
@@ -2936,6 +2989,7 @@ public final class PgCharacterStore implements WorldStore {
                 rows.flushDependents(c, skip);
                 writeHandovers(c, changes, o);
                 writeStaffEdits(c, changes, o);
+                writeHostedMemory(c, changes, o);
                 if (op != null) {
                     // The operation's player's session lost: nothing of the group is written, so its answer, the loss,
                     // is that of a transaction that wrote nothing.
@@ -3451,6 +3505,7 @@ public final class PgCharacterStore implements WorldStore {
             w.handovers = t.handovers();
             w.joint = t.joint();
             w.staffEdits = t.staffEdits();
+            w.hosted = t.hosted();
             writes.add(w);
             on.add((int) Math.floorMod(w.hash, (long) lanes.length));
         }

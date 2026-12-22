@@ -51,7 +51,7 @@ public final class NavFiles {
             data = WorldBake.spawned(in, ServerData.load(in.conf(), world, landscape));
             overlay = walkerTools == null ? null : PlannerFiles.overlay(landscape);
         }
-        byte[] scenery = PlannerFiles.scenery(data);
+        byte[] sites = PlannerFiles.sites(data);
         Path scratch = Files.createTempDirectory(bakeDir.toAbsolutePath().getParent(), ".nav-");
         try {
             Path walk = scratch.resolve("realm.walk");
@@ -66,7 +66,7 @@ public final class NavFiles {
             files.put(RUNTIME, navWeb.resolve("wasm-gc-module-runtime.js"));
             if (overlay != null) {
                 PlannerFiles.make(
-                                walkerTools, walk, overlay, scenery, Files.createDirectory(scratch.resolve("hosted")))
+                                walkerTools, walk, overlay, sites, Files.createDirectory(scratch.resolve("hosted")))
                         .forEach((part, file) -> files.put(PlannerFiles.path(in.key(), part), file));
             }
             for (Path f : files.values()) {

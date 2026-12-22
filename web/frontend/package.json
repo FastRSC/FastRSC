@@ -8,10 +8,11 @@
     "dev": "vite",
     "build": "vite build",
     "format": "prettier --write .",
-    "check": "pnpm run lint && pnpm run typecheck && pnpm run test",
+    "check": "pnpm run lint && pnpm run typecheck && pnpm run test && pnpm run test:world",
     "lint": "prettier --check . && node --max-old-space-size=4096 node_modules/eslint/bin/eslint.js --max-warnings 0 .",
     "typecheck": "tsc --noEmit",
-    "test": "node --test --test-timeout=300000 \"src/**/*.test.ts\""
+    "test": "node testTiers.ts unit",
+    "test:world": "node testTiers.ts world"
   },
   "dependencies": {
     "@base-ui/react": "^1.8.0",

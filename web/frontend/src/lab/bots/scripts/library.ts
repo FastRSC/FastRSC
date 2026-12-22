@@ -269,27 +269,16 @@ export function bankDeposit(items: Items): Action {
             // A deposit takes the item's last slots first, a worn one among
             // them (BankPackets.java:239-288): one worn in the inventory past a
             // carried one is worn from the first slot instead, which the
-            // deposit leaves.
-            const first = bot.item(item);
-            if (first && !first.worn && wornInPack(item))
-                return bot.equip(first);
+            // deposit leaves. Only Radium wears in the inventory: Kimchi's
+            // equipment tab keeps what is worn out of it.
+            if (bot.realm == "radium" && bot.wearing(item)) {
+                const first = bot.item(item);
+                if (first && !first.worn) return bot.equip(first);
+            }
             deposits.push(bot.deposit(item, n));
         }
     }
     return deposits;
-}
-
-/**
- * Whether `item` is worn in the inventory, as a world without an equipment tab
- * keeps it.
- */
-function wornInPack(item: ItemDef): boolean {
-    // None worn, in the inventory or the equipment tab: no slot to look at.
-    if (bot.count(item, {worn: true}) == 0) return false;
-    for (const slot of bot.inventory) {
-        if (slot.worn && slot.def == item) return true;
-    }
-    return false;
 }
 
 /** How many of `items` the inventory holds unworn. */
@@ -299,15 +288,13 @@ export function packed(items: Items): number {
 
 /** Takes `n` of `items` out of the bank. Done when holding them. */
 export function bankWithdraw(n: number, items: Items): Action {
-    if (bot.count(items) >= n) return done();
+    const held = bot.count(items);
+    if (held >= n) return done();
     if (bot.banked(items) == 0) return done(WARNING);
     if (!bot.bankOpen) return openBank();
     for (const item of list(items)) {
-        if (bot.banked(item) > 0)
-            return bot.withdraw(
-                item,
-                Math.min(n - bot.count(items), bot.banked(item)),
-            );
+        const banked = bot.banked(item);
+        if (banked > 0) return bot.withdraw(item, Math.min(n - held, banked));
     }
     return done(WARNING, "Nothing to withdraw");
 }
@@ -355,24 +342,17 @@ export function shopBuy(n: number, items: Items, keepers: NpcDefs): Action {
  */
 export function pickUp(items: Items, x: number, y: number, r: number): Action {
     let nearest: GroundItem | undefined;
-    for (const item of bot.groundItems()) {
+    for (const item of bot.groundItems(items)) {
         if (
             (nearest == undefined || item.distance < nearest.distance) &&
-            lootable(item, items, x, y, r)
+            lootable(item, x, y, r)
         )
             nearest = item;
     }
     return nearest ? bot.take(nearest) : done();
 }
 
-function lootable(
-    item: GroundItem,
-    items: Items,
-    x: number,
-    y: number,
-    r: number,
-): boolean {
-    if (!list(items).includes(item.def)) return false;
+function lootable(item: GroundItem, x: number, y: number, r: number): boolean {
     if (Math.max(Math.abs(item.x - x), Math.abs(item.y - y)) > r) return false;
     // A full pack still takes coins onto the stack it holds.
     if (

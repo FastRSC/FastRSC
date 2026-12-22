@@ -117,6 +117,8 @@ public final class InboundTool {
                         families.put(p.databaseId(), p.family());
                     }
                     case InboundRecords.Lost l -> out.println("-- the log lost " + l.packets() + " packets here --");
+                    case InboundRecords.Session a -> out.println("-- t" + a.tick() + " " + names.getOrDefault(a.databaseId(), "#" + a.databaseId())
+                            + (a.attached() ? " attached" : " let go of") + " the session of connection " + a.ordinal() + " --");
                     case InboundRecords.Packet p -> {
                         String name = names.getOrDefault(p.databaseId(), "#" + p.databaseId());
                         if (shown[0] < q.limit() && q.matches(world[0], p, name)) {

@@ -13,12 +13,18 @@ dependencies {
     testImplementation(testFixtures(project(":nav")))
 }
 
+// The manifest goes on the module jar, which the merged jar inherits: set on the merged jar, it reaches the module
+// jar only in a build that configures the merged one, and the module jar's bytes, and the cache key of every task
+// that reads it, would depend on what the build was asked for.
+tasks.jar {
+    manifest { attributes("Main-Class" to "openrsc.mapbake.MapBakeMain") }
+}
+
 // The bake as one self-contained command-line jar, apart from the module's own jar.
 tasks.shadowJar {
     archiveFileName = "map-bake.jar"
     // Target/map-bake.jar, where the scripts look.
     destinationDirectory = layout.buildDirectory
-    manifest { attributes("Main-Class" to "openrsc.mapbake.MapBakeMain") }
     mergeServiceFiles()
     // Dependencies' module descriptors and jar signatures do not hold for the merged jar.
     exclude("module-info.class", "META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA")

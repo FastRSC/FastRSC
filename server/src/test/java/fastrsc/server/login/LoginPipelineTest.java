@@ -186,7 +186,9 @@ class LoginPipelineTest {
         assertTrue(serial.hops() >= 2 * n, "one at a time, a hop for the read and one for the claim: " + serial);
         assertTrue(ahead.hops() <= n + n / 4, "ahead, a hop for the claim and few for reads not in yet: " + ahead);
         assertTrue(serial.nanos() >= n * 25_000_000L, "one at a time, every read waited for: " + serial);
-        assertTrue(ahead.nanos() * 3 < serial.nanos(), "ahead, the reads overlap: " + ahead + " against " + serial);
+        // The time saved is the reads' waits, whatever the logins' own work costs on a loaded machine.
+        assertTrue(serial.nanos() - ahead.nanos() >= n * 25_000_000L / 2,
+                "ahead, the reads overlap: " + ahead + " against " + serial);
     }
 
     /**

@@ -41,13 +41,18 @@ import org.jspecify.annotations.Nullable;
  *       {@code /link} pages are served (docs/launcher.md), false unless set true, its worlds' links those of the world
  *       list ({@code map.link_origin}, which it needs); {@code site.launcher_idle_days}, how long a launcher's or runner's
  *       session lasts unused ({@value Launcher#IDLE_DAYS} unless set).
+ *   <li>{@code site.bot_compiler}: the bot-lang compiler ({@code bot-lang-compile}) a hosted bot's assign runs
+ *       (docs/hosted-engine.md §12.2), none unless set, when assigns answer 503; {@code site.bot_compiles_at_once}
+ *       ({@value Hosted#AT_ONCE} unless set), {@code site.bot_compile_seconds} ({@value Hosted#SECONDS} unless set) and
+ *       {@code site.bot_compile_mib}, each compile's heap ({@value Hosted#MIB} unless set).
  *   <li>{@code site.invite_codes}: the codes a person's first sign-in must give for it to make their user, comma
  *       separated, each usable any number of times; none by default, when a first sign-in makes the user unasked. A user
  *       made before signs in as ever.
  * </ul>
  */
 record SiteSettings(@Nullable URI publicUrl, List<Provider> providers, int rateReads, int rateWrites,
-        Map<String, RealmLabel> realmLabels, PlayTokens playTokens, MapTokenLimits mapTokens, Launcher launcher, Invites invites) {
+        Map<String, RealmLabel> realmLabels, PlayTokens playTokens, MapTokenLimits mapTokens, Launcher launcher, Invites invites,
+        Hosted hosted) {
 
     static final String PREFIX = "site.";
 
@@ -60,7 +65,19 @@ record SiteSettings(@Nullable URI publicUrl, List<Provider> providers, int rateR
 
     /** No provider: what a {@code web.properties} without {@code site.} keys means. */
     static final SiteSettings NONE = new SiteSettings(null, List.of(), RateLimit.READS, RateLimit.WRITES, Map.of(),
-            PlayTokens.DEFAULT, MapTokenLimits.DEFAULT, Launcher.OFF, Invites.OPEN);
+            PlayTokens.DEFAULT, MapTokenLimits.DEFAULT, Launcher.OFF, Invites.OPEN, Hosted.NONE);
+
+    /**
+     * The hosted bots' compiles (docs/hosted-engine.md §12.2): the bot-lang compiler the website runs on an assign
+     * ({@code bot-lang-compile}), none for no assigns; at most {@code atOnce} at once, one a user, each given {@code
+     * seconds} and a heap of {@code mib} MiB.
+     */
+    record Hosted(@Nullable Path compiler, int atOnce, int seconds, int mib) {
+        static final int AT_ONCE = 2;
+        static final int SECONDS = 20;
+        static final int MIB = 512;
+        static final Hosted NONE = new Hosted(null, AT_ONCE, SECONDS, MIB);
+    }
 
     /**
      * The login tokens the website mints for its signed-in user's browser client ({@code POST /api/play/token}): one opens
@@ -219,7 +236,13 @@ record SiteSettings(@Nullable URI publicUrl, List<Provider> providers, int rateR
                                 PlayTokens.PER_MINUTE)),
                 new MapTokenLimits(count(all, "map_tokens_per_minute", MapTokenLimits.PER_LOGIN),
                         count(all, "map_tokens_per_address_minute", MapTokenLimits.PER_ADDRESS)),
-                launcher(all), invites(all));
+                launcher(all), invites(all), hosted(all, base));
+    }
+
+    private static Hosted hosted(Properties all, Path base) {
+        String compiler = value(all, "bot_compiler");
+        return new Hosted(compiler == null ? null : base.resolve(compiler), count(all, "bot_compiles_at_once", Hosted.AT_ONCE),
+                count(all, "bot_compile_seconds", Hosted.SECONDS), count(all, "bot_compile_mib", Hosted.MIB));
     }
 
     private static Map<String, RealmLabel> realmLabels(Properties all) {

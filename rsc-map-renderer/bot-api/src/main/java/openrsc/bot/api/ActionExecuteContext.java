@@ -2,6 +2,7 @@ package openrsc.bot.api;
 
 import java.util.function.BinaryOperator;
 import openrsc.bot.api.store.BotKey;
+import openrsc.bot.api.store.GlobalKey;
 import openrsc.bot.api.store.GlobalMapKey;
 import org.jetbrains.annotations.NotNull;
 
@@ -28,6 +29,12 @@ public interface ActionExecuteContext {
      */
     <K, V> void storeMerge(
             @NotNull GlobalMapKey<K, V> map, @NotNull K key, @NotNull V value, @NotNull BinaryOperator<V> remap);
+
+    /**
+     * Folds {@code value} into the world-wide value under {@code key}, as {@link java.util.Map#merge} does,
+     * atomically against every other bot's fold of it.
+     */
+    <T> void storeMerge(@NotNull GlobalKey<T> key, @NotNull T value, @NotNull BinaryOperator<T> remap);
 
     /** Notes {@code value} under {@code key} for the current tick only; see {@link TickNotes}. */
     <T> void note(@NotNull TickKey<T> key, @NotNull T value);

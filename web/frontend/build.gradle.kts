@@ -44,7 +44,7 @@ val compilerWasm = tasks.register<Sync>("compilerWasm") {
 }
 
 // The walker, built for WebAssembly by :bot-lang-rs (an empty file in a snapshot's build, which has none), in
-// target/walker/, which lab/bots/game/walker.ts loads.
+// target/walker/, which lab/planner/walker.ts loads for the Route panel.
 val walkerWasmScope = configurations.dependencyScope("walkerWasm")
 val walkerWasmFiles = configurations.resolvable("walkerWasmFiles") { extendsFrom(walkerWasmScope.get()) }
 dependencies {
@@ -56,19 +56,36 @@ val walkerWasm = tasks.register<Sync>("walkerWasm") {
     into(layout.buildDirectory.dir("walker"))
 }
 
+// The hosted engine the lab's bots run on, built for WebAssembly by :bot-lang-rs (an empty file in a snapshot's build,
+// which has none), in target/engine/, which lab/bots/game/engine.ts loads.
+val engineWasmScope = configurations.dependencyScope("engineWasm")
+val engineWasmFiles = configurations.resolvable("engineWasmFiles") { extendsFrom(engineWasmScope.get()) }
+dependencies {
+    "engineWasm"(project(":bot-lang-rs", "engineWasm"))
+}
+val engineWasm = tasks.register<Sync>("engineWasm") {
+    description = "Copies the hosted engine, built for WebAssembly, into target/engine."
+    from(engineWasmFiles)
+    into(layout.buildDirectory.dir("engine"))
+}
+
 // The game world built for WebAssembly by :sandbox (docs/wasm-sandbox.md), for the lab's tests (lab/bots/game): in
 // target/sandbox/ the module and its runtime, and in target/lab-bundle/<realm>/ the bundle of each realm's world on the
-// test data root. The page runs its realm's, from the realm's bake.
+// test data root, and in target/lab-place/<realm>.tsv what stands in each realm (:realm-bake's RulerWorld). The page
+// runs its realm's, from the realm's bake.
 val worldModuleScope = configurations.dependencyScope("worldModule")
 val worldModuleFiles = configurations.resolvable("worldModuleFiles") { extendsFrom(worldModuleScope.get()) }
 val labBundleScope = configurations.dependencyScope("labBundle")
 val labBundleFiles = configurations.resolvable("labBundleFiles") { extendsFrom(labBundleScope.get()) }
 val labNavScope = configurations.dependencyScope("labNav")
 val labNavFiles = configurations.resolvable("labNavFiles") { extendsFrom(labNavScope.get()) }
+val labPlaceScope = configurations.dependencyScope("labPlace")
+val labPlaceFiles = configurations.resolvable("labPlaceFiles") { extendsFrom(labPlaceScope.get()) }
 dependencies {
     "worldModule"(project(":sandbox", "worldModule"))
     "labBundle"(project(":sandbox", "labBundle"))
     "labNav"(project(":realm-bake", "labNav"))
+    "labPlace"(project(":realm-bake", "rulerWorld"))
 }
 val worldModule = tasks.register<Sync>("worldModule") {
     description = "Copies the world's WebAssembly module and its runtime into target/sandbox, for the lab's tests."
@@ -79,6 +96,11 @@ val labNav = tasks.register<Sync>("labNav") {
     description = "Copies the lab's tests' walker files to target/lab-nav/<realm>/walk."
     from(labNavFiles)
     into(layout.buildDirectory.dir("lab-nav"))
+}
+val labPlace = tasks.register<Sync>("labPlace") {
+    description = "Copies what stands in each realm, as the lab's tests' bots read it, to target/lab-place/<realm>.tsv."
+    from(labPlaceFiles)
+    into(layout.buildDirectory.dir("lab-place"))
 }
 val labBundle = tasks.register<Sync>("labBundle") {
     description = "Copies the lab's tests' world bundles to target/lab-bundle/<realm>/world.bundle."
@@ -112,37 +134,60 @@ fun npmRun(name: String, script: String, what: String): TaskProvider<PnpmTask> {
 
 val lint = npmRun("lint", "lint", "prettier and eslint")
 val typecheck = npmRun("typecheck", "typecheck", "tsc")
-val test = npmRun("test", "test", "The unit tests (node --test)")
-test.configure {
-    // A test that spins never yields to node's own timeout (package.json's --test-timeout): the suite, 1 to 2 minutes on
-    // a runner, fails here instead of holding it.
-    timeout.set(java.time.Duration.ofMinutes(15))
-    inputs.files(worldModule, labBundle, labNav).withPropertyName("world").withPathSensitivity(PathSensitivity.RELATIVE)
-    inputs.files(walkerWasm).withPropertyName("walker").withPathSensitivity(PathSensitivity.RELATIVE)
-    // The walker's view fixture, which lab/bots/game/stepView.test.ts writes byte for byte (none in a snapshot).
-    inputs.files(rootProject.file("bot-lang-rs/walk/tests/view-fixture.json"))
-        .withPropertyName("viewFixture").withPathSensitivity(PathSensitivity.RELATIVE)
-    // The stock GUI's assets the map's tests load from target/stock (world/stock/testAssets.ts).
-    inputs.files(stockAssets).withPropertyName("stock").withPathSensitivity(PathSensitivity.RELATIVE)
-    // The public mode's skips (lab/bots/game/nodeWorld.ts), listed where buildSrc's MissingInputsReport reads a test
-    // task's: relative, as the environment is the task's input.
-    val missing = layout.buildDirectory.dir("missing-inputs/test")
-    environment.put("FASTRSC_PUBLIC", fastrsc.gradle.TestInputs.publicMode(project).toString())
-    environment.put("FASTRSC_MISSING_INPUTS", missing.get().asFile.relativeTo(projectDir).path)
-    outputs.dir(missing).withPropertyName("missingInputs")
-    // Each test's result as JUnit XML too, beside the Java tests' (a check's runner sends them back, gh-check counts
-    // them): node's junit reporter beside its own, set for the test runner only.
-    val junit = layout.buildDirectory.dir("test-results/test")
-    environment.put("NODE_OPTIONS", "--test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit " +
-        "--test-reporter-destination=" + junit.get().asFile.relativeTo(projectDir).path + "/TEST-node.xml")
-    outputs.dir(junit).withPropertyName("junit")
-    doFirst {
-        missing.get().asFile.deleteRecursively()
-        junit.get().asFile.deleteRecursively()
-        junit.get().asFile.mkdirs()
+
+/**
+ * The unit tests (node --test) of one tier (testTiers.ts): `test`, the quick check's, and `worldTest`, the tests that
+ * boot the lab's world or read the walker or the hosted engine, and the long runs, which the quick check leaves to the
+ * full check (tools/checks/quick.tsv).
+ */
+fun nodeTests(name: String, script: String, what: String) = npmRun(name, script, what).also { task ->
+    task.configure {
+        // The server's quest list and quest code, which the quest stages' table is checked against
+        // (gamedata/questScan.ts).
+        inputs.files(
+            rootDir.resolve("world/src/main/resources/fastrsc/world/quests/quest-plugins.tsv"),
+            rootDir.resolve("content-api/src/main/java/fastrsc/content/api/constants/Quests.java"),
+            fileTree(rootDir.resolve("content/src/main/java/fastrsc/content/plugins")),
+        ).withPropertyName("quests").withPathSensitivity(PathSensitivity.RELATIVE)
+        // The stock GUI's assets the map's tests load from target/stock (world/stock/testAssets.ts).
+        inputs.files(stockAssets).withPropertyName("stock").withPathSensitivity(PathSensitivity.RELATIVE)
+        // The public mode's skips (lab/bots/game/nodeWorld.ts), listed where buildSrc's MissingInputsReport reads a
+        // test task's: relative, as the environment is the task's input.
+        val missing = layout.buildDirectory.dir("missing-inputs/$name")
+        environment.put("FASTRSC_PUBLIC", fastrsc.gradle.TestInputs.publicMode(project).toString())
+        environment.put("FASTRSC_MISSING_INPUTS", missing.get().asFile.relativeTo(projectDir).path)
+        outputs.dir(missing).withPropertyName("missingInputs")
+        // Each test's result as JUnit XML too, beside the Java tests' (a check's runner sends them back, gh-check
+        // counts them): node's junit reporter beside its own, set for the test runner only.
+        val junit = layout.buildDirectory.dir("test-results/$name")
+        environment.put("NODE_OPTIONS", "--test-reporter=spec --test-reporter-destination=stdout " +
+            "--test-reporter=junit --test-reporter-destination=" + junit.get().asFile.relativeTo(projectDir).path +
+            "/TEST-node.xml")
+        outputs.dir(junit).withPropertyName("junit")
+        doFirst {
+            missing.get().asFile.deleteRecursively()
+            junit.get().asFile.deleteRecursively()
+            junit.get().asFile.mkdirs()
+        }
     }
 }
-val checks = listOf(lint, typecheck, test)
+
+val test = nodeTests("test", "test", "The unit tests but the world's (node --test)")
+test.configure {
+    // A test that spins never yields to node's own timeout (testTiers.ts's --test-timeout): the tier, under 30 s on a
+    // runner, fails here instead of holding it.
+    timeout.set(java.time.Duration.ofMinutes(10))
+}
+val worldTest = nodeTests("worldTest", "test:world", "The unit tests that boot the lab's world, and the long runs")
+worldTest.configure {
+    // As test's: the tier, about 4 minutes on a runner.
+    timeout.set(java.time.Duration.ofMinutes(20))
+    inputs.files(worldModule, labBundle, labNav, labPlace).withPropertyName("world")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(walkerWasm).withPropertyName("walker").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(engineWasm).withPropertyName("engine").withPathSensitivity(PathSensitivity.RELATIVE)
+}
+val checks = listOf(lint, typecheck, test, worldTest)
 tasks.check { dependsOn(checks) }
 
 // target/pages/<page>/: index.html and assets/, which :web puts in its jar under fastrsc/web/pages/.
@@ -168,6 +213,7 @@ val bundles = pages.map { (page, path) ->
         inputs.files(stockAssets).withPropertyName("stock").withPathSensitivity(PathSensitivity.RELATIVE)
         inputs.files(compilerWasm).withPropertyName("compiler").withPathSensitivity(PathSensitivity.RELATIVE)
         inputs.files(walkerWasm).withPropertyName("walker").withPathSensitivity(PathSensitivity.RELATIVE)
+        inputs.files(engineWasm).withPropertyName("engine").withPathSensitivity(PathSensitivity.RELATIVE)
         outputs.dir(pagesDir.map { it.dir(page) }).withPropertyName("bundle")
         outputs.cacheIf { true }
     }

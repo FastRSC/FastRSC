@@ -1,15 +1,21 @@
-// The Route panel's answer, made in the world's worker (bots/game/worker.ts) for an account: the bot's now, or a route
-// hint's (lab.ts `RouteHint`). The route it gets is the hosted planner's (Walker.route); every route known the hosted
-// world's read-out (Walker.allRoutes), judged for the account (judge.ts). It runs only when the panel asks, between two
-// ticks, and charges no bot anything.
+// The Route panel's answer, made in the world's worker (bots/game/worker.ts) for an account: the bot's now, as its
+// engine reads it, or a route hint's (`RouteHint`). The route it gets is the hosted planner's (Walker.route); every
+// route known the hosted world's read-out (Walker.allRoutes), judged for the account (judge.ts). It runs only when the
+// panel asks, between two ticks, and charges no bot anything.
 
-import type {RouteHint} from "../bots/game/lab.ts";
-import type {Tile} from "../bots/game/route.ts";
-import {NoRoutesList, type Account, type Walker} from "../bots/game/walker.ts";
+import {NoRoutesList, type Account, type AccountState, type Tile, type Walker} from "./walker.ts";
 import type {Realm} from "../bots/lang/api.ts";
 import {gateHolds, judge} from "./judge.ts";
 import {gateText, gateTree, unchecked, type NeedFact} from "./needs.ts";
 import {readRoutes, shownRoute, type RoutesAnswer} from "./routes.ts";
+
+/** What a "no route" was answered for, for the panel to plan again: the tick, the ends, and the account then. */
+export interface RouteHint {
+    tick: number;
+    from: Tile;
+    to: Tile;
+    state: AccountState;
+}
 
 /** The item coins are (the walker's cut::COINS). */
 const COINS = 10;

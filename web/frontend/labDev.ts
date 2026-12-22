@@ -7,7 +7,9 @@ import type {Plugin} from "vite";
  * answers /api/realms with those realms, each at /lab-bakes/<realm>, served from the bake its folder's bake.json names
  * (docs/deploy.md, Baking the map). `LAB_PLAN=<dir>` serves the hosted planner's files (the walker's `table labfiles`,
  * as a bake runs it) of a bake made without them, from `<dir>/<realm>.{cut,edges,lbl,paid,sitelist}` (the labels raw, or brotli
- * as `<realm>.lbl.br`), under its api/nav/.
+ * as `<realm>.lbl.br`), under its api/nav/. `LAB_WORLD=<dir>` serves the world's module and its runtime of a bake made
+ * before them, from `<dir>/{world.wasm,world-runtime.js}`, and what stands in the realm from `<dir>/<realm>.tsv`, under
+ * its api/lab/.
  */
 export function labDev(): Plugin | null {
     const bakes = process.env.LAB_BAKES;
@@ -19,6 +21,7 @@ export function labDev(): Plugin | null {
         roots.set(realm, join(folder, hash));
     }
     const plan = process.env.LAB_PLAN ?? null;
+    const world = process.env.LAB_WORLD ?? null;
     const types: Record<string, string> = {
         ".json": "application/json",
         ".js": "text/javascript",
@@ -60,6 +63,12 @@ export function labDev(): Plugin | null {
                         file = `${file}.br`;
                         encoding = "br";
                     }
+                } else if (
+                    world !== null &&
+                    /^\/api\/lab\/(world\.wasm|world-runtime\.js|placement\.tsv)$/.test(rest)
+                ) {
+                    const name = rest.slice("/api/lab/".length);
+                    file = join(world, name === "placement.tsv" ? `${realm}.tsv` : name);
                 } else if (!file.startsWith(root + sep)) file = "";
                 if (file === "" || !existsSync(file) || !statSync(file).isFile()) {
                     res.statusCode = 404;

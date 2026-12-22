@@ -1,4 +1,0 @@
-const food: Items = ItemId.TROUT;
-export function onTick(): Action {
-return food.length > 0 ? done() : done();
-}

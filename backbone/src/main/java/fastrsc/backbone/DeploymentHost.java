@@ -36,6 +36,8 @@ public final class DeploymentHost implements WorldHost {
     private boolean clans;
     /** The JVM's bot transports, which its worlds share; null for the world's own. */
     private fastrsc.server.net.BotTransport.Shared botTransports;
+    /** The JVM's hosted engine hubs, which its worlds share; null for the world's own. */
+    private fastrsc.server.net.EngineLinks.Shared engineLinks;
 
     /**
      * @param lanes how many of the world's transactions of writes run at once
@@ -60,6 +62,22 @@ public final class DeploymentHost implements WorldHost {
     @Override
     public fastrsc.server.net.BotTransport.Shared botTransports() {
         return botTransports;
+    }
+
+    /** The hosted engine's hubs the JVM's worlds share (docs/hosted-engine.md), set before the world boots. */
+    public DeploymentHost engineLinks(fastrsc.server.net.EngineLinks.Shared shared) {
+        this.engineLinks = shared;
+        return this;
+    }
+
+    @Override
+    public fastrsc.server.net.EngineLinks.Shared engineLinks() {
+        return engineLinks;
+    }
+
+    @Override
+    public void engineHub(fastrsc.server.net.EngineLinks links, java.util.function.Consumer<String> log) {
+        links.wantedBy(() -> HostedDesired.start(node.db(), node.realmId(), links, log));
     }
 
     /** The world's backbone, once it has booted: a host stepping worlds in lockstep flushes and catches it up. */

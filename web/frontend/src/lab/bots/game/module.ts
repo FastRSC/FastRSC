@@ -1,8 +1,6 @@
 // The game world compiled to WebAssembly (:sandbox, docs/wasm-sandbox.md): its runtime and module loaded, the same in a
 // browser's worker and on Node. One world a module.
 
-import type {WalkNpcs} from "./walker.ts";
-
 /** The module's exports (fastrsc.sandbox.wasm.Exports), the world's only way in. */
 export interface WorldExports {
     boot(bundle: Int8Array, conf: string, overrides: string): Promise<void>;
@@ -12,8 +10,6 @@ export interface WorldExports {
     loginLimits(): Int8Array;
     /** The flags the world's custom client draws and sends by, as JSON. */
     clientFlags(): string;
-    /** What a bot reads of the world's rules, as JSON: {@link ServerTraits}. */
-    serverTraits(): string;
     connect(): number;
     send(conn: number, bytes: Int8Array): void;
     close(conn: number): void;
@@ -41,8 +37,21 @@ export interface WorldExports {
     labRespawnNpc(index: number): Promise<string>;
     /** The NPCs waiting to respawn, as JSON: Respawning (protocol.ts) objects. */
     labRespawns(): Promise<string>;
+    /** Each player's look as the world feed shows it, as JSON: `[{index, look, worn}]`, the renderer's tokens. */
+    labLooks(): Promise<string>;
     /** The quests a character's stages are of, as JSON. */
     labQuests(): string;
+    /** A link to the world as the hosted engine's, in memory (docs/hosted-engine.md): its number. */
+    engineOpen(): number;
+    /** The engine's bytes on link `link`. */
+    engineWrite(link: number, bytes: Int8Array): void;
+    /** What the world wrote on link `link` since the last read; null once it closed the link and it was all read. */
+    engineRead(link: number): Int8Array | null;
+    engineClose(link: number): void;
+    /** Keeps `token` as the hosted token of `username`'s character, held by `character`: false for no such character. */
+    hostedToken(username: string, token: string): boolean;
+    /** What a bot reads of the world's rules, as JSON: {@link ServerTraits}. */
+    serverTraits(): string;
 }
 
 /** What a bot reads of the world's rules, from its conf (fastrsc.sandbox.Sandbox.serverTraits). */
@@ -53,8 +62,6 @@ export interface ServerTraits {
     idleTimeOut: number;
     /** A fight's ticks count towards that logout. */
     idleInFights: boolean;
-    /** What the walker reads of the world's NPCs (GameServer.labWalkNpcs). */
-    walk: WalkNpcs;
 }
 
 interface Imports {

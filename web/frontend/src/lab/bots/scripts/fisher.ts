@@ -43,9 +43,15 @@ export function onTick(): Action {
     );
 }
 
-/** Walks to the spots, until within 4 tiles of them. */
+/**
+ * Walks to the spots, until within 4 tiles of them. Each side its place
+ * compared with a number, so its steps run the script only where one turns.
+ */
 function toSpot(): Action {
-    return Math.max(Math.abs(bot.x - spotX), Math.abs(bot.y - spotY)) > 4
+    return bot.x < spotX - 4 ||
+        bot.x > spotX + 4 ||
+        bot.y < spotY - 4 ||
+        bot.y > spotY + 4
         ? walkTo(spotX, spotY)
         : done();
 }

@@ -327,7 +327,7 @@ impl Flow<'_> {
 
     fn expr(&mut self, n: &Node<Expr>, on: Realms) {
         match &n.k {
-            Expr::Lit(_) | Expr::Undef | Expr::Memory | Expr::Local { .. } | Expr::Global { .. } => {}
+            Expr::Lit(_) | Expr::Undef | Expr::Local { .. } | Expr::Global { .. } => {}
             Expr::List(xs) => self.all(xs, on),
             Expr::Spread(e) | Expr::Chain(e) | Expr::Un { e, .. } | Expr::DefOf { e, .. } => {
                 self.cond(e, on);
@@ -337,9 +337,22 @@ impl Flow<'_> {
                     self.cond(e, on);
                 }
             }
-            Expr::Bin { l, r, .. } | Expr::Index { e: l, i: r } => {
+            Expr::Bin { l, r, .. } | Expr::Index { e: l, i: r, .. } => {
                 self.cond(l, on);
                 self.cond(r, on);
+            }
+            Expr::Obj(props) => {
+                for p in props {
+                    match p {
+                        crate::ir::Prop::Named(_, v) | crate::ir::Prop::Spread(v) => {
+                            self.cond(v, on);
+                        }
+                        crate::ir::Prop::Computed(k, v) => {
+                            self.cond(k, on);
+                            self.cond(v, on);
+                        }
+                    }
+                }
             }
             Expr::Cond { .. } => {
                 self.cond(n, on);

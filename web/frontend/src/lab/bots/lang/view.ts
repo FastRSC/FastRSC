@@ -118,6 +118,7 @@ function itemsOf(body: Stmt[], src: string, from: number): Item[] {
             case "expr":
                 return s.e.k === "call" ? [stepItem(s.e)] : code();
             case "set":
+                if (s.target.k !== "local" && s.target.k !== "global") return code();
                 return [{at: s.at, end: s.end, k: "set", text: setText(s.target.name, s.op, s.e)}];
             case "return":
                 return s.e ? returnItems(s.e, src) : code();
@@ -280,6 +281,8 @@ export function exprText(e: Expr, values: Values = () => null): string {
             return e.text;
         case "defOf":
             return t(e.e);
+        case "obj":
+            return "an object";
     }
 }
 

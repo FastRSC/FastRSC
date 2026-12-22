@@ -1,0 +1,30 @@
+#!/bin/bash
+# open-tree SOURCE SCRATCH_KEY IDENTITY TEMP: the tree gh-check sent to the scratch repository's SOURCE branch, opened
+# at TEMP/source/tree, for every job of checks.yml that builds it. SOURCE holds the tree whole (tools/gh/lib.sh's
+# send_tree), or the change since a commit of main (send_delta): delta/BASE names src/base-<its id>-<day>, which holds
+# that commit's tree whole, the folders delta/SKIP names are dropped, and the change is laid over it
+# (tools/checks/checks.py apply). Fails when no tree comes of it.
+set -euo pipefail
+[ $# -eq 4 ] || { sed -n '2,6p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+source=$1 scratch=$2 identity=$3 temp=$4
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+replays=$here/../replays
+tree=$temp/source/tree
+"$replays/clone-recordings.sh" "$scratch" "$source" "$temp/sent"
+"$replays/open-recordings" "$temp/sent" --identity "$identity"
+if [ -f "$temp/sent/delta/BASE" ]; then
+  base=$(cat "$temp/sent/delta/BASE")
+  [[ $base =~ ^src/base-[0-9a-f]{12}-[0-9]{8}$ ]] || { echo "$source names no base" >&2; exit 1; }
+  "$replays/clone-recordings.sh" "$scratch" "$base" "$temp/source"
+  mapfile -t skip < <(tr '\0' '\n' < "$temp/sent/delta/SKIP" | grep -xE '[a-z0-9-]+(/[a-z0-9-]+)*' || true)
+  for d in ${skip[@]+"${skip[@]}"}; do
+    [[ $d == */* ]] || rm -f "$temp/source/$d.tar.age" "$temp/source/$d.tar.zst.age"
+  done
+  "$replays/open-recordings" "$temp/source" --identity "$identity"
+  for d in ${skip[@]+"${skip[@]}"}; do rm -rf "${tree:?}/$d"; done
+  python3 -I "$here/checks.py" apply "$temp/sent" "$tree"
+  rm -rf "$temp/sent"
+else
+  mv "$temp/sent" "$temp/source"
+fi
+[ -f "$tree/settings.gradle.kts" ] || { echo "$source holds no tree" >&2; exit 1; }

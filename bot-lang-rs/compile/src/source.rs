@@ -32,6 +32,65 @@ impl Positions {
     }
 }
 
+/// The first bracket (`(`, `[`, `{`, or a template's `${`) that opens more than `most` deep, its byte offset; none
+/// where none does. Strings, templates' text and comments hold none; a `/` is division, a bot having no regular
+/// expressions. Linear, where the parser takes time and stack with the depth.
+pub fn bracket_past(src: &str, most: usize) -> Option<usize> {
+    let b = src.as_bytes();
+    // What each open bracket is: b'(' etc., or b'$' for a template's expression.
+    let mut open: Vec<u8> = Vec::new();
+    let mut i = 0;
+    // In a template's text, after its opening '`' or a '}' closing one of its expressions.
+    let mut template = false;
+    while i < b.len() {
+        let c = b[i];
+        if template {
+            match c {
+                b'\\' => i += 1,
+                b'`' => template = false,
+                b'$' if b.get(i + 1) == Some(&b'{') => {
+                    open.push(b'$');
+                    if open.len() > most {
+                        return Some(i);
+                    }
+                    template = false;
+                    i += 1;
+                }
+                _ => {}
+            }
+            i += 1;
+            continue;
+        }
+        match c {
+            b'\'' | b'"' => {
+                i += 1;
+                while i < b.len() && b[i] != c && b[i] != b'\n' {
+                    i += if b[i] == b'\\' { 2 } else { 1 };
+                }
+            }
+            b'`' => template = true,
+            b'/' if b.get(i + 1) == Some(&b'/') => {
+                while i < b.len() && b[i] != b'\n' {
+                    i += 1;
+                }
+            }
+            b'/' if b.get(i + 1) == Some(&b'*') => {
+                i = src[i + 2..].find("*/").map_or(b.len(), |e| i + 2 + e + 1);
+            }
+            b'(' | b'[' | b'{' => {
+                open.push(c);
+                if open.len() > most {
+                    return Some(i);
+                }
+            }
+            b')' | b']' | b'}' => template = open.pop() == Some(b'$'),
+            _ => {}
+        }
+        i += 1;
+    }
+    None
+}
+
 /// White space and line breaks as TypeScript's scanner skips them (`isWhiteSpaceLike`).
 fn is_space(c: char) -> bool {
     matches!(

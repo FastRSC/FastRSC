@@ -1,0 +1,4 @@
+export function onTick(): Action {
+const s = bot.scenery();
+return s.at?.(0) ? done() : done();
+}

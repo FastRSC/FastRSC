@@ -1,6 +1,6 @@
 //! The walk rule every host shares (src/walks.rs: what of a script's walk is sent, and whether its bot follows its
 //! route's stretch) against the lab's, which asks the same rule through the page's bridge: every one the recorder's
-//! scenarios asked (harness/record.ts, tests/walks.json.gz), answered here as the lab answered it. So a hosted world
+//! scenarios asked (tests/walks.json.gz, a fixed recording), answered here as the lab answered it. So a hosted world
 //! or the ruler, calling the rule on the same walk, sends what the lab sent and steps its route when the lab did.
 
 use bot_lang::walks::{Flight, clear, cut, follows};

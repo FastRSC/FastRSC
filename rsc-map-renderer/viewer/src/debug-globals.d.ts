@@ -19,6 +19,8 @@ interface Window {
     __pickDebug?: unknown;
     __w3dPivot?: unknown;
     __w3dResolve?: unknown;
+    /** Each entity of the 3D view, by key, and its box on the page that hovers it: its middle and half-axes. */
+    __w3dFigures?: () => {key: string; x: number; y: number; rx: number; ry: number}[];
     __w3dAnim?: unknown;
     __w3dSel?: unknown;
     __w3dGround?: unknown;

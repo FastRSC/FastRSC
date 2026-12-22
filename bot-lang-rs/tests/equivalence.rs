@@ -1,25 +1,35 @@
 //! The runtime against the TypeScript interpreter it replaced in the lab, on every tick that one ran as
-//! harness/record.ts recorded it (tests/corpus.json.gz, kept as it last recorded; the recorder, which records the
-//! runtime now, writes the same bytes): each host call the same, asked in the same order with the same arguments, and the same result (sent, marks, chain, wrote, error, work,
+//! recorded (tests/corpus.json.gz, a fixed recording): each host call the same, asked in the same order with the same arguments, and the same result (sent, marks, chain, wrote, error, work,
 //! the host's part of the work, and the work by function) and state. Each tick runs twice: without the trace first, which must send, write and work the same, then with it.
 
 mod replay;
 
 use bot_lang::{Machine, NodeKind, Outcome};
-use replay::{Replay, corpus, enc_outcome, enc_state, program};
+use replay::{Replay, corpus, enc_outcome, enc_state, kind_of, program};
 use serde_json::Value as Json;
+use std::collections::HashMap;
 
+/// `EQUIV_REWRITE=1`: the corpus's regeneration, now that the TypeScript recorder is gone. Each tick's work, the host's
+/// part of it and the work by function are written as the runtime has them; its calls as the runtime asked them,
+/// those that are no commands in their order, and without a read it no longer asks where the tick asked the same
+/// and was answered the same before (`Replay::rewrite`). Any other difference fails as without it, and nothing is
+/// written.
 #[test]
 fn every_recorded_tick_runs_as_the_lab_ran_it() {
+    let rewrite = std::env::var("EQUIV_REWRITE").is_ok_and(|v| v == "1");
+    let mut changed = HashMap::new();
+    let (mut retold, mut reads, mut reordered, mut least, mut most) = (0usize, 0usize, 0usize, i64::MAX, i64::MIN);
     let corpus = corpus();
     let mut m = Machine::new();
     // The traced ticks keep their profile, as the lab's do: what they work, send and write is the same.
     m.set_profile(true);
     let (mut scenarios, mut ticks, mut calls) = (0, 0, 0);
-    for rec in corpus.recordings() {
+    for (r, mut rec) in corpus.recordings().enumerate() {
+        let mut new = Vec::new();
         let name = rec["name"].as_str().expect("a name");
         let p = program(corpus, rec["program"].as_str().expect("a program"));
         let mut host = Replay::new();
+        host.rewrite = rewrite;
         host.set(rec["start"]["calls"].as_array().expect("calls"), format!("{name}, start"));
         let mut bot = m.start(&p, &mut host).unwrap_or_else(|e| panic!("{name}: {e:?}"));
         host.done();
@@ -33,22 +43,52 @@ fn every_recorded_tick_runs_as_the_lab_ran_it() {
             let mut quiet = bot.clone();
             host.set(tick_calls, format!("{at} without the trace"));
             let o = m.tick(&p, &mut quiet, &mut host, false);
+            let shown = |k: &usize| kind_of(&tick_calls[*k]) != Some("shown");
+            let quiet_order: Vec<usize> = host.order.iter().copied().filter(shown).collect();
             let got = enc_outcome(&host.book, &o, false);
+            // A tick that faulted is as if it had not run, as the engine has it (engine/src/runner.rs).
+            if o.error().is_some() {
+                m.undo(&mut quiet);
+            }
             host.done();
             let marks = want.as_object_mut().expect("a result").remove("marks").expect("marks");
             // The work by function is the trace's.
             let by = std::mem::replace(&mut want["by"], serde_json::json!({}));
+            let charged = |j: &Json| (j["work"].clone(), j["host"].clone());
+            let was = charged(&want);
+            if rewrite {
+                (want["work"], want["host"]) = charged(&got);
+            }
             assert_eq!(got, want, "{at} without the trace");
-            want["by"] = by;
+            want["by"] = by.clone();
             let quiet_state = enc_state(&host.book, &m, &p, &quiet, true);
 
             host.set(tick_calls, at.clone());
             let o = m.tick(&p, &mut bot, &mut host, true);
-            let over = o.over;
+            let order: Vec<usize> = host.order.iter().copied().filter(shown).collect();
             let got = enc_outcome(&host.book, &o, true);
             profile_adds_up(&o, &at);
+            if o.error().is_some() {
+                m.undo(&mut bot);
+            }
             host.done();
+            if rewrite {
+                assert_eq!(order, quiet_order, "{at}: the calls, with and without the trace");
+            }
             want["marks"] = marks;
+            if rewrite {
+                want["by"] = got["by"].clone();
+                assert_eq!(charged(&got), charged(&want), "{at}: the work, with and without the trace");
+                let in_order = host.order.iter().copied().eq(0..tick_calls.len());
+                if charged(&got) != was || got["by"] != by || !in_order {
+                    let delta = got["work"].as_i64().expect("work") - was.0.as_i64().expect("work");
+                    (retold, least, most) = (retold + 1, least.min(delta), most.max(delta));
+                    reads += host.dropped.iter().filter(|&&k| tick_calls[k][0] != "charge").count();
+                    reordered += host.order.windows(2).any(|w| w[1] < w[0]) as usize;
+                    let calls: Vec<Json> = host.order.iter().map(|&k| tick_calls[k].clone()).collect();
+                    new.push((i, got["work"].clone(), got["host"].clone(), got["by"].clone(), calls));
+                }
+            }
             if got != want {
                 panic!("{at}:\n{}", diff(&got, &want));
             }
@@ -57,14 +97,28 @@ fn every_recorded_tick_runs_as_the_lab_ran_it() {
             if let Some(s) = t.get("state") {
                 assert_eq!(&state, s, "{at}: the state written");
             }
-            // A tick past its limit is as if it had not run, as the page has it (page.rs `run_tick`).
-            if over {
-                m.undo(&mut bot);
-            }
             ticks += 1;
             calls += tick_calls.len();
         }
+        if !new.is_empty() {
+            for (i, work, host, by, calls) in new {
+                rec["ticks"][i]["calls"] = Json::Array(calls);
+                let result = &mut rec["ticks"][i]["result"];
+                (result["work"], result["host"], result["by"]) = (work, host, by);
+            }
+            changed.insert(r, rec.to_string());
+        }
         scenarios += 1;
+    }
+    if rewrite {
+        eprintln!(
+            "rewritten: {retold} ticks of {} recordings, work by {least}..{most}, {reads} repeated reads taken out, \
+             {reordered} ticks' calls in another order",
+            changed.len()
+        );
+        if !changed.is_empty() {
+            corpus.rewrite(&changed);
+        }
     }
     eprintln!("{scenarios} scenarios, {ticks} ticks, {calls} host calls: all as the lab ran them");
     assert!(ticks > 30_000, "the whole corpus ran");

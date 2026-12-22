@@ -237,8 +237,8 @@ jobs:
           tar -xzf "$RUNNER_TEMP/age.tgz" -C "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/age" >> "$GITHUB_PATH"
       # The tree: src/<id> holds it whole, or the change since a commit of main (delta/BASE names src/base-<its id>-<day>,
-      # which holds that commit's tree whole; tools/gh/lib.sh's send_delta), laid over it here (tools/checks/checks.py apply).
-      # The inputs come beside it.
+      # which holds that commit's tree whole; tools/gh/lib.sh's send_delta), laid over it (tools/checks/open-tree, as
+      # every job here that builds the tree opens it). The inputs come beside it.
       - name: Lab branch and inputs
         id: tree
         env:
@@ -258,24 +258,7 @@ jobs:
             tools/replays/open-recordings "$RUNNER_TEMP/inputs" --identity "$identity") &
           inputs=$!
           if [ -n "$SOURCE" ]; then
-            tools/replays/clone-recordings.sh "$scratch" "$SOURCE" "$RUNNER_TEMP/sent"
-            tools/replays/open-recordings "$RUNNER_TEMP/sent" --identity "$identity"
-            if [ -f "$RUNNER_TEMP/sent/delta/BASE" ]; then
-              base=$(cat "$RUNNER_TEMP/sent/delta/BASE")
-              [[ $base =~ ^src/base-[0-9a-f]{12}-[0-9]{8}$ ]] || { echo "$SOURCE names no base" >&2; exit 1; }
-              tools/replays/clone-recordings.sh "$scratch" "$base" "$RUNNER_TEMP/source"
-              mapfile -t skip < <(tr '\0' '\n' < "$RUNNER_TEMP/sent/delta/SKIP" | grep -xE '[a-z0-9-]+(/[a-z0-9-]+)*' || true)
-              for d in ${skip[@]+"${skip[@]}"}; do
-                [[ $d == */* ]] || rm -f "$RUNNER_TEMP/source/$d.tar.age" "$RUNNER_TEMP/source/$d.tar.zst.age"
-              done
-              tools/replays/open-recordings "$RUNNER_TEMP/source" --identity "$identity"
-              for d in ${skip[@]+"${skip[@]}"}; do rm -rf "${TREE:?}/$d"; done
-              python3 -I tools/checks/checks.py apply "$RUNNER_TEMP/sent" "$TREE"
-              rm -rf "$RUNNER_TEMP/sent"
-            else
-              mv "$RUNNER_TEMP/sent" "$RUNNER_TEMP/source"
-            fi
-            [ -f "$TREE/settings.gradle.kts" ] || { echo "$SOURCE holds no tree" >&2; exit 1; }
+            tools/checks/open-tree "$SOURCE" "$scratch" "$identity" "$RUNNER_TEMP"
             printf '%s\n' "$ARGS" | age -d -i "$identity" > "$RUNNER_TEMP/args.json"
           else
             # The snapshot: this checkout, and over it what it leaves out.
@@ -537,9 +520,7 @@ jobs:
           identity=$RUNNER_TEMP/recordings-key
           trap 'rm -f "$scratch" "$identity"' EXIT
           (umask 077 && printf '%s\n' "$SCRATCH_KEY" > "$scratch" && printf '%s\n' "$AGE_KEY" > "$identity")
-          tools/replays/clone-recordings.sh "$scratch" "$SOURCE" "$RUNNER_TEMP/source"
-          tools/replays/open-recordings "$RUNNER_TEMP/source" --identity "$identity"
-          [ -f "$TREE/settings.gradle.kts" ] || { echo "$SOURCE holds no tree" >&2; exit 1; }
+          tools/checks/open-tree "$SOURCE" "$scratch" "$identity" "$RUNNER_TEMP"
       # The build files' hash, as ci.yml's key covers them.
       - name: Build files
         id: files
@@ -712,9 +693,7 @@ jobs:
           identity=$RUNNER_TEMP/recordings-key
           trap 'rm -f "$scratch" "$identity"' EXIT
           (umask 077 && printf '%s\n' "$SCRATCH_KEY" > "$scratch" && printf '%s\n' "$AGE_KEY" > "$identity")
-          tools/replays/clone-recordings.sh "$scratch" "$SOURCE" "$RUNNER_TEMP/source"
-          tools/replays/open-recordings "$RUNNER_TEMP/source" --identity "$identity"
-          [ -f "$TREE/settings.gradle.kts" ] || { echo "$SOURCE holds no tree" >&2; exit 1; }
+          tools/checks/open-tree "$SOURCE" "$scratch" "$identity" "$RUNNER_TEMP"
           age-keygen -y "$identity" > "$RUNNER_TEMP/kit-recipient"
       # The launcher's sources, which each system's job builds for itself, and the plan's two versions.
       - name: The kit
@@ -783,9 +762,7 @@ jobs:
           identity=$RUNNER_TEMP/recordings-key
           trap 'rm -f "$scratch" "$identity"' EXIT
           (umask 077 && printf '%s\n' "$SCRATCH_KEY" > "$scratch" && printf '%s\n' "$AGE_KEY" > "$identity")
-          tools/replays/clone-recordings.sh "$scratch" "$SOURCE" "$RUNNER_TEMP/source"
-          tools/replays/open-recordings "$RUNNER_TEMP/source" --identity "$identity"
-          [ -f "$TREE/settings.gradle.kts" ] || { echo "$SOURCE holds no tree" >&2; exit 1; }
+          tools/checks/open-tree "$SOURCE" "$scratch" "$identity" "$RUNNER_TEMP"
           echo "cargo=launcher-cargo-linux-$("$TREE/tools/launcher/cargo-cache" key)" >> "$GITHUB_OUTPUT"
       # Saved by launcher-cache.yml from main's public tree, the same paths each; never saved here.
       - name: Cargo's cache (launcher-cache.yml's)
@@ -873,9 +850,7 @@ jobs:
           identity=$RUNNER_TEMP/recordings-key
           trap 'rm -f "$scratch" "$identity"' EXIT
           (umask 077 && printf '%s\n' "$SCRATCH_KEY" > "$scratch" && printf '%s\n' "$AGE_KEY" > "$identity")
-          tools/replays/clone-recordings.sh "$scratch" "$SOURCE" "$RUNNER_TEMP/source"
-          tools/replays/open-recordings "$RUNNER_TEMP/source" --identity "$identity"
-          [ -f "$TREE/settings.gradle.kts" ] || { echo "$SOURCE holds no tree" >&2; exit 1; }
+          tools/checks/open-tree "$SOURCE" "$scratch" "$identity" "$RUNNER_TEMP"
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin

@@ -17,6 +17,11 @@ public abstract class Mob {
     public boolean busy;
     /** {@code Entity.isRemoved}. */
     public boolean removed;
+    /**
+     * The world's count of moves into a region list when this mob last went to the end of its region's
+     * ({@link Regions#moved}): the region's last-move order, as the hosted engine's feed carries it. Read by no game rule.
+     */
+    public long lastMove;
     /** {@code Mob.combatTimer}: game ms, 0 for never. */
     public long combatTimer;
     /** The content module's view of this mob, made the first time content reaches it. */

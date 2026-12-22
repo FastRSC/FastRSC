@@ -2,11 +2,13 @@
 //! first such read named; it asks the host no question of the script's to find out; and a run that read from more
 //! inputs than `MAX_INPUTS` is not skipped.
 
-use bot_lang::api::{BUDGET, Command, CompareOp, Name};
+use bot_lang::api::{BUDGET, CALL_NODE, Command, CompareOp, Name, again_cost, host_cost};
+use bot_lang::asks::MAX_ASKS;
 use bot_lang::{
-    Changed, Cx, Host, Inputs, Lin, MAX_INPUTS, Machine, Made, Operand, Other, Program, Test, Value, Watch, Watched,
+    By, Changed, Cx, Elem, Host, Inputs, Lin, MAX_INPUTS, Machine, Made, Note, Noted, Operand, Other, Program,
+    Recorded, Site, Test, Value, Watch, Watched,
 };
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// A host of a bot holding `items` things, each a handle of kind 0. Its inputs: `INVENTORY`; the bot's own facts, each
 /// by its name; a thing's facts, by `THING` and the thing. An input's version is `versions`' for it, 0 at the start,
@@ -23,6 +25,8 @@ struct World {
     told: u32,
     /// The names the trace's words asked (`Host::shown`).
     shown: u32,
+    /// The inputs whose facts answer 0 whatever their version.
+    flat: BTreeSet<u64>,
 }
 
 const INVENTORY: u64 = 1 << 32;
@@ -61,13 +65,14 @@ impl World {
             asked: 0,
             told: 0,
             shown: 0,
+            flat: BTreeSet::new(),
         }
     }
 
     fn reads(&mut self, key: u64) -> f64 {
         let version = self.versions.get(&key).copied().unwrap_or(0);
         self.read.push((key, version));
-        version as f64
+        if self.flat.contains(&key) { 0.0 } else { version as f64 }
     }
 
     fn changes(&mut self, key: u64) {
@@ -87,6 +92,11 @@ impl Inputs for World {
         }
         self.versions.get(&key).copied().unwrap_or(0)
     }
+
+    fn described(&mut self, key: u64, out: &mut Vec<Elem>) {
+        let v = self.versions.get(&key).copied().unwrap_or(0);
+        out.push(Elem { name: "version".to_owned(), value: v.to_string(), got: None });
+    }
 }
 
 impl Host for World {
@@ -96,8 +106,21 @@ impl Host for World {
         "slot"
     }
 
-    fn bot(&mut self, cx: &mut Cx<u32>, name: Name, _: Option<&[Value<u32>]>) -> Value<u32> {
+    fn bot(&mut self, cx: &mut Cx<u32>, name: Name, args: Option<&[Value<u32>]>) -> Value<u32> {
         self.asked += 1;
+        if name == Name::SeenBy {
+            // Each tile asked of, seen where its x is odd.
+            let tiles = args.expect("tiles")[0].clone();
+            let v = self.reads(name as u64);
+            let n = cx.len(&tiles).expect("a list");
+            let start = cx.list_start();
+            for i in 0..n {
+                let t = cx.item(&tiles, i);
+                let Value::Num(x) = cx.item(&t, 0) else { panic!("a tile") };
+                cx.push_item(Value::Bool((x + v) % 2.0 == 1.0));
+            }
+            return cx.list_from(start);
+        }
         if matches!(name, Name::Now | Name::MovedAt | Name::HeardAt | Name::IdleLogoutAt) {
             return Value::tick(self.reads(name as u64));
         }
@@ -238,8 +261,10 @@ fn the_watch_asks_a_version_for_each_input_and_no_question_of_the_scripts() {
     for items in [0, 1, 30, MAX_INPUTS as u64 - 3] {
         let mut host = World::new(items);
         let watch = ran(&p, &mut host);
-        // Two questions for each thing, the inventory, three or four of the tile, the fatigue and the walk.
-        assert!(host.asked as u64 >= 2 * items + 5, "{} questions", host.asked);
+        // A question for each thing, its second answered of the run's asks, which keep them all (`MAX_ASKS`); the
+        // inventory, the tile's, the fatigue and the walk.
+        assert!(items + 3 <= MAX_ASKS as u64);
+        assert_eq!(host.asked as u64, items + 5, "{} questions", host.asked);
         assert_eq!(watch.len() as u64, items + 3);
         let (asked, told) = (host.asked, host.told);
         assert_eq!(told, 0, "no version is asked for while a script runs");
@@ -436,4 +461,133 @@ fn a_warnings_condition_in_words_is_the_traces_alone_and_charges_and_reads_nothi
     assert!(traced.4 > 0, "the thing named for the words");
     // A fact compared with a number as one test (`Host::compare`) has no value read: it reads in words.
     assert_eq!(traced.5, ["Logs there && Logs's x < 3 && fatigue < 50"], "the condition as it read");
+}
+
+/// `SUMS` run traced and recorded: its watch, and the notes beside it.
+fn recorded(p: &Program, host: &mut World, trace: bool) -> (Watch, Vec<Note>) {
+    let mut m = Machine::new();
+    let mut bot = m.start(p, host).expect("a start");
+    let mut watch = Watch::new();
+    let mut notes = Vec::new();
+    let w = Watched { host, watch: &mut watch };
+    let o = m.tick_within(p, &mut bot, &mut Recorded::new(w, &mut notes), trace, BUDGET);
+    assert!(o.error().is_none() && o.sent().len() == 1);
+    (watch, notes)
+}
+
+#[test]
+fn a_recorded_run_notes_each_read_the_watch_notes_where_it_was_read_and_its_answer() {
+    let p = compile(SUMS);
+    let src = SUMS;
+    let mut host = World::new(2);
+    host.versions.insert(Name::Fatigue as u64, 7);
+    let (watch, notes) = recorded(&p, &mut host, true);
+    let plain = ran(&p, &mut World::new(2));
+    assert_eq!(watch.len(), plain.len(), "the same reads as a run not recorded");
+    assert_eq!(notes.len(), watch.len());
+    let reads: Vec<Noted> = watch.reads().collect();
+    let at = |site: Site| &src[site.at as usize..site.end as usize];
+    let fact = |key, on, name| Noted::Input { key, by: By::Fact { on, name } };
+    assert_eq!(reads[0], fact(INVENTORY, None, Name::Inventory));
+    assert_eq!(at(notes[0].site), "bot.inventory");
+    assert_eq!(notes[0].value, "[[slot], [slot]]");
+    let held = |id| Elem { name: String::new(), value: String::new(), got: Some((0, id)) };
+    assert_eq!(notes[0].parts, Some(vec![held(0), held(1)]), "a list of no argument's, each item by itself");
+    assert_eq!(reads[1], fact(THING, Some(0), Name::X));
+    assert_eq!(at(notes[1].site), "h.x");
+    assert_eq!((notes[1].of, notes[1].value.as_str()), (Some((0, 0)), "0"));
+    assert_eq!(notes[2].of, Some((0, 1)));
+    assert_eq!(reads[3], fact(Name::X as u64, None, Name::X));
+    assert_eq!(at(notes[3].site), "bot.x");
+    assert_eq!(notes[3].value, "> 2: false", "a fact the host tested, with what it came to");
+    assert_eq!(reads[4], fact(Name::Fatigue as u64, None, Name::Fatigue));
+    assert_eq!((at(notes[4].site), notes[4].value.as_str()), ("bot.fatigue", "7"));
+    assert_eq!(notes[4].parts, None);
+    let version = |v: &str| vec![Elem { name: "version".to_owned(), value: v.to_owned(), got: None }];
+    assert_eq!(notes[4].input, version("7"), "the input as it was read");
+    assert_eq!(reads.len(), 5);
+    // Untraced, the runtime tells no place.
+    let (_, notes) = recorded(&p, &mut World::new(2), false);
+    assert!(notes.iter().all(|n| n.site == Site { at: 0, end: 0, file: 0 }));
+}
+
+#[test]
+fn a_list_answered_for_a_list_asked_of_notes_each_item_by_what_it_answers() {
+    let p = compile(
+        "export function onTick(): Action {
+    const seen = bot.seenBy([[548, 599], [549, 599]]);
+    return bot.walk(seen[0] ? 1 : 0, 0);
+}
+",
+    );
+    let (_, notes) = recorded(&p, &mut World::new(0), true);
+    let tile = |name: &str, value: &str| Elem { name: name.to_owned(), value: value.to_owned(), got: None };
+    assert_eq!(notes[0].parts, Some(vec![tile("548,599", "false"), tile("549,599", "true")]));
+}
+
+#[test]
+fn the_changes_of_a_tick_are_every_read_that_would_read_otherwise_in_order() {
+    let p = compile(SUMS);
+    let mut host = World::new(3);
+    let watch = ran(&p, &mut host);
+    let changes = |host: &mut World| {
+        let mut out = Vec::new();
+        watch.changes(host, BUDGET, &mut out);
+        out
+    };
+    assert_eq!(changes(&mut host), vec![false; 6]);
+    host.changes(THING + 2);
+    host.changes(Name::Fatigue as u64);
+    host.changes(Name::Y as u64);
+    assert_eq!(changes(&mut host), [false, false, false, true, false, true]);
+    assert_eq!(watch.changed_within(&mut host, BUDGET), Some(Changed::Fact { on: Some(0), name: Name::X }));
+}
+
+#[test]
+fn the_gate_asks_again_the_facts_of_what_changed_and_the_run_has_their_answers_charged_once() {
+    let p = compile(
+        "export function onTick(): Action {
+    return bot.walk(bot.x + bot.x, bot.fatigue);
+}
+",
+    );
+    let mut host = World::new(0);
+    host.flat.insert(Name::X as u64);
+    let mut m = Machine::new();
+    let mut bot = m.start(&p, &mut host).expect("a start");
+    let mut watch = Watch::new();
+    let first = m.tick_within(&p, &mut bot, &mut Watched { host: &mut host, watch: &mut watch }, false, BUDGET).work;
+    // bot.x's input moved, its answer the same: asked again once, at its fresh price, and the tick skipped.
+    host.changes(Name::X as u64);
+    let mut changed = Vec::new();
+    assert_eq!(watch.changed_inputs(&mut host, BUDGET, &mut changed), Ok(()));
+    assert_eq!(changed, vec![(Name::X as u64, 1)]);
+    let asked = host.asked;
+    let rc = m.recheck(&p, &bot, &mut host, &changed, BUDGET);
+    assert_eq!(host.asked, asked + 1);
+    assert_eq!((rc.answered, rc.over, rc.work), (None, false, CALL_NODE + host_cost(Name::X)));
+    watch.set_versions(&changed);
+    m.unprime();
+    assert_eq!(watch.changed_within(&mut host, BUDGET), None, "the reads at their versions now");
+    // Its answer changed: the script runs, and finds it asked, both its calls at the repeat price.
+    host.flat.clear();
+    host.changes(Name::X as u64);
+    changed.clear();
+    assert_eq!(watch.changed_inputs(&mut host, BUDGET, &mut changed), Ok(()));
+    let rc = m.recheck(&p, &bot, &mut host, &changed, BUDGET);
+    assert_eq!((rc.answered, rc.over), (Some(0), false));
+    let asked = host.asked;
+    watch.clear();
+    let o = m.tick_within(&p, &mut bot, &mut Watched { host: &mut host, watch: &mut watch }, false, BUDGET - rc.work);
+    assert!(o.error().is_none());
+    assert_eq!(host.asked, asked + 2, "the fatigue and the walk, bot.x not again");
+    assert_eq!(rc.work + o.work, first + CALL_NODE + again_cost(Name::X), "bot.x charged fresh once");
+    // Of what changed, only what the run read is asked again; the first answered otherwise the last.
+    host.changes(Name::Y as u64);
+    host.changes(Name::Fatigue as u64);
+    changed.clear();
+    assert_eq!(watch.changed_inputs(&mut host, BUDGET, &mut changed), Ok(()));
+    let asked = host.asked;
+    let rc = m.recheck(&p, &bot, &mut host, &changed, BUDGET);
+    assert_eq!((rc.answered, host.asked), (Some(1), asked + 1));
 }

@@ -118,7 +118,7 @@ fn faults(top: &str, body: &str, message: &str) -> u32 {
 #[test]
 fn a_tick_past_its_budget_faults() {
     let work = faults("", "while (true) {}", RUNAWAY);
-    assert_eq!(work, BUDGET + STEP);
+    assert_eq!(work, (BUDGET / STEP + 1) * STEP, "the first step past it");
 }
 
 #[test]

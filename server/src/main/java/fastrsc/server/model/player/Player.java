@@ -113,6 +113,11 @@ public final class Player extends fastrsc.server.model.Mob {
     /** The generated sleep word, or the prerendered image's index, the answer is checked against. */
     public String sleepword;
     public int prerenderedSleepwordIndex;
+    /**
+     * The picture of the word the player sleeps on, which a session attaching while it sleeps is sent; null awake.
+     * A deliberate deviation (design §2, D-attach).
+     */
+    public java.util.concurrent.CompletableFuture<byte[]> sleepPicture;
     /** {@code incorrectSleepTries}: wrong answers since the last right one, counted on worlds with fatigue. */
     public int incorrectSleepTries;
     public int groupId = 10;
@@ -158,6 +163,28 @@ public final class Player extends fastrsc.server.model.Mob {
      * it over. A deliberate deviation (design §2, D-map-control).
      */
     public boolean mapControlled;
+
+    /**
+     * Whether a hosted bot plays this session (docs/hosted-engine.md): its outbox writes typed records for its engine and
+     * it is sent no view. A deliberate deviation (design §2, D-hosted-engine).
+     */
+    public boolean hosted;
+    /**
+     * A hosted bot whose engine checks its views against the server's: its view, made as a socket player's and written
+     * nowhere, keeps the chat its updates carried, and the engine is told what it holds each tick
+     * (HostedGenerator.VIEW_CHECK). D-hosted-engine.
+     */
+    public boolean viewChecked;
+    /**
+     * A hosted bot whose views are not checked: its view keeps its NPCs and its zone alone, what content reads of it (the
+     * cannon's targets, the zone change); its engine makes the rest from the world's feed. D-hosted-engine.
+     */
+    public boolean viewNpcsOnly;
+    /**
+     * A hosted bot's memory, its seat's, which its saves take and write with it (docs/hosted-engine.md §10); null for
+     * any other session. D-hosted-engine.
+     */
+    public fastrsc.server.persist.HostedMemory.Source hostedMemory;
 
     /** The address this session writes on the account: the login's; the stored one before the join, and when operator-local. */
     public String recordedIp() {
@@ -485,11 +512,38 @@ public final class Player extends fastrsc.server.model.Mob {
     public Item dropItemEvent;
     public int dropItemIndex = -1;
 
-    /** What the client has been told is around the player. */
-    public final fastrsc.server.view.PlayerView view = new fastrsc.server.view.PlayerView();
+    /**
+     * What the client has been told is around the player: its first session's, which content reads. Another session
+     * that becomes the first brings its own ({@link #attached}).
+     */
+    public fastrsc.server.view.PlayerView view = new fastrsc.server.view.PlayerView();
 
-    /** This tick's outbound frames, handed to the writer at the update phase. */
-    public final Outbox out = new Outbox();
+    /** This tick's outbound frames of its first session, handed to the writer at the update phase. */
+    public Outbox out = new Outbox();
+
+    /**
+     * The character's other sessions on this world beside its first (docs/hosted-engine.md §11), in the order they
+     * attached: each sent every event as the first is, in its own protocol, and its own view. Empty for a player of one
+     * session, as every player is where {@code sessions_per_character} is 1.
+     * A deliberate deviation (design §2, D-attach).
+     */
+    public final java.util.ArrayList<Attached> attached = new java.util.ArrayList<>(0);
+
+    /**
+     * A session attached to the character beside its first: its connection's session, its outbox, and its view, none for
+     * a hosted seat, which is sent none. D-attach.
+     */
+    public static final class Attached {
+        public final fastrsc.server.login.Session session;
+        public final Outbox out;
+        public final fastrsc.server.view.PlayerView view;
+
+        public Attached(fastrsc.server.login.Session session, Outbox out, fastrsc.server.view.PlayerView view) {
+            this.session = session;
+            this.out = out;
+            this.view = view;
+        }
+    }
 
     /** The player's region list links ({@code Regions}), and how often it has been taken out of a region's list. */
     public int region = -1;
@@ -533,17 +587,34 @@ public final class Player extends fastrsc.server.model.Mob {
             fastrsc.server.staff.StaffAudit.answered(staffAnswer, p);
         }
         out.send(p);
+        for (int i = 0, n = attached.size(); i < n; i++) {
+            attached.get(i).out.send(p);
+        }
+    }
+
+    /** {@link Outbox#sendLater} on every session's outbox: a frame whose payload is still being made. D-attach. */
+    public void sendLater(int opcode, java.util.concurrent.CompletableFuture<byte[]> payload) {
+        out.sendLater(opcode, payload);
+        for (int i = 0, n = attached.size(); i < n; i++) {
+            attached.get(i).out.sendLater(opcode, payload);
+        }
     }
 
     /** 111, whether the player is on tutorial island with its skip option, as {@link Outbox#toldOnTutorial} keeps it. */
     public void sendOnTutorial(boolean on) {
         out.toldOnTutorial = on;
+        for (int i = 0, n = attached.size(); i < n; i++) {
+            attached.get(i).out.toldOnTutorial = on;
+        }
         send(new Outbound.OnTutorial(on));
     }
 
     /** 115, whether the player stands on the black hole, as {@link Outbox#toldOnBlackHole} keeps it. */
     public void sendOnBlackHole(boolean on) {
         out.toldOnBlackHole = on;
+        for (int i = 0, n = attached.size(); i < n; i++) {
+            attached.get(i).out.toldOnBlackHole = on;
+        }
         send(new Outbound.OnBlackHole(on));
     }
 
@@ -553,6 +624,9 @@ public final class Player extends fastrsc.server.model.Mob {
             fastrsc.server.staff.StaffAudit.answered(staffAnswer, p);
         }
         out.send(p, kept);
+        for (int i = 0, n = attached.size(); i < n; i++) {
+            attached.get(i).out.send(p, kept);
+        }
     }
 
     /**
@@ -654,6 +728,28 @@ public final class Player extends fastrsc.server.model.Mob {
     public void requestRefused() {
         requestEnd = null;
         requestDetail = null;
+    }
+
+    /**
+     * A session attached to a player whose every session had closed, which stood waiting out its fight as a lost
+     * connection does: the wait ended, its request with it, as though no connection had closed. A forced request (a kick,
+     * a ban, another world's session) is not a closed connection's, and stands. A deliberate deviation (design §2, D-attach).
+     */
+    public void connectionRestored() {
+        connectionClosed = false;
+        if (unregisterRequested && unregisterForce != Force.FORCED) {
+            unregisterRequested = false;
+            requestEnd = null;
+            requestDetail = null;
+        }
+        if (unregisterEvent != null) {
+            unregisterEvent.stop();
+            unregisterEvent = null;
+        }
+        if (logoutEnd == fastrsc.server.persist.LoginHistory.End.CONNECTION_LOST) {
+            logoutEnd = null;
+            logoutDetail = null;
+        }
     }
 
     /** One {@code PlayerAppearance} object's impersonation: the NPC shown, null for none. */

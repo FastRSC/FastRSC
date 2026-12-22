@@ -1,5 +1,5 @@
 // A script's values as the page holds them, what the runtime asks of the world (`Host`), and a tick's result. The
-// runtime itself is bot-lang-rs's, run from machine.ts.
+// runtime itself is bot-lang-rs's, run in the hosted engine (game/engine.ts).
 
 import type {GoalState, Packet} from "../world.ts";
 import type {DefKind} from "./api.ts";
@@ -9,7 +9,12 @@ import type {Span} from "./ir.ts";
  * A value of a script. Characters, things and places are the host's, opaque to the script; so are commands. A def is
  * the game's data of a thing, the same value wherever it comes from.
  */
-export type Value = number | string | boolean | Value[] | Handle | Def | Cmd | Tick | null | undefined;
+export type Value = number | string | boolean | Value[] | Fields | Handle | Def | Cmd | Tick | null | undefined;
+
+/** A script's object, `{a: 1}`: its fields, in JavaScript's order, on no prototype. */
+export interface Fields {
+    readonly [field: string]: Value;
+}
 
 /** A moment, as the game's tick it is: compared and moved by its methods alone, no number (bot-lang-rs `Value::Tick`). */
 export interface Tick {
@@ -57,7 +62,11 @@ export interface Cmd {
     site: Site;
 }
 
-const isObject = (v: Value): v is Handle | Def | Cmd | Tick => typeof v === "object" && v !== null && !Array.isArray(v);
+const isObject = (v: Value): v is Handle | Def | Cmd | Tick =>
+    typeof v === "object" && v !== null && !Array.isArray(v) && Object.getPrototypeOf(v) !== null;
+/** A script's object: of no prototype, as the runtime's values read. */
+export const isFields = (v: Value): v is Fields =>
+    typeof v === "object" && v !== null && !Array.isArray(v) && Object.getPrototypeOf(v) === null;
 export const isHandle = (v: Value): v is Handle => isObject(v) && "handle" in v;
 export const isDef = (v: Value): v is Def => isObject(v) && "def" in v;
 export const isCmd = (v: Value): v is Cmd => isObject(v) && "cmd" in v;

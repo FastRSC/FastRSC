@@ -4,7 +4,7 @@
 import {boxPerimeter, drapeGate, type OverlayContext, type ViewerOverlay} from "@rsc-map-renderer/world3d";
 import type {Ribbon} from "@rsc-map-renderer/world3d/World3DSight.ts";
 import type {TagPool} from "@rsc-map-renderer/world3d/World3DTags.ts";
-import type {Tile} from "../bots/game/route.ts";
+import type {Tile} from "./walker.ts";
 
 /** A marked tile, y absolute; `label` printed on it, none for "". */
 export interface RouteMark {

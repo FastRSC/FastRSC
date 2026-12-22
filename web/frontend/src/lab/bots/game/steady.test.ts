@@ -27,6 +27,7 @@ const snapshot = (tick: number, coins: number, log: number[]): Snapshot =>
         answers: [],
         log: log.map((n) => ({n, tick: n, text: `line ${String(n)}`})),
         evals: [],
+        slots: [],
         uses: [{tick, interpreter: 1}],
         run: null,
         runSource: null,

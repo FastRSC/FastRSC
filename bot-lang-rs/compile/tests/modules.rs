@@ -283,9 +283,7 @@ export function onTick(): Action {
 ";
     let fs = [("main.ts", main), ("lib.ts", lib)];
     let r = compile(&files(&fs), "main.ts");
-    // An object is no value of the language; the import itself is fine.
-    let es = r.err().expect("refused");
-    assert!(es.iter().all(|e| !e.message.contains("exports no")), "{es:?}");
+    assert!(r.is_ok(), "{:?}", r.err());
     let main = "import type {Nope} from \"./lib\";
 export function onTick(): Action {
     return idle();

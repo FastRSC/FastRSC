@@ -1,99 +1,21 @@
+// The forms of undefined a script writes, as the compiler takes or refuses them and TypeScript checks them; what they do
+// as they run is the runtime's (bot-lang-rs: harness/scripts/optional.ts in tests/equivalence.rs' corpus, and
+// tests/script_objects.rs for ?.[i]).
 import assert from "node:assert/strict";
 import {test} from "node:test";
 import {fileURLToPath} from "node:url";
 import ts from "typescript";
-import type {Packet} from "../world.ts";
 import {compileModules} from "./compiler.ts";
-import type {Compiled} from "./ir.ts";
-import {defName} from "../gamedata/index.ts";
-import {start, tick} from "./machine.ts";
-import type {Handle, Host, TickResult, Value} from "./value.ts";
 
 /** `src` compiled as a script alone. */
 const alone = (src: string) => compileModules(new Map([["script.ts", src]]), "script.ts");
 
 const SCRIPTS = new URL("../scripts/", import.meta.url);
 
-function compiled(src: string): Compiled {
-    const r = alone(src);
-    if (!r.ok) assert.fail(r.errors.map((e) => `${src.slice(e.at, e.end)}: ${e.message}`).join("\n"));
-    return r.program;
-}
-
 function refused(src: string): string[] {
     const r = alone(src);
     return r.ok ? [] : r.errors.map((e) => `${src.slice(e.at, e.end)}: ${e.message}`);
 }
-
-/** Scenery and an option menu, as a host answers them: each tree its name and distance. */
-interface Seen {
-    name: string;
-    distance: number;
-}
-
-function hostOf(trees: Seen[], menu: string[]): Host {
-    const handle = (id: number): Handle => ({handle: "scenery", of: {kind: "scenery", id}});
-    return {
-        bot: (name, args) => {
-            if (name === "scenery") return trees.map((_, i) => handle(i));
-            if (name === "menu") return menu;
-            if (name === "x") return 5;
-            if (name === "nearestScenery") {
-                const d = args?.[0] as {def: "scenery"; id: number};
-                let best = -1;
-                for (const [i, t] of trees.entries())
-                    if (
-                        defName("scenery", d.id) === `${t.name} Tree` &&
-                        (best < 0 || t.distance < trees[best].distance)
-                    )
-                        best = i;
-                return best < 0 ? undefined : handle(best);
-            }
-            throw new Error(`bot.${name}`);
-        },
-        member: (on, name) => {
-            const t = trees[(on.of as {id: number}).id];
-            if (name === "name") return t.name;
-            if (name === "distance") return t.distance;
-            throw new Error(`a tree's ${name}`);
-        },
-        def: (_, name) => {
-            throw new Error(`a def's ${name}`);
-        },
-        lookup: () => "no lookups here",
-        lacks: () => null,
-        command: (fn, args) => {
-            const a: Value = args[0];
-            if (fn === "answer") return {packet: {k: "answer", option: Number(a)}, why: `option ${String(Number(a))}`};
-            if (typeof a !== "object" || a === null || !("handle" in a)) return {warn: "no target"};
-            const of = a.of as {kind: "scenery"; id: number};
-            return {packet: {k: "interact", ref: of, op: 1} as Packet, why: trees[of.id].name};
-        },
-        compare: () => null,
-    };
-}
-
-/** Ticks of `src` over the same world: what each sent, or its fault, and each warning's why. */
-function run(src: string, trees: Seen[], menu: string[] = [], ticks = 1): string[] {
-    const p = compiled(src);
-    const host = hostOf(trees, menu);
-    const s = start(p, host);
-    const out: string[] = [];
-    for (let i = 0; i < ticks; i++) out.push(said(tick(p, s.state, s.consts, host)));
-    return out;
-}
-
-function said(r: TickResult): string {
-    if (r.error) return `fault: ${r.error.message}`;
-    const warns = r.marks.flatMap((m) => (m.k === "step" && m.state === "warn" && m.source ? [m.why] : []));
-    return [...r.sent.map((x) => x.why), ...warns.map((w) => `warn: ${w}`)].join(", ");
-}
-
-const TREES = [
-    {name: "Oak", distance: 6},
-    {name: "Willow", distance: 2},
-    {name: "Yew", distance: 4},
-];
 
 const BEST = `export function onTick(): Action {
     let best: Scenery | undefined = undefined;
@@ -101,11 +23,6 @@ const BEST = `export function onTick(): Action {
     return best ? bot.interact(best) : done(WARNING);
 }
 `;
-
-void test("the best so far is kept through a loop, from undefined", () => {
-    assert.deepEqual(run(BEST, TREES), ["Willow"]);
-    assert.deepEqual(run(BEST, []), ["warn: No best"]);
-});
 
 const KEPT = `let kept: Scenery | undefined;
 let ticks = 0;
@@ -124,11 +41,6 @@ export function onTick(): Action {
 }
 `;
 
-void test("what undefined reads and narrows as: ==, !=, !, ??, ! after a name, and a type without an initialiser", () => {
-    assert.deepEqual(run(KEPT, TREES, [], 2), ["Willow, Willow", "Willow, Willow"]);
-    assert.deepEqual(run(KEPT, []), ["warn: No now"]);
-});
-
 const MENU = `export function onTick(): Action {
     let pick: string | undefined = undefined;
     let i = 0;
@@ -144,22 +56,12 @@ const MENU = `export function onTick(): Action {
 }
 `;
 
-void test("an option menu's choice kept as text, or undefined", () => {
-    assert.deepEqual(run(MENU, [], ["Hello", "I'd like to access my bank account please"]), ["option 1"]);
-    assert.deepEqual(run(MENU, [], ["Hello"]), ["warn: No pick"]);
-});
-
 const CHAIN = `export function onTick(): Action {
     const far = bot.scenery().at(3);
     const near = bot.scenery().at(1);
     return (far?.distance ?? 9) > 5 && near?.distance == 2 ? bot.interact(near!) : done(WARNING);
 }
 `;
-
-void test("?. reads undefined where what it reads from is undefined, and goes on where it is not", () => {
-    assert.deepEqual(run(CHAIN, TREES), ["Willow"]);
-    assert.deepEqual(run(CHAIN, []), ["warn: Not distance to far ?? 9 > 5 && distance to near = 2"]);
-});
 
 const LOOKUP = `export function onTick(): Action {
     const willow = bot.nearestScenery(SceneryId.TREE_WILLOW);
@@ -171,32 +73,10 @@ const LOOKUP = `export function onTick(): Action {
 }
 `;
 
-void test("a lookup that finds nothing is undefined: ===, !==, if (x), ?? between values, and ?. on it", () => {
-    assert.deepEqual(run(LOOKUP, [TREES[1]]), ["Willow"]);
-    assert.deepEqual(run(LOOKUP, [TREES[0]]), ["Oak"]);
-    assert.deepEqual(run(LOOKUP, [{name: "Willow", distance: 5}]), ["Willow"]);
-    assert.deepEqual(run(LOOKUP, []), ["warn: none (No willow && no tree)"]);
-});
-
-void test("undefined faults where TypeScript would throw, and where == and === would part", () => {
-    const fact = `export function onTick(): Action {
-    let best: Scenery | undefined = undefined;
-    return best!.distance > 1 ? done() : done(WARNING);
-}
-`;
-    assert.deepEqual(run(fact, TREES), ["fault: undefined has no distance: test for undefined first."]);
-    const action = `export function onTick(): Action {
-    const a: Action = done();
-    return a == undefined ? done() : done(WARNING);
-}
-`;
-    assert.deepEqual(run(action, TREES), ["fault: An action is never undefined: test it with ??."]);
-});
-
 void test("the forms that stay refused say what to write", () => {
     const wrap = (body: string, more = "") => `${more}export function onTick(): Action {\n${body}\n}\n`;
-    assert.deepEqual(refused(wrap("const s = bot.scenery();\nreturn s?.[0] ? done() : done();")), [
-        "s?.[0]: Write a?.at(i) for a?.[i].",
+    assert.deepEqual(refused(wrap("const s = bot.scenery();\nreturn s.at?.(0) ? done() : done();")), [
+        "s.at?.(0): ?.() is not supported: call a method by its name.",
     ]);
     assert.deepEqual(refused(wrap("return bot?.x == 1 ? done() : done();")), [
         "bot?.x: bot is always there: write bot. for bot?..",

@@ -1,19 +1,13 @@
 // The lab's worlds on Node, for its tests: the module, its runtime and each realm's lab bundle as the build puts them in
-// target/ (:web:frontend:worldModule, :web:frontend:labBundle), and the client's collision from the stock bake.
+// target/ (:web:frontend:worldModule, :web:frontend:labBundle), and the hosted engine its bots run on with the realm's
+// walker files and placement (:web:frontend:engineWasm, :realm-bake's labNav and labPlace).
 import {appendFileSync, existsSync, mkdirSync, readFileSync} from "node:fs";
 import {join} from "node:path";
 import {type TestContext, test} from "node:test";
-import {gunzipSync} from "node:zlib";
-import {type Collision, type CollisionJson, layoutOf} from "../../../world/play/collision.ts";
-import type {Landscape} from "../../../world/stock/minimapLoad.ts";
 import type {Realm} from "../lang/api.ts";
-import {LabWorld} from "./lab.ts";
+import {Engine, engineModule} from "./engine.ts";
 import {loadWorld} from "./module.ts";
-import {crossingsOf, readWalkCrossings} from "../../../world/play/walkFile.ts";
-import type {RouteSource} from "./route.ts";
-import {labDoors} from "./doors.ts";
 import type {WorldSource} from "./session.ts";
-import {Walker, walkerModule} from "./walker.ts";
 
 const TARGET = new URL("../../../../target/", import.meta.url);
 
@@ -22,34 +16,46 @@ function read(path: string): Buffer {
     try {
         return readFileSync(url);
     } catch (e) {
-        throw new Error(`${url.pathname} is not there: Gradle's :web:frontend:test puts it there`, {cause: e});
+        throw new Error(`${url.pathname} is not there: Gradle's :web:frontend:worldTest puts it there`, {cause: e});
     }
 }
 
 const PUBLIC = process.env.FASTRSC_PUBLIC === "true";
-/** The walker's module, null in a build without it (walker.ts). */
-const WALKER = await walkerModule();
+/** The engine's module, null in a build without it (engine.ts). */
+const ENGINE = await engineModule();
 
 /**
  * In the public mode (-Pfastrsc.public), with no test data root, there is no lab bundle, and in a snapshot's build no
- * walker: the tests that boot the world are skipped, and listed for the build's report (buildSrc's MissingInputsReport).
+ * engine: the tests that boot the world are skipped, and listed for the build's report (buildSrc's MissingInputsReport).
  * Else a missing file fails the test.
  */
 const MISSING = !PUBLIC
     ? null
     : !existsSync(new URL("lab-bundle/radium/world.bundle", TARGET))
       ? "fastrsc.dataRoot"
-      : WALKER === null
-        ? "the walker (bot-lang-rs/walk)"
+      : ENGINE === null
+        ? "the hosted engine (bot-lang-rs/engine/lab)"
         : null;
 export const NO_WORLD = MISSING !== null;
+
+/**
+ * What the hosted engine does not do yet that a test of the lab's holds it to, by the tests' names: such a test runs and
+ * is reported to do, with what it lacks, not failed.
+ */
+const ENGINE_GAPS: [RegExp, string][] = [];
+
+/** The options of a test of `name`: to do where it holds the engine to what it does not do yet. */
+export function engineGap(name: string): {todo?: string} {
+    const gap = ENGINE_GAPS.find(([re]) => re.test(name));
+    return gap ? {todo: `engine: ${gap[1]}`} : {};
+}
 
 /**
  * A test that boots the world, skipped when there is {@link NO_WORLD}; past `timeout` ms, when given, it fails in place
  * of the run's own limit.
  */
 export function worldTest(name: string, fn: (t: TestContext) => Promise<void>, timeout?: number): Promise<void> {
-    if (!NO_WORLD) return test(name, timeout === undefined ? {} : {timeout}, fn);
+    if (!NO_WORLD) return test(name, {...(timeout === undefined ? {} : {timeout}), ...engineGap(name)}, fn);
     const dir = process.env.FASTRSC_MISSING_INPUTS;
     if (dir !== undefined && dir !== "") {
         mkdirSync(dir, {recursive: true});
@@ -58,77 +64,42 @@ export function worldTest(name: string, fn: (t: TestContext) => Promise<void>, t
     return test(name, {skip: `no ${MISSING ?? ""} (-Pfastrsc.public)`}, fn);
 }
 
-/** The landscape's collision, every floor read on its first ask. */
-export function nodeCollision(landscape: Landscape): Collision {
-    const defs = JSON.parse(read("stock/collision.json").toString("utf8")) as CollisionJson;
-    const floors = new Map<number, Uint8Array>();
-    return {
-        layout: layoutOf(defs, landscape),
-        defs,
-        floor(plane) {
-            let f = floors.get(plane);
-            if (f === undefined && plane >= 0 && plane < 4) {
-                f = new Uint8Array(gunzipSync(read(`stock/collision-${landscape}-${plane}.bin`)));
-                floors.set(plane, f);
-            }
-            return f ?? null;
-        },
-    };
-}
+/** Each realm's world as the lab's tests boot it: its conf on the test data root. */
+const CONFS: Record<Realm, string> = {radium: "uranium.conf", kimchi: "rsccoleslaw.conf"};
 
-/** Each realm's world as the lab's tests boot it: its conf on the test data root, and its landscape. */
-const WORLDS: Record<Realm, {conf: string; landscape: Landscape}> = {
-    radium: {conf: "uranium.conf", landscape: "authentic"},
-    kimchi: {conf: "rsccoleslaw.conf", landscape: "custom"},
-};
+/** Each realm's engine, its files loaded once, for the runs of a test file one after another. */
+const ENGINES = new Map<Realm, Engine>();
 
-/** Each realm's routes, as the lab's tests route: its walker file (:realm-bake's labNav) and its crossings, read once. */
-const ROUTES = new Map<Realm, RouteSource>();
-
-function routes(realm: Realm): RouteSource {
-    let r = ROUTES.get(realm);
-    if (r === undefined) {
-        r = newRoutes(realm);
-        ROUTES.set(realm, r);
-    }
-    return r;
-}
-
-/** The realm's routes over a walker of their own. */
-function newRoutes(realm: Realm): RouteSource {
-    if (WALKER === null) return "no walker in this build";
-    const [walk, cut, edges, labels, paid, sites] = ["walk", "cut", "edges", "lbl", "paid", "sitelist"].map(
-        (f) => new Uint8Array(read(`lab-nav/${realm}/${f}`)),
-    );
-    const file = crossingsOf(readWalkCrossings(walk));
-    const files = {walk, cut, edges, labels, paid, sites};
-    return {planner: new Walker(WALKER, files, file, labDoors(realm))};
-}
-
-/** The realm's world as the lab's tests boot it, `overrides` its conf's settings past those. */
-export async function bootLabWorld(realm: Realm = "radium", overrides: Record<string, string> = {}): Promise<LabWorld> {
-    const world = await loadWorld(read("sandbox/world-runtime.js").toString("utf8"), read("sandbox/world.wasm"));
-    const {conf, landscape} = WORLDS[realm];
-    const bundle = read(`lab-bundle/${realm}/world.bundle`);
-    const lab = await LabWorld.boot(world, realm, bundle, conf, nodeCollision(landscape), overrides);
-    lab.routes = routes(realm);
-    return lab;
+/** An engine of `realm`'s, its walker files and placement loaded. */
+export function nodeEngine(realm: Realm): Engine {
+    if (ENGINE === null) throw new Error("no engine in this build: target/engine/lab.wasm is empty");
+    const e = new Engine(ENGINE);
+    const nav = (f: string) => new Uint8Array(read(`lab-nav/${realm}/${f}`));
+    const [walk, cut, edges, labels, paid, sites] = ["walk", "cut", "edges", "lbl", "paid", "sitelist"].map(nav);
+    const placement = read(`lab-place/${realm}.tsv`).toString("utf8");
+    e.realm(realm === "kimchi", {walk, cut, edges, labels, paid, sites, placement});
+    return e;
 }
 
 /**
- * The realm's world as the lab's runs boot it (session.ts), a fresh instance of the module each; routing over the
- * realm's one walker, or with `own`, over a walker of its own, as a worker of its own has.
+ * The realm's world as the lab's runs boot it (session.ts), a fresh instance of the module each, its conf's keys
+ * `overrides` set over it; its bots on the realm's one engine, or with `own`, on an engine of their own, as a worker of
+ * its own has: one run at a time on each.
  */
-export function nodeWorldSource(realm: Realm = "radium", own = false): WorldSource {
+export function nodeWorldSource(realm: Realm = "radium", own = false, overrides?: Record<string, string>): WorldSource {
     const runtime = read("sandbox/world-runtime.js").toString("utf8");
     const wasm = read("sandbox/world.wasm");
-    const {conf, landscape} = WORLDS[realm];
+    let engine = own ? undefined : ENGINES.get(realm);
+    if (engine === undefined) {
+        engine = nodeEngine(realm);
+        if (!own) ENGINES.set(realm, engine);
+    }
     return {
         load: () => loadWorld(runtime, wasm),
         realm,
         bundle: read(`lab-bundle/${realm}/world.bundle`),
-        conf,
-        collision: nodeCollision(landscape),
-        routes: own ? newRoutes(realm) : routes(realm),
+        conf: CONFS[realm],
+        overrides,
+        engine,
     };
 }

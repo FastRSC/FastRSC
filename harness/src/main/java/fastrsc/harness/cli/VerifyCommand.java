@@ -1,6 +1,7 @@
 package fastrsc.harness.cli;
 
 import fastrsc.harness.replay.Failures;
+import fastrsc.harness.replay.Relabel;
 import fastrsc.harness.replay.ReplayDriver;
 import fastrsc.harness.replay.Verifier;
 import java.io.IOException;
@@ -42,7 +43,8 @@ final class VerifyCommand {
 
     static int run(List<String> argv, PrintStream out, PrintStream err) throws IOException {
         Args args = new Args(argv,
-                Set.of("target", "data-root", "jobs", "out", "log-dir", "reference", "shuffle", "tick-timeout", "read-timeout"),
+                Set.of("target", "data-root", "jobs", "out", "log-dir", "reference", "shuffle", "tick-timeout", "read-timeout", "relabel",
+                        "relabel-seed", "relabel-allow", "relabel-interests"),
                 Set.of("no-data-check", "no-dump", "fresh-loaders", "live-view"));
         Path target = Path.of(args.required("target"));
         if (!Files.isRegularFile(target)) {
@@ -73,9 +75,30 @@ final class VerifyCommand {
                 defaults.acceptTimeoutMs(),
                 defaults.quietMs(),
                 defaults.normalisers());
+        Relabel.Config relabel = null;
+        if (args.option("relabel") != null) {
+            java.util.Map<String, String> allowed = new java.util.TreeMap<>();
+            for (String a : args.all("relabel-allow")) {
+                try {
+                    var e = Relabel.Config.allowance(a);
+                    allowed.put(e.getKey(), e.getValue());
+                } catch (IllegalArgumentException e) {
+                    throw new Args.UsageException(e.getMessage());
+                }
+            }
+            try {
+                String interests = args.option("relabel-interests");
+                relabel = new Relabel.Config(Relabel.Selection.parse(args.option("relabel"), args.number("relabel-seed", 1)), allowed,
+                        interests == null ? Relabel.ALL_INTERESTS : Relabel.Config.interests(interests));
+            } catch (IllegalArgumentException e) {
+                throw new Args.UsageException(e.getMessage());
+            }
+        } else if (args.option("relabel-seed") != null || !args.all("relabel-allow").isEmpty() || args.option("relabel-interests") != null) {
+            throw new Args.UsageException("--relabel-seed, --relabel-allow and --relabel-interests go with --relabel");
+        }
         Verifier.Config config = new Verifier.Config(target, roots, args.path("out"), logDir, args.path("reference"),
                 !args.flag("no-data-check"), !args.flag("no-dump"), options,
-                args.flag("live-view") ? LIVE_VIEW_PROPERTIES : TARGET_PROPERTIES, args.flag("fresh-loaders"));
+                args.flag("live-view") ? LIVE_VIEW_PROPERTIES : TARGET_PROPERTIES, args.flag("fresh-loaders"), relabel);
         out.printf("verify %d recording(s) against %s, %d at a time; server logs in %s%n", files.size(), target, jobs, logDir);
 
         Map<Verifier.Status, Integer> totals = new EnumMap<>(Verifier.Status.class);

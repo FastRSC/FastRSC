@@ -1,48 +1,44 @@
-// The lab's worker: one run of the world at a time (session.ts), ticked on demand. The page sends what it wants
-// (protocol.ts) and draws each tick's snapshot; how fast the worker ticks is the page's to say, what happens in a tick
-// is the run's.
-import {asset, fetchScenery, setAssetRoot} from "@rsc-map-renderer/world3d/api.ts";
-import {fetchDoorData} from "@rsc-map-renderer/world3d/World3DDoors.ts";
-import {EMPTY_WORLD, type WorldPools} from "@rsc-map-renderer/livemap/worldPools.ts";
-import {BakedPlaces, drawnWorld} from "../../../world/ownWorld.ts";
-import {loadCollision} from "../../../world/play/collisionLoad.ts";
-import type {Collision} from "../../../world/play/collision.ts";
+// The lab's worker: one run of the world at a time (session.ts), its bots the hosted engine's, ticked on demand. The page
+// sends what it wants (protocol.ts) and draws each tick's snapshot of the bot it shows; how fast the worker ticks is the
+// page's to say, what happens in a tick is the run's.
+import {asset, setAssetRoot} from "@rsc-map-renderer/world3d/api.ts";
 import {crossingsOf, readWalkCrossings} from "../../../world/play/walkFile.ts";
 import {routesAnswer} from "../../planner/answer.ts";
 import type {RoutesAnswer} from "../../planner/routes.ts";
-import {routeViewOf} from "./facts.ts";
-import type {Landscape} from "../../../world/stock/minimapLoad.ts";
-import {item, npc} from "../gamedata/index.ts";
+import {accountOf, Walker, walkerModule} from "../../planner/walker.ts";
+import {item} from "../gamedata/index.ts";
 import type {Realm} from "../lang/api.ts";
-import {memoryChanged, memoryShown, profile, shown} from "../lang/machine.ts";
+import {drawnWorld, heldOf, screensOf} from "./drawn.ts";
+import {Engine, engineModule, type RealmFiles} from "./engine.ts";
 import {TICK_MS} from "./lab.ts";
 import {loadWorld} from "./module.ts";
-import {LAB_BOT, type FromWorker, type MemoryShown, type Snapshot, type ToWorker} from "./protocol.ts";
-import type {RouteSource} from "./route.ts";
-import {labDoors} from "./doors.ts";
+import type {FromWorker, MemoryShown, Snapshot, ToWorker} from "./protocol.ts";
 import {randomSeed} from "./seed.ts";
 import {LabSession, type Booted, type WorldSource} from "./session.ts";
 import {StartRefused} from "./start.ts";
-import {accountOf, Walker, walkerModule, type WalkFiles} from "./walker.ts";
-import {openWindows} from "./windows.ts";
 
-const FLOOR_ROWS = 944;
 const HITS = 3;
 /** At most one snapshot this often while running, ms: a 64× world ticks faster than a page draws. */
 const SNAPSHOT_MS = 30;
-/** At most one word of a replay's catching up this often, ms. */
-const PROGRESS_MS = 100;
 /** How far behind its schedule the world may fall and still catch up, ms. */
 const BEHIND_MS = 100;
 
 const post = (m: FromWorker) => postMessage(m);
 
-// Each tick keeps what its run took, call by call, for its record (ticks.ts): a tick looked at is shown so.
-profile(true);
+/** A realm's world once fetched, and the Route panel's planner over its files, made at its first ask. */
+interface Fetched {
+    source: WorldSource;
+    files: RealmFiles;
+    planner: Promise<Walker | string> | null;
+}
 
-/** Each realm's world, once booted, and its scenery and doors as baked, once in. */
-const worlds = new Map<Realm, {source: WorldSource; baked: BakedPlaces}>();
+/** Each realm's world, once fetched. */
+const worlds = new Map<Realm, Fetched>();
+/** The engine the bots run on, each realm's files loaded once; null in a build without it. */
+let engine: Promise<Engine | null> | null = null;
 let session: LabSession | null = null;
+/** The bot the snapshots show. */
+let shown = "";
 let running = false;
 let speed = 1;
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -63,26 +59,34 @@ let owed = false;
 let early: {realm: Realm; booted: Promise<Booted>} | null = null;
 /** When the next tick is due, `performance.now()`'s ms. */
 let due = 0;
-/** Whether the next snapshot shows memory whether or not it changed: a run's first. */
+/** Whether the next snapshot shows memory whether or not it changed: a run's first, or another bot's. */
 let memoryOwed = true;
 
-/** The memory changed since the last snapshot and all of it as shown; null for no change, unless a run's first. */
-function memorySnapshot(): Snapshot["memory"] {
-    const saved = memoryChanged();
+/** The memory changed since the last snapshot and all of it as shown; null for no change, unless owed. */
+function memorySnapshot(s: LabSession): Snapshot["memory"] {
+    const saved = s.engine.memoryChanged();
     if (saved.length === 0 && !memoryOwed) return null;
     memoryOwed = false;
     const shownOf: MemoryShown = {
-        bot: memoryShown("bot", LAB_BOT),
-        world: memoryShown("world", ""),
-        user: memoryShown("user", ""),
+        bot: s.engine.memoryShown("bot", shown),
+        world: s.engine.memoryShown("world", ""),
+        user: s.engine.memoryShown("user", ""),
     };
     return {saved, shown: shownOf};
 }
 
-/** The realm's world, fetched from its bake at `root` the first time. */
-async function boot(realm: Realm, root: string): Promise<{source: WorldSource; baked: BakedPlaces}> {
+/** The engine, its module compiled once; null in a build without it. */
+function engineOf(): Promise<Engine | null> {
+    engine ??= engineModule().then((m) => (m === null ? null : new Engine(m)));
+    return engine;
+}
+
+/** The realm's world, fetched from its bake at `root` the first time; null in a build with no engine. */
+async function boot(realm: Realm, root: string): Promise<Fetched | null> {
     const known = worlds.get(realm);
     if (known) return known;
+    const e = await engineOf();
+    if (e === null) return null;
     setAssetRoot(root, true);
     const fetched = async (path: string) => {
         const r = await fetch(asset(path));
@@ -90,58 +94,40 @@ async function boot(realm: Realm, root: string): Promise<{source: WorldSource; b
         return r;
     };
     const bytes = async (path: string) => new Uint8Array(await (await fetched(path)).arrayBuffer());
-    const about = fetched("/api/lab/world.json").then((r) => r.json() as Promise<{conf: string; landscape: Landscape}>);
-    // The walker over the realm's hosted files, its world loaded here, ahead of any tick: where the build has the
-    // walker and the bake the files. Without either the world's bots have no routes, and say why.
-    const routes = walkerModule().then(async (module): Promise<RouteSource> => {
-        if (module === null) return "no walker in this build";
-        const part = async (name: string) => {
-            const r = await fetch(asset(`/api/nav/${realm}.${name}`));
-            if (r.status === 404) return null;
-            if (!r.ok) throw new Error(`/api/nav/${realm}.${name}: ${String(r.status)}`);
-            return new Uint8Array(await r.arrayBuffer());
-        };
-        const [walk, cut, edges, labels, paid, sites] = await Promise.all(
-            ["walk", "cut", "edges", "lbl", "paid", "sitelist"].map(part),
-        );
-        if (walk === null || cut === null || edges === null || labels === null || paid === null || sites === null)
-            return "no route planner files in this realm's bake";
-        const files: WalkFiles = {walk, cut, edges, labels, paid, sites};
-        const planner = new Walker(module, files, crossingsOf(readWalkCrossings(walk)), labDoors(realm));
-        planner.load();
-        return {planner};
-    });
-    const [runtime, wasm, bundle, collision, {conf}, walk] = await Promise.all([
+    const nav = (part: string) => bytes(`/api/nav/${realm}.${part}`);
+    const [runtime, wasm, bundle, {conf}, walk, cut, edges, labels, paid, sites, placement] = await Promise.all([
         fetched("/api/lab/world-runtime.js").then((r) => r.text()),
         bytes("/api/lab/world.wasm"),
         bytes("/api/lab/world.bundle"),
-        about.then((a) => everyFloor(a.landscape)),
-        about,
-        routes,
+        fetched("/api/lab/world.json").then((r) => r.json() as Promise<{conf: string}>),
+        nav("walk"),
+        nav("cut"),
+        nav("edges"),
+        nav("lbl"),
+        nav("paid"),
+        nav("sitelist"),
+        fetched("/api/lab/placement.tsv").then((r) => r.text()),
     ]);
+    const files: RealmFiles = {walk, cut, edges, labels, paid, sites, placement};
+    e.realm(realm === "kimchi", files);
     // The world logs what it does on its standard error (GameWorld.log): the page's console has it as its log.
     const load = () => loadWorld(runtime, wasm, {out: (l) => console.log(l), err: (l) => console.log(l)});
-    const world = {source: {load, realm, bundle, conf, collision, routes: walk}, baked: BakedPlaces.NONE};
+    const world: Fetched = {source: {load, realm, bundle, conf, engine: e}, files, planner: null};
     worlds.set(realm, world);
-    void Promise.all([fetchScenery(), fetchDoorData()]).then(([scenery, doors]) => {
-        world.baked = new BakedPlaces(
-            scenery.map((p) => ({id: p.id, x: p.x, z: p.floor * FLOOR_ROWS + p.z, dir: p.dir})),
-            (doors?.boundaries ?? []).map((p) => ({id: p.id, x: p.x, z: p.floor * FLOOR_ROWS + p.z, dir: p.dir})),
-        );
-    });
     return world;
 }
 
-/** The landscape's collision, every floor in: a floor that came in during a run would change what its bot can walk. */
-async function everyFloor(landscape: Landscape): Promise<Collision> {
-    let wake: () => void = () => undefined;
-    const c = await loadCollision(landscape, () => wake());
-    while ([0, 1, 2, 3].some((p) => c.floor(p) === null)) {
-        await new Promise<void>((resolve) => {
-            wake = resolve;
-        });
-    }
-    return c;
+/** The Route panel's planner over the realm's hosted files, made at its first ask; why there is none, else. */
+function plannerOf(w: Fetched): Promise<Walker | string> {
+    w.planner ??= walkerModule().then((module) => {
+        if (module === null) return "no walker in this build";
+        const {walk, cut, edges, labels, paid, sites} = w.files;
+        const files = {walk, cut, edges, labels, paid, sites};
+        const planner = new Walker(module, files, crossingsOf(readWalkCrossings(walk)));
+        planner.load();
+        return planner;
+    });
+    return w.planner;
 }
 
 /** A world of `realm` booting for the first run. */
@@ -152,10 +138,11 @@ function bootEarly(realm: Realm, source: WorldSource): void {
     early = {realm, booted};
 }
 
-/** Whether `s` runs on: its script, if stopped, resumed at the next tick boundary, unless it cannot be. */
+/** Whether the bot shown runs on: its script, if stopped, resumed at the next tick boundary, unless it cannot be. */
 function resume(s: LabSession): boolean {
-    if (!s.resumable()) return false;
-    if (s.bot.stopped !== null) s.input({k: "resume"});
+    const b = s.bot(shown);
+    if (!b?.resumable) return s.bots.some((x) => x.stopped === null);
+    if (b.stopped !== null) s.input({k: "resume", name: b.name});
     return true;
 }
 
@@ -181,7 +168,7 @@ function schedule(): void {
     then(async () => {
         if (!running || !session) return;
         await session.step();
-        if (session.bot.stopped !== null) running = false;
+        if (!session.bots.some((b) => b.stopped === null)) running = false;
         if (performance.now() - lastPost >= SNAPSHOT_MS || !running) await snapshot();
         if (!running) return;
         timer = setTimeout(schedule, Math.max(0, due - performance.now()));
@@ -197,58 +184,60 @@ async function snapshot(): Promise<void> {
     owed = false;
     lastPost = performance.now();
     const at = session;
-    const character = await at.character();
+    const b = at.bot(shown) ?? at.bots.at(0) ?? null;
+    const name = b?.name ?? shown;
+    const character = b ? await at.character(name) : null;
     const respawns = await at.world.respawns();
+    const looks = await at.world.looks();
     if (session !== at) return;
-    const {bot, script} = at;
-    const v = bot.client.view;
-    const hits = v?.client.stats ? {current: v.client.stats.current[HITS], max: v.client.stats.base[HITS]} : null;
+    const r = b?.report ?? null;
+    const realm = at.world.realm;
+    const tick = at.tick;
     const s: Snapshot = {
         k: "tick",
-        realm: at.world.realm,
-        tick: bot.tick,
+        realm,
+        tick,
         seed: at.origin.seed,
-        world: v
-            ? npcsNamed(
-                  drawnWorld(
-                      {...EMPTY_WORLD, tick: v.tick},
-                      [{view: v, tickOffset: 0, serverIndices: true}],
-                      worlds.get(at.world.realm)?.baked,
-                  ),
-                  at.world.realm,
-              )
-            : EMPTY_WORLD,
+        world: r
+            ? drawnWorld(r, at.engine.world().places, tick, realm, new Set(respawns.map((n) => n.index)), looks)
+            : {...drawnWorld0, tick},
         respawns,
-        name: bot.client.name,
-        at: v ? {x: v.self.x, y: v.self.y} : null,
-        hits,
-        held: bot.client.held(),
-        screens: v ? openWindows(v.client, v.looks) : null,
+        fleet: at.bots.map((x) => ({
+            name: x.name,
+            entry: x.entry,
+            stopped: x.stopped,
+            inWorld: x.report?.inWorld === true,
+        })),
+        name,
+        at: r?.inWorld ? {x: r.at[0], y: r.at[1]} : null,
+        hits: r?.inWorld ? {current: r.levels[HITS][0], max: r.levels[HITS][1]} : null,
+        held: heldOf(r, at.world.flags.equipmentTab),
+        screens: r ? screensOf(r) : null,
         character,
-        answers: at.answers(),
-        log: bot.log.slice(-40),
-        evals: bot.evals,
-        uses: bot.uses.slice(),
-        run: at.run(),
-        runSource: at.runSource(),
-        state: script ? shown(script.state) : {},
-        stopped: bot.stopped,
-        resumable: at.resumable(),
+        answers: at.answers(name),
+        log: b?.log.slice(-40) ?? [],
+        evals: b?.evals ?? [],
+        wake: b?.wake ?? null,
+        slots: b?.slots ?? [],
+        uses: b?.uses.slice() ?? [],
+        run: b?.run ?? null,
+        runSource: b?.runSource ?? null,
+        state: b?.state ?? {},
+        stopped: b?.stopped ?? null,
+        parked: b?.parked ?? null,
+        resumable: b?.resumable ?? false,
         running,
-        memory: memorySnapshot(),
+        memory: memorySnapshot(at),
     };
     drawn = false;
     post(s);
 }
 
-/** `world` with each NPC named by its realm's def, as the live map's feed names one (BotLiveEncoder). */
-function npcsNamed(world: WorldPools, realm: Realm): WorldPools {
-    return {...world, npcs: world.npcs.map((n) => (n.name != null ? n : {...n, name: npc(n.id, realm).name}))};
-}
+const drawnWorld0 = {npcs: [], players: [], objects: [], wallObjects: [], groundItems: []};
 
 /**
  * A paused run is at a tick boundary: an input on the world is made now, as the next tick would make it first, and
- * shown to the bot's client and the page at once.
+ * shown to the bots and the page at once.
  */
 function madeWhilePaused(): void {
     if (running) return;
@@ -258,54 +247,88 @@ function madeWhilePaused(): void {
     });
 }
 
+/** `s` the run, its first bot shown unless it has the one shown. */
+async function opened(s: LabSession): Promise<void> {
+    session = s;
+    if (!s.bot(shown)) shown = s.bots.at(0)?.name ?? "";
+    memoryOwed = true;
+    const {fatigue, openpkPoints} = s.world.flags;
+    post({k: "started", quests: s.quests(), traits: {fatigue, openpkPoints}});
+    schedule();
+    await snapshot();
+}
+
 onmessage = (e: MessageEvent<ToWorker>) => {
     const m = e.data;
     switch (m.k) {
         case "boot":
             then(async () => {
                 const t0 = performance.now();
-                const {source} = await boot(m.realm, m.root);
+                const w = await boot(m.realm, m.root);
+                if (w === null) {
+                    post({k: "nobots"});
+                    return;
+                }
                 post({k: "booted", ms: Math.round(performance.now() - t0)});
-                bootEarly(m.realm, source);
+                bootEarly(m.realm, w.source);
             });
             break;
         case "open":
             running = false;
             clearTimeout(timer);
             then(async () => {
+                session?.close();
                 session = null;
-                const {source} = await boot(m.realm, m.root);
+                const w = await boot(m.realm, m.root);
+                if (w === null) return;
                 const taken = early;
                 early = null;
                 const ready = m.seed === null && taken?.realm === m.realm ? await taken.booted : null;
                 const seed = m.seed ?? ready?.seed ?? randomSeed();
+                let s: LabSession;
                 try {
-                    const origin = {seed, files: m.files, entry: m.entry, memory: m.memory};
-                    session = await LabSession.start(source, origin, false, ready);
-                    memoryOwed = true;
+                    s = await LabSession.start(
+                        w.source,
+                        {seed, files: m.files, bots: m.bots, memory: m.memory},
+                        false,
+                        ready,
+                    );
                 } catch (e) {
                     if (!(e instanceof StartRefused)) throw e;
                     post({k: "error", message: e.message});
                     return;
                 }
-                const {fatigue, openpkPoints} = session.world.flags;
-                post({k: "started", quests: session.quests(), traits: {fatigue, openpkPoints}});
-                running = m.run && resume(session);
-                schedule();
-                await snapshot();
+                shown = m.bots.at(0)?.name ?? "";
+                running = m.run && resume(s);
+                await opened(s);
             });
             break;
         case "edit": {
-            const why = session?.input({k: "edit", files: m.files, entry: m.entry});
+            const why = session?.input({k: "edit", files: m.files});
             if (why) post({k: "error", message: why});
             break;
         }
+        case "add": {
+            const why = session?.input({k: "add", bot: m.bot});
+            if (why) post({k: "error", message: why});
+            madeWhilePaused();
+            break;
+        }
+        case "remove":
+            session?.input({k: "remove", name: m.name});
+            madeWhilePaused();
+            break;
+        case "select":
+            shown = m.name;
+            memoryOwed = true;
+            then(snapshot);
+            break;
         case "poke":
-            session?.input({k: "poke", poke: m.poke});
+            session?.input({k: "poke", name: shown, poke: m.poke});
             madeWhilePaused();
             break;
         case "character":
-            session?.input({k: "character", n: m.n, edit: m.edit});
+            session?.input({k: "character", name: shown, n: m.n, edit: m.edit});
             madeWhilePaused();
             break;
         case "run":
@@ -326,91 +349,49 @@ onmessage = (e: MessageEvent<ToWorker>) => {
             if (owed) then(snapshot);
             break;
         case "route":
-            then(() => {
+            then(async () => {
                 const s = session;
-                const routes = s ? worlds.get(s.world.realm)?.source.routes : undefined;
-                const answer = (a: RoutesAnswer | null, failed: string | null) =>
+                const answer = (a: RoutesAnswer | null, failed: string | null): void => {
                     post({k: "routed", id: m.id, answer: a, failed});
-                const hint = m.hint === null ? null : (s?.bot.hints.get(m.hint) ?? null);
-                if (!s || (m.hint === null && !s.bot.client.view)) answer(null, "No bot logged in to plan for");
-                else if (m.hint !== null && hint === null) answer(null, "The hint's state is no longer kept");
-                else if (routes === undefined || typeof routes === "string") answer(null, routes ?? "No routes");
-                else {
-                    const realm = s.world.realm;
-                    try {
-                        const account = hint
-                            ? accountOf(hint.state, (id) => item(id, realm).stackable)
-                            : routeViewOf(s.bot.client, s.bot.refs, s.bot.followed).account();
-                        answer(routesAnswer(routes.planner, realm, account, m.from, m.to, hint), null);
-                    } catch (e) {
-                        answer(null, e instanceof Error ? e.message : String(e));
-                    }
+                };
+                const b = s?.bot(shown);
+                const w = s ? worlds.get(s.world.realm) : undefined;
+                if (!s || !w || !b?.report?.inWorld) {
+                    answer(null, "No bot logged in to plan for");
+                    return;
                 }
-                return Promise.resolve();
+                if (m.hint !== null) {
+                    answer(null, "The hint's state is no longer kept");
+                    return;
+                }
+                const planner = await plannerOf(w);
+                if (typeof planner === "string") {
+                    answer(null, planner);
+                    return;
+                }
+                const state = s.engine.account(b.seat);
+                if (state === null) {
+                    answer(null, "No bot logged in to plan for");
+                    return;
+                }
+                const realm = s.world.realm;
+                try {
+                    const account = accountOf(state, (id) => item(id, realm).stackable);
+                    answer(routesAnswer(planner, realm, account, m.from, m.to, null), null);
+                } catch (e) {
+                    answer(null, e instanceof Error ? e.message : String(e));
+                }
             });
             break;
         case "inspect": {
             // Answered at once, between two ticks, not after the work in hand.
             const s = session;
-            const record = s?.origin.seed === m.seed ? s.ticks.at(m.tick) : null;
+            const record = s?.origin.seed === m.seed ? (s.bot(shown)?.ticks.at(m.tick) ?? null) : null;
             post({k: "inspected", seed: m.seed, tick: m.tick, record});
             break;
         }
-        case "history": {
-            const s = session;
-            if (s) post({k: "history", origin: s.origin, log: s.log, end: s.tick});
-            break;
-        }
-        case "replay":
-            running = false;
-            clearTimeout(timer);
-            then(async () => {
-                session = null;
-                const t0 = performance.now();
-                const {source} = await boot(m.realm, m.root);
-                let s: LabSession;
-                try {
-                    s = await LabSession.start(source, m.origin);
-                } catch (e) {
-                    if (!(e instanceof StartRefused)) throw e;
-                    post({k: "error", message: e.message});
-                    return;
-                }
-                memoryOwed = true;
-                const bootMs = Math.round(performance.now() - t0);
-                const t1 = performance.now();
-                let ticks = 0;
-                const said = () =>
-                    post({
-                        k: "replaying",
-                        tick: s.bot.tick,
-                        to: m.to,
-                        bootMs,
-                        ms: Math.round(performance.now() - t1),
-                        ticks,
-                    });
-                said();
-                s.follow(m.log);
-                await s.catchUp(m.to, m.end, () => {
-                    ticks++;
-                    if (performance.now() - lastPost >= PROGRESS_MS) {
-                        lastPost = performance.now();
-                        said();
-                    }
-                });
-                said();
-                session = s;
-                const {fatigue, openpkPoints} = s.world.flags;
-                post({k: "started", quests: s.quests(), traits: {fatigue, openpkPoints}});
-                schedule();
-                await snapshot();
-            });
-            break;
-        case "cut":
-            session?.follow([]);
-            break;
         case "forget":
-            session?.input({k: "forget", kind: m.kind});
+            session?.input({k: "forget", name: shown, kind: m.kind});
             madeWhilePaused();
             break;
         case "step":

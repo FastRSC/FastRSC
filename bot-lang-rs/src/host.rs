@@ -4,7 +4,7 @@
 
 use crate::api::{Command, CompareOp, Name};
 use crate::program::ArithOp;
-use crate::value::{Cx, Value};
+use crate::value::{Cx, Site, Value};
 
 /// A fact a test read, as the script asked it: of the bot (`on` None) or of a handle, with its arguments (None for a
 /// property), and the arithmetic the test did on its number: `bot.level("Hits") * 2`.
@@ -159,21 +159,8 @@ pub trait Host {
     /// run depends on the tick.
     fn ticks_compared(&mut self) {}
 
-    /// The user's shared memory for the tick (`memory.world`, `memory.user`): asked once, as the tick first reads
-    /// either. Each bot of a user on a world runs after another, so the world's is changed by one at a time.
-    fn shared(&mut self) -> crate::mem::Shared {
-        crate::mem::Shared::default()
-    }
-
-    /// Another bot's memory (`memory.of(name)`): one of the user's on this world, as its last world tick left it, so
-    /// that what each reads does not hang on the order they run in. None for none.
-    fn peer_memory(&mut self, name: &str) -> Option<std::rc::Rc<crate::mem::BotImage>> {
-        let _ = name;
-        None
-    }
-
-    /// The run read memory another bot may change (`memory.world`, `memory.user`, `memory.of`): what a watch cannot
-    /// tell the change of, so the next tick runs.
+    /// The run read memory another bot may change (`bot.worldMemory`, `bot.userMemory`, `bot.botMemory`): what a
+    /// watch cannot tell the change of, so the next tick runs.
     fn read_shared(&mut self) {}
 
     /// The script asked `bot.cpu.remaining(n)`, the runtime's own to answer: the tick had taken `used` units of its
@@ -182,4 +169,35 @@ pub trait Host {
     fn remaining(&mut self, n: f64, used: u32, answer: bool) {
         let _ = (n, used, answer);
     }
+
+    /// The code the next answer is asked from: each fact's and command's call, and a test of facts as it begins.
+    /// Told in a traced run alone (`Machine::tick_within`'s `trace`), for a host that notes where a run read what.
+    fn asked(&mut self, at: Site) {
+        let _ = at;
+    }
+
+    /// What the fact just answered (`bot`, `member`, or `compare` where it tested) was read from, each input a key and
+    /// its version, added to `out`, for the run's asks to keep with its answer (asks.rs); `kept` false where they
+    /// keep none of it, so that a watch takes its inputs as no question's it may ask again. Told after each such
+    /// answer that did not fault: a watched host's (watch.rs `Watched`); none of another's.
+    fn took(&mut self, kept: bool, out: &mut Vec<(u64, u64)>) {
+        let _ = (kept, out);
+    }
+
+    /// A fact answered again from the run's asks, no call made (asks.rs): `inputs` what its first answer was read
+    /// from, as `took` gave them, for a watch to note as it would the answer's.
+    fn again(&mut self, cx: &mut Cx<Self::Packet>, again: Again<'_, Self::Packet>, inputs: &[(u64, u64)]) {
+        let _ = (cx, again, inputs);
+    }
+}
+
+/// A fact answered again from the run's asks (`Host::again`): of the bot (`on` None) or a handle, and its answer;
+/// a compare's with its test.
+pub struct Again<'a, P> {
+    pub on: Option<(u8, u64)>,
+    pub name: Name,
+    pub answer: &'a Value<P>,
+    /// Its arguments, as the call would have been given them.
+    pub args: Option<&'a [Value<P>]>,
+    pub compare: Option<(CompareOp, f64)>,
 }

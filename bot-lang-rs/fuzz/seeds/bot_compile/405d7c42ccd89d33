@@ -1,4 +1,0 @@
-import {lowHP} from "@fastrsc/library";
-export function onTick(): Action {
-    if (lowHP()) return idle();
-}

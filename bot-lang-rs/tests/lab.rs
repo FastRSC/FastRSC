@@ -2,7 +2,7 @@
 //! function, a script's variables kept by name over an edit, the read that made a tick run again, in words, and a
 //! value and a tick's commands as the lab shows them.
 
-use bot_lang::api::{ANSWER_ITEM, BUDGET, Command, CompareOp, Name, command_cost, host_cost};
+use bot_lang::api::{ANSWER_ITEM, BUDGET, Command, CompareOp, Name, again_cost, command_cost, host_cost};
 use bot_lang::{Bot, Changed, Cx, Host, Inputs, Machine, Made, Program, Value, Watch, Watched};
 
 /// A host of a bot at `x` holding `items` things, each a handle of kind 1; `x` costs `charge` units beyond its cost.
@@ -138,8 +138,13 @@ export function onTick(): Action {
     let (work, host_work, by) = seen.pop().expect("a tick");
     assert_eq!(
         host_work,
-        host_cost(Name::Inventory) + 7 * ANSWER_ITEM + 2 * (host_cost(Name::X) + 40) + command_cost(Command::Walk),
-        "the host's answers: their costs, a list's items, and what they charged",
+        host_cost(Name::Inventory)
+            + 7 * ANSWER_ITEM
+            + host_cost(Name::X)
+            + 40
+            + again_cost(Name::X)
+            + command_cost(Command::Walk),
+        "the host's answers: their costs, a list's items, and what they charged; bot.x asked again, its repeat price",
     );
     assert!(work > host_work);
     // Each function's own work, in the order each first spent some; together, the tick's.

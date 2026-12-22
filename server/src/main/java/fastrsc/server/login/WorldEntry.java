@@ -52,7 +52,12 @@ public final class WorldEntry {
 
     /** {@code ActionSender.sendWorldInfo} (ActionSender.java:1871-1879): the index, the plane geometry, the player's floor. */
     public void sendWorldInfo(Player p) {
-        p.send(new Outbound.WorldInfo(p.index, 2304, 1776, p.y / 944, 944));
+        p.send(worldInfo(p));
+    }
+
+    /** {@link #sendWorldInfo}'s packet. */
+    public Outbound.WorldInfo worldInfo(Player p) {
+        return new Outbound.WorldInfo(p.index, 2304, 1776, p.y / 944, 944);
     }
 
     /**
@@ -149,7 +154,11 @@ public final class WorldEntry {
             p.send(new Outbound.OpenPkPoints(p.openPkPoints));
         }
         view.startUpdates();
-        view.sendUpdatePackets(p);
+        // A hosted bot's view begins at the end of the tick it joins, as its engine's does, not part-way through it:
+        // a deliberate deviation (design §2, D-hosted-engine).
+        if (!p.hosted) {
+            view.sendUpdatePackets(p);
+        }
         // getElixir is 0 with no elixir running, so the timer goes out whenever the world has elixirs.
         if (config.custom().wantExperienceElixirs()) {
             throw new fastrsc.server.Unreachable("want_experience_elixirs is refused at a live boot (UnsupportedSettings)");

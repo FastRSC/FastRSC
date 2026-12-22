@@ -48,8 +48,20 @@ final class JvmMemory implements FeedRecorder.Memory {
                 listeners.add(l);
             }
         }
-        this.counted = (cycles.isEmpty() ? pauses : cycles).toArray(GarbageCollectorMXBean[]::new);
-        this.paused = pauses.toArray(GarbageCollectorMXBean[]::new);
+        this.counted = array(cycles.isEmpty() ? pauses : cycles);
+        this.paused = array(pauses);
+    }
+
+    /**
+     * {@code beans} as an array, made by hand: the WebAssembly world's class library throws ClassCastException on {@code
+     * toArray(GarbageCollectorMXBean[]::new)} (:sandbox's classlib, whose bean type stands in for the JDK's).
+     */
+    private static GarbageCollectorMXBean[] array(List<GarbageCollectorMXBean> beans) {
+        GarbageCollectorMXBean[] out = new GarbageCollectorMXBean[beans.size()];
+        for (int i = 0; i < out.length; i++) {
+            out[i] = beans.get(i);
+        }
+        return out;
     }
 
     /** The JVM's reader, made and registered with the collectors by its first user; each {@link #release}s it once. */

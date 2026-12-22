@@ -1,4 +1,4 @@
-version 3
+version 6
 Array.[Symbol.iterator]	[Symbol.iterator](): IterableIterator<T>;
 Array.[]	[n: number]: T;
 Array.at	at(index: number): T | undefined;
@@ -9,6 +9,7 @@ Array.pop	pop(): T | undefined;
 Array.push	push(...items: T[]): number;
 Array.shift	shift(): T | undefined;
 Array.unshift	unshift(...items: T[]): number;
+Bot.acceptTrade	acceptTrade(): Action;
 Bot.answer	answer(option: number | string): Action;
 Bot.answerSleep	answerSleep(): Action;
 Bot.attack	attack(npc: Npc): Action;
@@ -16,6 +17,7 @@ Bot.bankOpen	readonly bankOpen: boolean;
 Bot.banked	banked(items: Items): number;
 Bot.batching	readonly batching: boolean;
 Bot.blocked	blocked(x: number, y: number): boolean;
+Bot.botMemory	botMemory(name: string): Memory | undefined;
 Bot.buy	buy(item: ItemDef): Action;
 Bot.cast	cast(spell: SpellDef, on?: Npc | Player | InventoryItem | GroundItem | Scenery): Action;
 Bot.closeBank	closeBank(): Action;
@@ -26,11 +28,13 @@ Bot.combatStyle	readonly combatStyle: CombatStyle;
 Bot.count	count(items: Items, options?: { worn?: boolean; }): number;
 Bot.cpu	readonly cpu: { remaining(n: number): boolean; used(): number; };
 Bot.deaths	readonly deaths: number;
+Bot.declineTrade	declineTrade(): Action;
 Bot.deposit	deposit(item: ItemDef, amount: number): Action;
 Bot.depositWorn	depositWorn(item?: InventoryItem): Action;
 Bot.drop	drop(item: InventoryItem): Action;
 Bot.equip	equip(item: InventoryItem): Action;
 Bot.equipFromBank	equipFromBank(item: ItemDef): Action;
+Bot.equipmentStat	equipmentStat(stat: EquipmentStat): number;
 Bot.fatigue	readonly fatigue: number;
 Bot.freeSlots	readonly freeSlots: number;
 Bot.groundItems	groundItems<D extends ItemDef = ItemDef>(items?: OneOrMany<D>): readonly GroundItem<D>[];
@@ -44,10 +48,11 @@ Bot.interact	interact<T extends Scenery | Wall | Npc>(target: T, command?: Comma
 Bot.inventory	readonly inventory: readonly InventoryItem[];
 Bot.item	item<D extends ItemDef>(items: OneOrMany<D>, options?: { worn?: boolean; }): InventoryItem<D> | undefined;
 Bot.itemCommand	itemCommand<T extends InventoryItem>(item: T, command?: CommandOf<T["def"]>): Action;
+Bot.kills	readonly kills: number;
 Bot.level	level(skill: Skill): number;
 Bot.logout	logout(): Action;
 Bot.maxLevel	maxLevel(skill: Skill): number;
-Bot.memory	readonly memory: BotMemory;
+Bot.memory	readonly memory: Memory;
 Bot.menu	readonly menu: readonly string[];
 Bot.messages	readonly messages: readonly string[];
 Bot.movedAt	readonly movedAt: Tick;
@@ -61,6 +66,7 @@ Bot.npc	npc(index: number): Npc | undefined;
 Bot.npcs	npcs<D extends NpcDef = NpcDef>(defs?: OneOrMany<D>): readonly Npc<D>[];
 Bot.npcs	npcs(indices: readonly number[]): readonly Npc[];
 Bot.npcsAt	npcsAt<D extends NpcDef = NpcDef>(x: number, y: number, defs?: OneOrMany<D>): readonly Npc<D>[];
+Bot.offer	offer(item: ItemDef, amount: number): Action;
 Bot.opponent	readonly opponent: Npc | undefined;
 Bot.player	player(name: string): Player | undefined;
 Bot.playerOpponent	readonly playerOpponent: Player | undefined;
@@ -70,6 +76,10 @@ Bot.playersAt	playersAt(x: number, y: number): readonly Player[];
 Bot.prayer	prayer(prayer: PrayerDef): boolean;
 Bot.prayerOff	prayerOff(prayer: PrayerDef): Action;
 Bot.prayerOn	prayerOn(prayer: PrayerDef): Action;
+Bot.privateMessage	privateMessage(name: string, text: string): Action;
+Bot.privateMessages	readonly privateMessages: readonly PrivateMessage[];
+Bot.questPoints	readonly questPoints: number;
+Bot.questStage	questStage(quest: QuestName): number;
 Bot.reachable	reachable(x: number, y: number): boolean;
 Bot.realm	readonly realm: Realm;
 Bot.route	route(x: number, y: number): RouteStep | undefined;
@@ -87,8 +97,12 @@ Bot.stop	stop(why: string): Command;
 Bot.take	take(item: GroundItem): Action;
 Bot.talkTo	talkTo(npc: Npc): Action;
 Bot.tickMs	readonly tickMs: number;
+Bot.tradeRequests	readonly tradeRequests: readonly TradeRequest[];
+Bot.tradeWindow	readonly tradeWindow: TradeWindow | undefined;
+Bot.tradeWith	tradeWith(player: Player): Action;
 Bot.unequip	unequip(item: InventoryItem): Action;
 Bot.use	use(item: InventoryItem, on: InventoryItem | GroundItem | Scenery | Wall | Npc | Player): Action;
+Bot.userMemory	readonly userMemory: UserMemory;
 Bot.walk	walk(tiles: readonly Tile[]): Action;
 Bot.walk	walk(x: number, y: number): Action;
 Bot.walking	readonly walking: boolean;
@@ -96,16 +110,11 @@ Bot.walls	walls<D extends WallDef = WallDef>(defs?: OneOrMany<D>): readonly Wall
 Bot.wallsAt	wallsAt<D extends WallDef = WallDef>(x: number, y: number, defs?: OneOrMany<D>): readonly Wall<D>[];
 Bot.wearing	wearing(items: Items): boolean;
 Bot.withdraw	withdraw(item: ItemDef, amount: number): Action;
+Bot.worldMemory	readonly worldMemory: Memory;
 Bot.worn	readonly worn: readonly InventoryItem[];
 Bot.x	readonly x: number;
+Bot.xp	xp(skill: Skill): number;
 Bot.y	readonly y: number;
-BotMemory.clear	clear(): void;
-BotMemory.delete	delete(key: string): boolean;
-BotMemory.get	get<T extends Storable = Storable>(key: string): T | undefined;
-BotMemory.has	has(key: string): boolean;
-BotMemory.keys	keys(prefix?: string): readonly string[];
-BotMemory.set	set(key: string, value: Storable): this;
-BotMemory.size	readonly size: number;
 Command.command	readonly command: string;
 Defs.byId	byId(id: number): D | undefined;
 Defs.byName	byName(name: N): D;
@@ -138,7 +147,7 @@ IteratorResult.value	value: T;
 LabFields.bank	readonly bank?: readonly { readonly item: ItemDef; readonly amount: number; }[];
 LabFields.cache	readonly cache?: { readonly [key: string]: number | string | boolean; };
 LabFields.inventory	readonly inventory?: readonly { readonly item: ItemDef; readonly amount: number; readonly worn?: boolean; }[];
-LabFields.quests	readonly quests?: { readonly [quest: string]: number; };
+LabFields.quests	readonly quests?: "done" | QuestStages;
 LabFields.start	readonly start?: { readonly x: number; readonly y: number; };
 LabFields.stats	readonly stats?: { readonly [S in Skill]?: number; };
 LabStart.kimchi	readonly kimchi?: LabFields;
@@ -157,13 +166,7 @@ Math.max	max(...values: number[]): number;
 Math.min	min(...values: number[]): number;
 Math.round	round(x: number): number;
 Math.sqrt	sqrt(x: number): number;
-Memory.of	of(name: string): PeerMemory | undefined;
-Memory.user	readonly user: UserMemory;
-Memory.world	readonly world: WorldMemory;
-MemoryReads.get	get<T extends Storable = Storable>(key: string): T | undefined;
-MemoryReads.has	has(key: string): boolean;
-MemoryReads.keys	keys(prefix?: string): readonly string[];
-MemoryReads.size	readonly size: number;
+Memory.[]	[key: string]: any;
 MemoryRequest.done	readonly done: boolean;
 MemoryRequest.ok	readonly ok: boolean | undefined;
 MemoryRequest.value	readonly value: T | undefined;
@@ -184,6 +187,11 @@ NpcDef.id	readonly id: number;
 NpcDef.maxHit	readonly maxHit: number;
 NpcDef.name	readonly name: string;
 NpcDef.strength	readonly strength: number;
+Object	Object: ObjectConstructor
+ObjectConstructor.assign	assign<T extends object>(o: T, ...from: (object | null | undefined)[]): T;
+ObjectConstructor.entries	entries<T>(o: { readonly [field: string]: T; }): [ string, T ][];
+ObjectConstructor.keys	keys(o: object): string[];
+ObjectConstructor.values	values<T>(o: { readonly [field: string]: T; }): T[];
 Player.combatLevel	readonly combatLevel: number;
 Player.name	readonly name: string;
 PrayerDef	PrayerDef: Defs<PrayerDef, PrayerName>
@@ -191,6 +199,8 @@ PrayerDef.[defKind]	readonly [defKind]: "prayer";
 PrayerDef.id	readonly id: number;
 PrayerDef.level	readonly level: number;
 PrayerDef.name	readonly name: string;
+PrivateMessage.name	readonly name: string;
+PrivateMessage.text	readonly text: string;
 Promise	Promise: PromiseConstructor
 Promise.then	then<R>(done: (value: T) => R | PromiseLike<R>): Promise<R>;
 PromiseLike.then	then<R>(done: (value: T) => R | PromiseLike<R>): PromiseLike<R>;
@@ -294,15 +304,29 @@ Tick.isAfter	isAfter(t: Tick): boolean;
 Tick.isBefore	isBefore(t: Tick): boolean;
 Tile.x	readonly x: number;
 Tile.y	readonly y: number;
+TradeItem.amount	readonly amount: number;
+TradeItem.def	readonly def: D;
+TradeRequest.askedAt	readonly askedAt: Tick | undefined;
+TradeRequest.name	readonly name: string;
+TradeWindow.accepted	readonly accepted: boolean;
+TradeWindow.name	readonly name: string;
+TradeWindow.ours	readonly ours: readonly TradeItem[];
+TradeWindow.screen	readonly screen: "offer" | "confirm" | "";
+TradeWindow.theirs	readonly theirs: readonly TradeItem[];
+TradeWindow.theyAccepted	readonly theyAccepted: boolean;
 UserMemory.clear	clear(): MemoryRequest<boolean>;
 UserMemory.compareAndSet	compareAndSet(key: string, expected: Storable, value: Storable): MemoryRequest<boolean>;
 UserMemory.delete	delete(key: string): MemoryRequest<boolean>;
+UserMemory.get	get<T extends Storable = Storable>(key: string): T | undefined;
 UserMemory.getAndAdd	getAndAdd(key: string, n: number): MemoryRequest<number>;
 UserMemory.getAndIncrement	getAndIncrement(key: string): MemoryRequest<number>;
 UserMemory.getAndSet	getAndSet<T extends Storable = Storable>(key: string, value: Storable): MemoryRequest<T | undefined>;
+UserMemory.has	has(key: string): boolean;
 UserMemory.incrementAndGet	incrementAndGet(key: string): MemoryRequest<number>;
+UserMemory.keys	keys(): readonly string[];
 UserMemory.set	set(key: string, value: Storable): MemoryRequest<boolean>;
 UserMemory.setIfAbsent	setIfAbsent(key: string, value: Storable): MemoryRequest<boolean>;
+UserMemory.size	readonly size: number;
 WARNING	WARNING: DoneType
 Wall.def	readonly def: D;
 WallDef	WallDef: Defs<WallDef, WallName>
@@ -310,15 +334,6 @@ WallDef.[defKind]	readonly [defKind]: "wall";
 WallDef.commands	readonly commands: readonly C[];
 WallDef.id	readonly id: number;
 WallDef.name	readonly name: string;
-WorldMemory.clear	clear(): void;
-WorldMemory.compareAndSet	compareAndSet(key: string, expected: Storable, value: Storable): boolean;
-WorldMemory.delete	delete(key: string): boolean;
-WorldMemory.getAndAdd	getAndAdd(key: string, n: number): number;
-WorldMemory.getAndIncrement	getAndIncrement(key: string): number;
-WorldMemory.getAndSet	getAndSet<T extends Storable = Storable>(key: string, value: Storable): T | undefined;
-WorldMemory.incrementAndGet	incrementAndGet(key: string): number;
-WorldMemory.set	set(key: string, value: Storable): this;
-WorldMemory.setIfAbsent	setIfAbsent(key: string, value: Storable): boolean;
 bot	bot: Bot
 defKind	defKind: unique symbol
 done	declare function done(note?: string): null;
@@ -328,7 +343,6 @@ idle	declare function idle(): Command;
 interface Array	interface Array<T> { }
 interface Boolean	interface Boolean { }
 interface Bot	interface Bot { }
-interface BotMemory	interface BotMemory { }
 interface CallableFunction	interface CallableFunction extends Function { }
 interface Command	interface Command { }
 interface Defs	interface Defs<D, N extends string> { }
@@ -348,15 +362,16 @@ interface Map	interface Map<K, V> extends ReadonlyMap<K, V> { }
 interface MapConstructor	interface MapConstructor { }
 interface Math	interface Math { }
 interface Memory	interface Memory { }
-interface MemoryReads	interface MemoryReads { }
 interface MemoryRequest	interface MemoryRequest<T = unknown> { }
 interface NewableFunction	interface NewableFunction extends Function { }
 interface Npc	interface Npc<D extends NpcDef = NpcDef> extends Seen { }
 interface NpcDef	interface NpcDef<C extends string = string> { }
 interface Number	interface Number { }
 interface Object	interface Object { }
+interface ObjectConstructor	interface ObjectConstructor { }
 interface Player	interface Player extends Seen { }
 interface PrayerDef	interface PrayerDef { }
+interface PrivateMessage	interface PrivateMessage { }
 interface Promise	interface Promise<T> { }
 interface PromiseConstructor	interface PromiseConstructor { }
 interface PromiseLike	interface PromiseLike<T> { }
@@ -389,10 +404,12 @@ interface SymbolConstructor	interface SymbolConstructor { }
 interface TemplateStringsArray	interface TemplateStringsArray extends ReadonlyArray<string> { }
 interface Tick	interface Tick { }
 interface Tile	interface Tile { }
-interface UserMemory	interface UserMemory extends MemoryReads { }
+interface TradeItem	interface TradeItem<D extends ItemDef = ItemDef> { }
+interface TradeRequest	interface TradeRequest { }
+interface TradeWindow	interface TradeWindow { }
+interface UserMemory	interface UserMemory { }
 interface Wall	interface Wall<D extends WallDef = WallDef> extends Seen { }
 interface WallDef	interface WallDef<C extends string = string> { }
-interface WorldMemory	interface WorldMemory extends MemoryReads { }
 library.bagFromBank	(): Action
 library.bankDeposit	(items: Items): Action
 library.bankWithdraw	(n: number, items: Items): Action
@@ -417,19 +434,20 @@ library.toldToMove	(): boolean
 library.walkNear	(npcs: NpcDefs, x: number, y: number): Action
 library.walkTo	(x: number, y: number): Action
 list	declare function list<D extends Def>(defs: OneOrMany<D>): readonly D[];
-memory	memory: Memory
 type Action	type Action = Command | readonly Action[] | null;
 type CombatStyle	type CombatStyle = "Controlled" | "Aggressive" | "Accurate" | "Defensive";
 type CommandOf	type CommandOf<D> = D extends { readonly commands: readonly (infer C)[]; } ? C : never;
 type Def	type Def = ItemDef | NpcDef | SceneryDef | WallDef | PrayerDef | SpellDef;
+type EquipmentStat	type EquipmentStat = "Armour" | "WeaponAim" | "WeaponPower" | "Magic" | "Prayer";
 type Items	type Items = OneOrMany<ItemDef>;
 type NpcDefs	type NpcDefs = OneOrMany<NpcDef>;
 type OneOrMany	type OneOrMany<D extends Def> = D | readonly D[];
-type PeerMemory	type PeerMemory = MemoryReads;
+type QuestStage	type QuestStage = number;
+type QuestStages	type QuestStages = { readonly all?: "done"; } & { readonly [Q in keyof QuestNames]?: QuestStage; };
 type Realm	type Realm = "radium" | "kimchi";
 type RouteStep	type RouteStep = RouteWalk | RouteNpcBlocking | RouteInteract | RouteTalk | RouteUse | RouteEquip | RouteUnequip | RouteAnswer | RouteCast | RouteItemCommand | RouteWait;
 type RouteWait	type RouteWait = RouteStepOf<"wait">;
 type SceneryDefs	type SceneryDefs = OneOrMany<SceneryDef>;
 type Skill	type Skill = keyof Skills & string;
-type Storable	type Storable = undefined | null | boolean | number | string | Def | readonly Storable[] | ReadonlySet<Storable> | ReadonlyMap<Storable, Storable>;
+type Storable	type Storable = undefined | null | boolean | number | string | Def | readonly Storable[] | ReadonlySet<Storable> | ReadonlyMap<Storable, Storable> | { readonly [key: string]: Storable; };
 type WallDefs	type WallDefs = OneOrMany<WallDef>;

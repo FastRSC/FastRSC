@@ -383,20 +383,10 @@ run() {
   [ -z "$fresh" ] || gradle+=(-Pchecks.fresh=true)
   [ -z "$budget" ] || gradle+=("-Pchecks.budget=$budget" "-Pchecks.margin=$MARGIN")
   [ -z "$installer" ] || [ ${#leave[@]} -eq 0 ] || die "--installer runs no Gradle"
-  # The bot's folder (hbj/: its projects, and the OpenRSC checkout the map renderer's tests read) only to a run of a task
-  # of theirs, or of every project's; a task left out of a run without it is not named.
-  local top k
-  top=$(git rev-parse --show-toplevel)
-  if [ -z "$installer" ] && ! python3 -I "$here/checks.py" needs "$top" hbj "${gradle[@]}" &&
-    ! python3 -I "$here/checks.py" needs "$top" rsc-map-renderer "${gradle[@]}"; then
-    SEND_EXCLUDE=(hbj)
-    echo "$TOOL: the run needs nothing of hbj/: the tree goes without it" >&2
-    for ((k = 1; k < ${#leave[@]}; k += 2)); do
-      python3 -I "$here/checks.py" needs "$top" hbj "${leave[k]}" || gradle+=(-x "${leave[k]}")
-    done
-  else
-    gradle+=("${leave[@]}")
-  fi
+  # The whole tree, hbj/ among it, whatever the run names: without it the build has no `bot` version catalog, whose
+  # accessors are in the classloader every plugin's descends from, and every task with a plugin's action would miss
+  # main's cache (docs/checks.md §1).
+  gradle+=(${leave[@]+"${leave[@]}"})
   # The tree's own deal (its tools/checks/shard.init.gradle), ahead of the workflow's copy: dealing all the work to
   # one shard (-Pchecks.shards=1, which only the workflow's copy reads), that copy leaves every task to the tree's.
   if [ -z "$installer" ] && git cat-file -e "${commit:-HEAD}:tools/checks/shard.init.gradle" 2> /dev/null; then
@@ -419,7 +409,7 @@ run() {
   # GitHub's copy of the workflow: whether it lays a change over its base (send_delta), and takes a shard's timeout.
   local published
   published=$(gh api "repos/$REPO/contents/.github/workflows/$WF" --jq .content 2> /dev/null | base64 -d 2> /dev/null || true)
-  if grep -q 'delta/BASE' <<< "$published"; then
+  if grep -q -E 'delta/BASE|tools/checks/open-tree' <<< "$published"; then
     SEND_ZSTD=1
     SEND_DELTA=1
   fi
@@ -457,7 +447,11 @@ run() {
   [ "$watch" = 1 ] || return 0
   local guard=''
   if [ -n "$cancel_at" ]; then
-    ( sleep $((cancel_at - $(date +%s))) 2> /dev/null || true
+    # Its sleep is killed with it: a sleep left behind keeps the caller's output open until it ends.
+    ( sleep $((cancel_at - $(date +%s))) < /dev/null > /dev/null 2>&1 &
+      s=$!
+      trap 'kill "$s" 2> /dev/null; exit 0' TERM
+      wait "$s" || exit 0
       echo "$TOOL: run $run outlasted the quick check's wait (tools/checks/quick.tsv): cancelling it" >&2
       gh run cancel "$run" -R "$REPO" > /dev/null 2>&1 || true ) &
     guard=$!
@@ -501,7 +495,10 @@ quick() {
     esac
   done
   [ "$named" = 1 ] || [ -n "$failed" ] || passed=(--auto "${passed[@]}")
-  while read -r a; do passed+=(--leave "$a"); done < <(quick_setting leave)
+  # Before the arguments: after a `--` in them, an option of gh-check's would reach Gradle.
+  local leaves=()
+  while read -r a; do leaves+=(--leave "$a"); done < <(quick_setting leave)
+  passed=("${leaves[@]}" "${passed[@]}")
   echo "$TOOL: the quick check: up to $most shard(s), a budget of ${budget}s from each runner's start" >&2
   local before after
   before=$(cat "$(last_file)" 2> /dev/null || true)

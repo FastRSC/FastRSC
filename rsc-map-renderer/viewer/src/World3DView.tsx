@@ -4742,18 +4742,67 @@ void main() {
             entDepth: number | null;
             objDepth: number | null;
         }
-        const resolveLayers = (clientX: number, clientY: number, stableTile = false): Layers | null => {
-            const manifest = stateRef.current.manifest;
-            if (!manifest) return null;
-            const W = manifest.botXTiles * 128;
+        // How far along the view a point of the world is, from the camera.
+        const viewDepthOf = () => {
             const camPos = camera.position;
             const viewDir = new THREE.Vector3(
                 -Math.cos(pitch) * Math.sin(yaw),
                 -Math.sin(pitch),
                 -Math.cos(pitch) * Math.cos(yaw),
             );
-            const depthOf = (wx: number, wy: number, wz: number) =>
+            return (wx: number, wy: number, wz: number) =>
                 (wx - camPos.x) * viewDir.x + (wy - camPos.y) * viewDir.y + (wz - camPos.z) * viewDir.z;
+        };
+        // Where an entity can be hovered on the canvas, in its pixels: the ellipse about (sx, cy) of half-axes halfW and
+        // ry, its feet at sy; null where the free camera does not draw it. W is the world's width in engine units.
+        const entityBox = (e: Entity3D, W: number, depthOf: ReturnType<typeof viewDepthOf>) => {
+            const r = canvasRect;
+            const wx = W - (e.x * 128 + 64);
+            const wyFeet = heightAt(e.x, e.z);
+            const wz = e.z * 128 + 64;
+            const feetDepth = depthOf(wx, wyFeet, wz);
+            // Through the free camera, what is drawn is what can be hovered.
+            if (camera === persp && (feetDepth < FREE_NEAR || !spritesDrawnAt(e.x, e.z))) return null;
+            // A pixel's worth of engine units at the feet.
+            const pxPerUnit =
+                camera === persp
+                    ? ((r.height / 2) * persp.projectionMatrix.elements[5]) / feetDepth
+                    : r.width / (ortho.right - ortho.left);
+            const feet = new THREE.Vector3(wx, wyFeet, wz).project(camera);
+            const dims = e.kind === "npc" && e.npcId != null ? npcSprites.dims(e.npcId) : null;
+            const wUnits = dims ? Math.max(56, dims.w) : 90;
+            const hUnits = dims ? Math.max(70, dims.h) : 230;
+            const fighting = e.dir === 8 || e.dir === 9;
+            const shift = e.dir === 8 ? -30 : e.dir === 9 ? 30 : 0;
+            const halfW = (wUnits / 2 + (fighting ? 15 : 0)) * pxPerUnit;
+            const height = hUnits * pxPerUnit;
+            const sx = ((feet.x + 1) / 2) * r.width + shift * pxPerUnit;
+            const sy = ((1 - feet.y) / 2) * r.height;
+            const plateH = dims ? dims.h : e.appearance ? 220 : 130;
+            // The box reaches up to the nameplate, drawn 12 px above the sprite, so head and plate leave no gap.
+            const top = Math.min(sy - height, sy - plateH * pxPerUnit - 12);
+            const bottom = sy + 10;
+            return {sx, sy, cy: (top + bottom) / 2, halfW, ry: (bottom - top) / 2, height, hUnits, wx, wyFeet, wz};
+        };
+        // Each entity's box on the page, its middle and half-axes, where the view resolves it when nothing nearer covers it:
+        // for page-driving tests, which find what is drawn without a pick at every pixel.
+        window.__w3dFigures = () => {
+            const manifest = stateRef.current.manifest;
+            const r = canvasRect;
+            if (!manifest || !r.width || !r.height) return [];
+            const depthOf = viewDepthOf();
+            const out: {key: string; x: number; y: number; rx: number; ry: number}[] = [];
+            for (const e of entityLayer.current()) {
+                const b = entityBox(e, manifest.botXTiles * 128, depthOf);
+                if (b) out.push({key: e.key, x: r.left + b.sx, y: r.top + b.cy, rx: b.halfW, ry: b.ry});
+            }
+            return out;
+        };
+        const resolveLayers = (clientX: number, clientY: number, stableTile = false): Layers | null => {
+            const manifest = stateRef.current.manifest;
+            if (!manifest) return null;
+            const W = manifest.botXTiles * 128;
+            const depthOf = viewDepthOf();
             let bestBot: Entity3D | null = null;
             let bestBotDepth = Infinity;
             let bestEnt: Entity3D | null = null;
@@ -4763,42 +4812,15 @@ void main() {
                 if (r.width && r.height) {
                     const px = clientX - r.left;
                     const py = clientY - r.top;
-                    // A pixel's worth of engine units, at a point `depth` along the view in perspective.
-                    const pxPerUnitAt =
-                        camera === persp
-                            ? (depth: number) => ((r.height / 2) * persp.projectionMatrix.elements[5]) / depth
-                            : () => r.width / (ortho.right - ortho.left);
                     for (const e of entityLayer.current()) {
-                        const wx = W - (e.x * 128 + 64);
-                        const wyFeet = heightAt(e.x, e.z);
-                        const wz = e.z * 128 + 64;
-                        const feetDepth = depthOf(wx, wyFeet, wz);
-                        // Through the free camera, what is drawn is what can be hovered.
-                        if (camera === persp && (feetDepth < FREE_NEAR || !spritesDrawnAt(e.x, e.z))) continue;
-                        const pxPerUnit = pxPerUnitAt(feetDepth);
-                        const feet = new THREE.Vector3(wx, wyFeet, wz).project(camera);
-                        const dims = e.kind === "npc" && e.npcId != null ? npcSprites.dims(e.npcId) : null;
-                        const wUnits = dims ? Math.max(56, dims.w) : 90;
-                        const hUnits = dims ? Math.max(70, dims.h) : 230;
-                        const fighting = e.dir === 8 || e.dir === 9;
-                        const shift = e.dir === 8 ? -30 : e.dir === 9 ? 30 : 0;
-                        const halfW = (wUnits / 2 + (fighting ? 15 : 0)) * pxPerUnit;
-                        const height = hUnits * pxPerUnit;
-                        const sx = ((feet.x + 1) / 2) * r.width + shift * pxPerUnit;
-                        const sy = ((1 - feet.y) / 2) * r.height;
-                        const plateH = dims ? dims.h : e.appearance ? 220 : 130;
-                        // The box reaches up to the nameplate, drawn 12 px above the sprite, so head and plate leave no
-                        // gap.
-                        const top = Math.min(sy - height, sy - plateH * pxPerUnit - 12);
-                        const bottom = sy + 10;
-                        const cy = (top + bottom) / 2;
-                        const ry = (bottom - top) / 2;
-                        const nx = (px - sx) / halfW;
-                        const ny = (py - cy) / ry;
+                        const b = entityBox(e, W, depthOf);
+                        if (!b) continue;
+                        const nx = (px - b.sx) / b.halfW;
+                        const ny = (py - b.cy) / b.ry;
                         if (nx * nx + ny * ny > 1) continue;
                         // Depth at the cursor's height up the upright billboard.
-                        const frac = Math.max(0, Math.min(1, (sy - py) / height));
-                        const depth = depthOf(wx, wyFeet + frac * hUnits, wz);
+                        const frac = Math.max(0, Math.min(1, (b.sy - py) / b.height));
+                        const depth = depthOf(b.wx, b.wyFeet + frac * b.hUnits, b.wz);
                         if (e.kind === "bot") {
                             if (depth < bestBotDepth) {
                                 bestBotDepth = depth;

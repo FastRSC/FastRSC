@@ -17,6 +17,9 @@ dependencies {
         exclude(group = "org.springframework.boot", module = "spring-boot-dependencies")
     }
     implementation(platform(libs.spring.boot.bom))
+    // The world's movement timer as its server reads its conf (RulerWorld's rules row).
+    implementation(project(":server"))
+    implementation(project(":world"))
 
     testImplementation(platform("org.junit:junit-bom:5.11.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")
@@ -56,9 +59,11 @@ fun labNav(realm: String, conf: String) = tasks.register<JavaExec>("labNav${real
     fastrsc.gradle.TestInputs.declare(this, "fastrsc.dataRoot") { withPathSensitivity(PathSensitivity.RELATIVE) }
     val root = fastrsc.gradle.TestInputs.path(project, "fastrsc.dataRoot")
     val out = layout.buildDirectory.dir("lab-nav/$realm")
-    inputs.files(walkerToolsFiles).withPropertyName("walkerTools").withPathSensitivity(PathSensitivity.RELATIVE)
+    // A file collection of its own: the provider reads no script's value, which the configuration cache cannot keep.
+    val toolsFiles: FileCollection = files(walkerToolsFiles)
+    inputs.files(toolsFiles).withPropertyName("walkerTools").withPathSensitivity(PathSensitivity.RELATIVE)
     argumentProviders.add(CommandLineArgumentProvider {
-        val tools = walkerToolsFiles.get().singleFile
+        val tools = toolsFiles.singleFile
         listOf(root?.path ?: "", conf, out.get().asFile.path) +
             (if (tools.resolve("table").isFile) listOf(tools.path) else listOf())
     })

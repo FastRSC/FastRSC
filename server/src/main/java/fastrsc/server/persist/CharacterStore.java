@@ -114,10 +114,18 @@ public interface CharacterStore extends AutoCloseable {
      * the cluster of linked characters the save belongs to (0 for none): when the group meets the database out of reach,
      * each cluster's members are written afterwards only with the rest of that cluster until it commits. {@code staffEdits}
      * are the staff edits made to the player not yet known stored ({@link StaffEditDone}); any store but one that keeps
-     * staff edits drops them.
+     * staff edits drops them. {@code hosted} is what of a hosted bot's memory changed since last written, null for none:
+     * a store that keeps it writes it in this save's transaction (docs/hosted-engine.md §10), and any other drops it:
+     * a deliberate deviation (design §2, D-hosted-engine).
      */
     record ToSave(CharacterRow row, boolean release, boolean periodic, int group, java.util.List<Handover> handovers, long joint,
-            java.util.List<StaffEditDone> staffEdits) {
+            java.util.List<StaffEditDone> staffEdits, HostedMemory.Saved hosted) {
+
+        /** A save that carries no hosted bot's memory. */
+        public ToSave(CharacterRow row, boolean release, boolean periodic, int group, java.util.List<Handover> handovers, long joint,
+                java.util.List<StaffEditDone> staffEdits) {
+            this(row, release, periodic, group, handovers, joint, staffEdits, null);
+        }
 
         /** A save that carries no staff edit. */
         public ToSave(CharacterRow row, boolean release, boolean periodic, int group, java.util.List<Handover> handovers, long joint) {
@@ -239,12 +247,43 @@ public interface CharacterStore extends AutoCloseable {
     }
 
     /**
+     * {@link #loadForLogin(String, byte[])} for a login whose token is a hosted bot's ({@code hosted}), which no other
+     * token opens, or any other kind, which no hosted bot's token opens.
+     * A deliberate deviation (design §2, D-hosted-engine).
+     */
+    @CheckResult
+    default CompletableFuture<Optional<ForLogin>> loadForLogin(String username, byte[] token, boolean hosted) {
+        return loadForLogin(username, token);
+    }
+
+    /**
+     * The memory of the hosted bot of the character {@code id} as kept, with its user's on world {@code world}
+     * (docs/hosted-engine.md §10): read once the character's claim holds, so it is of the save the character was read
+     * at. A store that keeps none has none. A deliberate deviation (design §2, D-hosted-engine).
+     */
+    @CheckResult
+    default CompletableFuture<HostedMemory.Loaded> hostedMemory(long id, int world) {
+        return CompletableFuture.completedFuture(new HostedMemory.Loaded(0, HostedMemory.Kept.EMPTY, HostedMemory.Kept.EMPTY,
+                HostedMemory.User.NONE));
+    }
+
+    /**
      * What a login token whose SHA-256 is {@code token} opens now, {@code NONE} once revoked or lapsed: a bot link's
      * session (docs/bot-transport.md §12.2). A store that keeps no tokens finds none.
      */
     @CheckResult
     default CompletableFuture<fastrsc.server.login.SessionTokens.Kind> tokenKind(byte[] token) {
         return CompletableFuture.completedFuture(fastrsc.server.login.SessionTokens.Kind.NONE);
+    }
+
+    /**
+     * Keeps {@code token} as a hosted bot's token for the character of the account named {@code username} here
+     * (docs/hosted-engine.md), open for {@code unusedMs} unused and {@code idleMs} past each use: false for no such
+     * account. A store that keeps no tokens keeps none. A deliberate deviation (design §2, D-hosted-engine).
+     */
+    @CheckResult
+    default CompletableFuture<Boolean> keepHostedToken(String username, String token, long unusedMs, long idleMs) {
+        return CompletableFuture.completedFuture(false);
     }
 
     /**

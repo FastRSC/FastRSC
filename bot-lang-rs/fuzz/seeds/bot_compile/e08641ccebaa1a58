@@ -1,6 +1,0 @@
-const food: Items = ItemId.TROUT;
-export function onTick(): Action {
-let n = 0;
-for (const f of list(food)) n += bot.count(f);
-return n == bot.count(food) && list([ItemId.TROUT, ItemId.COINS]).length == 2 ? done() : bot.x == 3 ? done() : done();
-}

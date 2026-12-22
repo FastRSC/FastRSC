@@ -61,9 +61,19 @@ class CrackerPartnerLeavesLiveTest {
             int index = live.of("partner", p -> p.index);
             // A logout waits ten seconds from the last fight (Player.java:832-833), which the world's start counts as.
             live.ticks(20);
-            puller.send(113, ByteBuffer.allocate(4).putShort((short) index).putShort((short) 0).array());
+            // The use and the logout sent while the game thread waits, so both are handled at the same tick, the puller's
+            // first by PID order: the cracker is taken, and the partner leaves before the pull's second wait ends,
+            // whatever the test thread's latency.
+            live.call(w -> {
+                try {
+                    puller.send(113, ByteBuffer.allocate(4).putShort((short) index).putShort((short) 0).array());
+                    partner.send(102);
+                } catch (java.io.IOException e) {
+                    throw new java.io.UncheckedIOException(e);
+                }
+                return null;
+            });
             ContentLiveWorld.waitFor(() -> !held(live, "puller").containsKey(HALLOWEEN_CRACKER), "the cracker taken");
-            partner.send(102);
             ContentLiveWorld.waitFor(() -> puller.text().contains("You pull the cracker with"), "the pull");
             live.ticks(4);
             boolean gone = live.call(w -> w.onlinePlayer.apply(fastrsc.server.login.Logins.usernameToHash("partner")) == null);

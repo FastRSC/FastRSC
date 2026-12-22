@@ -12,8 +12,17 @@ path = "src/lib.rs"
 # The .wasm the lab's pages compile with, built for wasm32-unknown-unknown in the wasm profile.
 crate-type = ["rlib", "cdylib"]
 
+[features]
+# The command line compiler the website runs (src/bin/bot-lang-compile.rs); the wasm build leaves it out.
+cli = ["dep:libc"]
+
+[[bin]]
+name = "bot-lang-compile"
+path = "src/bin/bot-lang-compile.rs"
+required-features = ["cli"]
+
 [dependencies]
-bot_lang = { package = "fastrsc-bot-lang", path = ".." }
+bot_lang = { package = "fastrsc-bot-lang", path = "..", }
 oxc_allocator = "=0.160.0"
 oxc_ast = "=0.160.0"
 oxc_ast_visit = "=0.160.0"
@@ -22,6 +31,8 @@ oxc_parser = { version = "=0.160.0", default-features = false }
 oxc_span = "=0.160.0"
 oxc_syntax = "=0.160.0"
 serde_json = { version = "1", default-features = false, features = ["std", "float_roundtrip"] }
+# The command line compiler's own limits (setrlimit) and its exit past its memory, which allocates nothing.
+libc = { version = "0.2", optional = true }
 
 [dev-dependencies]
 serde_json = { version = "1", default-features = false, features = ["std", "float_roundtrip", "raw_value"] }

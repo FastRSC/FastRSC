@@ -48,8 +48,30 @@ application {
         "--add-exports", "java.base/jdk.internal.vm=ALL-UNNAMED")
 }
 
-tasks.test {
-    useJUnitPlatform()
+// What hostedFleetTest runs: the hosted engine's process, and the radium realm's walker files and placement from the
+// bake. -Pfastrsc.hostedNav=<dir> (radium/walk, cut, edges, lbl, paid, sitelist in it) and -Pfastrsc.hostedPlacement=<dir>
+// (radium.tsv in it) name files already made instead.
+val hostedEngineScope = configurations.dependencyScope("hostedEngine")
+val hostedEngineFiles = configurations.resolvable("hostedEngineFiles") { extendsFrom(hostedEngineScope.get()) }
+// And the bot-lang compiler, which compiles the program a hosted bot's row holds, as the website's assign does.
+val botCompilerScope = configurations.dependencyScope("botCompiler")
+val botCompilerFiles = configurations.resolvable("botCompilerFiles") { extendsFrom(botCompilerScope.get()) }
+val hostedNavScope = configurations.dependencyScope("hostedNav")
+val hostedNavFiles = configurations.resolvable("hostedNavFiles") { extendsFrom(hostedNavScope.get()) }
+val hostedPlacementScope = configurations.dependencyScope("hostedPlacement")
+val hostedPlacementFiles = configurations.resolvable("hostedPlacementFiles") { extendsFrom(hostedPlacementScope.get()) }
+dependencies {
+    "hostedEngine"(project(":bot-lang-rs", "hostedEngine"))
+    "botCompiler"(project(":bot-lang-rs", "botCompiler"))
+    if (!providers.gradleProperty("fastrsc.hostedNav").isPresent) {
+        "hostedNav"(project(":realm-bake", "labNav"))
+    }
+    if (!providers.gradleProperty("fastrsc.hostedPlacement").isPresent) {
+        "hostedPlacement"(project(":realm-bake", "rulerWorld"))
+    }
+}
+
+fun Test.deploymentTest() {
     maxHeapSize = providers.gradleProperty("fastrsc.testHeap").getOrElse("1536m")
     jvmArgs("--enable-native-access=ALL-UNNAMED", "--add-exports", "java.base/jdk.internal.vm=ALL-UNNAMED", "-XX:MaxMetaspaceSize=1g")
     // The deployment tests read the data root (-Pfastrsc.dataRoot, the root build) and run a deployment's jar: the one
@@ -70,7 +92,57 @@ tasks.test {
     // their connections as a browser link; each runs only with it.
     providers.gradleProperty("fastrsc.botZstdCorpus").orNull?.let { systemProperty("fastrsc.botZstdCorpus", it) }
     // The corpora's contents are no input, and the benches measure the machine: never from the build cache with either.
-    outputs.doNotCacheIf("reads a corpus by its path, or measures") {
-        providers.gradleProperty("fastrsc.sizingCorpus").isPresent || providers.gradleProperty("fastrsc.botZstdCorpus").isPresent
+    val corpus = providers.gradleProperty("fastrsc.sizingCorpus").isPresent ||
+        providers.gradleProperty("fastrsc.botZstdCorpus").isPresent
+    outputs.doNotCacheIf("reads a corpus by its path, or measures") { corpus }
+}
+
+// The hosted fleet's run (HostedFleetTest, tagged "hosted-fleet") is left out of `test`: `hostedFleetTest` runs it, with
+// the hosted engine built and the realm's files baked. Part of check.
+tasks.test {
+    useJUnitPlatform {
+        excludeTags("hosted-fleet")
     }
+    deploymentTest()
+}
+
+val hostedFleetTest = tasks.register<Test>("hostedFleetTest") {
+    description = "Hosted bots running the lab's shipped scripts on a deployment's world, through the hosted engine."
+    group = "verification"
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    useJUnitPlatform {
+        includeTags("hosted-fleet")
+    }
+    deploymentTest()
+    val engine: FileCollection = hostedEngineFiles.get()
+    inputs.files(engine).withPropertyName("hostedEngine").withPathSensitivity(PathSensitivity.NONE)
+    val compiler: FileCollection = botCompilerFiles.get()
+    inputs.files(compiler).withPropertyName("botCompiler").withPathSensitivity(PathSensitivity.NONE)
+    val nav = providers.gradleProperty("fastrsc.hostedNav")
+    val placement = providers.gradleProperty("fastrsc.hostedPlacement")
+    val navFiles: FileCollection = if (nav.isPresent) files(nav.get()) else hostedNavFiles.get()
+    val placementFiles: FileCollection = if (placement.isPresent) files(placement.get()) else hostedPlacementFiles.get()
+    inputs.files(navFiles).withPropertyName("hostedNav").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(placementFiles).withPropertyName("hostedPlacement").withPathSensitivity(PathSensitivity.RELATIVE)
+    val defs = rootDir.resolve("web/frontend/src/lab/bots/gamedata/defs.ts")
+    val scripts = rootDir.resolve("web/frontend/src/lab/bots/scripts")
+    inputs.files(defs, scripts).withPropertyName("lab").withPathSensitivity(PathSensitivity.RELATIVE)
+    jvmArgumentProviders.add(CommandLineArgumentProvider {
+        listOf(
+            "-Dfastrsc.hostedEngine=" + engine.singleFile.resolve("fastrsc-hosted").path,
+            "-Dfastrsc.botCompiler=" + compiler.singleFile.resolve("bot-lang-compile").path,
+            "-Dfastrsc.hostedNav=" + navFiles.singleFile.path,
+            "-Dfastrsc.hostedPlacement=" + placementFiles.singleFile.path,
+            "-Dfastrsc.labDefs=" + defs.path,
+            "-Dfastrsc.labScripts=" + scripts.path,
+        )
+    })
+    for (key in listOf("fastrsc.hostedFleet.bots", "fastrsc.hostedFleet.ticks", "fastrsc.hostedFleet.threads")) {
+        providers.gradleProperty(key).orNull?.let { systemProperty(key, it) }
+    }
+}
+
+tasks.check {
+    dependsOn(hostedFleetTest)
 }

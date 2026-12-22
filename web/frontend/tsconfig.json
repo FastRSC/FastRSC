@@ -25,6 +25,7 @@
     "src",
     "vite.config.ts",
     "labDev.ts",
+    "testTiers.ts",
     "../../rsc-map-renderer/viewer/src/**/*.d.ts",
     "../../rsc-map-renderer/live-map-web/src/**/*.d.ts"
   ],

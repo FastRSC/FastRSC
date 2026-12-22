@@ -91,6 +91,13 @@ import java.util.Optional;
  *     forgotten password is recovered by them, as upstream; false for a deployment that recovers accounts some other
  *     way, which keeps none of them and recovers no password (D-security-details-unkept, D-no-recovery). True,
  *     upstream's, unless set
+ * @param hostedEngineSocket {@code hosted_engine_socket}: the path of the Unix domain socket the hosted engine's links
+ *     reach the JVM's worlds of the realm on (docs/hosted-engine.md), in a directory only the service's user can open;
+ *     none unless set. A deliberate deviation (design §2, D-hosted-engine)
+ * @param tokenJoinsPerTick {@code token_joins_per_tick}: the token logins a tick admits, in hosted seats' joins (D-bot-logins)
+ * @param sessionsPerCharacter {@code sessions_per_character}: how many sessions one character may have on a world at
+ *     once, a login of a character in the world here attaching while it has fewer; 1, upstream's one session, unless
+ *     set. A deliberate deviation (design §2, D-attach)
  */
 public record Settings(boolean testCapability, boolean lockstep, boolean digest, boolean npcSleep, Optional<Long> bootSeed, Optional<Long> clockOrigin, int durationTick,
         boolean autoCreate, int autoCreateGroup, int autoCreateX, int autoCreateY, Optional<Store> store, NotBuilt.Mode notBuilt,
@@ -101,7 +108,15 @@ public record Settings(boolean testCapability, boolean lockstep, boolean digest,
         int securityChangeSeconds, fastrsc.server.net.ClientAddresses clientAddresses, String wsServerPath,
         java.util.List<String> wsOrigins, int auctionMaxListings, int auctionMaxListingsPerItem, int loginReadsPerSecond,
         fastrsc.server.net.BotSettings botTransport, Optional<java.net.InetAddress> bindAddress, boolean passwordLogins,
-        boolean passwordChanges, boolean accountRecovery) {
+        boolean passwordChanges, boolean accountRecovery, Optional<String> hostedEngineSocket, int tokenJoinsPerTick,
+        int sessionsPerCharacter) {
+
+    /**
+     * {@code token_joins_per_tick}'s default: the token logins (bot channels, hosted seats) a tick admits, counted in
+     * hosted seats' joins, past {@code max_logins_per_server_per_tick}, which holds the password logins alone
+     * (docs/bot-transport.md §5.1). A seat's join takes the game thread about 0.4 ms, so 160 are a tenth of a 640 ms tick.
+     */
+    public static final int TOKEN_JOINS_PER_TICK = 160;
 
     /**
      * Where a live world keeps its crash reports ({@link fastrsc.server.ops.CrashReports}).
@@ -241,6 +256,14 @@ public record Settings(boolean testCapability, boolean lockstep, boolean digest,
         if (auctionMaxListingsPerItem < 0) {
             throw new ConfigException("auction_max_listings_per_item is 0 or more, not " + auctionMaxListingsPerItem);
         }
+        int tokenJoinsPerTick = integer(raw, "token_joins_per_tick", TOKEN_JOINS_PER_TICK);
+        if (tokenJoinsPerTick < 1) {
+            throw new ConfigException("token_joins_per_tick is 1 or more, not " + tokenJoinsPerTick);
+        }
+        int sessionsPerCharacter = integer(raw, "sessions_per_character", 1);
+        if (sessionsPerCharacter < 1) {
+            throw new ConfigException("sessions_per_character is 1 or more, not " + sessionsPerCharacter);
+        }
         int loginReadsPerSecond = integer(raw, "login_reads_per_second", LOGIN_READS_PER_SECOND);
         if (loginReadsPerSecond < 0) {
             throw new ConfigException("login_reads_per_second is 0 or more, not " + loginReadsPerSecond);
@@ -255,7 +278,7 @@ public record Settings(boolean testCapability, boolean lockstep, boolean digest,
                 fastrsc.server.net.ClientAddresses.read(raw), wsServerPath(raw), wsOrigins(raw), auctionMaxListings,
                 auctionMaxListingsPerItem, loginReadsPerSecond, fastrsc.server.net.BotSettings.read(raw), bindAddress(raw),
                 strictBool(raw, "password_logins", true), strictBool(raw, "password_changes", true),
-                accountRecovery(raw));
+                accountRecovery(raw), text(raw, "hosted_engine_socket"), tokenJoinsPerTick, sessionsPerCharacter);
     }
 
     /** {@code account_recovery} as {@link #read} takes it, for the operator's tools that read a world's conf without booting it. */

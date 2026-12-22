@@ -1,11 +1,12 @@
-// What the lab keeps of each of a bot's recent ticks, the ticks its CPU strip shows (budget.ts `USE_KEPT`), for looking
+// What the lab keeps of each of a bot's recent ticks, the ticks its CPU strip shows (cpu.ts `USE_KEPT`), for looking
 // back at one: what the tick took, why the script ran or did not, and the run and the variables that were in force once
 // it was over. A tick the script did not run in keeps the last run's, which is the same object: only a tick
-// that ran adds a run, and only one that wrote a variable adds the variables' text (machine.ts `shown` keeps its text
-// until a tick writes).
+// that ran adds a run, and only one that wrote a variable adds the variables' text (session.ts keeps its text until a
+// tick writes).
 import type {TickResult} from "../lang/value.ts";
-import {USE_KEPT, type TickUse} from "./budget.ts";
-import type {LabBot} from "./lab.ts";
+import {USE_KEPT, type TickUse} from "./cpu.ts";
+import type {LabBot} from "./session.ts";
+import type {TickWake, Woke} from "./wake.ts";
 
 export interface TickRecord {
     tick: number;
@@ -13,6 +14,9 @@ export interface TickRecord {
     /** Why the script ran, null when nothing it read changed; `out` for a tick passed over for want of CPU. */
     why: string | null;
     out: boolean;
+    /** What the skip gate read in the tick and what woke the script (wake.ts); null where it read nothing. */
+    wake: TickWake | null;
+    woke: Woke[];
     /** The script's run in force after the tick, and the text of the entry it ran; null before its first. */
     run: TickResult | null;
     runSource: string | null;
@@ -42,7 +46,7 @@ export class TickHistory {
      * force and its entry's text, `state` its variables as shown.
      */
     record(
-        bot: Pick<LabBot, "uses" | "evals" | "profile">,
+        bot: Pick<LabBot, "uses" | "evals" | "profile" | "wake">,
         run: TickResult | null,
         runSource: string | null,
         state: () => Record<string, string>,
@@ -58,6 +62,8 @@ export class TickHistory {
             use,
             why: evaluated?.why ?? null,
             out: evaluated?.out === true,
+            wake: bot.wake?.tick === use.tick ? bot.wake : null,
+            woke: evaluated?.woke ?? [],
             run,
             runSource,
             ranAt,

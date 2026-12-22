@@ -4,7 +4,7 @@ import {test} from "node:test";
 import {fileURLToPath} from "node:url";
 import ts from "typescript";
 import {KIMCHI_SKILLS, SKILLS} from "../gamedata/index.ts";
-import {ITEM_ROWS, NPC_ROWS, SCENERY_ROWS, WALL_ROWS} from "../gamedata/defs.ts";
+import {ITEM_ROWS, NPC_ROWS, QUEST_ROWS, SCENERY_ROWS, WALL_ROWS} from "../gamedata/defs.ts";
 import {REALMS, type Realm} from "./api.ts";
 import {narrowed, packageFile, packageOf, shownText, type Declared} from "./declarations.ts";
 
@@ -107,7 +107,17 @@ void test("a name goes to the package that declares it: Kimchi's to @fastrsc/kim
     assert.deepEqual(at("realm"), ["node_modules/@fastrsc/radium/bot.d.ts"]);
 });
 
-const ALIASES = ["ItemName", "NpcName", "SceneryName", "WallName", "PrayerName", "SpellName", "Skill", "KimchiSkill"];
+const ALIASES = [
+    "ItemName",
+    "NpcName",
+    "SceneryName",
+    "WallName",
+    "PrayerName",
+    "SpellName",
+    "QuestName",
+    "Skill",
+    "KimchiSkill",
+];
 
 void test("hovers and errors name the name types, and their completions are both realms' names", () => {
     const source = `${ALIASES.map((a, i) => `declare const v${i}: ${a};`).join("\n")}
@@ -174,6 +184,46 @@ void test("the names byName takes and the skills are both realms' together", () 
     assert.deepEqual(members("NpcName"), named(NPC_ROWS));
     assert.deepEqual(members("SceneryName"), named(SCENERY_ROWS));
     assert.deepEqual(members("WallName"), named(WALL_ROWS));
+    assert.deepEqual(members("QuestName"), QUEST_ROWS.map((r) => r[1]).sort());
     assert.deepEqual(members("Skill"), [...SKILLS, ...KIMCHI_SKILLS].sort());
     assert.deepEqual(members("KimchiSkill"), [...KIMCHI_SKILLS].sort());
+});
+
+void test("a lab start's quests are named as the quest list names them, each name's hover saying its stages", () => {
+    const source = `export const scriptConfig: ScriptConfig = {
+    lab: {
+        start: {x: 1, y: 2},
+        quests: {"Cook's assistant": 1, "Peeling the Onion": 2},
+        radium: {quests: "done"},
+        kimchi: {quests: {all: "done", "Cooks assistant": -1}},
+    },
+};
+`;
+    for (const realm of REALMS) {
+        const ls = service(realm, source);
+        const hover = ls.getQuickInfoAtPosition("scripts/main.ts", source.indexOf("Cook's"));
+        assert.equal(
+            ts.displayPartsToString(hover?.documentation),
+            "1 quest point.\n- `0` not started\n- `1` the cook asked for milk, an egg and flour\n- `-1` done",
+            realm,
+        );
+        assert.deepEqual(
+            ls
+                .getSemanticDiagnostics("scripts/main.ts")
+                .map((d) => source.slice(d.start, (d.start ?? 0) + (d.length ?? 0))),
+            ['"Cooks assistant"'],
+            `${realm}: a name the quest list has not is an error`,
+        );
+        // On Radium its doc is the strike-through's: the editor shows it as deprecated, saying why.
+        const peeling = ls.getQuickInfoAtPosition("scripts/main.ts", source.indexOf("Peeling"));
+        const said =
+            realm === "radium"
+                ? ts.displayPartsToString(peeling?.tags?.find((t) => t.name === "deprecated")?.text)
+                : ts.displayPartsToString(peeling?.documentation);
+        assert.match(said, /^Kimchi only: Radium has no such quest\. 2 quest points\.\n- `0` not started/, realm);
+        const completions = (
+            ls.getCompletionsAtPosition("scripts/main.ts", source.indexOf('"Cook') + 1, {})?.entries ?? []
+        ).map((e) => e.name);
+        assert.ok(completions.includes("Dragon slayer") && completions.includes("Rune mysteries (members)"), realm);
+    }
 });

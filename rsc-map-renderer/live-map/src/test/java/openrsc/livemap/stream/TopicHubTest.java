@@ -408,7 +408,7 @@ class TopicHubTest {
         hub.subscribe(v.client, 1, "t", Map.of());
         v.next();
 
-        String huge = "x".repeat(9 << 20);
+        String huge = "x".repeat(17 << 20);
         rows.set(Map.of("a", new Row(huge, 1)));
         JsonNode refused = v.next();
         assertEquals(413, refused.get("err").intValue());

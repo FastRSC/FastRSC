@@ -34,6 +34,7 @@ import openrsc.bot.api.packets.UseItemOnBoundaryPacket;
 import openrsc.bot.api.packets.UseItemOnObjectPacket;
 import openrsc.bot.api.packets.WalkToPointPacket;
 import openrsc.bot.api.store.BotKey;
+import openrsc.bot.api.store.GlobalKey;
 import openrsc.bot.api.store.GlobalMapKey;
 import openrsc.gamedata.LoadProgress;
 import openrsc.gamedata.ServerData;
@@ -612,6 +613,9 @@ public final class NavWeb {
 
         @Override
         public <K, V> void storeMerge(GlobalMapKey<K, V> map, K key, V value, BinaryOperator<V> remap) {}
+
+        @Override
+        public <T> void storeMerge(GlobalKey<T> key, T value, BinaryOperator<T> remap) {}
 
         @Override
         public <T> void note(TickKey<T> key, T value) {}

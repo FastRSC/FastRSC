@@ -274,3 +274,62 @@ tasks.test {
     systemProperty("sandbox.labBundle", layout.buildDirectory.dir("lab-bundle/radium").get().asFile.path)
     systemProperty("sandbox.retainedJs", file("src/main/js/retained.mjs").path)
 }
+
+// The lab's bots are the hosted engine's (EngineConformanceTest, tagged "engine-conformance", left out of `test`): the
+// lab's two modules on Node (web/frontend's lab/bots/game/conformance.ts, over what :web:frontend puts in its target/)
+// and fastrsc-hosted on this JVM's world send the same commands for the same script, seed and start. A snapshot has no
+// engine: in the public mode with none, check leaves it out.
+val hostedEngineScope = configurations.dependencyScope("hostedEngine")
+val hostedEngineFiles = configurations.resolvable("hostedEngineFiles") { extendsFrom(hostedEngineScope.get()) }
+dependencies {
+    "hostedEngine"(project(":bot-lang-rs", "hostedEngine"))
+}
+tasks.test {
+    useJUnitPlatform {
+        excludeTags("engine-conformance")
+    }
+}
+val engineConformanceTest = tasks.register<Test>("engineConformanceTest") {
+    description = "The lab's engine and world modules on Node, and fastrsc-hosted on a JVM's world, send the same commands."
+    group = "verification"
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    useJUnitPlatform {
+        includeTags("engine-conformance")
+    }
+    maxHeapSize = "1g"
+    systemProperty("user.timezone", "UTC")
+    jvmArgs(worldJvm)
+    fastrsc.gradle.TestInputs.declare(this, "fastrsc.dataRoot") { withPathSensitivity(PathSensitivity.RELATIVE) }
+    dependsOn(nodeDist)
+    val nodeHome = layout.buildDirectory.dir("node/node-v$nodeVersion-linux-x64")
+    systemProperty("sandbox.node", nodeHome.get().file("bin/node").asFile.path)
+    val engine: FileCollection = hostedEngineFiles.get()
+    inputs.files(engine).withPropertyName("hostedEngine").withPathSensitivity(PathSensitivity.NONE)
+    // What the lab's side reads in web/frontend's target/: the engine's and the compiler's modules, the world's and its
+    // runtime, the realm's bundle, walker files and placement.
+    val frontend = rootDir.resolve("web/frontend")
+    val target = frontend.resolve("target")
+    for (t in listOf("engineWasm", "compilerWasm", "worldModule", "labBundle", "labNav", "labPlace")) {
+        dependsOn(":web:frontend:$t")
+    }
+    inputs.files(listOf("engine", "wasm", "sandbox", "lab-bundle/radium", "lab-nav/radium", "lab-place").map(target::resolve))
+        .withPropertyName("labTarget").withPathSensitivity(PathSensitivity.RELATIVE)
+    val lab = frontend.resolve("src/lab/bots")
+    inputs.files(lab.resolve("lang"), lab.resolve("game/conformance.ts"), lab.resolve("game/engine.ts"),
+        lab.resolve("game/module.ts"), lab.resolve("gamedata/defs.ts"), lab.resolve("scripts"))
+        .withPropertyName("lab").withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty("sandbox.labConformance", lab.resolve("game/conformance.ts").path)
+    systemProperty("sandbox.labDefs", lab.resolve("gamedata/defs.ts").path)
+    systemProperty("sandbox.labScripts", lab.resolve("scripts").path)
+    systemProperty("sandbox.labNav", target.resolve("lab-nav").path)
+    systemProperty("sandbox.labPlace", target.resolve("lab-place").path)
+    jvmArgumentProviders.add(CommandLineArgumentProvider {
+        listOf("-Dsandbox.hostedEngine=" + engine.singleFile.resolve("fastrsc-hosted").path)
+    })
+}
+if (rootDir.resolve("bot-lang-rs/engine/lab/Cargo.toml").isFile || !fastrsc.gradle.TestInputs.publicMode(project)) {
+    tasks.check {
+        dependsOn(engineConformanceTest)
+    }
+}

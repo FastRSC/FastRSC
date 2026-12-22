@@ -1,4 +1,4 @@
-//! The corpus harness/record.ts writes, and hosts that answer as the lab's did: `Replay` checks each call against the
+//! The corpus the lab's TypeScript host recorded, and hosts that answer as the lab's did: `Replay` checks each call against the
 //! recording before it answers; `Quick` answers from answers decoded beforehand, for the benchmarks.
 
 #![allow(dead_code)]
@@ -24,13 +24,42 @@ impl Corpus {
     pub fn recordings(&self) -> impl Iterator<Item = Json> + '_ {
         self.recordings.iter().map(|r| serde_json::from_str(r.get()).expect("a recording's JSON"))
     }
+
+    /// The corpus's file written again, each recording `changed` gives (by its place) in place of its own; the
+    /// programs and vectors as they are.
+    pub fn rewrite(&self, changed: &HashMap<usize, String>) {
+        use std::io::Write;
+        let mut json = String::new();
+        flate2::read::GzDecoder::new(std::fs::File::open(PATH).expect("the corpus"))
+            .read_to_string(&mut json)
+            .expect("the corpus, gunzipped");
+        let top: HashMap<&str, &RawValue> = serde_json::from_str(&json).expect("the corpus's JSON");
+        let mut out = String::with_capacity(json.len());
+        out += "{\"programs\":";
+        out += top["programs"].get();
+        out += ",\"recordings\":[";
+        for (i, r) in self.recordings.iter().enumerate() {
+            if i > 0 {
+                out.push(',');
+            }
+            out += changed.get(&i).map_or(r.get(), String::as_str);
+        }
+        out += "],\"vectors\":";
+        out += top["vectors"].get();
+        out.push('}');
+        let file = std::fs::File::create(PATH).expect("the corpus, written");
+        let mut gz = flate2::write::GzEncoder::new(file, flate2::Compression::best());
+        gz.write_all(out.as_bytes()).expect("the corpus, written");
+        gz.finish().expect("the corpus, written");
+    }
 }
+
+const PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/corpus.json.gz");
 
 pub fn corpus() -> &'static Corpus {
     static CORPUS: OnceLock<Corpus> = OnceLock::new();
     CORPUS.get_or_init(|| {
-        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/corpus.json.gz");
-        let file = std::fs::File::open(path).unwrap_or_else(|e| panic!("{path}: {e}"));
+        let file = std::fs::File::open(PATH).unwrap_or_else(|e| panic!("{PATH}: {e}"));
         let mut json = String::new();
         flate2::read::GzDecoder::new(file).read_to_string(&mut json).expect("the corpus, gunzipped");
         let json: &'static str = json.leak();
@@ -103,7 +132,7 @@ impl Book {
         }
     }
 
-    /// A value as the corpus writes it: as the page reads it (page.rs `put`), a Set as the list of its keys, a Map as
+    /// A value as the corpus writes it: a Set as the list of its keys, a Map as
     /// the list of its `[key, value]` lists, undefined past `MAX_DEPTH` lists deep or `MAX_PUT` values.
     pub fn enc(&self, vals: &Vals<Packet>, v: &Value<Packet>) -> Json {
         let mut left = MAX_PUT;
@@ -132,6 +161,11 @@ impl Book {
                 }
                 if let Some((cmd, p)) = vals.cmd(v) {
                     return json!({"c": cmd.as_str(), "p": self.packets[*p as usize]});
+                }
+                if let Some(fields) = vals.fields(v) {
+                    return Json::Object(
+                        fields.iter().map(|(k, x)| (k.clone(), self.enc_in(vals, x, deep + 1, left))).collect(),
+                    );
                 }
                 if let Some((map, items)) = vals.entries(v) {
                     let step = if map { 2 } else { 1 };
@@ -207,23 +241,80 @@ pub struct Replay<'c> {
     pub calls: &'c [Json],
     pub pos: usize,
     pub at: String,
+    /// For the corpus's regeneration (tests/equivalence.rs): each call answered by the first recorded the same not
+    /// answered yet, past others that are no commands, and a recorded read not asked passed over where the tick was
+    /// answered the same before. `order` and `dropped` say what the tick came to.
+    pub rewrite: bool,
+    /// Where `rewrite`: the entries answered, each a call and what the host charged and faulted before it, as asked.
+    pub order: Vec<usize>,
+    /// Where `rewrite`: the reads recorded and not asked, and what the host charged before them.
+    pub dropped: Vec<usize>,
+    used: Vec<bool>,
+}
+
+pub fn kind_of(c: &Json) -> Option<&str> {
+    c.get(0).and_then(|k| k.as_str())
+}
+
+fn host_part(c: &Json) -> bool {
+    matches!(kind_of(c), Some("charge" | "fault"))
 }
 
 impl<'c> Replay<'c> {
     pub fn new() -> Self {
-        Replay { book: Book::default(), calls: &[], pos: 0, at: String::new() }
+        Replay {
+            book: Book::default(),
+            calls: &[],
+            pos: 0,
+            at: String::new(),
+            rewrite: false,
+            order: Vec::new(),
+            dropped: Vec::new(),
+            used: Vec::new(),
+        }
     }
 
     pub fn set(&mut self, calls: &'c [Json], at: String) {
         self.calls = calls;
         self.pos = 0;
         self.at = at;
+        self.order.clear();
+        self.dropped.clear();
+        self.used.clear();
+        self.used.resize(calls.len(), false);
     }
 
     /// Every call recorded made; a name the trace's words asked (`shown`) left for a run without the trace.
     pub fn done(&mut self) {
+        if self.rewrite {
+            return self.done_rewriting();
+        }
         self.past_shown();
         assert_eq!(self.pos, self.calls.len(), "{}: {} of {} host calls made", self.at, self.pos, self.calls.len());
+    }
+
+    fn done_rewriting(&mut self) {
+        let mut k = 0;
+        while k < self.calls.len() {
+            if self.used[k] || kind_of(&self.calls[k]) == Some("shown") {
+                k += 1;
+                continue;
+            }
+            let mut q = k;
+            while q < self.calls.len() && host_part(&self.calls[q]) {
+                q += 1;
+            }
+            let c = self.calls.get(q).unwrap_or_else(|| panic!("{}: entry {k} not taken", self.at));
+            let charged_only = self.calls[k..q].iter().all(|c| kind_of(c) == Some("charge"));
+            let asked_before = (0..self.calls.len()).any(|u| self.used[u] && self.calls[u] == *c);
+            assert!(
+                kind_of(c) != Some("command") && charged_only && asked_before && !self.used[q],
+                "{}: call {q} not made: {c}",
+                self.at
+            );
+            self.dropped.extend(k..=q);
+            k = q + 1;
+        }
     }
 
     /// Past the names the trace's words asked, which a run without the trace does not ask.
@@ -233,9 +324,44 @@ impl<'c> Replay<'c> {
         }
     }
 
+    /// Where `rewrite`: the first call recorded as `call` not answered yet, past others that are no commands; what
+    /// the host charged and faulted before it charged to `cx` and faulted; the answer.
+    fn take(&mut self, cx: &mut Cx<Packet>, call: Json) -> &'c Json {
+        let found = (0..self.calls.len())
+            .filter(|&k| !self.used[k] && !host_part(&self.calls[k]))
+            .take_while(|&k| {
+                let c = self.calls[k].as_array().expect("a call");
+                c[..c.len() - 1] == *call.as_array().expect("a call") || kind_of(&self.calls[k]) != Some("command")
+            })
+            .find(|&k| {
+                let c = self.calls[k].as_array().expect("a call");
+                c[..c.len() - 1] == *call.as_array().expect("a call")
+            });
+        let Some(k) = found else { panic!("{}: call not recorded: {call}", self.at) };
+        let mut g = k;
+        while g > 0 && !self.used[g - 1] && host_part(&self.calls[g - 1]) {
+            g -= 1;
+        }
+        for h in g..k {
+            match self.calls[h].as_array().expect("an entry").as_slice() {
+                [_, Json::String(m)] if kind_of(&self.calls[h]) == Some("fault") => cx.fault(m),
+                [_, n] => cx.charge(n.as_u64().expect("units") as u32),
+                _ => unreachable!("a charge or a fault"),
+            }
+        }
+        for h in g..=k {
+            self.used[h] = true;
+            self.order.push(h);
+        }
+        self.calls[k].as_array().expect("a call").last().expect("an answer")
+    }
+
     /// The next call recorded, checked against `call`, the answer cut: the answer. What the host charged and faulted
     /// as it answered, recorded before it, is charged to `cx` and faulted.
     fn next(&mut self, cx: &mut Cx<Packet>, call: Json) -> &'c Json {
+        if self.rewrite {
+            return self.take(cx, call);
+        }
         if call.get(0).and_then(|k| k.as_str()) != Some("shown") {
             self.past_shown();
         }
@@ -353,7 +479,7 @@ impl Host for Replay<'_> {
     }
 }
 
-/// A tick's result as the corpus writes it (record.ts's encResult).
+/// A tick's result as the corpus holds it.
 pub fn enc_outcome(book: &Book, o: &Outcome<Packet>, trace: bool) -> Json {
     let site = |s: &bot_lang::Site| [json!(s.at), json!(s.end), json!(s.file)];
     let sent: Vec<Json> = o
@@ -397,7 +523,7 @@ pub fn enc_outcome(book: &Book, o: &Outcome<Packet>, trace: bool) -> Json {
     let by: serde_json::Map<String, Json> =
         o.by().into_iter().map(|(name, work)| (name.to_owned(), json!(work))).collect();
     let mut j = json!({
-        // A tick past its limit is undone, as the page tells it (page.rs `put_outcome`): it wrote nothing.
+        // A tick past its limit is undone, as a run's trace tells it (trace.rs `put_outcome`): it wrote nothing.
         "sent": sent, "chain": chain, "wrote": o.wrote && !o.over, "error": error, "work": o.work, "host": o.host, "by": by,
     });
     if trace {

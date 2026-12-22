@@ -1,19 +1,20 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {nodeWorldSource, worldTest} from "./nodeWorld.ts";
-import {type Input, LabSession, oneFile} from "./session.ts";
+import {type Input, type LabBot, LabSession, oneFile} from "./session.ts";
 
 const text = (name: string) => readFileSync(new URL(`../scripts/${name}`, import.meta.url), "utf8");
 const SOURCE = text("woodcutter.ts");
+const BOT = "Labbot";
 const TICKS = 240;
 /** The lab's inputs, each at the tick it is applied at. */
 const INPUTS: [number, Input][] = [
-    [30, {k: "character", n: 1, edit: {kind: "spawn", to: "inventory", item: 10, noted: false, amount: 50}}],
-    [100, {k: "edit", ...oneFile(`${SOURCE}\nconst edited = 1;\n`)}],
-    [120, {k: "character", n: 2, edit: {kind: "stat", skill: 8, current: 40, max: 40}}],
-    [120, {k: "character", n: 3, edit: {kind: "location", x: 501, y: 456}}],
-    [120, {k: "character", n: 4, edit: {kind: "spawn", to: "inventory", item: 10, noted: false, amount: 5}}],
-    [140, {k: "poke", poke: {k: "attack"}}],
+    [30, {k: "character", name: BOT, n: 1, edit: {kind: "spawn", to: "inventory", item: 10, noted: false, amount: 50}}],
+    [100, {k: "edit", files: oneFile(`${SOURCE}\nconst edited = 1;\n`).files}],
+    [120, {k: "character", name: BOT, n: 2, edit: {kind: "stat", skill: 8, current: 40, max: 40}}],
+    [120, {k: "character", name: BOT, n: 3, edit: {kind: "location", x: 501, y: 456}}],
+    [120, {k: "character", name: BOT, n: 4, edit: {kind: "spawn", to: "inventory", item: 10, noted: false, amount: 5}}],
+    [140, {k: "poke", name: BOT, poke: {k: "attack"}}],
 ];
 /** The ticks an NPC in the bot's view, not the attack's mugger, is killed at, and respawned at. */
 const KILL_AT = 170;
@@ -22,6 +23,9 @@ const RESPAWN_AT = 180;
 const SPAWN_AT = 200;
 const SPAWN_KILL_AT = 210;
 const CHICKEN = 3;
+
+/** What a report says of the CPU its script took, which the clock decides. */
+const CLOCKED = new Set(["saved", "taken", "work", "over"]);
 
 const hex = (b: ArrayLike<number>) => Array.from(b, (x) => (x & 0xff).toString(16).padStart(2, "0")).join("");
 
@@ -43,66 +47,61 @@ interface Seen {
 
 interface Run {
     digests: string[];
-    sent: string[];
-    received: string[];
+    /** What the bot's engine said of each tick, but for what the clock decides: the CPU its script took. */
+    said: string[];
     seen: Map<number, Seen>;
-    log: string;
     /** The NPC killed and respawned. */
     killed: number;
     /** The chicken spawned and killed. */
     spawned: number;
 }
 
+/** What `b`'s engine said of its last tick, less the CPU its script took, and its script's last run. */
+function said(b: LabBot): string {
+    const r = b.report;
+    if (r === null) return "";
+    const run = b.run && {sent: b.run.sent, marks: b.run.marks, chain: b.run.chain, doing: b.run.doing};
+    return JSON.stringify({...r, turn: r.turn?.k ?? null, run, state: b.state}, (k, v: unknown) =>
+        CLOCKED.has(k) ? undefined : v,
+    );
+}
+
 /**
- * Each tick of a run from `seed`: the world's digest, the bytes the bot sent and those it was written, and what it saw,
- * by the world's tick. `paused`, each input is made on its own as a paused run makes it, before the tick's step; else
- * the step makes them together.
+ * Each tick of a run from `seed`: the world's digest and what the bot's engine said of it, and what it saw, by the
+ * world's tick. `paused`, each input is made on its own as a paused run makes it, before the tick's step; else the step
+ * makes them together.
  */
 async function run(seed: string, paused = false): Promise<Run> {
-    const s = await LabSession.start(nodeWorldSource(), {seed, ...oneFile(SOURCE)}, true);
-    const conn = s.bot.client.conn;
-    let sent: string[] = [];
-    const send = s.world.send.bind(s.world);
-    s.world.send = (c, bytes) => {
-        if (c === conn) sent.push(hex(bytes));
-        send(c, bytes);
-    };
-    let got: string[] = [];
-    const client = s.bot.client;
-    const receive = client.receive.bind(client);
-    client.receive = (bytes, frames) => {
-        got.push(hex(bytes));
-        receive(bytes, frames);
-    };
-    const between = client.receiveBetweenTicks.bind(client);
-    client.receiveBetweenTicks = (bytes) => {
-        got.push(`between ${hex(bytes)}`);
-        between(bytes);
-    };
+    const s = await LabSession.start(
+        nodeWorldSource(),
+        {seed, ...oneFile(SOURCE), bots: [{name: BOT, entry: "script.ts"}]},
+        true,
+    );
+    const b = s.bot(BOT);
+    assert.ok(b);
     const digests: string[] = [];
-    const sends: string[] = [];
-    const received: string[] = [];
+    const says: string[] = [];
     const seen = new Map<number, Seen>();
     let killed = -1;
     let spawned = -1;
     for (let t = 0; t < TICKS; t++) {
         const tick = s.tick;
         const inputs = INPUTS.filter(([at]) => at === tick).map(([, input]) => input);
+        const npcs = b.report?.view?.npcs ?? [];
         if (tick === KILL_AT) {
-            const npcs = (s.bot.client.view?.npcs ?? []).filter((n) => n.id !== MUGGER);
-            killed = Math.min(...npcs.map((n) => n.index));
+            killed = Math.min(...npcs.filter(([, id]) => id !== MUGGER).map(([index]) => index));
             assert.ok(Number.isFinite(killed), "an NPC in view to kill");
-            inputs.push({k: "poke", poke: {k: "killNpc", index: killed}});
+            inputs.push({k: "poke", name: BOT, poke: {k: "killNpc", index: killed}});
         }
-        if (tick === RESPAWN_AT) inputs.push({k: "poke", poke: {k: "respawn", index: killed}});
-        const self = s.bot.client.view?.self;
-        if (tick === SPAWN_AT && self)
-            inputs.push({k: "poke", poke: {k: "spawnNpc", id: CHICKEN, x: self.x, y: self.y + 1}});
+        if (tick === RESPAWN_AT) inputs.push({k: "poke", name: BOT, poke: {k: "respawn", index: killed}});
+        const at = b.report?.at;
+        if (tick === SPAWN_AT && at)
+            inputs.push({k: "poke", name: BOT, poke: {k: "spawnNpc", id: CHICKEN, x: at[0], y: at[1] + 1}});
         if (tick === SPAWN_KILL_AT) {
             const was = new Set(seen.get(SPAWN_AT - 1)?.chickens);
             spawned = seen.get(SPAWN_KILL_AT - 1)?.chickens.find((i) => !was.has(i)) ?? -1;
             assert.ok(spawned >= 0, "the chicken spawned, in view");
-            inputs.push({k: "poke", poke: {k: "killNpc", index: spawned}});
+            inputs.push({k: "poke", name: BOT, poke: {k: "killNpc", index: spawned}});
         }
         for (const input of inputs) {
             assert.equal(s.input(input), null);
@@ -110,24 +109,20 @@ async function run(seed: string, paused = false): Promise<Run> {
         }
         await s.step();
         digests.push(hex(s.world.world.digest()));
-        sends.push(sent.join(" "));
-        sent = [];
-        received.push(got.join(" "));
-        got = [];
-        const v = s.bot.client.view;
+        says.push(said(b));
+        const r = b.report;
+        const view = r?.view?.npcs ?? [];
         seen.set(tick, {
-            coins: s.bot.client
-                .held()
-                .inventory.filter((i) => i.id === COINS)
-                .reduce((n, i) => n + i.amount, 0),
-            x: v?.self.x ?? -1,
-            y: v?.self.y ?? -1,
-            muggers: v?.npcs.filter((n) => n.id === MUGGER).length ?? 0,
-            chickens: v?.npcs.filter((n) => n.id === CHICKEN).map((n) => n.index) ?? [],
-            waiting: (await s.world.respawns()).map((r) => r.index),
+            coins: (r?.inventory ?? []).filter(([id]) => id === COINS).reduce((n, [, amount]) => n + amount, 0),
+            x: r?.at[0] ?? -1,
+            y: r?.at[1] ?? -1,
+            muggers: view.filter(([, id]) => id === MUGGER).length,
+            chickens: view.filter(([, id]) => id === CHICKEN).map(([index]) => index),
+            waiting: (await s.world.respawns()).map((w) => w.index),
         });
     }
-    return {digests, sent: sends, received, seen, log: JSON.stringify(s.log), killed, spawned};
+    s.close();
+    return {digests, said: says, seen, killed, spawned};
 }
 
 void worldTest("a run is its seed and its inputs: the same give the same ticks, another seed another run", async () => {
@@ -139,19 +134,13 @@ void worldTest("a run is its seed and its inputs: the same give the same ticks, 
         [b, "again"],
         [p, "paused"],
     ] as const) {
-        assert.equal(r.log, a.log, `the inputs logged, ${what}`);
         for (let t = 0; t < TICKS; t++) {
             assert.equal(r.digests[t], a.digests[t], `the world's digest at tick ${String(t)}, ${what}`);
-            assert.equal(r.sent[t], a.sent[t], `what the bot sent at tick ${String(t)}, ${what}`);
-            assert.equal(r.received[t], a.received[t], `what the bot was written at tick ${String(t)}, ${what}`);
+            assert.equal(r.said[t], a.said[t], `what the bot's engine said of tick ${String(t)}, ${what}`);
         }
     }
     assert.ok(
-        a.received.some((r) => r.includes("between")),
-        "the inputs shown between ticks",
-    );
-    assert.ok(
-        a.sent.some((s) => s !== ""),
+        a.said.some((r) => r.includes('"sent":[{')),
         "the bot acted",
     );
     // What the bot saw after the steps from the poke's tick, at whose boundary the world made it.

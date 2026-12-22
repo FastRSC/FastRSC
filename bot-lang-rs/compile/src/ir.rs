@@ -30,18 +30,31 @@ pub enum Target {
         g: u32,
         name: String,
     },
-    /// A list's item: `e[i]`.
+    /// A list's item or an object's field by a computed key: `e[i]`.
     Index {
         e: Box<Node<Expr>>,
         i: Box<Node<Expr>>,
     },
+    /// An object's field by its name: `e.name`.
+    Field {
+        e: Box<Node<Expr>>,
+        name: String,
+    },
+}
+
+/// A property of an object literal.
+pub enum Prop {
+    /// `name: v`, `name` (shorthand), `"name": v`, `1: v`: the key as written, a text.
+    Named(Text, Node<Expr>),
+    /// `[k]: v`.
+    Computed(Node<Expr>, Node<Expr>),
+    /// `...o`.
+    Spread(Node<Expr>),
 }
 
 pub enum Expr {
     Lit(Lit),
     Undef,
-    /// `memory`.
-    Memory,
     List(Vec<Node<Expr>>),
     Spread(Box<Node<Expr>>),
     Tmpl {
@@ -115,10 +128,14 @@ pub enum Expr {
         name: String,
         args: Vec<Node<Expr>>,
     },
+    /// `opt` for `e?.[i]`: undefined when `e` is, and so is the rest of its chain.
     Index {
         e: Box<Node<Expr>>,
         i: Box<Node<Expr>>,
+        opt: bool,
     },
+    /// An object literal.
+    Obj(Vec<Prop>),
 }
 
 /// A switch's case: its test, none for `default`, and its statements.
@@ -258,7 +275,6 @@ impl Json {
         let kind = match &e.k {
             Expr::Lit(_) => "lit",
             Expr::Undef => "undef",
-            Expr::Memory => "memory",
             Expr::List(_) => "list",
             Expr::Spread(_) => "spread",
             Expr::Tmpl { .. } => "tmpl",
@@ -277,6 +293,7 @@ impl Json {
             Expr::DefOf { .. } => "defOf",
             Expr::Math { .. } => "math",
             Expr::Index { .. } => "index",
+            Expr::Obj(_) => "obj",
         };
         self.open(e.span, Some(kind));
         match &e.k {
@@ -288,7 +305,7 @@ impl Json {
                     Lit::Bool(b) => self.raw(if *b { "true" } else { "false" }),
                 }
             }
-            Expr::Undef | Expr::Memory => {}
+            Expr::Undef => {}
             Expr::List(items) => {
                 self.key("items");
                 self.exprs(items);
@@ -410,11 +427,39 @@ impl Json {
                 self.key("args");
                 self.exprs(args);
             }
-            Expr::Index { e, i } => {
+            Expr::Index { e, i, opt } => {
                 self.key("e");
                 self.expr(e);
                 self.key("i");
                 self.expr(i);
+                if *opt {
+                    self.key("opt");
+                    self.raw("true");
+                }
+            }
+            Expr::Obj(props) => {
+                self.key("props");
+                self.list(props, |j, p| {
+                    match p {
+                        Prop::Named(k, v) => {
+                            j.raw("{\"key\":");
+                            j.text(k);
+                            j.key("v");
+                            j.expr(v);
+                        }
+                        Prop::Computed(k, v) => {
+                            j.raw("{\"at\":");
+                            j.expr(k);
+                            j.key("v");
+                            j.expr(v);
+                        }
+                        Prop::Spread(x) => {
+                            j.raw("{\"spread\":");
+                            j.expr(x);
+                        }
+                    }
+                    j.raw("}");
+                });
             }
         }
         self.raw("}");
@@ -469,6 +514,13 @@ impl Json {
                         self.expr(e);
                         self.key("i");
                         self.expr(i);
+                    }
+                    Target::Field { e, name } => {
+                        self.raw("{\"k\":\"field\"");
+                        self.key("e");
+                        self.expr(e);
+                        self.key("name");
+                        self.str(name);
                     }
                 }
                 self.raw("}");

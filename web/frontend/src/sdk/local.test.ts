@@ -11,7 +11,7 @@ import {fileURLToPath} from "node:url";
 import {gzipSync} from "node:zlib";
 import {httpFolder} from "../lab/bots/folder.ts";
 import {worldTest} from "../lab/bots/game/nodeWorld.ts";
-import {checkWalkFiles, type WalkFiles} from "../lab/bots/game/walker.ts";
+import {checkWalkFiles, type WalkFiles} from "../lab/planner/walker.ts";
 import {LIBRARY_SOURCE} from "../lab/bots/lang/compiler.ts";
 import {compileModules} from "../lab/bots/lang/modules.ts";
 import {Workspace} from "../lab/bots/workspace.ts";
@@ -78,11 +78,12 @@ void test("a bake without the lab's world is refused, naming the realm, the fold
             () => bakeApi("kimchi", folder),
             (e: Error) =>
                 e.message.startsWith(`--bake kimchi=${folder}: its bake b1 has no `) &&
-                e.message.includes("api/lab/world-runtime.js, api/lab/world.bundle") &&
+                e.message.includes("api/lab/world-runtime.js, api/lab/world.bundle, api/lab/placement.tsv") &&
                 !e.message.includes("world.json"),
         );
         writeFileSync(join(lab, "world-runtime.js"), "");
         writeFileSync(join(lab, "world.bundle"), "");
+        writeFileSync(join(lab, "placement.tsv"), "");
         assert.equal(bakeApi("kimchi", folder), join(folder, "b1", "api"));
     } finally {
         rmSync(folder, {recursive: true, force: true});
@@ -102,7 +103,7 @@ function radiumBake(root: string, walk: (file: Buffer) => Buffer = (f) => f): {f
     const api = join(folder, "b1", "api");
     mkdirSync(join(api, "lab"), {recursive: true});
     mkdirSync(join(api, "nav"), {recursive: true});
-    for (const f of ["world.json", "world.wasm", "world-runtime.js", "world.bundle"])
+    for (const f of ["world.json", "world.wasm", "world-runtime.js", "world.bundle", "placement.tsv"])
         writeFileSync(join(api, "lab", f), "");
     const file = walk(readFileSync(join(FRONTEND, "target/lab-nav/radium/walk")));
     writeFileSync(join(api, "nav", "radium.walk"), file);

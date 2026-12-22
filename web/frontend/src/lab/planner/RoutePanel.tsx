@@ -1,6 +1,6 @@
 import {Tooltip} from "@rsc-map-renderer/world3d";
 import {useEffect, useState} from "react";
-import type {Tile} from "../bots/game/route.ts";
+import type {Tile} from "./walker.ts";
 import type {RouteMark} from "./marks.ts";
 import type {KnownRoute, RoutesAnswer} from "./routes.ts";
 

@@ -55,8 +55,37 @@ if (file("walk/Cargo.toml").isFile || !fastrsc.gradle.TestInputs.publicMode(proj
             }
         }
     }
+    // The hosted bot engine (engine/), built on the walker: its buckets, view tables and host.
+    val engineTest = tasks.register<Exec>("engineTest") {
+        description = "the hosted bot engine's tests, by cargo"
+        group = "verification"
+        dependsOn(rustToolchain)
+        val walker = file("walk/Cargo.toml")
+        workingDir = file("engine")
+        commandLine("cargo", "test", "--locked", "-p", "fastrsc-bot-engine", "--features", "socket")
+        inputs.files(
+            fileTree("engine/src"), "engine/Cargo.toml", fileTree("src"), "Cargo.toml",
+            // fastrsc-hosted compiles its script (the socket feature).
+            fileTree("compile/src"), "compile/build.rs", "compile/Cargo.toml",
+            "../web/frontend/src/lab/bots/lang/api.ts", "../web/frontend/src/lab/bots/scripts",
+            fileTree("walk") { exclude("target/**") },
+            "../web/frontend/src/lab/bots/gamedata/defs.ts",
+            // The link's frames as the server's side makes them (engine/src/link/frames.rs).
+            "../server/src/test/resources/fastrsc/server/net/engine-link-vectors.txt",
+            // The views of a crowd as the server makes them (engine/src/seen.rs).
+            "../server/src/test/resources/fastrsc/server/view/engine-crowd-vectors.txt",
+        )
+            .withPropertyName("engine").withPathSensitivity(PathSensitivity.RELATIVE)
+        fastrsc.gradle.Cargo.workspace(this)
+        fastrsc.gradle.Cargo.cachedTest(this)
+        doFirst {
+            if (!walker.isFile) {
+                throw GradleException("no bot-lang-rs/walk/: a snapshot has no walker")
+            }
+        }
+    }
     tasks.check {
-        dependsOn(walkTest)
+        dependsOn(walkTest, engineTest)
     }
 }
 
@@ -133,14 +162,63 @@ val walkerWasm = if (hasWalker) {
     tasks.register("walkerWasm") {
         description = "no walker: an empty file in its place, for a snapshot's build"
         group = "build"
-        outputs.file(walkerWasmFile)
-        doLast { walkerWasmFile.get().asFile.writeBytes(ByteArray(0)) }
+        val out = walkerWasmFile
+        outputs.file(out)
+        doLast { out.get().asFile.writeBytes(ByteArray(0)) }
     }
 }
 
 configurations.consumable("walkerWasm")
 artifacts {
     add("walkerWasm", walkerWasmFile) { builtBy(walkerWasm) }
+}
+
+// The hosted engine as the lab's pages run their bots on it (engine/lab, web/frontend/src/lab/bots/game/engine.ts), the
+// wasm profile's build. Its source is private, as the walker's is: a snapshot has no engine/, and in the public mode the
+// pages get an empty file in its place, which they read as no bots in the build.
+val hasEngine = file("engine/lab/Cargo.toml").isFile || !fastrsc.gradle.TestInputs.publicMode(project)
+val engineWasmFile: Provider<RegularFile> =
+    if (hasEngine) provider { target.file("wasm32-unknown-unknown/wasm/lab.wasm") }
+    else layout.buildDirectory.file("no-engine/lab.wasm")
+val engineWasm = if (hasEngine) {
+    tasks.register<Exec>("engineWasm") {
+        description = "the hosted engine as the lab runs it, built for WebAssembly"
+        group = "build"
+        dependsOn(wasmTarget)
+        workingDir = projectDir
+        commandLine(
+            "cargo", "build", "--locked", "--profile", "wasm", "--target", "wasm32-unknown-unknown",
+            "-p", "fastrsc-bot-lab",
+        )
+        inputs.files(
+            fileTree("src"), "Cargo.toml", fileTree("engine/src"), "engine/Cargo.toml", fileTree("engine/lab/src"),
+            "engine/lab/Cargo.toml", fileTree("walk/src"), "walk/Cargo.toml",
+            "../web/frontend/src/lab/bots/gamedata/defs.ts",
+        ).withPathSensitivity(PathSensitivity.RELATIVE)
+        fastrsc.gradle.Cargo.workspace(this)
+        outputs.file(engineWasmFile)
+        // Its inputs are the crates' sources, the lock file, the toolchain's pin, and the lab's defs, which it embeds.
+        outputs.cacheIf { true }
+        val lab = file("engine/lab/Cargo.toml")
+        doFirst {
+            if (!lab.isFile) {
+                throw GradleException("no bot-lang-rs/engine/: a snapshot has no engine")
+            }
+        }
+    }
+} else {
+    tasks.register("engineWasm") {
+        description = "no engine: an empty file in its place, for a snapshot's build"
+        group = "build"
+        val out = engineWasmFile
+        outputs.file(out)
+        doLast { out.get().asFile.writeBytes(ByteArray(0)) }
+    }
+}
+
+configurations.consumable("engineWasm")
+artifacts {
+    add("engineWasm", engineWasmFile) { builtBy(engineWasm) }
 }
 
 // The walker's own tool a bake makes the hosted planner's files with (:realm-bake's PlannerFiles): examples/table.rs
@@ -168,13 +246,15 @@ val walkerTools = if (hasWalker) {
                 throw GradleException("no bot-lang-rs/walk/: a snapshot has no walker")
             }
         }
+        // The task's action holds files alone: a script's value read in it is no configuration cache's.
+        val outDir = walkerToolsDir
+        val examples = target.dir("release/examples").asFile
         doLast {
-            val out = walkerToolsDir.get().asFile
+            val out = outDir.get().asFile
             out.deleteRecursively()
             out.mkdirs()
             for (tool in listOf("table")) {
-                val built = target.file("release/examples/$tool").asFile
-                built.copyTo(out.resolve(tool))
+                examples.resolve(tool).copyTo(out.resolve(tool))
                 out.resolve(tool).setExecutable(true)
             }
         }
@@ -183,14 +263,101 @@ val walkerTools = if (hasWalker) {
     tasks.register("walkerTools") {
         description = "no walker: an empty folder in its tools' place, for a snapshot's build"
         group = "build"
-        outputs.dir(walkerToolsDir)
-        doLast { walkerToolsDir.get().asFile.mkdirs() }
+        val out = walkerToolsDir
+        outputs.dir(out)
+        doLast { out.get().asFile.mkdirs() }
     }
 }
 
 configurations.consumable("walkerTools")
 artifacts {
     add("walkerTools", walkerToolsDir) { builtBy(walkerTools) }
+}
+
+// The hosted engine's process, fastrsc-hosted (engine/src/bin), built for this machine into build/hosted-engine: what
+// the harness's hostedFleetTest runs on a deployment's world. A snapshot has no walk/: there the folder is empty.
+val hostedEngineDir = layout.buildDirectory.dir("hosted-engine")
+val hostedEngine = if (hasWalker) {
+    tasks.register<Exec>("hostedEngine") {
+        description = "the hosted engine's process, fastrsc-hosted, built for this machine"
+        group = "build"
+        dependsOn(rustToolchain)
+        workingDir = projectDir
+        commandLine("cargo", "build", "--locked", "--release", "-p", "fastrsc-bot-engine", "--features", "socket",
+            "--bin", "fastrsc-hosted")
+        inputs.files(
+            fileTree("engine/src"), "engine/Cargo.toml", fileTree("src"), "Cargo.toml",
+            fileTree("compile/src"), "compile/build.rs", "compile/Cargo.toml",
+            "../web/frontend/src/lab/bots/lang/api.ts", "../web/frontend/src/lab/bots/gamedata/defs.ts",
+            "../web/frontend/src/lab/bots/scripts/library.ts", "../web/frontend/src/lab/bots/scripts/bot.d.ts",
+            "../web/frontend/src/lab/bots/scripts/language.d.ts", "../web/frontend/src/lab/bots/scripts/kimchi.d.ts",
+            fileTree("walk") { exclude("target/**") },
+        ).withPropertyName("engine").withPathSensitivity(PathSensitivity.RELATIVE)
+        fastrsc.gradle.Cargo.workspace(this)
+        outputs.dir(hostedEngineDir)
+        outputs.cacheIf { true }
+        val walker = file("walk/Cargo.toml")
+        val out = hostedEngineDir.get().asFile
+        val built = target.file("release/fastrsc-hosted").asFile
+        doFirst {
+            if (!walker.isFile) {
+                throw GradleException("no bot-lang-rs/walk/: a snapshot has no walker")
+            }
+        }
+        doLast {
+            out.deleteRecursively()
+            out.mkdirs()
+            built.copyTo(out.resolve("fastrsc-hosted"))
+            out.resolve("fastrsc-hosted").setExecutable(true)
+        }
+    }
+} else {
+    tasks.register("hostedEngine") {
+        description = "no walker: an empty folder in the hosted engine's place, for a snapshot's build"
+        group = "build"
+        val out = hostedEngineDir
+        outputs.dir(out)
+        doLast { out.get().asFile.mkdirs() }
+    }
+}
+
+configurations.consumable("hostedEngine")
+artifacts {
+    add("hostedEngine", hostedEngineDir) { builtBy(hostedEngine) }
+}
+
+// The bot-lang compiler the website runs on a hosted bot's assign (compile/src/bin/bot-lang-compile.rs), built for this
+// machine into build/bot-compiler: what the web module's tests of the hosted bots' API run.
+val botCompilerDir = layout.buildDirectory.dir("bot-compiler")
+val botCompiler = tasks.register<Exec>("botCompiler") {
+    description = "the bot-lang compiler the website runs, bot-lang-compile, built for this machine"
+    group = "build"
+    dependsOn(rustToolchain)
+    workingDir = projectDir
+    commandLine("cargo", "build", "--locked", "--release", "-p", "fastrsc-bot-lang-compile", "--features", "cli",
+        "--bin", "bot-lang-compile")
+    inputs.files(
+        fileTree("src"), "Cargo.toml", fileTree("compile/src"), "compile/build.rs", "compile/Cargo.toml",
+        "../web/frontend/src/lab/bots/lang/api.ts", "../web/frontend/src/lab/bots/gamedata/defs.ts",
+        "../web/frontend/src/lab/bots/scripts/library.ts", "../web/frontend/src/lab/bots/scripts/bot.d.ts",
+        "../web/frontend/src/lab/bots/scripts/language.d.ts", "../web/frontend/src/lab/bots/scripts/kimchi.d.ts",
+    ).withPropertyName("compiler").withPathSensitivity(PathSensitivity.RELATIVE)
+    fastrsc.gradle.Cargo.workspace(this)
+    outputs.dir(botCompilerDir)
+    outputs.cacheIf { true }
+    val out = botCompilerDir.get().asFile
+    val built = target.file("release/bot-lang-compile").asFile
+    doLast {
+        out.deleteRecursively()
+        out.mkdirs()
+        built.copyTo(out.resolve("bot-lang-compile"))
+        out.resolve("bot-lang-compile").setExecutable(true)
+    }
+}
+
+configurations.consumable("botCompiler")
+artifacts {
+    add("botCompiler", botCompilerDir) { builtBy(botCompiler) }
 }
 
 // The fleet ruler (walk/examples/fleet.rs): a fleet of bots walking on one thread over each realm's walker file from

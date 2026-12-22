@@ -4,10 +4,7 @@
 #![allow(dead_code)]
 
 use bot_lang::api::{Command, CompareOp, Name};
-use bot_lang::mem::{BotImage, MemStore, MemoryStore, Shared};
 use bot_lang::{Bot, Cx, Host, Inputs, Machine, Made, Program, Value};
-use std::cell::RefCell;
-use std::rc::Rc;
 
 /// A host whose `bot.x` is `x`, an input by its name, its version `x`.
 pub struct World {
@@ -15,8 +12,6 @@ pub struct World {
     pub read: Vec<(u64, u64)>,
     /// How many NPCs `bot.npcs()` answers, each a handle of its own.
     pub npcs: u64,
-    /// The memory its bots share, where they have one.
-    pub store: Option<Rc<RefCell<MemStore>>>,
 }
 
 impl Inputs for World {
@@ -88,14 +83,6 @@ impl Host for World {
     fn lacks(&mut self, _: &mut Cx<u32>, _: &Value<u32>) -> Option<Value<u32>> {
         None
     }
-
-    fn shared(&mut self) -> Shared {
-        self.store.as_ref().map_or_else(Shared::default, |s| s.borrow().shared())
-    }
-
-    fn peer_memory(&mut self, name: &str) -> Option<Rc<BotImage>> {
-        self.store.as_ref()?.borrow().peer(name)
-    }
 }
 
 pub fn compile(src: &str) -> Program {
@@ -119,7 +106,7 @@ pub fn refused(src: &str) -> String {
 pub fn started(src: &str) -> (Program, Machine<u32>, Bot<u32>, World) {
     let p = compile(src);
     let mut m = Machine::new();
-    let mut host = World { x: 3.0, read: Vec::new(), npcs: 0, store: None };
+    let mut host = World { x: 3.0, read: Vec::new(), npcs: 0 };
     let bot = m.start(&p, &mut host).expect("a start");
     (p, m, bot, host)
 }

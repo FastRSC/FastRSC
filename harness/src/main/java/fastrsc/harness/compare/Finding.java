@@ -102,6 +102,24 @@ public sealed interface Finding {
         }
     }
 
+    /**
+     * A relabelled connection (docs/hosted-engine.md §4, the relabel replay) parts from what its recording says: its seat's
+     * records against the custom client's reading of the recorded bytes, its login, its close, or a packet its seat could
+     * not send.
+     *
+     * @param what the fact or event, as far as the field that differs
+     */
+    record Relabel(int conn, long tick, String player, String what, String expected, String actual) implements Finding {
+        public Check check() {
+            return Check.BYTES;
+        }
+
+        public String summary() {
+            return "conn #" + conn + " (" + player + ", relabelled) at tick " + tick + ": " + what + ": expected " + expected
+                    + ", actual " + actual;
+        }
+    }
+
     /** A saved character's digest differs, as the files closed; null categories when one side lacks it. */
     record Saved(String username, List<String> categories, boolean expectedHas, boolean actualHas) implements Finding {
         public Check check() {

@@ -19,6 +19,7 @@ public final class InboundLog {
     static final int PLAYER = 3;
     static final int LOST = 4;
     static final int SEGMENT = 5;
+    static final int SESSION = 6;
 
     /** The packet's payload is withheld: a secret, or a packet that would not parse. */
     public static final int WITHHELD = 1;
@@ -30,6 +31,11 @@ public final class InboundLog {
     public static final int DUEL_DECLINABLE = 8;
     /** A map control sent it, a custom client's packet whatever the session's family: a deliberate deviation (design §2, D-map-control). */
     public static final int MAP = 16;
+    /**
+     * A hosted bot's engine sent it, a typed command read by the hosted decoder.
+     * A deliberate deviation (design §2, D-hosted-engine).
+     */
+    public static final int HOSTED = 32;
 
     /** The longest payload a record keeps; a longer one is cut there, its length recorded whole. */
     static final int MAX_PAYLOAD = 5_000;
@@ -115,6 +121,20 @@ public final class InboundLog {
         n = putVarLong(scratch, n, length);
         append(PACKET, scratch, n, payload, 0, kept);
         packets++;
+    }
+
+    /**
+     * A session attached to the player at {@code index} beside another, or one of its sessions let go of while another
+     * stays ({@code attached} false): the connection's accept ordinal. A deliberate deviation (design §2, D-attach).
+     */
+    public void session(long tick, long wallMs, int index, long databaseId, boolean attached, int ordinal) {
+        tick(tick, wallMs);
+        int n = 0;
+        n = putShort(scratch, n, index);
+        n = putVarLong(scratch, n, databaseId);
+        scratch[n++] = (byte) (attached ? 1 : 0);
+        n = putVarLong(scratch, n, ordinal);
+        append(SESSION, scratch, n, null, 0, 0);
     }
 
     /** A tick's mark, once a tick, before its first record. */

@@ -1,8 +1,0 @@
-export function onTick(): Action {
-    const willow = bot.nearestScenery(SceneryId.TREE_WILLOW);
-    const tree = bot.nearestScenery(SceneryId.TREE_OAK) ?? willow;
-    if (willow === undefined && tree === undefined) return done(WARNING, "none");
-    if (willow && willow.distance < 3) return bot.interact(willow);
-    if (tree !== undefined) return bot.interact(tree);
-    return willow?.distance == 9 ? done() : done(WARNING);
-}

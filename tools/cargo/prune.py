@@ -7,13 +7,15 @@
 Takes the workspace from the checkout (or from COMMIT) and keeps the members named (or, with --drop-excluded, every
 member whose Cargo.toml is not among the paths EXCLUDED lists, one a line). The lock is cargo's own for what is kept:
 the workspace's lock with what no kept member reaches dropped (cargo metadata, offline, on a copy of the kept crates),
-no version moved. Writes the two files to DIR; with --drop-excluded, writes them to the object store and prints their
-two blob ids, or nothing when every member is kept. tools/publish-fastrsc makes a snapshot's workspace with it (no
-walker), tools/launcher/kit the launcher builds' (the launcher's two crates).
+no version moved; the profiles' settings for a package it no longer has are dropped too. Writes the two files to DIR;
+with --drop-excluded, writes them to the object store and prints their two blob ids, or nothing when every member is
+kept. tools/publish-fastrsc makes a snapshot's workspace with it (no walker), tools/launcher/kit the launcher builds'
+(the launcher's two crates).
 """
 
 import argparse
 import io
+import json
 import os
 import re
 import subprocess
@@ -62,6 +64,10 @@ def prune(commit, keep):
             r = subprocess.run(["cargo", "metadata", "--format-version", "1"], cwd=d, capture_output=True, text=True)
         if r.returncode:
             sys.exit(f"prune: cargo metadata failed:\n{r.stderr}")
+        # A profile's settings for a package no longer built (cargo warns of each), with the comment above them.
+        names = {p["name"] for p in json.loads(r.stdout)["packages"]}
+        manifest = re.sub(r'^(?:#[^\n]*\n)*\[profile\.[\w-]+\.package\."?([\w-]+)"?\]\n(?:[^\[#\n][^\n]*\n)*\n?',
+                          lambda m: m.group(0) if m.group(1) in names else "", manifest, flags=re.M)
         return manifest, open(os.path.join(d, "Cargo.lock")).read()
 
 

@@ -39,9 +39,21 @@ public sealed interface Rec {
         }
     }
 
+    /**
+     * A connection accepted; one from {@link #ENGINE} is no socket's but a link to the world as the hosted engine's
+     * ({@code engineOpen}), its bytes the link's frames.
+     */
     record ConnOpen(int conn, int clientPort, long tick, boolean inTick) implements Rec {
+
+        /** The client port of a hosted engine's link, which no socket has. */
+        public static final int ENGINE = 0;
+
         public RecordType type() {
             return RecordType.CONN_OPEN;
+        }
+
+        public boolean engine() {
+            return clientPort == ENGINE;
         }
     }
 

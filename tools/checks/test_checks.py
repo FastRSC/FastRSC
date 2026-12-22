@@ -259,6 +259,12 @@ class AffectedTest(unittest.TestCase):
         self.assertEqual(1, checks.estimate(TREE, [':server:test', '--tests', '*LoginTest'])[1])
         self.assertGreater(checks.estimate(TREE, ['build'])[1], checks.estimate(TREE, [':net:test'])[1])
 
+    def test_a_task_of_one_jvm_counts_its_seconds_whole_and_no_build_runs_it(self):
+        tests, others = checks.weights(os.path.join(TREE, 'tools/checks/test-times.tsv'))
+        web = sum(s for t, s in others.items() if t.rpartition(':')[0] == ':web') / 4
+        self.assertAlmostEqual(tests[':web:browserTest'] + web, checks.estimate(TREE, [':web:browserTest'])[0])
+        self.assertAlmostEqual(tests[':web:test'] / 6 + web, checks.estimate(TREE, [':web:build'])[0])
+
 
 class FailedTest(unittest.TestCase):
     def test_failed_classes_and_tasks(self):

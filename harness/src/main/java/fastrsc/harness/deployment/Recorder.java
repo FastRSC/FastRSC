@@ -231,10 +231,96 @@ public final class Recorder implements AutoCloseable {
             s.close();
             throw new IOException("world " + number + " did not accept the connection from port " + s.getLocalPort());
         }
-        Conn c = new Conn(w, ordinal, s);
+        Conn c = new Conn(w, ordinal, s.getLocalPort(), socketIo(s));
         w.conns.put(ordinal, c);
         w.emit(new Rec.ConnOpen(ordinal, s.getLocalPort(), tick, false));
         return c;
+    }
+
+    /**
+     * A link to world {@code number} as the hosted engine's (docs/hosted-engine.md), which the world carries in memory:
+     * what is written on it reaches the world at the next {@link #step}, as a socket's bytes do.
+     */
+    public Conn engine(int number) throws IOException {
+        WorldState w = world(number);
+        int ordinal = w.target.engineOpen();
+        TargetServer t = w.target;
+        Conn c = new Conn(w, ordinal, Rec.ConnOpen.ENGINE, new Io() {
+            private byte[] got = new byte[0];
+            private int at;
+
+            public void write(byte[] b) {
+                t.engineWrite(ordinal, b);
+            }
+
+            public int read(byte[] buf, int max, int waitMs) {
+                if (at == got.length) {
+                    byte[] more = t.engineRead(ordinal);
+                    if (more == null) {
+                        return -1;
+                    }
+                    got = more;
+                    at = 0;
+                }
+                int n = Math.min(max, got.length - at);
+                System.arraycopy(got, at, buf, 0, n);
+                at += n;
+                return n;
+            }
+
+            public void close() {
+                t.engineClose(ordinal);
+            }
+        });
+        w.conns.put(ordinal, c);
+        w.emit(new Rec.ConnOpen(ordinal, Rec.ConnOpen.ENGINE, tick, false));
+        return c;
+    }
+
+    /**
+     * A host call {@code hostedToken(username, token)}: {@code token} kept as a hosted bot's token for {@code username}'s
+     * character on world {@code number}, recorded for the replay to make again.
+     */
+    public void hostedToken(int number, String username, String token) throws IOException {
+        WorldState w = world(number);
+        if (!w.target.hostedToken(username, token)) {
+            throw new IOException("world " + number + " has no account " + username);
+        }
+        w.emit(new Rec.Host("hostedToken", List.of(username, token), tick, false, Thread.currentThread().getName()));
+    }
+
+    /** A conn's bytes to and from the world. */
+    private interface Io {
+        void write(byte[] b) throws IOException;
+
+        /** Up to {@code max} bytes into {@code buf} within {@code waitMs}: 0 for none yet, -1 at the end. */
+        int read(byte[] buf, int max, int waitMs) throws IOException;
+
+        void close() throws IOException;
+    }
+
+    private static Io socketIo(Socket s) throws IOException {
+        InputStream in = s.getInputStream();
+        OutputStream out = s.getOutputStream();
+        return new Io() {
+            public void write(byte[] b) throws IOException {
+                out.write(b);
+                out.flush();
+            }
+
+            public int read(byte[] buf, int max, int waitMs) throws IOException {
+                s.setSoTimeout(Math.max(1, waitMs));
+                try {
+                    return in.read(buf, 0, max);
+                } catch (SocketTimeoutException e) {
+                    return 0;
+                }
+            }
+
+            public void close() throws IOException {
+                s.close();
+            }
+        };
     }
 
     private WorldState world(int number) {
@@ -253,14 +339,23 @@ public final class Recorder implements AutoCloseable {
             for (Conn c : w.conns.values()) {
                 if (c.written > c.delivered) {
                     w.emit(new Rec.Deliver(c.ordinal, k, c.written));
-                    w.target.wroteOn(c.clientPort, c.written);
+                    if (c.engine()) {
+                        c.io.write(c.pending.toByteArray());
+                        c.pending.reset();
+                    } else {
+                        w.target.wroteOn(c.clientPort, c.written);
+                    }
                     c.delivered = c.written;
                 }
             }
             for (Conn c : w.conns.values()) {
                 if (c.clientClosed && !c.closeNoted) {
                     w.emit(new Rec.ClientClose(c.ordinal, k));
-                    w.target.closedOn(c.clientPort);
+                    if (c.engine()) {
+                        c.io.close();
+                    } else {
+                        w.target.closedOn(c.clientPort);
+                    }
                     c.closeNoted = true;
                 }
             }
@@ -281,7 +376,7 @@ public final class Recorder implements AutoCloseable {
                 if (c.clientClosed || c.serverClosed) {
                     continue;
                 }
-                long[] f = w.target.fences(c.clientPort);
+                long[] f = c.engine() ? w.target.engineFences(c.ordinal) : w.target.fences(c.clientPort);
                 long pre = Math.max(0, f[0]);
                 long end = Math.max(0, f[1]);
                 c.readTo(end, READ_TIMEOUT_MS);
@@ -343,8 +438,11 @@ public final class Recorder implements AutoCloseable {
     public void close() {
         for (WorldState w : worlds) {
             for (Conn c : w.conns.values()) {
+                if (c.engine()) {
+                    continue;
+                }
                 try {
-                    c.socket.close();
+                    c.io.close();
                 } catch (IOException ignored) {
                     // closing anyway
                 }
@@ -363,9 +461,8 @@ public final class Recorder implements AutoCloseable {
         private final WorldState world;
         private final int ordinal;
         private final int clientPort;
-        private final Socket socket;
-        private final InputStream in;
-        private final OutputStream out;
+        private final Io io;
+        private final ByteArrayOutputStream pending = new ByteArrayOutputStream();
         private final ByteArrayOutputStream received = new ByteArrayOutputStream();
         private long emitted;
         private long lastFence;
@@ -376,13 +473,16 @@ public final class Recorder implements AutoCloseable {
         private boolean closeNoted;
         private boolean serverClosed;
 
-        private Conn(WorldState world, int ordinal, Socket socket) throws IOException {
+        private Conn(WorldState world, int ordinal, int clientPort, Io io) {
             this.world = world;
             this.ordinal = ordinal;
-            this.clientPort = socket.getLocalPort();
-            this.socket = socket;
-            this.in = socket.getInputStream();
-            this.out = socket.getOutputStream();
+            this.clientPort = clientPort;
+            this.io = io;
+        }
+
+        /** Whether this is a hosted engine's link: written at the next step, read as the world writes. */
+        boolean engine() {
+            return clientPort == Rec.ConnOpen.ENGINE;
         }
 
         public int world() {
@@ -399,8 +499,11 @@ public final class Recorder implements AutoCloseable {
                 throw new IllegalStateException("conn #" + ordinal + " of world " + world() + " is closed");
             }
             world.emit(new Rec.In(ordinal, received.size(), bytes.clone()));
-            out.write(bytes);
-            out.flush();
+            if (engine()) {
+                pending.writeBytes(bytes);
+            } else {
+                io.write(bytes);
+            }
             written += bytes.length;
         }
 
@@ -425,52 +528,49 @@ public final class Recorder implements AutoCloseable {
             if (!clientClosed) {
                 emitTo(received.size());
                 clientClosed = true;
-                socket.close();
+                if (!engine()) {
+                    io.close();
+                }
             }
         }
 
         private void readTo(long n, long timeoutMs) throws IOException {
             long deadline = System.nanoTime() + timeoutMs * 1_000_000;
-            byte[] buf = new byte[8192];
+            byte[] buf = new byte[1 << 20];
             while (received.size() < n && !eof) {
                 long left = (deadline - System.nanoTime()) / 1_000_000;
                 if (left <= 0) {
                     throw new IOException("conn #" + ordinal + " of world " + world() + ": " + received.size() + " of " + n
                             + " bytes within " + timeoutMs + " ms");
                 }
-                socket.setSoTimeout((int) Math.max(1, left));
-                try {
-                    int r = in.read(buf, 0, (int) Math.min(buf.length, n - received.size()));
-                    if (r < 0) {
-                        eof = true;
-                    } else {
-                        received.write(buf, 0, r);
-                    }
-                } catch (SocketTimeoutException e) {
-                    // the deadline decides
+                int r = io.read(buf, engine() ? buf.length : (int) Math.min(buf.length, n - received.size()), (int) Math.max(1, left));
+                if (r < 0) {
+                    eof = true;
+                } else if (r > 0) {
+                    received.write(buf, 0, r);
+                } else if (engine()) {
+                    // What the world wrote is all there: there is nothing to wait for.
+                    throw new IOException("conn #" + ordinal + " of world " + world() + ": " + received.size() + " of " + n + " bytes");
                 }
             }
         }
 
         private void readToEnd(long timeoutMs) throws IOException {
             long deadline = System.nanoTime() + timeoutMs * 1_000_000;
-            byte[] buf = new byte[8192];
+            byte[] buf = new byte[1 << 20];
             while (!eof) {
                 long left = (deadline - System.nanoTime()) / 1_000_000;
                 if (left <= 0) {
                     throw new IOException("conn #" + ordinal + " of world " + world() + ": the server asked to close it, but it"
                             + " was still open after " + timeoutMs + " ms");
                 }
-                socket.setSoTimeout((int) Math.max(1, left));
                 try {
-                    int r = in.read(buf);
+                    int r = io.read(buf, buf.length, (int) Math.max(1, left));
                     if (r < 0) {
                         eof = true;
                     } else {
                         received.write(buf, 0, r);
                     }
-                } catch (SocketTimeoutException e) {
-                    // the deadline decides
                 } catch (IOException e) {
                     eof = true;
                 }

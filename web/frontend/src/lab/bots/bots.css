@@ -127,7 +127,7 @@ body {
     display: grid;
     gap: 8px var(--ov-gap);
     padding: var(--ov-edge);
-    --bl-tree-w: clamp(136px, 10vw, 180px);
+    --bl-tree-w: clamp(127px, 9.3vw, 180px);
     --bl-char-w: 250px;
     --bl-char-h: 404px;
 }
@@ -257,6 +257,184 @@ body {
     color: var(--ov-text-2);
     font-variant-numeric: tabular-nums;
 }
+/* What woke the script: the last run's reads the skip gate watches, those that changed lit. */
+.bl-wake {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: var(--ov-fs-meta);
+    color: var(--ov-text-2);
+    font-variant-numeric: tabular-nums;
+}
+.bl-wake-top {
+    display: flex;
+    gap: 8px;
+}
+.bl-wake-open {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1 1 0;
+    min-width: 0;
+}
+.bl-wake-status {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 18px;
+    line-height: 18px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--ov-text);
+}
+/* Two rows of badges high whatever the tick read, so that nothing below moves as the reads come and go; its scrollbar's
+   room kept, so that one coming does not move the badges. */
+.bl-wake-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    align-items: center;
+    gap: 3px;
+    height: 39px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-gutter: stable;
+}
+.bl .bl-wake-b {
+    min-height: 0;
+    height: 18px;
+    padding: 0 6px;
+    border: 1px solid var(--ov-line);
+    border-radius: var(--ov-r-ctl);
+    background: transparent;
+    color: var(--ov-text-2);
+    font-size: var(--ov-fs-meta);
+    line-height: 16px;
+    white-space: nowrap;
+}
+.bl .bl-wake-b.on {
+    border-color: var(--ov-accent);
+    background: var(--ov-selected);
+    color: var(--ov-accent-text);
+}
+.bl .bl-wake-b.same {
+    border-style: dashed;
+    border-color: var(--ov-accent);
+}
+.bl-wake-b.reason {
+    box-sizing: border-box;
+    display: inline-block;
+}
+.bl .bl-wake-b.off {
+    color: var(--ov-text-3);
+}
+.bl .bl-wake-b.picked {
+    outline: 1px solid var(--ov-text-2);
+    outline-offset: 0;
+}
+.bl-wake-x {
+    margin-left: 3px;
+    color: var(--ov-text-3);
+}
+.bl-wake-n {
+    flex: none;
+    align-self: flex-start;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+}
+.bl-wake-n b {
+    width: 2ch;
+}
+.bl-wake-n b,
+.bl-wake-most b {
+    display: inline-block;
+    min-width: 2ch;
+    font-weight: 400;
+    text-align: right;
+    color: var(--ov-text);
+}
+.bl .bl-wake-n button {
+    min-height: 0;
+    height: 18px;
+    padding: 0 8px;
+}
+.bl .bl-wake-n button.on {
+    background: var(--ov-selected);
+    color: var(--ov-accent-text);
+}
+.bl-wake-detail {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 18px;
+    white-space: nowrap;
+    overflow: hidden;
+}
+.bl-wake-detail .at,
+.bl-wake-detail .what {
+    flex: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.bl-wake-detail .at {
+    width: 16ch;
+    text-align: left;
+}
+.bl-wake-detail .what {
+    width: 24ch;
+}
+.bl .bl-wake-detail .at {
+    min-height: 0;
+    height: 18px;
+    padding: 0 4px;
+    background: transparent;
+    border-color: transparent;
+    color: var(--ov-accent-text);
+}
+.bl-wake-detail .what {
+    color: var(--ov-text);
+}
+.bl-wake-detail .change {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.bl-wake-detail .was {
+    color: var(--ov-text-3);
+}
+.bl-wake-detail .now {
+    color: var(--ov-text);
+}
+/* As high whatever the reasons counted, so that nothing below moves as they come. */
+.bl-wake-totals {
+    align-self: flex-start;
+    height: 120px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+}
+.bl-wake-totals table {
+    table-layout: fixed;
+    width: calc(6ch + 32ch + 16ch);
+}
+.bl-wake-totals col.runs {
+    width: 6ch;
+}
+.bl-wake-totals col.what {
+    width: 32ch;
+}
+.bl-wake-totals col.at {
+    width: 16ch;
+}
+.bl-wake-totals td {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.bl-wake-totals tr.sum td {
+    color: var(--ov-text-3);
+}
 .bl-quota,
 .bl-prof {
     --bl-q-interpreter: var(--ov-accent);
@@ -271,14 +449,22 @@ body {
     font-size: var(--ov-fs-meta);
     color: var(--ov-text-2);
 }
+/* The bucket over the strip's plot, its axes beside it in their own columns. */
 .bl-quota-now {
     flex: 1 1 240px;
     min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    grid-template-rows: auto 1fr;
+    gap: 6px 4px;
 }
 .bl-bucket {
+    grid-column: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+.bl-bucket-head {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -287,7 +473,7 @@ body {
     color: var(--ov-text-3);
 }
 .bl-bucket-bar {
-    width: 158px;
+    position: relative;
     height: 12px;
     border-radius: 2px;
     outline: 1px solid var(--ov-line-strong);
@@ -299,6 +485,15 @@ body {
     height: 100%;
     background: var(--ov-live);
     transition: width 0.12s linear;
+}
+/* A tick's earnings apart. */
+.bl-bucket-bar i {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    translate: -50% 0;
+    background: var(--ov-surface-solid);
 }
 .bl-bucket.empty .bl-bucket-bar {
     outline-color: var(--ov-danger);
@@ -324,15 +519,17 @@ body {
     background: var(--ov-raised);
 }
 .bl-quota-chart {
-    flex: 1;
-    display: flex;
-    gap: 4px;
+    display: contents;
 }
-/* The scale's labels, beside the strip: its top, what a tick earns, its foot. */
+.bl-quota-chart > * {
+    grid-row: 2;
+}
+/* The scale's labels, beside the strip: its top, what a tick earns, its foot; as wide as the widest, "1,000,000 CPU",
+ * Noto Sans' 67.7px at 10px. */
 .bl-quota-axis {
     position: relative;
     flex: none;
-    width: 5ch;
+    width: 68px;
     margin: 1px 0;
     font-size: 10px;
     line-height: 1;
@@ -475,22 +672,28 @@ body {
     text-align: right;
 }
 .bl-quota-nums td.n {
-    /* Fixed, so that numbers and units changing width move nothing. */
-    width: 4ch;
-    min-width: 4ch;
+    /*
+     * Fixed, the padding beside them aside, so that numbers changing width move nothing: room for the widest a tick's
+     * can be, "1,000,000", and the unit after it for "CPU", Noto Sans' 54.5px and 23.6px at 12px with tabular digits;
+     * a space's width, 3px at 12px, between them and before "of".
+     */
+    box-sizing: content-box;
+    width: 55px;
+    min-width: 55px;
     padding: 0 0 0 14px;
     text-align: right;
     color: var(--ov-text);
 }
 .bl-quota-nums td.u {
-    width: 4.5ch;
-    min-width: 4.5ch;
-    padding: 0 0 0 4px;
+    box-sizing: content-box;
+    width: 24px;
+    min-width: 24px;
+    padding: 0 0 0 3px;
     text-align: left;
     white-space: nowrap;
 }
 .bl-quota-nums td.of {
-    padding: 0 0 0 4px;
+    padding: 0 0 0 3px;
     color: var(--ov-text-3);
 }
 .bl-bucket .bl-quota-nums td.n {
@@ -667,32 +870,6 @@ body {
     min-height: 0;
     padding: 1px 8px;
 }
-.bl .bl-look button + button {
-    margin-left: 1px;
-}
-/* A replay catching up: how far, of the tick it goes to. */
-.bl-look.replaying {
-    align-items: center;
-}
-.bl-replay-bar {
-    width: 120px;
-    height: 6px;
-    margin: 0 8px 0 0;
-    border-radius: 3px;
-    background: var(--ov-line-strong);
-    overflow: hidden;
-}
-.bl-replay-bar b {
-    display: block;
-    height: 100%;
-    background: var(--ov-accent-text);
-}
-.bl-replay-n {
-    min-width: 92px;
-    padding-right: 8px;
-    text-align: right;
-    font-weight: 400;
-}
 .bl-look-map {
     margin-left: auto;
     color: var(--ov-text-3);
@@ -742,6 +919,43 @@ body {
     border: 1px solid var(--ov-line-strong);
     border-radius: var(--ov-r-ctl);
     overflow: hidden;
+}
+/* The run's bots over the world view's foot: the one shown picked, each removable, and the form a new one is added with. */
+.bl-fleet {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    z-index: 1;
+    max-width: calc(100% - 120px);
+    justify-content: flex-end;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+.bl-fleet .bl-chip {
+    display: inline-flex;
+}
+.bl-fleet .bl-chip button:first-child {
+    border-radius: var(--ov-r-ctl) 0 0 var(--ov-r-ctl);
+}
+.bl-fleet .bl-chip button:last-child {
+    margin-left: -1px;
+    border-radius: 0 var(--ov-r-ctl) var(--ov-r-ctl) 0;
+}
+.bl-fleet .bl-chip.on button:first-child {
+    background: var(--ov-selected);
+    color: var(--ov-accent-text);
+}
+.bl-fleet .bl-chip.stopped button:first-child {
+    color: var(--ov-danger);
+}
+.bl-fleet form {
+    display: inline-flex;
+    gap: 6px;
+}
+.bl-fleet input {
+    width: 10ch;
 }
 .bl-booting {
     margin: 0;

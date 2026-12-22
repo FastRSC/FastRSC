@@ -104,6 +104,37 @@ public interface Connection {
         return false;
     }
 
+    /**
+     * Whether the connection is a hosted bot's seat (docs/hosted-engine.md): a bot channel to the login, opened by a hosted
+     * token alone and held to no per-IP count, whose bytes are typed records to the engine and typed commands from it, and
+     * whose player has no view sent. A deliberate deviation (design §2, D-hosted-engine).
+     */
+    default boolean hosted() {
+        return false;
+    }
+
+    /**
+     * A hosted seat's engine checks its player's views (docs/hosted-engine.md §6), asked before the player joined: the
+     * server then keeps the whole view of it, as a socket player's. D-hosted-engine.
+     */
+    default boolean viewsChecked() {
+        return false;
+    }
+
+    /**
+     * What a hosted seat's bot cares about of the world (docs/hosted-engine.md §8), a bit each: the records of the rest
+     * are not written to it. Every bit for any other connection. D-hosted-engine.
+     */
+    default int interests() {
+        return 0xFF;
+    }
+
+    /**
+     * A hosted seat's close that follows is for {@code code}, the CLOSED control's reason its engine is told
+     * (docs/hosted-engine.md §2); nothing for any other connection. D-hosted-engine.
+     */
+    default void closingFor(int code) {}
+
     /** Whether the connection came over WebSocket. */
     default boolean webSocket() {
         return false;

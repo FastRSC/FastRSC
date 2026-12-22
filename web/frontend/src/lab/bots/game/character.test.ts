@@ -6,6 +6,7 @@ import {nodeWorldSource, worldTest} from "./nodeWorld.ts";
 import {LabSession, oneFile} from "./session.ts";
 
 const text = (name: string) => readFileSync(new URL(`../scripts/${name}`, import.meta.url), "utf8");
+const BOT = "Labbot";
 const COINS = 10;
 const BRONZE_SWORD = 70;
 const ATTACK = 0;
@@ -13,9 +14,13 @@ const BLACK_KNIGHTS_FORTRESS = 0;
 
 for (const realm of REALMS) {
     void worldTest(`the lab's panel reads the bot's character and edits it as a staff edit, on ${realm}`, async () => {
-        const s = await LabSession.start(nodeWorldSource(realm), {seed: "7", ...oneFile(text("woodcutter.ts"))});
+        const s = await LabSession.start(nodeWorldSource(realm), {
+            seed: "7",
+            ...oneFile(text("woodcutter.ts")),
+            bots: [{name: BOT, entry: "script.ts"}],
+        });
         assert.equal(s.quests().find((q) => q.quest === BLACK_KNIGHTS_FORTRESS)?.name, "Black knight's fortress");
-        const before = await s.character();
+        const before = await s.character(BOT);
         assert.ok(before, "the bot's character");
         assert.equal(before.skills.length, realm === "kimchi" ? 20 : 18, "its skills");
         const edits: StaffEdit[] = [
@@ -25,16 +30,16 @@ for (const realm of REALMS) {
             {kind: "stat", skill: ATTACK, current: 30, max: 30},
             {kind: "spawn", to: "inventory", item: BRONZE_SWORD, noted: false, amount: 1},
         ];
-        edits.forEach((edit, i) => s.input({k: "character", n: i + 1, edit}));
+        edits.forEach((edit, i) => s.input({k: "character", name: BOT, n: i + 1, edit}));
         await s.applyInputs();
-        const answers = s.answers();
+        const answers = s.answers(BOT);
         assert.deepEqual(
             answers.map((a) => [a.n, a.refused]),
             edits.map((_, i) => [i + 1, null]),
             "each made",
         );
-        assert.deepEqual(s.answers(), [], "each answered once");
-        const after = await s.character();
+        assert.deepEqual(s.answers(BOT), [], "each answered once");
+        const after = await s.character(BOT);
         assert.ok(after);
         assert.deepEqual(
             after.cache.find((c) => c.key === "lab_note"),
@@ -48,22 +53,34 @@ for (const realm of REALMS) {
         const coins = after.inventory.findIndex((h) => h.item === COINS);
         s.input({
             k: "character",
+            name: BOT,
             n: 6,
             edit: {kind: "remove", from: "inventory", slot: coins, item: COINS, noted: false, expected: 51, amount: 1},
         });
         await s.applyInputs();
-        const [refused] = s.answers();
+        const [refused] = s.answers(BOT);
         assert.equal(refused.n, 6);
         assert.ok(refused.refused != null && refused.refused !== "", "refused, with why");
-        assert.equal((await s.character())?.inventory[coins].amount, 50, "nothing made");
+        assert.equal((await s.character(BOT))?.inventory[coins].amount, 50, "nothing made");
 
-        // Worn: in the equipment tab on Kimchi, in its slot on Radium; and off again.
+        // Worn: in the equipment tab on Kimchi, in its slot on Radium, and on the bot's look at once; and off again.
+        const index = s.bot(BOT)?.report?.index;
+        assert.ok(index !== undefined, "the bot's index");
+        const look = async () => (await s.world.looks()).get(index);
+        const plain = await look();
+        assert.ok(plain && /^\d+(,\d+){11}\|\d+(,\d+){3}$/.test(plain.appearance), `its look: ${plain?.appearance}`);
         const sword = after.inventory.findIndex((h) => h.item === BRONZE_SWORD);
         const base = {slot: sword, item: BRONZE_SWORD, noted: false, expected: 1};
-        s.input({k: "character", n: 7, edit: {kind: "equip", ...base, force: false}});
+        s.input({k: "character", name: BOT, n: 7, edit: {kind: "equip", ...base, force: false}});
         await s.applyInputs();
-        assert.equal(s.answers()[0].refused, null);
-        const worn = await s.character();
+        assert.equal(s.answers(BOT)[0].refused, null);
+        const armed = await look();
+        assert.ok(armed && armed.appearance !== plain.appearance, "the sword on its look");
+        assert.ok(
+            armed.worn?.split(",").some((w) => w.endsWith(`:${BRONZE_SWORD}:1`)),
+            `the sword worn: ${armed.worn}`,
+        );
+        const worn = await s.character(BOT);
         assert.ok(worn);
         if (realm === "kimchi") {
             assert.deepEqual(
@@ -75,6 +92,7 @@ for (const realm of REALMS) {
             const at = worn.equipment[0];
             s.input({
                 k: "character",
+                name: BOT,
                 n: 8,
                 edit: {
                     kind: "unequip",
@@ -87,21 +105,25 @@ for (const realm of REALMS) {
             });
         } else {
             assert.equal(worn.inventory[sword].worn, true, "worn in its slot");
-            s.input({k: "character", n: 8, edit: {kind: "unequip", from: "inventory", ...base}});
+            s.input({k: "character", name: BOT, n: 8, edit: {kind: "unequip", from: "inventory", ...base}});
         }
         await s.applyInputs();
-        assert.equal(s.answers()[0].refused, null);
-        const off = await s.character();
+        assert.equal(s.answers(BOT)[0].refused, null);
+        const off = await s.character(BOT);
         assert.ok(off);
         assert.ok(
             off.inventory.some((h) => h.item === BRONZE_SWORD && !h.worn),
             "back in the inventory, not worn",
         );
         assert.deepEqual(off.equipment, []);
+        // The sword took the axe's place, so neither is worn now.
+        const bare = await look();
+        assert.ok(bare && bare.appearance !== armed.appearance && bare.worn === null, `its look bare: ${bare?.worn}`);
 
-        // The bot's client hears of it as the world tells a player of a staff edit.
+        // The bot's engine hears of it as the world tells a player of a staff edit.
         await s.step();
         await s.step();
-        assert.equal(s.bot.client.held().inventory.find((h) => h.id === COINS)?.amount, 50);
+        assert.equal(s.bot(BOT)?.report?.inventory.find(([id]) => id === COINS)?.[1], 50);
+        s.close();
     });
 }

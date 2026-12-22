@@ -86,6 +86,8 @@ final class MapLink implements MapHub.Sink, OwnTaps.Out {
     private volatile int world = -1;
     /** The character the page follows ({@code follow}); null for none. Written by the reader. */
     private volatile String following;
+    /** The hosted bot the page watches ({@code bot}), null for none. Written by the reader. */
+    private volatile BotWatch.Watcher bot;
     /** The names of its characters the page draws, as its last INTEREST gave them. */
     volatile List<String> interest = List.of();
     /** What it asks of its world's owner taps (§7.5). */
@@ -484,7 +486,7 @@ final class MapLink implements MapHub.Sink, OwnTaps.Out {
         watcher = world >= 0 ? join(world) : links.hub.join(this, ViewScope.NOTHING, MapHub.FIRST);
         String f = following;
         if (f != null) {
-            if (t.mayFollow(f)) {
+            if (mayKeep(t, f)) {
                 links.hub.follow(watcher, f, t.group());
             } else {
                 denied(f);
@@ -517,7 +519,9 @@ final class MapLink implements MapHub.Sink, OwnTaps.Out {
     /**
      * MSG: a page's ask, a JSON object: {@code {"op": "inspect", "key"}}, {@code {"op": "inspectNamed", "name"}}, {@code
      * {"op": "peek", "key"}}, each after a WATCH, or a staff page's {@code {"op": "follow", "name"}}, a null name for none,
-     * which needs no WATCH: the hub follows the name across the JVM's worlds.
+     * which needs no WATCH: the hub follows the name across the JVM's worlds. An owner's or a staff page's {@code {"op":
+     * "bot", "name"}} follows the character as {@code follow} does and watches its hosted bot ({@link BotWatch}), a null
+     * name for none, and {@code {"op": "botVars"}} asks for its variables.
      * A deliberate deviation (design §2, D-map-link).
      */
     private void message(byte[] payload) throws BotWire.ProtocolException {
@@ -528,9 +532,25 @@ final class MapLink implements MapHub.Sink, OwnTaps.Out {
             throw new BotWire.ProtocolException(BotWire.PROTOCOL_ERROR, "MSG is a JSON object");
         }
         String op = m.path("op").asString("");
+        if (op.equals("bot")) {
+            watchBot(m.hasNonNull("name") ? m.get("name").asString() : null);
+            return;
+        }
+        if (op.equals("botVars")) {
+            BotWatch.Watcher b = bot;
+            if (b != null) {
+                links.bots().askVars(b);
+            }
+            return;
+        }
         if (op.equals("follow")) {
             String name = m.hasNonNull("name") ? m.get("name").asString() : null;
             MapToken t = token;
+            BotWatch.Watcher b = bot;
+            if (b != null) {
+                links.bots().unwatch(b);
+                bot = null;
+            }
             if (name != null && !t.mayFollow(name)) {
                 denied(name);
                 return;
@@ -555,6 +575,65 @@ final class MapLink implements MapHub.Sink, OwnTaps.Out {
             case "peek" -> links.hub.peek(w, m.path("key").asLong(-1));
             default -> throw new BotWire.ProtocolException(BotWire.PROTOCOL_ERROR, "no MSG op " + m.path("op"));
         }
+    }
+
+    /**
+     * The page watches the hosted bot of {@code name}, the token's own character or one a staff token may follow, and
+     * follows the character; null for none. A name it may not, or one past the watch's bounds, is denied.
+     * A deliberate deviation (design §2, D-hosted-engine).
+     */
+    private void watchBot(String name) {
+        MapToken t = token;
+        BotWatch.Watcher was = bot;
+        if (was != null) {
+            links.bots().unwatch(was);
+            bot = null;
+        }
+        if (name == null) {
+            if (watcher != null && following != null) {
+                links.hub.follow(watcher, null, t.group());
+                following = null;
+            }
+            return;
+        }
+        if (!mayWatch(t, name)) {
+            denied(name);
+            return;
+        }
+        BotWatch.Watcher w = links.bots().watch(this::event, t.login() == null ? "" : t.login(), name);
+        if (w == null) {
+            event("bot", links.mapper.writeValueAsString(java.util.Map.of("name", BotWatch.fold(name), "denied", true,
+                    "why", "too many bots watched")));
+            return;
+        }
+        bot = w;
+        following = name;
+        if (watcher == null) {
+            watcher = links.hub.join(this, ViewScope.NOTHING, MapHub.FIRST);
+        }
+        links.hub.follow(watcher, name, t.group());
+    }
+
+    /** Whether the page's follow of {@code name} stands under {@code t}: a bot's watch's as {@link #mayWatch} has it. */
+    private boolean mayKeep(MapToken t, String name) {
+        return bot != null ? mayWatch(t, name) : t.mayFollow(name);
+    }
+
+    /** Whether a page of {@code t} may watch the bot of {@code name}: the owner's own character, or one staff may follow. */
+    static boolean mayWatch(MapToken t, String name) {
+        if (t.mayFollow(name)) {
+            return true;
+        }
+        if (t.audience() != MapToken.Audience.OWNER || t.login() == null) {
+            return false;
+        }
+        String folded = fastrsc.map.ChatLine.name(name);
+        for (String c : t.characters()) {
+            if (fastrsc.map.ChatLine.name(c).equals(folded)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -592,10 +671,15 @@ final class MapLink implements MapHub.Sink, OwnTaps.Out {
         }
         if (scope && watcher != null) {
             rejoin();
-        } else if (following != null && watcher != null && !t.mayFollow(following)) {
+        } else if (following != null && watcher != null && !mayKeep(t, following)) {
             links.hub.follow(watcher, null, t.group());
             denied(following);
             following = null;
+        }
+        BotWatch.Watcher b = bot;
+        if (b != null && following == null) {
+            links.bots().unwatch(b);
+            bot = null;
         }
     }
 
@@ -722,6 +806,11 @@ final class MapLink implements MapHub.Sink, OwnTaps.Out {
     /** The reader is done: the hub lets the link go, and so do the counts; its controls held as a lost link's. */
     private void lost() {
         control.lost();
+        BotWatch.Watcher b = bot;
+        if (b != null) {
+            links.bots().unwatch(b);
+            bot = null;
+        }
         MapHub.Watcher w = watcher;
         if (w != null) {
             links.hub.leave(w);

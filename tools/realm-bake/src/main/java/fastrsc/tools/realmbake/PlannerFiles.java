@@ -8,6 +8,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import openrsc.gamedata.ServerData;
+import openrsc.gamedata.defs.BoundaryLocs;
+import openrsc.gamedata.defs.DoorDef;
 import openrsc.gamedata.defs.ObjectDef;
 import openrsc.gamedata.defs.SceneryLocs;
 import openrsc.gamedata.landscape.LandscapeSource;
@@ -17,10 +19,10 @@ import openrsc.gamedata.landscape.RawSector;
  * The hosted planner's files of a realm, which the bot lab's bots route with beside its walker file under {@code
  * api/nav/} (web/frontend's {@code lab/bots/game/walker.ts}): the void taken off the map ({@code cut}) and its kept
  * walks ({@code edges}), the planner's labels ({@code lbl}), the legs between its paid arcs ({@code paid}), and the
- * walking distances to each scenery a player can act on ({@code sites}) or those sites alone, whose distances the lab
- * builds as its bots ask ({@code sitelist}). The walker's own tool makes them (bot-lang-rs/walk {@code
+ * walking distances to each scenery and wall a player can act on ({@code sites}) or those sites alone, whose distances
+ * the lab builds as its bots ask ({@code sitelist}). The walker's own tool makes them (bot-lang-rs/walk {@code
  * examples/table.rs labfiles}, built by {@code :bot-lang-rs:walkerTools}) from the walker file, each tile's ground
- * overlay and the scenery ({@link #scenery}), so they are always of the walker file they stand beside. The walker is
+ * overlay and the sites ({@link #sites}), so they are always of the walker file they stand beside. The walker is
  * private: a build without it has no tools, and its bakes none of these.
  */
 public final class PlannerFiles {
@@ -72,39 +74,65 @@ public final class PlannerFiles {
     }
 
     /**
-     * The scenery a player can act on, a line each, {@code id x y dir}: those whose def has a first action other than
-     * walking there or a second other than examining it, the menu the client offers.
+     * The sites a player can act on, a line each (the walker's {@code Site::parse_list}): each scenery, {@code scenery id
+     * x y dir}, and each wall where the world keeps it ({@link RulerWorld#registered}), {@code wall id x y dir}, whose
+     * def has a first action other than walking there or a second other than examining it, the menu the client offers;
+     * and each wall def of that menu, {@code walldef id}, which a wall the world puts in a placed one's place (a door
+     * opened or shut) may be.
      */
-    public static byte[] scenery(ServerData data) {
+    public static byte[] sites(ServerData data) {
         StringBuilder out = new StringBuilder();
         for (SceneryLocs.Loc l : data.sceneryLocs()) {
             ObjectDef d = data.object(l.id());
-            if (d != null && (acts(d.command1(), "WalkTo") || acts(d.command2(), "Examine"))) {
-                out.append(l.id()).append(' ').append(l.pos().x()).append(' ').append(l.pos().y()).append(' ')
-                        .append(l.direction()).append('\n');
+            if (d != null && acts(d.command1(), d.command2())) {
+                site(out, "scenery", l.id(), l.pos().x(), l.pos().y(), l.direction());
+            }
+        }
+        List<BoundaryLocs.Loc> walls =
+                RulerWorld.registered(data.boundaryLocs(), l -> List.of(l.pos().x(), l.pos().y(), l.direction()));
+        for (BoundaryLocs.Loc l : walls) {
+            DoorDef d = data.doorDefs().get(l.id());
+            if (d != null && acts(d.command1(), d.command2())) {
+                site(out, "wall", l.id(), l.pos().x(), l.pos().y(), l.direction());
+            }
+        }
+        for (int id = 0; id < data.doorDefs().size(); id++) {
+            DoorDef d = data.doorDefs().get(id);
+            if (d != null && acts(d.command1(), d.command2())) {
+                out.append("walldef ").append(id).append('\n');
             }
         }
         return out.toString().getBytes(java.nio.charset.StandardCharsets.US_ASCII);
     }
 
-    private static boolean acts(String command, String none) {
+    private static void site(StringBuilder out, String kind, int id, int x, int y, int dir) {
+        out.append(kind).append(' ').append(id).append(' ').append(x).append(' ').append(y).append(' ').append(dir)
+                .append('\n');
+    }
+
+    /** Whether a def of these commands is acted on: its first other than WalkTo, or its second other than Examine. */
+    static boolean acts(String command1, String command2) {
+        return other(command1, "WalkTo") || other(command2, "Examine");
+    }
+
+    private static boolean other(String command, String none) {
         return command != null && !command.isBlank() && !command.equalsIgnoreCase(none);
     }
 
     /**
-     * Makes the realm's files of the walker file {@code walk}, the landscape's {@code overlay} and its {@code scenery}
-     * ({@link #scenery}) with the walker's {@code tools} (the folder of its {@code table}), in {@code scratch}.
+     * Makes the realm's files of the walker file {@code walk}, the landscape's {@code overlay} and its {@code sites}
+     * ({@link #sites}) with the walker's {@code tools} (the folder of its {@code table}), in {@code scratch}.
      *
      * @return the hosted files, by {@link #HOSTED}'s names
      */
-    public static Map<String, Path> make(Path tools, Path walk, byte[] overlay, byte[] scenery, Path scratch)
+    public static Map<String, Path> make(Path tools, Path walk, byte[] overlay, byte[] sites, Path scratch)
             throws IOException {
         Path ground = scratch.resolve("overlay.bin");
         Files.write(ground, overlay);
-        Path sites = scratch.resolve("scenery.txt");
-        Files.write(sites, scenery);
+        Path list = scratch.resolve("sites.txt");
+        Files.write(list, sites);
         Path out = scratch.resolve("hosted");
-        run(scratch, tools.resolve("table"), "labfiles", walk, ground, sites, out);
+        run(scratch, tools.resolve("table"), "labfiles", walk, ground, list, out);
         Map<String, Path> files = new LinkedHashMap<>();
         for (String part : HOSTED) {
             files.put(part, scratch.resolve("hosted." + part));

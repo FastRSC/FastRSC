@@ -2,7 +2,7 @@
 // run took, in the order each began (bot-lang-rs page.rs `run_profiled`), and the views of it: by line, by function,
 // in time and as a flame graph. The units are the tick's: a node begins and ends at the work counted so far.
 
-import type {TickUse} from "../game/budget.ts";
+import type {TickUse} from "../game/cpu.ts";
 import {lineOf, lineStarts} from "./code.ts";
 import type {Compiled} from "./ir.ts";
 

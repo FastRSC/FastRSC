@@ -281,6 +281,10 @@ function fadeNotRun(
                 expr(e.e);
                 expr(e.i);
                 break;
+            case "obj":
+                exprs(e.props.map((p) => ("key" in p || "at" in p ? p.v : p.spread)));
+                exprs(e.props.flatMap((p) => ("at" in p ? [p.at] : [])));
+                break;
             case "done":
                 if (e.msg) expr(e.msg);
                 else if (!e.warning) reachedDone(e);

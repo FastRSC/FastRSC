@@ -208,11 +208,19 @@ public final class EmbeddedDeployment implements AutoCloseable {
     private static final Map<String, String> RANDOM_COLUMNS = Map.of("users", "handle", "session_tokens", "handle");
 
     /**
+     * Columns drawn from a clock, by table: a session token's times (the database's, NOW_MS), as a timestamp column is;
+     * and a hand-over's pairing, the world's audit log's number, which starts from the boot's wall clock
+     * ({@code AuditLog.number}) so that a later boot's are higher.
+     */
+    private static final Map<String, List<String>> CLOCK_COLUMNS = Map.of("session_tokens",
+            List.of("created_ms", "last_used_ms", "expires_ms"), "handovers", List.of("pairing"));
+
+    /**
      * The deployment's rows, JSON {@code {"<table>":{"rows":n,"sha256":"<hex>"},…}} by table name: every table of the
      * schema but {@code schema_migrations}, a partitioned table whole under its own name and its partitions not apart
      * (they are named by date), each row's columns but its timestamps (the database's clock: heartbeats, claim and save
-     * times, posting times) and the public handles of users and session tokens (its random draws) as text, tab-separated
-     * with {@code \N} for null, the rows sorted by every column in order byte by byte, each line ended by LF. A cache key is its name: {@code cache_keys}' ids are taken in the order the
+     * times, posting times, a session token's times in milliseconds), a hand-over's pairing (the boot's clock) and the public handles of users and session
+     * tokens (its random draws) as text, tab-separated with {@code \N} for null, the rows sorted by every column in order byte by byte, each line ended by LF. A cache key is its name: {@code cache_keys}' ids are taken in the order the
      * worlds' store lanes first write each key, which they race for, so that table's ids are left out too; as are those of
      * {@code staff_actions} and {@code abuse_reports}, which each world's game log writer inserts on a thread of its own,
      * in no fixed order with the other worlds' writers and the account changes. {@code game_log_chunks} is its lines,
@@ -233,6 +241,7 @@ public final class EmbeddedDeployment implements AutoCloseable {
                     columns.remove("id");
                 }
                 columns.remove(RANDOM_COLUMNS.get(table));
+                columns.removeAll(CLOCK_COLUMNS.getOrDefault(table, List.of()));
                 MessageDigest sha = sha256();
                 long n = 0;
                 if (!columns.isEmpty()) {

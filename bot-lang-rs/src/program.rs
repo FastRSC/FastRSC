@@ -45,7 +45,7 @@ pub(crate) enum Side {
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum X {
     Undef,
-    /// `bot.memory` or `memory`, by its kind (run.rs `MEM_BOT`, `MEM_ROOT`).
+    /// `bot.memory`, `bot.worldMemory` or `bot.userMemory`, by its kind (run.rs `MEM_BOT`, `MEM_WORLD`, `MEM_USER`).
     Memory(u8),
     Num(f64),
     Str(u32),
@@ -144,10 +144,45 @@ pub(crate) enum X {
         args: u32,
         n: u32,
     },
+    /// `opt` for `e?.[i]`: the chain is cut short (`X::Chain`) where `e` is undefined.
     Index {
         e: u32,
         i: u32,
+        opt: bool,
     },
+    /// An object literal: its properties are `Program::props[start..start + len]`.
+    Object {
+        start: u32,
+        len: u32,
+    },
+    /// `e.key`, `key` a text of the program, of a name no fact has: an object's field.
+    Field {
+        e: u32,
+        key: u32,
+        opt: bool,
+    },
+    /// `delete e.key` (`i` NONE) or `delete e[i]`.
+    Delete {
+        e: u32,
+        key: u32,
+        i: u32,
+    },
+    /// `key in e`.
+    In {
+        key: u32,
+        e: u32,
+    },
+}
+
+/// A property of an object literal: `v` its value's node, or what it spreads.
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum Prop {
+    /// `name: v`, the name a text of the program.
+    Named { key: u32, v: u32 },
+    /// `[k]: v`.
+    Computed { k: u32, v: u32 },
+    /// `...v`.
+    Spread(u32),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -176,6 +211,13 @@ pub(crate) enum S {
     SetItem {
         on: u32,
         i: u32,
+        op: AssignOp,
+        e: u32,
+    },
+    /// `on.key op e`, `key` a text of the program.
+    SetField {
+        on: u32,
+        key: u32,
         op: AssignOp,
         e: u32,
     },
@@ -249,7 +291,7 @@ pub struct Global {
 }
 
 /// A compiled program, ready to run.
-#[derive(Debug)]
+#[derive(Debug, Default)]
 pub struct Program {
     /// Its files' paths, by their index.
     pub(crate) files: Vec<Box<str>>,
@@ -258,9 +300,16 @@ pub struct Program {
     pub(crate) s: Vec<S>,
     pub(crate) sspan: Vec<Span>,
     pub(crate) parts: Vec<(u32, u32)>,
+    pub(crate) props: Vec<Prop>,
+    /// The text of each fact's name read of a value (`X::Member`), by `Name as usize`: an object's field of the name.
+    pub(crate) name_strs: Vec<u32>,
     pub(crate) cases: Vec<Case>,
     pub(crate) pool: Vec<ConstVal>,
     pub(crate) strs: Vec<Box<str>>,
+    /// Each text's hash as a key (coll.rs `text_hash`), by its id: made once loaded.
+    pub(crate) str_hashes: Vec<u64>,
+    /// Each text's length in UTF-16 units, as a script counts it.
+    pub(crate) str_units: Vec<u32>,
     pub(crate) fns: Vec<Func>,
     pub(crate) globals: Vec<Global>,
     pub(crate) main: u32,
@@ -309,11 +358,32 @@ impl Program {
     /// Lowers a program's IR (`irJson`).
     pub fn load(ir: &str) -> Result<Program, String> {
         let ir: Json = serde_json::from_str(ir).map_err(|e| format!("the program's IR: {e}"))?;
-        Lower::new().run(&ir)
+        let mut p = Lower::new().run(&ir)?;
+        p.str_hashes = p.strs.iter().map(|s| crate::coll::text_hash(s)).collect();
+        p.str_units = p.strs.iter().map(|s| crate::text::utf16_len(s) as u32).collect();
+        Ok(p)
     }
 
     pub fn str(&self, id: u32) -> &str {
         &self.strs[id as usize]
+    }
+
+    /// The text of fact `name`, as an object's field.
+    #[inline]
+    pub(crate) fn name_str(&self, name: Name) -> u32 {
+        self.name_strs[name as usize]
+    }
+
+    /// Text `id`'s hash as a key (coll.rs `text_hash`).
+    #[inline]
+    pub(crate) fn str_hash(&self, id: u32) -> u64 {
+        self.str_hashes[id as usize]
+    }
+
+    /// Text `id`'s length in UTF-16 units.
+    #[inline]
+    pub(crate) fn str_units(&self, id: u32) -> u32 {
+        self.str_units[id as usize]
     }
 
     /// A file's path, by its index.
@@ -338,6 +408,8 @@ impl Program {
             + self.cases.capacity() * size_of::<Case>()
             + self.pool.capacity() * size_of::<ConstVal>()
             + self.strs.iter().map(|s| s.len() + size_of::<Box<str>>()).sum::<usize>()
+            + self.str_hashes.capacity() * 8
+            + self.str_units.capacity() * 4
             + self.files.iter().map(|s| s.len() + size_of::<Box<str>>()).sum::<usize>()
             + self.fns.capacity() * size_of::<Func>()
             + self.globals.capacity() * size_of::<Global>()
@@ -488,9 +560,13 @@ impl Lower {
                 s: Vec::new(),
                 sspan: Vec::new(),
                 parts: Vec::new(),
+                props: Vec::new(),
+                name_strs: vec![NONE; Name::ALL.len()],
                 cases: Vec::new(),
                 pool: Vec::new(),
                 strs: Vec::new(),
+                str_hashes: Vec::new(),
+                str_units: Vec::new(),
                 fns: Vec::new(),
                 globals: Vec::new(),
                 main: 0,
@@ -612,6 +688,11 @@ impl Lower {
                     let on = self.expr(get(t, "e")?)?;
                     let i = self.expr(get(t, "i")?)?;
                     return Ok(S::SetItem { on, i, op, e: self.expr(get(s, "e")?)? });
+                }
+                if str_of(t, "k")? == "field" {
+                    let on = self.expr(get(t, "e")?)?;
+                    let key = self.intern(str_of(t, "name")?);
+                    return Ok(S::SetField { on, key, op, e: self.expr(get(s, "e")?)? });
                 }
                 let e = self.expr(get(s, "e")?)?;
                 match str_of(t, "k")? {
@@ -748,7 +829,6 @@ impl Lower {
                 }
             }
             "undef" => X::Undef,
-            "memory" => X::Memory(crate::run::MEM_ROOT),
             "spread" => X::Spread(self.expr(get(e, "e")?)?),
             "tmpl" => {
                 let head = self.intern(str_of(e, "head")?);
@@ -764,6 +844,15 @@ impl Lower {
             }
             "local" => X::Local { slot: self.slot(e)?, name: self.intern(str_of(e, "name")?) },
             "global" => X::Global(self.global(e)?),
+            "un" if str_of(e, "op")? == "delete" => {
+                let at = get(e, "e")?;
+                let on = self.expr(get(at, "e")?)?;
+                match str_of(at, "k")? {
+                    "member" => X::Delete { e: on, key: self.intern(str_of(at, "name")?), i: NONE },
+                    "index" => X::Delete { e: on, key: NONE, i: self.expr(get(at, "i")?)? },
+                    k => return Err(format!("delete of {k}")),
+                }
+            }
             "un" => {
                 let x = self.expr(get(e, "e")?)?;
                 match str_of(e, "op")? {
@@ -785,11 +874,10 @@ impl Lower {
                 // `bot.cpu`'s are the runtime's own to answer.
                 let fact = |j: &Json| {
                     matches!(j.get("k").and_then(|k| k.as_str()), Some("bot" | "member"))
-                        && !j
-                            .get("name")
+                        && j.get("name")
                             .and_then(|n| n.as_str())
                             .and_then(Name::of)
-                            .is_some_and(|n| tick_fact(n) || matches!(n, Name::CpuUsed | Name::CpuRemaining))
+                            .is_some_and(|n| !tick_fact(n) && !matches!(n, Name::CpuUsed | Name::CpuRemaining))
                 };
                 let (lin, num) = (|e| self.linear(e), |e| self.number(e));
                 let side = if (lin(l) && lin(r))
@@ -806,6 +894,7 @@ impl Lower {
                 };
                 let cmp = |op| X::Cmp { op, side, l, r };
                 match op {
+                    "in" => X::In { key: l, e: r },
                     "&&" => X::And(l, r),
                     "||" => X::Or(l, r),
                     "??" => X::Nullish(l, r),
@@ -850,21 +939,36 @@ impl Lower {
                 let name = str_of(e, "name")?;
                 let name = Name::of(name).ok_or_else(|| format!("bot has no `{name}`"))?;
                 let (args, n, has) = self.opt_args(e)?;
-                if name == Name::Memory && !has {
+                if !has && name == Name::Memory {
                     X::Memory(crate::run::MEM_BOT)
+                } else if !has && name == Name::WorldMemory {
+                    X::Memory(crate::run::MEM_WORLD)
+                } else if !has && name == Name::UserMemory {
+                    X::Memory(crate::run::MEM_USER)
                 } else {
                     X::Bot { name, args, n, has }
                 }
             }
             "member" => {
                 let on = self.expr(get(e, "e")?)?;
-                let name = str_of(e, "name")?;
-                let name = Name::of(name).ok_or_else(|| format!("no fact `{name}`"))?;
-                let (args, n, has) = self.opt_args(e)?;
+                let text = str_of(e, "name")?;
                 let opt = match e.get("opt") {
                     None => false,
                     Some(o) => o.as_bool().ok_or_else(|| format!("`opt` is not a boolean in {}", short(e)))?,
                 };
+                let (args, n, has) = self.opt_args(e)?;
+                let Some(name) = Name::of(text) else {
+                    if has {
+                        return Err(format!("no method `{text}`"));
+                    }
+                    let key = self.intern(text);
+                    self.nesting -= 1;
+                    return Ok((X::Field { e: on, key, opt }, span));
+                };
+                if !has {
+                    let id = self.intern(text);
+                    self.p.name_strs[name as usize] = id;
+                }
                 let x = X::Member { e: on, name, args, n, has, opt };
                 // A Tick compared by its method, with what a test of facts takes on each side.
                 if matches!(name, Name::IsAfter | Name::IsBefore | Name::Is) && has && n == 1 && !opt {
@@ -900,7 +1004,31 @@ impl Lower {
                 let (args, n) = self.exprs(arr_of(e, "args")?)?;
                 X::Math { f, args, n }
             }
-            "index" => X::Index { e: self.expr(get(e, "e")?)?, i: self.expr(get(e, "i")?)? },
+            "index" => {
+                let opt = match e.get("opt") {
+                    None => false,
+                    Some(o) => o.as_bool().ok_or_else(|| format!("`opt` is not a boolean in {}", short(e)))?,
+                };
+                X::Index { e: self.expr(get(e, "e")?)?, i: self.expr(get(e, "i")?)?, opt }
+            }
+            "obj" => {
+                let props = arr_of(e, "props")?;
+                let mut out = Vec::with_capacity(props.len());
+                for p in props {
+                    out.push(if let Some(k) = p.get("key") {
+                        let key = self.intern(k.as_str().ok_or("`key` is not a text")?);
+                        Prop::Named { key, v: self.expr(get(p, "v")?)? }
+                    } else if let Some(k) = p.get("at") {
+                        let k = self.expr(k)?;
+                        Prop::Computed { k, v: self.expr(get(p, "v")?)? }
+                    } else {
+                        Prop::Spread(self.expr(get(p, "spread")?)?)
+                    });
+                }
+                let start = self.p.props.len() as u32;
+                self.p.props.extend(out);
+                X::Object { start, len: props.len() as u32 }
+            }
             k => return Err(format!("expression {k}")),
         };
         self.nesting -= 1;

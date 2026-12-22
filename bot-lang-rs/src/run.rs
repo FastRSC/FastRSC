@@ -5,16 +5,19 @@
 //! followed step for step, the lab's until it ran on this.
 
 use crate::api::{
-    ANSWER_ITEM, ARG_ITEM, BUDGET, COMMAND_BYTES, Command, CompareOp, DEF_KINDS, ENTRY, FACT, FIND, FRACTION,
-    ITEM_BYTES, KEPT_CHANGE, LIST, MAX_CALLS, MAX_COMMANDS, MAX_DEPTH, MAX_HOST_TEXT, MAX_KEPT, MAX_LIST, MAX_MADE,
-    MAX_MEMORY, MAX_MESSAGE, MAX_TEXT, MathFn, Name, PAIR, PUT, REHASH, RESAVE, RUNAWAY, SCAN_SHIFT, SEARCH_SHIFT,
-    SLOT_BYTES, STEP, TEST, TEXT_SHIFT, UNIT_BYTES, UNITS_PER_CPU, command_cost, host_cost,
+    ANSWER_ITEM, ARG_ITEM, BUDGET, CALL_NODE, COMMAND_BYTES, COPY_ITEM, COPY_OBJECT, Command, CompareOp, DEF_KINDS,
+    DIGITS, ENTRY, FACT, FIND, FRACTION, ITEM_BYTES, KEPT_CHANGE, LIST, MAX_CALLS, MAX_COMMANDS, MAX_DEPTH,
+    MAX_HOST_TEXT, MAX_KEPT, MAX_LIST, MAX_MADE, MAX_MESSAGE, MAX_TEXT, MEMORY, MathFn, Name, PAIR, PUT, REHASH,
+    RESAVE, RUNAWAY, SAVE_ENTRY, SAVE_ITEM, SAVE_LIST, SCAN_SHIFT, SEARCH_SHIFT, SLOT_BYTES, STEP, TEST, TEXT_ITEM,
+    TEXT_METHOD, TEXT_SHIFT, UNIT_BYTES, again_cost, asked_again, command_cost, host_cost,
 };
+use crate::asks::{Asks, Call, Found};
 use crate::coll::{self, CollData};
-use crate::host::{Host, Lin, Made, Operand, Other, Test};
-use crate::mem::{BotImage, BotSave, Shared, UserRequest};
-use crate::obj::{Data, Halt, Keep, MemKeep, NOWHERE, Obj, Undo, extra, home};
+use crate::host::{Again, Host, Lin, Made, Operand, Other, Test};
+use crate::mem::UserRequest;
+use crate::obj::{Data, NOWHERE, Obj, Undo, empty, extra, home, homed};
 use crate::program::{ArithOp, AssignOp, ConstVal, NONE, Program, S, Side, Span, X};
+use crate::store::{Acct, Halt, Keep, ListOp, Place, Store, Table, compact_held, unhomed};
 use crate::text::{self, js_num, json_str, utf16_cmp, utf16_index_of, utf16_len, words};
 use crate::value::{
     Carried, CmdRec, Cx, Frame, Heap, Items, Over, Site, Stack, Value, cmd_of, depth_of, frames_of, items_of,
@@ -25,7 +28,9 @@ use std::rc::Rc;
 
 #[path = "memrun.rs"]
 mod memrun;
-pub(crate) use memrun::{MEM_BOT, MEM_ROOT};
+#[path = "objrun.rs"]
+mod objrun;
+pub(crate) use memrun::{MEM_BOT, MEM_USER, MEM_WORLD};
 
 /// Text of a tick's result: in `Outcome::text`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
@@ -117,21 +122,41 @@ pub struct Error {
     pub message: String,
 }
 
+/// What the skip gate's asking again came to (`Machine::recheck`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Recheck {
+    /// What the questions asked took, in units.
+    pub work: u32,
+    /// How many were asked.
+    pub asked: u32,
+    /// The questions of the last run looked at, in the order it asked them (`Asks::order`): as many as this.
+    pub upto: usize,
+    /// The question that answered otherwise than the run was answered, or that no question kept, by its place.
+    pub answered: Option<usize>,
+    /// An input that changed which no question of the last run's asks was read from, by its key: none was asked.
+    pub unasked: Option<u64>,
+    /// Asking went past the limit: no answer told.
+    pub over: bool,
+}
+
 /// A bot's state between ticks: its top-level variables, by the program's order, what each keeps beside the objects
-/// it holds, all it keeps as api.rs's `MAX_KEPT` counts it, its kept objects (obj.rs), and its count of objects made.
+/// it holds, and its graph (store.rs `Acct`): its kept objects and what they take as api.rs's `MAX_KEPT` counts it.
+/// Its memory is its own store's (`bot.memory`), in the table of its user's bots on its world.
 pub struct Bot<P> {
     globals: Box<[Value<P>]>,
     sizes: Box<[u32]>,
-    kept: u64,
-    serial: u32,
-    /// Its kept objects, each at its `Obj::slot`: what it empties as it goes, objects that hold each other in a
-    /// ring and all.
-    objs: Vec<Rc<Obj<P>>>,
-    /// Objects a tick past its limit let go of: whether they are let go of is the next tick's to say, once that one
-    /// is not undone.
+    acct: Rc<Acct<P>>,
+    mem: Rc<Store<P>>,
+    table: Rc<Table<P>>,
+    /// Objects a tick that faulted or went past its limit let go of: whether they are let go of is the next tick's to
+    /// say, once the host undid it (`Machine::undo`).
     pending: Vec<Rc<Obj<P>>>,
-    mem: BotMem<P>,
     known: Known,
+    /// What its graph comes to as it stops (`Table::drop_acct`).
+    stop: fn(&Table<P>, u32),
+    /// The questions its last run asked of the host, each with its answer and what that was read from (asks.rs): what
+    /// the skip gate asks again (`Machine::recheck`).
+    last: Asks,
 }
 
 /// The defs the host said the realm running has (`Host::lacks`, the same all session), not asked of again: a bit by
@@ -163,189 +188,141 @@ impl Known {
     }
 }
 
-/// `bot.memory`: a Map the bot holds, its objects counted apart from the variables' (`Obj::mrefs`), and what changed
-/// of it since its last save (`Bot::take_save`).
-struct BotMem<P> {
-    root: Rc<Obj<P>>,
-    /// What its objects take, as `MAX_MEMORY` counts it.
-    kept: u64,
-    /// Objects changed or newly held, to save.
-    dirty: Vec<Rc<Obj<P>>>,
-    /// Keys set or deleted.
-    keys: Vec<String>,
-    /// Ids of objects it no longer holds.
-    gone: Vec<u32>,
-    next_pid: u32,
-}
-
-impl<P: Clone> BotMem<P> {
-    /// Empty. Its Map is never a script's value, so has no serial of the bot's.
-    fn new() -> Self {
-        let root = Obj::new(u32::MAX, Data::Coll(CollData::new(true)), 0);
-        root.fresh.set(false);
-        root.mrefs.set(1);
-        BotMem { root, kept: 0, dirty: Vec::new(), keys: Vec::new(), gone: Vec::new(), next_pid: 1 }
+impl<P: Clone> Clone for Bot<P> {
+    /// Another bot of the same state, alone in a table of its own: its objects copies of these, its memory's and its
+    /// world's too, holding each other as these do.
+    fn clone(&self) -> Self {
+        let table = Table::new();
+        let (mem, _) = table.open(&self.mem.name, None);
+        let acct = table.add_acct(mem.id);
+        let mut copies = Copies::new(None);
+        let pairs = [(self.mem.root(), mem.root()), (self.table.world().root(), table.world().root())];
+        for (from, to) in &pairs {
+            copies.by.insert(Rc::as_ptr(from), to.clone());
+            *to.data.borrow_mut() = match &*from.data.borrow() {
+                Data::List(items) => Data::List(items.clone()),
+                Data::Coll(d) => Data::Coll(d.clone()),
+            };
+            to.bytes.set(from.bytes.get());
+            copies.todo.push(to.clone());
+        }
+        let globals: Box<[Value<P>]> = self.globals.iter().map(|v| copies.copy(v)).collect();
+        copies.finish();
+        table.serial.set(self.table.serial.get());
+        mark_home(&mem.root(), mem.id);
+        mark_home(&table.world().root(), crate::store::WORLD);
+        for o in &copies.made {
+            if o.home.get() == NOWHERE {
+                o.owner.set(acct.id);
+                o.slot.set(acct.objs.borrow().len() as u32);
+                acct.objs.borrow_mut().push(o.clone());
+            }
+        }
+        let bot = Bot {
+            globals,
+            sizes: self.sizes.clone(),
+            acct,
+            mem,
+            table,
+            pending: Vec::new(),
+            known: self.known.clone(),
+            stop: Table::drop_acct,
+            last: self.last.clone(),
+        };
+        bot.recount(true);
+        bot
     }
 }
 
-impl<P: Clone> Clone for Bot<P> {
-    /// Another bot of the same state: its objects copies of these, holding each other as these do.
-    fn clone(&self) -> Self {
-        let mut copies = Copies::default();
-        let globals: Box<[Value<P>]> = self.globals.iter().map(|v| copies.copy(v, None)).collect();
-        let Value::Obj(root) = copies.copy(&Value::Obj(self.mem.root.clone()), None) else { unreachable!("a Map") };
-        let mut objs = copies.made;
-        let mut mem = BotMem {
-            root,
-            kept: 0,
-            dirty: self.mem.dirty.iter().filter_map(|o| copies.by.get(&Rc::as_ptr(o)).cloned()).collect(),
-            keys: self.mem.keys.clone(),
-            gone: self.mem.gone.clone(),
-            next_pid: self.mem.next_pid,
-        };
-        let (kept, _) = recount(&globals, &self.sizes, &mut mem, &mut objs, None);
-        Bot {
-            globals,
-            sizes: self.sizes.clone(),
-            kept,
-            serial: self.serial,
-            objs,
-            pending: Vec::new(),
-            mem,
-            known: self.known.clone(),
+impl<P: Clone> Bot<P> {
+    /// The questions its last run asked of the host (asks.rs).
+    pub fn asks(&self) -> &Asks {
+        &self.last
+    }
+
+    /// Its graph counted from scratch, outside a tick, and with `stores` its memory's and its world's.
+    fn recount(&self, stores: bool) {
+        let prog = Program::default();
+        let mut heap: Heap<P> = Heap::default();
+        let (mut work, mut released, mut undo) = (0, Vec::new(), Vec::new());
+        let mut k = Keep::new(&prog, &mut heap, &mut work, &self.table, &mut released, &mut undo);
+        k.journal = false;
+        if stores {
+            k.recount_store(&self.mem, true);
+            k.recount_store(&self.table.world(), true);
         }
+        k.recount_bot(&self.acct, &self.globals, &self.sizes);
+        drop(k);
+        for o in released {
+            if !o.kept() {
+                empty(&o);
+            }
+        }
+    }
+}
+
+/// Every object `root` reaches homed in store `id`: copies made for a store (`Bot::clone`).
+fn mark_home<P>(root: &Rc<Obj<P>>, id: u32) {
+    let mut seen = std::collections::HashSet::new();
+    let mut todo = vec![root.clone()];
+    while let Some(o) = todo.pop() {
+        if !seen.insert(Rc::as_ptr(&o)) {
+            continue;
+        }
+        o.home.set(id);
+        o.children(&mut todo);
     }
 }
 
 impl<P> Drop for Bot<P> {
+    /// The bot stopped: what other bots hold of its objects theirs, the rest let go of. Its store stays open, for
+    /// another bot of its name (`Machine::restart`), until the host closes it (`MemStore::close`).
     fn drop(&mut self) {
-        for o in self.objs.drain(..).chain(self.pending.drain(..)) {
-            empty(&o);
-        }
-        empty(&self.mem.root);
-    }
-}
-
-/// The objects of `objs` the variables and `bot.memory` reach, counted again from them: each's `refs` the kept places
-/// holding it and `mrefs` memory's, what the variables keep with their own (`sizes`), and what memory does
-/// (`BotMem::kept`). `objs` becomes those reached, each at its slot; those not reached are returned. An object memory
-/// came to hold or let go of unseen (a tick undone, a ring) is noted for its save. With `work`, a unit is charged an
-/// item gone through.
-fn recount<P>(
-    globals: &[Value<P>],
-    sizes: &[u32],
-    mem: &mut BotMem<P>,
-    objs: &mut Vec<Rc<Obj<P>>>,
-    mut work: Option<&mut u32>,
-) -> (u64, Vec<Rc<Obj<P>>>) {
-    let had: Vec<(Rc<Obj<P>>, bool)> = objs.iter().map(|o| (o.clone(), o.in_memory())).collect();
-    for o in objs.iter() {
-        o.refs.set(0);
-        o.mrefs.set(0);
-        o.slot.set(NOWHERE);
-    }
-    let mut kept: u64 = sizes.iter().map(|&s| s as u64).sum();
-    let mut reached = Vec::new();
-    for in_mem in [false, true] {
-        let mut todo: Vec<Rc<Obj<P>>> = Vec::new();
-        let hold = |v: &Value<P>, todo: &mut Vec<Rc<Obj<P>>>| {
-            if let Value::Obj(o) = v {
-                let refs = if in_mem { &o.mrefs } else { &o.refs };
-                refs.set(refs.get() + 1);
-                if refs.get() == 1 {
-                    todo.push(o.clone());
-                }
-            }
-        };
-        if in_mem {
-            mem.root.mrefs.set(0);
-            hold(&Value::Obj(mem.root.clone()), &mut todo);
-        } else {
-            globals.iter().for_each(|g| hold(g, &mut todo));
-        }
-        let mut total = 0;
-        while let Some(o) = todo.pop() {
-            total += o.bytes.get();
-            let n = match &*o.data.borrow() {
-                Data::List(items) => {
-                    items.iter().for_each(|x| hold(x, &mut todo));
-                    items.len()
-                }
-                Data::Coll(c) => {
-                    c.keys.iter().chain(&c.vals).for_each(|x| hold(x, &mut todo));
-                    c.keys.len() + c.vals.len()
-                }
-            };
-            if let Some(w) = work.as_deref_mut() {
-                *w = w.saturating_add(STEP.saturating_mul(1 + n as u32));
-            }
-            if o.slot.get() == NOWHERE && !Rc::ptr_eq(&o, &mem.root) {
-                o.slot.set(reached.len() as u32);
-                reached.push(o);
+        (self.stop)(&self.table, self.acct.id);
+        for o in self.pending.drain(..) {
+            if !o.kept() {
+                empty(&o);
             }
         }
-        if in_mem {
-            mem.kept = total;
-        } else {
-            kept += total;
-        }
     }
-    for (o, was) in had {
-        if o.in_memory() && (o.pid.get() == 0 || !was) {
-            mem.dirty.push(o.clone());
-        } else if !o.in_memory() && o.pid.get() != 0 {
-            mem.gone.push(o.pid.replace(0));
-        }
-    }
-    let unreached = std::mem::replace(objs, reached).into_iter().filter(|o| !o.kept()).collect();
-    (kept, unreached)
 }
 
-/// `o` out of its bot's registry, where it is in it.
-fn unregister<P>(objs: &mut Vec<Rc<Obj<P>>>, o: &Obj<P>) {
-    let k = o.slot.get();
-    if k == NOWHERE {
-        return;
+/// Whether two keys of a store's Set, Map or object are the same entry's.
+fn same_key<P>(a: &Value<P>, b: &Value<P>) -> bool {
+    match (a, b) {
+        (Value::Kept(x), Value::Kept(y)) => x == y,
+        (Value::Num(x), Value::Num(y)) => x.to_bits() == y.to_bits(),
+        (Value::Obj(x), Value::Obj(y)) => Rc::ptr_eq(x, y),
+        _ => false,
     }
-    objs.swap_remove(k as usize);
-    if let Some(moved) = objs.get(k as usize) {
-        moved.slot.set(k);
-    }
-    o.slot.set(NOWHERE);
 }
 
-/// An object emptied: what it held let go of, so that objects holding each other in a ring are freed.
-fn empty<P>(o: &Obj<P>) {
-    let gone = match &mut *o.data.borrow_mut() {
-        Data::List(items) => std::mem::take(items),
-        Data::Coll(c) => {
-            let mut keys = std::mem::take(&mut c.keys);
-            keys.append(&mut c.vals);
-            keys.into()
-        }
-    };
-    drop(gone);
-}
-
-/// Objects copied, each once, for another bot: a copy holds the copies of what its original holds.
-struct Copies<P> {
+/// Objects copied, each once, for another bot: a copy holds the copies of what its original holds. With `p`, for a
+/// bot of another program than `p`'s: what it holds of `p`'s its own (`carried`).
+struct Copies<'p, P> {
     by: HashMap<*const Obj<P>, Rc<Obj<P>>>,
     made: Vec<Rc<Obj<P>>>,
     /// Copies whose items are still the originals'.
     todo: Vec<Rc<Obj<P>>>,
+    p: Option<&'p Program>,
+    /// Objects of this bot's alone copied: those of a store or another bot's graph are the same objects.
+    own: Option<u32>,
 }
 
-impl<P> Default for Copies<P> {
-    fn default() -> Self {
-        Copies { by: HashMap::new(), made: Vec::new(), todo: Vec::new() }
+impl<'p, P: Clone> Copies<'p, P> {
+    fn new(p: Option<&'p Program>) -> Self {
+        Copies { by: HashMap::new(), made: Vec::new(), todo: Vec::new(), p, own: None }
     }
-}
 
-impl<P: Clone> Copies<P> {
-    /// The copy of `v`; with `p`, of a bot of `p` for a bot of another program: what it holds of `p`'s its own
-    /// (`carried`). Objects however deep in steps of their own, not calls.
-    fn copy(&mut self, v: &Value<P>, p: Option<&Program>) -> Value<P> {
-        let out = self.shell(v, p);
+    /// The copy of `v`. Objects however deep in steps of their own, not calls.
+    fn copy(&mut self, v: &Value<P>) -> Value<P> {
+        let out = self.shell(v);
+        self.finish();
+        out
+    }
+
+    /// The copies' items copied in turn.
+    fn finish(&mut self) {
         while let Some(c) = self.todo.pop() {
             let mut data = c.data.borrow_mut();
             let items: Box<dyn Iterator<Item = &mut Value<P>>> = match &mut *data {
@@ -353,16 +330,15 @@ impl<P: Clone> Copies<P> {
                 Data::Coll(d) => Box::new(d.keys.iter_mut().chain(d.vals.iter_mut())),
             };
             for x in items {
-                *x = self.shell(x, p);
+                *x = self.shell(x);
             }
         }
-        out
     }
 
     /// `v`, an object of it copied with the originals' items.
-    fn shell(&mut self, v: &Value<P>, p: Option<&Program>) -> Value<P> {
+    fn shell(&mut self, v: &Value<P>) -> Value<P> {
         let Value::Obj(o) = v else {
-            return match p {
+            return match self.p {
                 Some(p) => carried(p, v),
                 None => v.clone(),
             };
@@ -370,13 +346,17 @@ impl<P: Clone> Copies<P> {
         if let Some(c) = self.by.get(&Rc::as_ptr(o)) {
             return Value::Obj(c.clone());
         }
+        if let Some(a) = self.own
+            && (o.home.get() != NOWHERE || o.owner.get() != a)
+        {
+            return v.clone();
+        }
         let data = match &*o.data.borrow() {
             Data::List(items) => Data::List(items.clone()),
             Data::Coll(d) => Data::Coll(d.clone()),
         };
         let c = Obj::new(o.serial, data, o.bytes.get());
         c.fresh.set(false);
-        c.pid.set(o.pid.get());
         self.by.insert(Rc::as_ptr(o), c.clone());
         self.made.push(c.clone());
         self.todo.push(c.clone());
@@ -391,7 +371,38 @@ impl<P> Bot<P> {
 
     /// What its variables keep, as api.rs's `MAX_KEPT` counts it.
     pub fn kept(&self) -> u32 {
-        self.kept.min(u32::MAX as u64) as u32
+        self.acct.kept.get().min(u32::MAX as u64) as u32
+    }
+
+    /// What `bot.memory` takes, as `MAX_MEMORY` counts it.
+    pub fn memory_kept(&self) -> u32 {
+        self.mem.kept.get().min(u32::MAX as u64) as u32
+    }
+
+    /// Its store: `bot.memory`.
+    pub fn memory(&self) -> &Rc<Store<P>> {
+        &self.mem
+    }
+
+    pub fn table(&self) -> &Rc<Table<P>> {
+        &self.table
+    }
+
+    /// Its graph's counts, its memory's and its world's against what they hold (store.rs `Table::audit_bot`): the
+    /// first that differs, said.
+    pub fn audit(&self) -> Result<(), String>
+    where
+        P: Clone,
+    {
+        self.table.audit_bot(&self.acct, &self.globals, &self.sizes)?;
+        self.table.audit_store(&self.mem)?;
+        self.table.audit_store(&self.table.world())
+    }
+
+    /// Whether its next tick runs whatever it reads: another bot wrote its memory since it last ran, or it holds an
+    /// object another bot may change (a store's other than its own, or another bot's).
+    pub fn reads_shared(&self) -> bool {
+        self.mem.poked.get() || self.acct.foreign.get() > 0
     }
 
     /// The bytes the bot takes: its own, its variables', and what they keep.
@@ -399,9 +410,8 @@ impl<P> Bot<P> {
         std::mem::size_of::<Self>()
             + self.globals.len() * std::mem::size_of::<Value<P>>()
             + self.globals.iter().filter(|v| !matches!(v, Value::Obj(_))).map(kept_bytes).sum::<usize>()
-            + self.objs.iter().map(|o| kept_bytes(&Value::Obj(o.clone()))).sum::<usize>()
-            + self.objs.capacity() * std::mem::size_of::<Rc<Obj<P>>>()
-            + kept_bytes(&Value::Obj(self.mem.root.clone()))
+            + self.acct.objs.borrow().iter().map(|o| kept_bytes(&Value::Obj(o.clone()))).sum::<usize>()
+            + self.acct.objs.borrow().capacity() * std::mem::size_of::<Rc<Obj<P>>>()
             + self.known.0.iter().map(|b| b.capacity() * std::mem::size_of::<u64>()).sum::<usize>()
     }
 }
@@ -565,12 +575,10 @@ pub struct Machine<P> {
     reading: u32,
     /// What of `seen` the condition explained read.
     explained: (usize, usize),
-    /// The user's shared memory as the host gave it for the tick, once it read some (`Host::shared`).
-    shared: Option<Shared>,
-    /// Other bots' memory the tick read (`memory.of`), by the id of the value naming it.
-    peers: Vec<Rc<BotImage>>,
-    /// The requests of `memory.user` the tick made, to send where it is not undone.
+    /// The requests of `bot.userMemory` the tick made, to send where it is not undone.
     requests: Vec<UserRequest>,
+    /// Values encoded for `bot.userMemory`, the tick's arguments of one change at a time.
+    enc: [Vec<u8>; 2],
     /// The objects the tick let go of (`Keep::release`).
     released: Vec<Rc<Obj<P>>>,
     /// The tick went past its limit.
@@ -582,6 +590,12 @@ pub struct Machine<P> {
     runs: u32,
     /// A traced tick's nodes, kept while `set_profile` asks for them.
     prof: Profile,
+    /// The questions the run under way asked of the host (asks.rs), each once; and what the host said the last was
+    /// read from (`Host::took`).
+    asks: Asks,
+    took: Vec<(u64, u64)>,
+    /// `asks` holds what the skip gate asked again this tick (`recheck`): the run that follows begins with them.
+    primed: bool,
 }
 
 /// What a profiled tick ran (`Machine::profile`), in the order each began: each function's call, each statement's
@@ -681,8 +695,8 @@ pub struct Outcome<'a, P> {
     /// the script whatever it reads. Not so for one written and written back.
     pub changed: bool,
     /// The tick went past its limit (`Machine::tick_within`): it sends nothing, and `error` says where it stopped,
-    /// for a bot that is to stop for it. `work` is what it took until then. What it wrote to the bot's variables
-    /// until then stands, until `Machine::undo` puts it back.
+    /// for a bot that is to stop for it. `work` is what it took until then. What it wrote until then stands, until
+    /// `Machine::undo` puts it back, as a host does for every tick with an `error`.
     pub over: bool,
     /// How much work the tick took, in units (api.rs): what its bot's owner is charged.
     pub work: u32,
@@ -812,14 +826,16 @@ impl<P: Clone> Machine<P> {
             seen: Vec::new(),
             reading: 0,
             explained: (0, 0),
-            shared: None,
-            peers: Vec::new(),
             requests: Vec::new(),
+            enc: Default::default(),
             released: Vec::new(),
             over: false,
             names: Vec::new(),
             runs: 0,
             prof: Profile { on: false, nodes: Vec::new(), open: Vec::new(), host: NONE },
+            asks: Asks::default(),
+            took: Vec::new(),
+            primed: false,
         }
     }
 
@@ -849,8 +865,6 @@ impl<P: Clone> Machine<P> {
         self.undo.clear();
         self.seen.clear();
         self.reading = 0;
-        self.shared = None;
-        self.peers.clear();
         self.requests.clear();
         for o in self.heap.born.drain(..) {
             if !o.kept() {
@@ -863,24 +877,28 @@ impl<P: Clone> Machine<P> {
         self.names.clear();
     }
 
-    /// Runs the top level once: the variables' first values, the bot's state, and the constants.
+    /// Runs the top level once: the variables' first values, the bot's state, and the constants. Its memory is a store
+    /// of its own, in a table of its own.
     pub fn start<H: Host<Packet = P>>(&mut self, p: &Program, host: &mut H) -> Result<Bot<P>, Error> {
-        self.start_at(p, host, 0, |_, _| Ok(()))
+        let table = Table::new();
+        let (store, _) = table.open("", None);
+        self.start_from(p, host, &store)
     }
 
-    /// `start`, with `bot.memory` as `image` saved it from the top level on.
+    /// `start`, with `bot.memory` the store `mem` (`MemStore::open`), as its table's other bots read it: the bot last
+    /// of them in the run order.
     pub fn start_from<H: Host<Packet = P>>(
         &mut self,
         p: &Program,
         host: &mut H,
-        image: &BotImage,
+        mem: &Rc<Store<P>>,
     ) -> Result<Bot<P>, Error> {
-        self.start_at(p, host, 0, |m, bot| m.load_in(p, bot, image))
+        self.start_at(p, host, mem, |_, _| Ok(()))
     }
 
     /// A script edited: `p` started as `start` starts it, then each variable (a `let`) it still declares, by its
     /// file's path and its name, as `from` has it, a bot of `from_p`; its constants are its own. What `from` keeps
-    /// stays itself: a list is the list it was.
+    /// stays itself: a list is the list it was. Its memory is `from`'s store, as it is.
     pub fn restart<H: Host<Packet = P>>(
         &mut self,
         p: &Program,
@@ -888,29 +906,9 @@ impl<P: Clone> Machine<P> {
         from_p: &Program,
         from: &Bot<P>,
     ) -> Result<Bot<P>, Error> {
-        // What the new start makes is none of what `from` keeps: its serials go on from `from`'s. Its memory is
-        // `from`'s from the top level on, and what its variables hold of it the same objects.
-        let mut copies = Copies::default();
-        let mut bot = self.start_at(p, host, from.serial, |_, bot| {
-            let Value::Obj(root) = copies.copy(&Value::Obj(from.mem.root.clone()), Some(from_p)) else {
-                unreachable!("a Map")
-            };
-            let mem = BotMem {
-                root,
-                kept: 0,
-                dirty: from.mem.dirty.iter().filter_map(|o| copies.by.get(&Rc::as_ptr(o)).cloned()).collect(),
-                keys: from.mem.keys.clone(),
-                gone: from.mem.gone.clone(),
-                next_pid: from.mem.next_pid,
-            };
-            empty(&std::mem::replace(&mut bot.mem, mem).root);
-            let mut objs = std::mem::take(&mut copies.made);
-            let dirty = bot.mem.dirty.len();
-            recount(&bot.globals, &bot.sizes, &mut bot.mem, &mut objs, None);
-            bot.mem.dirty.truncate(dirty);
-            bot.objs = objs;
-            Ok(())
-        })?;
+        let mut copies = Copies::new(Some(from_p));
+        copies.own = Some(from.acct.id);
+        let mut bot = self.start_at(p, host, &from.mem, |_, _| Ok(()))?;
         for (i, (name, g)) in p.globals().enumerate() {
             if !g.mutable {
                 continue;
@@ -921,53 +919,57 @@ impl<P: Clone> Machine<P> {
                 continue;
             };
             bot.sizes[i] = from.sizes[j];
-            bot.globals[i] = copies.copy(&from.globals[j], Some(from_p));
+            bot.globals[i] = copies.copy(&from.globals[j]);
         }
-        let mut objs = std::mem::take(&mut bot.objs);
-        objs.extend(copies.made);
-        let (kept, unreached) = recount(&bot.globals, &bot.sizes, &mut bot.mem, &mut objs, None);
-        for o in unreached {
-            empty(&o);
+        for o in &copies.made {
+            o.owner.set(bot.acct.id);
+            o.slot.set(bot.acct.objs.borrow().len() as u32);
+            bot.acct.objs.borrow_mut().push(o.clone());
         }
-        bot.objs = objs;
-        bot.kept = kept;
+        bot.recount(false);
         Ok(bot)
     }
 
-    /// `prepare` gives the bot its memory before the top level runs.
+    /// `prepare` gives the bot what it starts with before the top level runs.
     fn start_at<H: Host<Packet = P>>(
         &mut self,
         p: &Program,
         host: &mut H,
-        serial: u32,
+        mem: &Rc<Store<P>>,
         prepare: impl FnOnce(&mut Self, &mut Bot<P>) -> Result<(), Error>,
     ) -> Result<Bot<P>, Error> {
         self.clear();
-        self.heap.serial = serial;
+        self.asks.clear();
+        self.primed = false;
+        let table = mem.table();
+        let acct = table.add_acct(mem.id);
         let n = p.globals.len();
         let mut bot = Bot {
             globals: (0..n).map(|_| Value::Undef).collect(),
             sizes: vec![0; n].into(),
-            kept: 0,
-            serial: 0,
-            objs: Vec::new(),
+            acct,
+            mem: mem.clone(),
+            table,
             pending: Vec::new(),
-            mem: BotMem::new(),
             known: Known::default(),
+            stop: Table::drop_acct,
+            last: Asks::default(),
         };
         prepare(self, &mut bot)?;
+        bot.table.tick();
+        self.heap.serial = bot.table.serial.get();
         let mut r = Run::<H, false>::new(p, self, &mut bot, host, 0);
         for (i, g) in p.globals.iter().enumerate() {
             r.file = g.file;
             let span = r.xspan(g.init);
             if r.expr(g.init).and_then(|v| r.keep(i, &v, span)).is_err() {
                 let error = r.m.error.take().expect("a fault's error");
+                self.undo(&mut bot);
                 self.settle(&mut bot);
                 return Err(error);
             }
         }
         self.settle(&mut bot);
-        bot.serial = self.heap.serial;
         Ok(bot)
     }
 
@@ -993,34 +995,146 @@ impl<P: Clone> Machine<P> {
         limit: u32,
     ) -> Outcome<'a, P> {
         self.clear();
-        self.heap.serial = bot.serial;
+        if !std::mem::take(&mut self.primed) {
+            self.asks.clear();
+        }
+        bot.table.tick();
+        bot.mem.poked.set(false);
+        self.heap.serial = bot.table.serial.get();
         let from = BUDGET - limit.min(BUDGET);
         let (wrote, changed, work, host) = if trace {
             Run::<H, true>::new(p, self, bot, host, from).tick()
         } else {
             Run::<H, false>::new(p, self, bot, host, from).tick()
         };
-        bot.serial = self.heap.serial;
         self.settle(bot);
+        std::mem::swap(&mut self.asks, &mut bot.last);
         Outcome { m: self, prog: p, wrote, changed, over: self.over, work, host }
     }
 
-    /// The tick's end for its objects: those it made that are kept join the bot's, the rest are emptied; those let go
-    /// of that nothing kept holds now are emptied and leave the bot's. A tick past its limit leaves the second to the
-    /// next, once it is not undone.
+    /// Asks `host` again the questions `bot`'s last run asked of it (`Bot::asks`) whose answers were read from an
+    /// input of `changed` (each its key and its version now), in the order the run first asked them, each charged as
+    /// the run's own call was charged anew (`CALL_NODE`, its `host_cost`, `ARG_ITEM` an item of its arguments' lists,
+    /// what the host charged, `ANSWER_ITEM` an item of its answer's list), within `limit` units: until one answers
+    /// otherwise than the run was answered, past which none is asked. The questions asked are the tick's run's asks
+    /// as it begins (`tick_within`): asked again in it, each is answered again for its repeat price.
+    pub fn recheck<H: Host<Packet = P> + crate::watch::Inputs>(
+        &mut self,
+        p: &Program,
+        bot: &Bot<P>,
+        host: &mut H,
+        changed: &[(u64, u64)],
+        limit: u32,
+    ) -> Recheck {
+        self.clear();
+        self.asks.clear();
+        self.primed = true;
+        self.heap.serial = bot.table.serial.get();
+        let last = &bot.last;
+        let order = last.order();
+        let mut r =
+            Recheck { work: 0, asked: 0, upto: order.clone().count(), answered: None, unasked: None, over: false };
+        // An input no question kept was read from cannot be asked again.
+        if let Some(&(key, _)) =
+            changed.iter().find(|c| !order.clone().any(|i| last.inputs(i).iter().any(|&(k, _)| k == c.0)))
+        {
+            r.unasked = Some(key);
+            r.upto = 0;
+            return r;
+        }
+        let touched = |i: usize| last.inputs(i).iter().any(|&(k, _)| changed.iter().any(|c| c.0 == k));
+        for (at, i) in order.enumerate() {
+            if !touched(i) {
+                continue;
+            }
+            let (call, name) = last.call(i);
+            let cost = (CALL_NODE + host_cost(name)).saturating_add(ARG_ITEM.saturating_mul(last.arg_items(i)));
+            r.work = r.work.saturating_add(cost);
+            r.asked += 1;
+            if r.work > limit {
+                r.over = true;
+                r.upto = at;
+                self.asks.unused();
+                return r;
+            }
+            self.vals.clear();
+            let has = {
+                let mut cx = Cx::new(&mut self.heap, p, limit - r.work);
+                last.args(i, &mut cx, &mut self.vals)
+            };
+            let Found::New(a) = self.asks.find(p, &self.heap, call, name, has, &self.vals) else {
+                unreachable!("each question of a run once, kept")
+            };
+            let mut cx = Cx::new(&mut self.heap, p, limit - r.work);
+            let args = if has { Some(&self.vals[..]) } else { None };
+            let answer = match call {
+                Call::Bot => Ok(host.bot(&mut cx, name, args)),
+                Call::Member { kind, id } => Ok(host.member(&mut cx, kind, id, name, args)),
+                Call::Compare { on, op, rhs } => Err(host.compare(&mut cx, on, name, &self.vals, op, rhs)),
+            };
+            let (charged, fault) = (cx.work, cx.fault.take());
+            r.work = r.work.saturating_add(charged);
+            if let Ok(v) = &answer
+                && let Some(n) = list_len(&self.heap, v)
+            {
+                r.work = r.work.saturating_add((n as u32).saturating_mul(ANSWER_ITEM));
+            }
+            self.took.clear();
+            host.depended(&mut self.took);
+            let kept = fault.is_none()
+                && match &answer {
+                    Ok(v) => self.asks.keep(p, &self.heap, a, Ok(v), &self.took),
+                    Err(Some(b)) => self.asks.keep(p, &self.heap, a, Err(*b), &self.took),
+                    Err(None) => false,
+                };
+            if r.work > limit {
+                r.over = true;
+                r.upto = at;
+                self.asks.unused();
+                return r;
+            }
+            if !kept || !self.asks.same_answer(self.asks.len() - 1, last, i) {
+                r.answered = Some(i);
+                r.upto = at + 1;
+                self.asks.unused();
+                return r;
+            }
+        }
+        self.asks.unused();
+        r
+    }
+
+    /// The inputs the questions the gate asked again this tick (`recheck`) were read from, for the run that begins
+    /// with them; none where it asked none.
+    pub fn primed_inputs(&self) -> impl Iterator<Item = u64> + Clone + '_ {
+        let n = if self.primed { self.asks.len() } else { 0 };
+        (0..n).flat_map(|i| self.asks.inputs(i).iter().map(|k| k.0))
+    }
+
+    /// The inputs the questions the gate asked again this tick (`recheck`) were read from, each with its version as
+    /// they left it: what a question that answers anew changes of its own (a `nearest*`'s answer kept) is in it.
+    pub fn primed_versions(&self) -> impl Iterator<Item = (u64, u64)> + '_ {
+        let n = if self.primed { self.asks.len() } else { 0 };
+        (0..n).flat_map(|i| self.asks.inputs(i).iter().copied())
+    }
+
+    /// The skip gate's questions asked again this tick (`recheck`) left unused: the tick runs no script.
+    pub fn unprime(&mut self) {
+        self.primed = false;
+        self.asks.clear();
+    }
+
+    /// The tick's end for its objects: those it made that nothing keeps are emptied, and those let go of that nothing
+    /// keeps now. A tick that faulted or went past its limit leaves the second to the next, once it is undone.
     fn settle(&mut self, bot: &mut Bot<P>) {
+        bot.table.serial.set(self.heap.serial);
         for o in self.heap.born.drain(..) {
             o.fresh.set(false);
-            if o.kept() {
-                if o.slot.get() == NOWHERE {
-                    o.slot.set(bot.objs.len() as u32);
-                    bot.objs.push(o);
-                }
-            } else {
+            if !o.kept() {
                 empty(&o);
             }
         }
-        if self.over {
+        if self.error.is_some() {
             bot.pending.append(&mut self.released);
             return;
         }
@@ -1028,18 +1142,19 @@ impl<P: Clone> Machine<P> {
         gone.append(&mut self.released);
         for o in gone {
             if !o.kept() {
-                unregister(&mut bot.objs, &o);
                 empty(&o);
-            } else if o.slot.get() == NOWHERE {
-                o.slot.set(bot.objs.len() as u32);
-                bot.objs.push(o);
             }
         }
+        compact_held(&bot.acct);
     }
 
-    /// The last tick, of `bot`, undone: the bot's variables and objects as they were before it, as if it had not run.
-    /// For a tick `over` its limit whose bot is to run on.
+    /// The last tick, of `bot`, undone: the bot's variables and objects as they were before it, the stores it changed
+    /// and the graphs of the bots it made keep or hold objects too, as if it had not run; its requests dropped. For a
+    /// tick that faulted or went past its limit, before the next bot of its table runs: what such a tick changed of
+    /// any store never stands, nor is saved.
     pub fn undo(&mut self, bot: &mut Bot<P>) {
+        let table = bot.table.clone();
+        let mut unkept = Vec::new();
         while let Some(u) = self.undo.pop() {
             match u {
                 Undo::Global { i, before, size } => {
@@ -1088,28 +1203,47 @@ impl<P: Clone> Machine<P> {
                     }
                 }
                 Undo::Whole { o, data } => *o.data.borrow_mut() = Data::Coll(*data),
-                Undo::Bytes { o, before } => o.bytes.set(before),
-                Undo::World { key, before } => {
-                    if let Some(w) = self.shared.as_ref().and_then(|s| s.world.as_ref()) {
-                        w.borrow_mut().put(&key, before);
+                Undo::Unfield { o, was } => {
+                    if let Data::Coll(c) = &mut *o.data.borrow_mut() {
+                        c.pop_field(was);
                     }
                 }
-                Undo::WorldAll(was) => {
-                    if let Some(w) = self.shared.as_ref().and_then(|s| s.world.as_ref()) {
-                        *w.borrow_mut() = *was;
+                Undo::Reshape { o, was } => {
+                    if let Data::Coll(c) = &mut *o.data.borrow_mut() {
+                        c.reshape(was);
                     }
+                }
+                Undo::Bytes { o, before } => o.bytes.set(before),
+                Undo::Kept { o, was } => {
+                    table.unkeep(&o, &was);
+                    if !o.kept() {
+                        unkept.push(o);
+                    }
+                }
+                Undo::Acct { id, kept, foreign, holding } => {
+                    let a = table.acct(id);
+                    a.kept.set(kept);
+                    a.foreign.set(foreign);
+                    a.holding.set(holding);
+                }
+                Undo::Store { id, kept, next_pid, dirty, gone, ops, lists } => {
+                    let s = table.store(id);
+                    s.kept.set(kept);
+                    let mut sv = s.saving.borrow_mut();
+                    sv.next_pid = next_pid;
+                    sv.dirty.truncate(dirty as usize);
+                    sv.gone.truncate(gone as usize);
+                    sv.ops.truncate(ops as usize);
+                    sv.lists.truncate(lists as usize);
                 }
             }
         }
         self.requests.clear();
-        let mut objs = std::mem::take(&mut bot.objs);
-        objs.append(&mut bot.pending);
-        let (kept, unreached) = recount(&bot.globals, &bot.sizes, &mut bot.mem, &mut objs, None);
-        for o in unreached {
-            empty(&o);
+        for o in unkept {
+            if !o.kept() {
+                empty(&o);
+            }
         }
-        bot.objs = objs;
-        bot.kept = kept;
     }
 
     /// A value as a template string shows it, for words: cut at `MAX_MESSAGE`. Of the last tick's
@@ -1117,6 +1251,14 @@ impl<P: Clone> Machine<P> {
     pub fn show<H: Host<Packet = P>>(&self, p: &Program, host: &H, v: &Value<P>) -> String {
         let mut out = String::new();
         show(p, &self.heap, host, &mut out, v, limit_from(0));
+        capped(&mut out, 0);
+        out
+    }
+
+    /// A value as the trace writes it: a text quoted, a list `[a, b]`, an object `{a: 1}`; cut at `MAX_MESSAGE`.
+    pub fn literal<H: Host<Packet = P>>(&self, p: &Program, host: &H, v: &Value<P>) -> String {
+        let mut out = String::new();
+        literal(p, &self.heap, host, &mut out, v, limit_from(0));
         capped(&mut out, 0);
         out
     }
@@ -1165,12 +1307,13 @@ struct Run<'a, H: Host, const T: bool> {
     p: &'a Program,
     m: &'a mut Machine<H::Packet>,
     g: &'a mut [Value<H::Packet>],
-    /// What each top-level variable keeps beside the objects it holds, and all the bot keeps.
+    /// What each top-level variable keeps beside the objects it holds.
     sizes: &'a mut [u32],
-    kept: &'a mut u64,
-    /// The bot's kept objects (`Bot::objs`).
-    objs: &'a mut Vec<Rc<Obj<H::Packet>>>,
-    mem: &'a mut BotMem<H::Packet>,
+    /// The bot's graph: what it keeps.
+    acct: &'a Rc<Acct<H::Packet>>,
+    /// `bot.memory`.
+    mem: &'a Rc<Store<H::Packet>>,
+    table: &'a Rc<Table<H::Packet>>,
     known: &'a mut Known,
     host: &'a mut H,
     /// Where the running function's locals start in `m.vals`.
@@ -1190,6 +1333,8 @@ struct Run<'a, H: Host, const T: bool> {
     wrote: bool,
     /// An object made before the tick was changed.
     changed_obj: bool,
+    /// An object put in a graph by `taken`, counted against its cap by the `grew` after it, once what it replaces is gone.
+    placed: bool,
     /// The work so far, counted from `from`, with what the host took beside it (`Costs::aside`).
     work: u32,
     from: u32,
@@ -1302,7 +1447,7 @@ impl From<Over> for Deep {
 }
 
 /// A value as a template shows it, charged as it is written (api.rs): a list's item a unit, a text its length, a
-/// fraction `FRACTION`. With `out` None it is only charged. `deep` lists hold it.
+/// whole number `DIGITS`, a fraction `FRACTION`. With `out` None it is only charged. `deep` lists hold it.
 fn show_charged<P: Clone, H: Host<Packet = P>>(
     p: &Program,
     heap: &Heap<P>,
@@ -1314,9 +1459,7 @@ fn show_charged<P: Clone, H: Host<Packet = P>>(
 ) -> Result<(), Deep> {
     match v {
         Value::Num(n) | Value::Tick(n, _) => {
-            if fraction(*n) {
-                spend(work, FRACTION)?;
-            }
+            spend(work, if fraction(*n) { FRACTION } else { DIGITS })?;
             if let Some(o) = out {
                 js_num(o, *n);
             }
@@ -1412,9 +1555,11 @@ fn show_in<P: Clone, H: Host<Packet = P>>(
         Value::Mem { .. } => out.push_str("[memory]"),
         Value::Req(_) => out.push_str("[request]"),
         // As JavaScript writes one in a template.
-        Value::Obj(o) if !o.is_list() => {
-            out.push_str(if o.is_map() == Some(true) { "[object Map]" } else { "[object Set]" })
-        }
+        Value::Obj(o) if !o.is_list() => out.push_str(match o.is_map() {
+            Some(true) => "[object Map]",
+            Some(false) => "[object Set]",
+            None => "[object Object]",
+        }),
         _ => {
             let n = list_len(heap, v).unwrap_or(0);
             for i in 0..n {
@@ -1469,9 +1614,7 @@ fn show_onto<P: Clone, H: Host<Packet = P>>(
             Ok(())
         }
         Value::Num(n) | Value::Tick(n, _) => {
-            if fraction(*n) {
-                spend(work, FRACTION)?;
-            }
+            spend(work, if fraction(*n) { FRACTION } else { DIGITS })?;
             js_num(&mut heap.text, *n);
             Ok(())
         }
@@ -1482,6 +1625,20 @@ fn show_onto<P: Clone, H: Host<Packet = P>>(
             Ok(())
         }
     }
+}
+
+/// A value as the trace writes it (`Machine::literal`), cut at `most` UTF-16 units.
+pub(crate) fn literal_cut<P: Clone, H: Host<Packet = P>>(
+    p: &Program,
+    heap: &Heap<P>,
+    host: &H,
+    v: &Value<P>,
+    most: usize,
+) -> String {
+    let mut out = String::new();
+    literal(p, heap, host, &mut out, v, 4 * most);
+    text::cut(&mut out, most);
+    out
 }
 
 /// A value as code writes it: lists in brackets, text quoted; for a message, cut at `MAX_MESSAGE` (`capped`).
@@ -1526,6 +1683,31 @@ fn literal_in<P: Clone, H: Host<Packet = P>>(
         out.push(']');
     } else if let Some(s) = str_of(p, heap, v) {
         json_str(out, s);
+    } else if let Value::Obj(o) = v
+        && o.is_object()
+    {
+        let fields: Vec<(Value<P>, Value<P>)> = {
+            let data = o.data.borrow();
+            let Data::Coll(c) = &*data else { unreachable!("an object") };
+            let mut order: Vec<usize> = (0..c.places()).filter(|&i| !c.dead[i]).collect();
+            let index =
+                |i: &usize| str_of(p, heap, &c.keys[*i]).and_then(crate::shape::index_of).map_or(u64::MAX, u64::from);
+            order.sort_by_key(|i| (index(i), *i));
+            order.into_iter().map(|i| (c.keys[i].clone(), c.vals[i].clone())).collect()
+        };
+        out.push('{');
+        for (i, (k, x)) in fields.iter().enumerate() {
+            if out.len() > limit {
+                return;
+            }
+            if i > 0 {
+                out.push_str(", ");
+            }
+            crate::mem::show_key(str_of(p, heap, k).unwrap_or(""), out);
+            out.push_str(": ");
+            literal_in(p, heap, host, out, x, limit, deep + 1);
+        }
+        out.push('}');
     } else {
         show(p, heap, host, out, v, limit);
     }
@@ -1655,9 +1837,9 @@ where
             m,
             g: &mut bot.globals,
             sizes: &mut bot.sizes,
-            kept: &mut bot.kept,
-            objs: &mut bot.objs,
-            mem: &mut bot.mem,
+            acct: &bot.acct,
+            mem: &bot.mem,
+            table: &bot.table,
             known: &mut bot.known,
             host,
             base: 0,
@@ -1669,6 +1851,7 @@ where
             ret: Value::Undef,
             wrote: false,
             changed_obj: false,
+            placed: false,
             work: from,
             from,
             made: 0,
@@ -1933,6 +2116,135 @@ where
         if self.m.prof.host == NONE { self.open(NodeKind::Host, at, NONE) } else { self.m.prof.host }
     }
 
+    /// The run's asks' question `call` of `name`, its arguments on the value stack from `base` (`has`): asked before in
+    /// the run, new, or one they keep none of (asks.rs).
+    fn find_ask(&mut self, call: Call, name: Name, base: usize, has: bool) -> Found {
+        if !asked_again(name) {
+            return Found::Unkept;
+        }
+        let m = &mut *self.m;
+        m.asks.find(self.p, &m.heap, call, name, has, &m.vals[base..])
+    }
+
+    /// Fact `name` of `call` (the bot's, or a handle's), its arguments on the value stack from `base` (`has`), left
+    /// there: asked before in the run, answered again from its asks for `again_cost`, no call made; else asked of the
+    /// host for its `host_cost` and what it charges, its answer kept (asks.rs).
+    fn ask_fact(&mut self, at: Span, call: Call, name: Name, base: usize, has: bool) -> R<Value<H::Packet>> {
+        let found = self.find_ask(call, name, base, has);
+        if let Found::Again(i) = found {
+            self.ask(at, base, again_cost(name))?;
+            let m = &mut *self.m;
+            m.asks.used(i);
+            let mut cx = Cx::new(&mut m.heap, self.p, BUDGET - self.work);
+            let v = m.asks.answer(i, &mut cx);
+            let args = if has { Some(&m.vals[base..]) } else { None };
+            let again = Again { on: call.on(), name, answer: &v, args, compare: None };
+            self.host.again(&mut cx, again, m.asks.inputs(i));
+            self.answered(at, (0, None), &v)?;
+            return Ok(v);
+        }
+        if let Err(e) = self.ask(at, base, host_cost(name)) {
+            self.unasked(found);
+            return Err(e);
+        }
+        let m = &mut *self.m;
+        let a = if has { Some(&m.vals[base..]) } else { None };
+        let mut cx = Cx::new(&mut m.heap, self.p, BUDGET - self.work);
+        let v = match call {
+            Call::Member { kind, id } => self.host.member(&mut cx, kind, id, name, a),
+            _ => self.host.bot(&mut cx, name, a),
+        };
+        let gave = (cx.work, cx.fault.take());
+        let aside = self.m.costs.aside;
+        if let Err(e) = self.answered(at, gave, &v) {
+            self.unasked(found);
+            return Err(e);
+        }
+        // An answer that bought something beside the work (a route's plan) is no fact to answer again.
+        self.kept(found, self.m.costs.aside != aside, Ok(&v));
+        Ok(v)
+    }
+
+    /// `name` (the bot's, or `on`'s) compared with `rhs` by the host (`Host::compare`), its arguments on the value
+    /// stack from `base`, taken off it where the host tested: as `ask_fact`. None where the host does not test it so.
+    fn ask_compare(
+        &mut self,
+        at: Span,
+        on: Option<(u8, u64)>,
+        name: Name,
+        base: usize,
+        op: CompareOp,
+        rhs: f64,
+    ) -> R<Option<bool>> {
+        let call = Call::Compare { on, op, rhs };
+        let found = self.find_ask(call, name, base, true);
+        if let Found::Again(i) = found {
+            self.ask(at, base, again_cost(name))?;
+            let m = &mut *self.m;
+            m.asks.used(i);
+            let holds = m.asks.holds(i);
+            let mut cx = Cx::new(&mut m.heap, self.p, BUDGET - self.work);
+            let again =
+                Again { on, name, answer: &Value::Bool(holds), args: Some(&m.vals[base..]), compare: Some((op, rhs)) };
+            self.host.again(&mut cx, again, m.asks.inputs(i));
+            m.vals.truncate(base);
+            self.settle(at, (0, None))?;
+            return Ok(Some(holds));
+        }
+        if let Err(e) = self.ask(at, base, host_cost(name)) {
+            self.unasked(found);
+            return Err(e);
+        }
+        let m = &mut *self.m;
+        let mut cx = Cx::new(&mut m.heap, self.p, BUDGET - self.work);
+        let tested = self.host.compare(&mut cx, on, name, &m.vals[base..], op, rhs);
+        let gave = (cx.work, cx.fault.take());
+        let aside = self.m.costs.aside;
+        if tested.is_some() {
+            self.m.vals.truncate(base);
+        }
+        if let Err(e) = self.settle(at, gave) {
+            self.unasked(found);
+            return Err(e);
+        }
+        match tested {
+            Some(b) => self.kept(found, self.m.costs.aside != aside, Err(b)),
+            None => {
+                self.unasked(found);
+                self.m.took.clear();
+                self.host.took(false, &mut self.m.took);
+            }
+        }
+        Ok(tested)
+    }
+
+    /// The question `found` not asked after all: the run stopped before the host answered.
+    fn unasked(&mut self, found: Found) {
+        if let Found::New(a) = found {
+            self.m.asks.drop(a);
+        }
+    }
+
+    /// The host answered question `found`, `answer` (a compare's whether it held): kept by the run's asks, with what
+    /// the host says it was read from, unless `dropped` (it bought something beside the work) or they keep none of it;
+    /// the host told either way (`Host::took`).
+    fn kept(&mut self, found: Found, dropped: bool, answer: Result<&Value<H::Packet>, bool>) {
+        let m = &mut *self.m;
+        m.took.clear();
+        let a = match found {
+            Found::New(a) if !dropped => a,
+            found => {
+                self.unasked(found);
+                self.host.took(false, &mut self.m.took);
+                return;
+            }
+        };
+        self.host.took(true, &mut m.took);
+        if !m.asks.keep(self.p, &m.heap, a, answer, &m.took) {
+            self.host.took(false, &mut m.took);
+        }
+    }
+
     /// Before the host answers: its text arguments, alone or a list's items, within `MAX_HOST_TEXT`, and its cost.
     fn ask(&mut self, at: Span, base: usize, cost: u32) -> R<()> {
         for i in base..self.m.vals.len() {
@@ -1944,10 +2256,19 @@ where
         if T && self.m.prof.on {
             self.m.prof.host = NONE;
         }
+        self.tell_site(at);
         let node = self.host_node(at);
         let r = self.charge(cost, |_| at);
         self.reach(node);
         r
+    }
+
+    /// The host told where the next answer is asked from (`Host::asked`): in a traced run alone.
+    #[inline]
+    fn tell_site(&mut self, at: Span) {
+        if T {
+            self.host.asked(Site { at: at.at, end: at.end, file: self.file });
+        }
     }
 
     /// What the host gave as it answered (`Cx::work`, `Cx::fault`): its fault, else what it charged.
@@ -2076,26 +2397,7 @@ where
     }
 
     fn keeper(&mut self) -> Keep<'_, H::Packet> {
-        Keep {
-            prog: self.p,
-            heap: &mut self.m.heap,
-            work: &mut self.work,
-            kept: &mut *self.kept,
-            released: &mut self.m.released,
-            mem: None,
-        }
-    }
-
-    /// `keeper` for `bot.memory`.
-    fn mem_keeper(&mut self) -> Keep<'_, H::Packet> {
-        Keep {
-            prog: self.p,
-            heap: &mut self.m.heap,
-            work: &mut self.work,
-            kept: &mut self.mem.kept,
-            released: &mut self.m.released,
-            mem: Some(MemKeep { dirty: &mut self.mem.dirty, gone: &mut self.mem.gone, run: self.run }),
-        }
+        Keep::new(self.p, &mut self.m.heap, &mut self.work, self.table, &mut self.m.released, &mut self.m.undo)
     }
 
     /// Top-level variable `i`'s value `before` a write, journalled where it is the tick's first.
@@ -2107,56 +2409,104 @@ where
         }
     }
 
-    /// A value written to top-level variable `i`, kept: its text and commands its own, an object held by one kept
-    /// place more (`Keep`); within `MAX_KEPT` with the rest.
+    /// A value written to top-level variable `i`, kept: its text and commands its own, an object held by one place
+    /// of the bot's graph more (`Keep::hold`); within `MAX_KEPT` with the rest.
     fn keep(&mut self, i: usize, v: &Value<H::Packet>, at: Span) -> R<()> {
-        let mut k = self.keeper();
-        let kept = match k.homed(v).map_err(Halt::from).and_then(|x| k.adopt(&x).map(|_| x)) {
-            Ok(x) => x,
-            Err(_) => return Err(self.over(at)),
+        let me = Place::Bot(self.acct.id);
+        let x = if unhomed(v, false) {
+            match homed(self.p, &mut self.m.heap, &mut self.work, v, false) {
+                Ok(x) => x,
+                Err(Over) => return Err(self.over(at)),
+            }
+        } else {
+            v.clone()
         };
-        let size = match &kept {
+        if self.keeper().hold(&x, me).is_err() {
+            return Err(self.over(at));
+        }
+        let size = match &x {
             Value::Obj(_) => 0,
             x => extra(self.p, &self.m.heap, x),
         };
-        let before = std::mem::replace(&mut self.g[i], kept);
-        self.keeper().release(&before);
-        *self.kept = *self.kept - self.sizes[i] as u64 + size;
+        let before = std::mem::replace(&mut self.g[i], x);
+        let acct = self.acct;
+        let mut k = self.keeper();
+        k.let_go(&before, me);
+        k.note_acct(acct);
+        self.acct.kept.set(self.acct.kept.get() - self.sizes[i] as u64 + size);
         self.journal_global(i, before);
         self.sizes[i] = size as u32;
-        self.within_kept(at)
+        self.within(me, at)
     }
 
-    /// Faults where the bot keeps more than `MAX_KEPT`, once what it keeps is counted again from its variables: objects
-    /// holding each other in a ring that none reaches count until then.
-    fn within_kept(&mut self, at: Span) -> R<()> {
-        if *self.kept <= MAX_KEPT as u64 && self.mem.kept <= MAX_MEMORY as u64 {
-            return Ok(());
+    /// Faults where graph `at` keeps more than its cap, once what it keeps is counted again: objects holding each
+    /// other in a ring that none reaches count until then. The bot's own graph is counted from its variables, a
+    /// store's from its root, another bot's from its objects (`Keep::collect_bot`): a write is never faulted for what
+    /// none reaches. The count is the writer's, a `STEP` an item.
+    fn within(&mut self, place: Place, at: Span) -> R<()> {
+        match place {
+            Place::Bot(a) => {
+                if a == self.acct.id && self.acct.kept.get() <= MAX_KEPT as u64 {
+                    return Ok(());
+                }
+                let acct = self.table.acct(a);
+                if acct.kept.get() <= MAX_KEPT as u64 {
+                    return Ok(());
+                }
+                let mut k = Keep::new(
+                    self.p,
+                    &mut self.m.heap,
+                    &mut self.work,
+                    self.table,
+                    &mut self.m.released,
+                    &mut self.m.undo,
+                );
+                if a == self.acct.id {
+                    k.recount_bot(&acct, self.g, self.sizes);
+                } else {
+                    k.collect_bot(&acct);
+                }
+                if self.work > BUDGET {
+                    return Err(self.over(at));
+                }
+                if acct.kept.get() <= MAX_KEPT as u64 {
+                    return Ok(());
+                }
+                let whose = if a == self.acct.id {
+                    String::new()
+                } else {
+                    format!(" by bot {}", self.table.store(acct.store.get()).name)
+                };
+                Err(self.fault(at, format!("More than {} KB kept between ticks{whose}.", MAX_KEPT >> 10)))
+            }
+            Place::Store(s) => {
+                let store = self.table.store(s);
+                if store.kept.get() <= store.cap {
+                    return Ok(());
+                }
+                self.keeper().recount_store(&store, true);
+                if self.work > BUDGET {
+                    return Err(self.over(at));
+                }
+                if store.kept.get() <= store.cap {
+                    return Ok(());
+                }
+                let label = store.label(self.acct.id);
+                Err(self.fault(at, format!("More than {} KB in {label}.", store.cap >> 10)))
+            }
         }
-        let kept = self.count_again();
-        if self.work > BUDGET {
-            return Err(self.over(at));
-        }
-        if kept > MAX_KEPT as u64 {
-            return Err(self.fault(at, format!("More than {} KB kept between ticks.", MAX_KEPT >> 10)));
-        }
-        if self.mem.kept > MAX_MEMORY as u64 {
-            return Err(self.fault(at, format!("More than {} KB in bot.memory.", MAX_MEMORY >> 10)));
-        }
-        Ok(())
     }
 
-    /// What the bot keeps counted again from its variables and memory (`recount`), for a unit an item: what its
-    /// variables keep.
-    fn count_again(&mut self) -> u64 {
-        let mut objs = std::mem::take(self.objs);
-        let unlisted = self.m.heap.born.iter().chain(&self.m.released).filter(|o| o.slot.get() == NOWHERE);
-        objs.extend(unlisted.cloned());
-        let (kept, unreached) = recount(self.g, self.sizes, self.mem, &mut objs, Some(&mut self.work));
-        *self.objs = objs;
-        *self.kept = kept;
-        self.m.released.extend(unreached);
-        kept
+    /// The graph a place of object `o` is in: its store's or its bot's; None for an object no graph keeps.
+    #[inline]
+    fn graph_of(o: &Obj<H::Packet>) -> Option<Place> {
+        if o.home.get() != NOWHERE {
+            Some(Place::Store(o.home.get()))
+        } else if o.owner.get() != NOWHERE {
+            Some(Place::Bot(o.owner.get()))
+        } else {
+            None
+        }
     }
 
     /// `usable`'s question of the host, of a def or text (`asks`).
@@ -2369,10 +2719,14 @@ where
                 ) {
                     // Kept as it is, at no cost (`keep`), compared with a text at none (`same_charged`).
                     if !self.same(&self.g[i], &next, false) {
-                        *self.kept -= self.sizes[i] as u64;
+                        let acct = self.acct;
+                        if self.sizes[i] != 0 {
+                            self.keeper().note_acct(acct);
+                            acct.kept.set(acct.kept.get() - self.sizes[i] as u64);
+                        }
                         let before = std::mem::replace(&mut self.g[i], next);
                         if matches!(before, Value::Obj(_)) {
-                            self.keeper().release(&before);
+                            self.keeper().let_go(&before, Place::Bot(acct.id));
                         }
                         self.journal_global(i, before);
                         self.sizes[i] = 0;
@@ -2439,6 +2793,10 @@ where
             }
             S::For { slot, of, body, n } => {
                 let list = self.expr(of)?;
+                if matches!(&list, Value::Obj(o) if o.is_object()) {
+                    let message = "for…of goes through a list, a Set or a Map: Object.keys(o) or Object.entries(o).";
+                    return Err(self.fault(self.xspan(of), message.into()));
+                }
                 if let Value::Obj(o) = &list
                     && !o.is_list()
                 {
@@ -2477,9 +2835,20 @@ where
                 }
                 Ok(Sig::Normal)
             }
+            S::SetField { on, key, op, e } => {
+                self.set_field(s, on, key, op, e)?;
+                Ok(Sig::Normal)
+            }
             S::SetItem { on, i, op, e } => {
                 let lv = self.expr(on)?;
                 let iv = self.expr(i)?;
+                if let Value::Obj(o) = &lv
+                    && o.is_object()
+                {
+                    let o = o.clone();
+                    self.set_index_field(s, &o, i, iv, op, e)?;
+                    return Ok(Sig::Normal);
+                }
                 let next = match op {
                     AssignOp::Set => self.expr(e)?,
                     AssignOp::Arith(op) => {
@@ -2587,7 +2956,19 @@ where
         self.count(|r| r.xspan(e))?;
         match self.p.x[e as usize] {
             X::Undef => Ok(Value::Undef),
-            X::Memory(kind) => Ok(Value::Mem { kind, run: 0, id: 0 }),
+            X::Memory(MEM_BOT) => {
+                self.charge(MEMORY, |r| r.xspan(e))?;
+                Ok(Value::Obj(self.mem.root()))
+            }
+            X::Memory(MEM_WORLD) => {
+                self.charge(MEMORY, |r| r.xspan(e))?;
+                self.host.read_shared();
+                Ok(Value::Obj(self.table.world().root()))
+            }
+            X::Memory(kind) => {
+                self.host.read_shared();
+                Ok(Value::Mem { kind, run: 0, id: 0 })
+            }
             X::Num(n) => Ok(Value::Num(n)),
             X::Str(s) => Ok(Value::Lit(s)),
             X::Bool(b) => Ok(Value::Bool(b)),
@@ -2614,6 +2995,10 @@ where
                 for it in start..start + len {
                     if let X::Spread(inner) = self.p.x[it as usize] {
                         let v = self.expr(inner)?;
+                        if matches!(&v, Value::Obj(o) if o.is_object()) {
+                            let message = "An object is spread into an object: Object.values(o) for its values.";
+                            return Err(self.fault(self.xspan(it), message.into()));
+                        }
                         if let Value::Obj(o) = &v
                             && !o.is_list()
                         {
@@ -2742,14 +3127,11 @@ where
                 self.expr(r)
             }
             X::Cmp { op, side, l, r } => {
-                let tested = match side {
-                    Side::Left => self.fact_test(l, op, r)?,
-                    Side::Right => self.fact_test(r, op.flip(), l)?,
-                    Side::None => None,
+                match side {
+                    Side::Left => return self.fact_test(e, op, l, r, false),
+                    Side::Right => return self.fact_test(e, op, r, l, true),
+                    Side::None => {}
                     Side::Lin => return self.testing(e, |run| run.lin_test(e, op, l, r)),
-                };
-                if let Some(b) = tested {
-                    return Ok(Value::Bool(b));
                 }
                 let lv = self.expr(l)?;
                 let rv = self.expr(r)?;
@@ -2791,7 +3173,7 @@ where
             X::Done { warning, msg } => self.done(e, warning, msg),
             // What the tick has taken of its limit, the routes it bought with its work: the runtime's own to answer,
             // the same wherever the script runs.
-            X::Bot { name: Name::CpuUsed, .. } => Ok(Value::Num((self.work - self.from) as f64 / UNITS_PER_CPU as f64)),
+            X::Bot { name: Name::CpuUsed, .. } => Ok(Value::Num((self.work - self.from) as f64)),
             X::Bot { name: Name::CpuRemaining, args, n, .. } => {
                 let base = self.push_args(args, n)?;
                 let want = match self.m.vals.get(base) {
@@ -2801,8 +3183,15 @@ where
                 self.m.vals.truncate(base);
                 let used = self.work - self.from;
                 let answer = cpu_remains(BUDGET - self.from, used, want);
+                self.tell_site(self.xspan(e));
                 self.host.remaining(want, used, answer);
                 Ok(Value::Bool(answer))
+            }
+            X::Bot { name: Name::BotMemory, args, n, .. } => {
+                let base = self.push_args(args, n)?;
+                let name = self.m.vals.get(base).cloned().unwrap_or(Value::Undef);
+                self.m.vals.truncate(base);
+                self.bot_memory_of(e, &name)
             }
             X::Member { .. } if self.p.tick_test(e) => self.testing(e, |run| run.tick_test(e)),
             X::Bot { .. } | X::Member { .. } if self.p.tested(e) => self.testing(e, |run| {
@@ -2814,26 +3203,11 @@ where
                 if has {
                     self.usable(e, base, true)?;
                 }
-                self.ask(self.xspan(e), base, host_cost(name))?;
-                let m = &mut *self.m;
-                let a = if has { Some(&m.vals[base..]) } else { None };
-                let mut cx = Cx::new(&mut m.heap, self.p, BUDGET - self.work);
-                let v = self.host.bot(&mut cx, name, a);
-                let gave = (cx.work, cx.fault.take());
-                m.vals.truncate(base);
-                self.answered(self.xspan(e), gave, &v)?;
-                // Marked with the run: compared in it, the run depends on the tick (`tick_op`).
-                Ok(match v {
-                    Value::Tick(t, _) if name == Name::Now => Value::Tick(t, self.run),
-                    v => v,
-                })
+                self.bot_fact(e, name, base, has)
             }
             X::Member { e: on, name, args, n, has, opt } => {
-                let r = self.member(e, on, name, args, n, has, opt);
-                if T && self.m.reading > 0 && matches!(self.p.x[on as usize], X::Local { .. } | X::Global(_)) {
-                    self.saw(e, &r);
-                }
-                r
+                let ov = self.expr(on)?;
+                self.member_seen(e, on, ov, name, args, n, has, opt)
             }
             X::Chain(x) => {
                 let base = self.m.vals.len();
@@ -2866,6 +3240,11 @@ where
                 }
             }
             X::Math { f: f @ (MathFn::Set | MathFn::Map), args, n } => self.new_coll(e, f == MathFn::Map, args, n),
+            X::Math {
+                f: f @ (MathFn::ObjectKeys | MathFn::ObjectValues | MathFn::ObjectEntries | MathFn::ObjectAssign),
+                args,
+                n,
+            } => self.object_fn(e, f, args, n),
             X::Math { f: MathFn::List, args, .. } => {
                 let v = self.expr(args)?;
                 if list_len(&self.m.heap, &v).is_some() {
@@ -2893,14 +3272,38 @@ where
                     MathFn::Ceil => first.ceil(),
                     MathFn::Round => js_round(first),
                     MathFn::Sqrt => first.sqrt(),
-                    MathFn::List | MathFn::Set | MathFn::Map => unreachable!("no number's"),
+                    _ => unreachable!("no number's"),
                 };
                 self.m.vals.truncate(base);
                 Ok(Value::Num(r))
             }
-            X::Index { e: on, i } => {
+            X::Object { start, len } => self.object_literal(e, start, len),
+            X::Field { e: on, key, opt } => {
+                let ov = self.expr(on)?;
+                if opt && matches!(ov, Value::Undef) {
+                    return Err(Stop::Short);
+                }
+                let o = self.object_of(e, &ov, "field", key)?;
+                self.field_get(e, &o, &Value::Lit(key), self.p.str_hash(key), true)
+            }
+            X::Delete { e: on, key, i } => self.delete(e, on, key, i),
+            X::In { key, e: on } => {
+                let kv = self.expr(key)?;
+                let ov = self.expr(on)?;
+                self.field_in(e, kv, &ov).map(Value::Bool)
+            }
+            X::Index { e: on, i, opt } => {
                 let lv = self.expr(on)?;
+                if opt && matches!(lv, Value::Undef) {
+                    return Err(Stop::Short);
+                }
                 let iv = self.expr(i)?;
+                if let Value::Obj(o) = &lv
+                    && o.is_object()
+                {
+                    let o = o.clone();
+                    return self.index_field(i, &o, iv);
+                }
                 let i = self.num(self.xspan(i), &iv)?;
                 let Some(len) = list_len(&self.m.heap, &lv) else {
                     return Err(self.fault(self.xspan(e), "Only a list is indexed.".into()));
@@ -2915,12 +3318,63 @@ where
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn member(&mut self, e: u32, on: u32, name: Name, args: u32, n: u32, has: bool, opt: bool) -> R<Value<H::Packet>> {
-        let ov = self.expr(on)?;
+    /// Member `e` of `ov`, its object `on` evaluated: where a test reads a variable's member, what it read.
+    #[allow(clippy::too_many_arguments)]
+    fn member_seen(
+        &mut self,
+        e: u32,
+        on: u32,
+        ov: Value<H::Packet>,
+        name: Name,
+        args: u32,
+        n: u32,
+        has: bool,
+        opt: bool,
+    ) -> R<Value<H::Packet>> {
+        let r = self.member(e, ov, name, args, n, has, opt);
+        if T && self.m.reading > 0 && matches!(self.p.x[on as usize], X::Local { .. } | X::Global(_)) {
+            self.saw(e, &r);
+        }
+        r
+    }
+
+    /// The bot's fact `name`, its arguments on the value stack from `base`: they are taken off it.
+    fn bot_fact(&mut self, e: u32, name: Name, base: usize, has: bool) -> R<Value<H::Packet>> {
+        let v = self.ask_fact(self.xspan(e), Call::Bot, name, base, has)?;
+        self.m.vals.truncate(base);
+        // Marked with the run: compared in it, the run depends on the tick (`tick_op`).
+        Ok(match v {
+            Value::Tick(t, _) if name == Name::Now => Value::Tick(t, self.run),
+            v => v,
+        })
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn member(
+        &mut self,
+        e: u32,
+        ov: Value<H::Packet>,
+        name: Name,
+        args: u32,
+        n: u32,
+        has: bool,
+        opt: bool,
+    ) -> R<Value<H::Packet>> {
+        // A list's length, and an item added or taken, here rather than in `member_of`, whose frame is the size of
+        // all it answers.
+        let list = list_len(&self.m.heap, &ov);
+        if let (Some(len), Name::Length, false) = (list, name, has) {
+            return Ok(Value::Num(len as f64));
+        }
         if opt && matches!(ov, Value::Undef) {
             return Err(Stop::Short);
         }
         let base = self.push_args(args, n)?;
+        if list.is_some() && has && matches!(name, Name::Push | Name::Unshift | Name::Pop | Name::Shift) {
+            let r = self.list_change(e, &ov, name, base)?;
+            self.m.vals.truncate(base);
+            return Ok(r);
+        }
         // What a list, a Set or a Map is given to hold, or sought in a Set or Map, is no argument of the game's.
         let holds = matches!(&ov, Value::Obj(o) if !o.is_list()) || CHANGES.contains(&name);
         if has && !holds {
@@ -2931,73 +3385,57 @@ where
 
     /// `ov.name`, `ov` evaluated and the arguments on the value stack from `base`: they are taken off it.
     fn member_of(&mut self, e: u32, ov: Value<H::Packet>, name: Name, base: usize, has: bool) -> R<Value<H::Packet>> {
-        let arg0 = if has { self.m.vals.get(base).cloned().unwrap_or(Value::Undef) } else { Value::Undef };
-        let r = if let Some(len) = list_len(&self.m.heap, &ov) {
-            match name {
+        if let Some(len) = list_len(&self.m.heap, &ov) {
+            let r = match name {
                 Name::Length => Value::Num(len as f64),
                 Name::Push | Name::Unshift | Name::Pop | Name::Shift if has => self.list_change(e, &ov, name, base)?,
-                Name::Includes | Name::IndexOf if has => {
-                    // Each item scanned, and a text sought compared with each.
-                    let sought = str_of(self.p, &self.m.heap, &arg0).map_or(0, utf16_len) as u64;
-                    let cost = ((len as u64 * (1 + (sought >> 3))) >> SCAN_SHIFT) * STEP as u64;
-                    self.charge(cost.min(u32::MAX as u64) as u32, |r| r.xspan(e))?;
-                    let at = position(self.p, &self.m.heap, &ov, &arg0, name == Name::Includes);
-                    if name == Name::Includes {
-                        Value::Bool(at.is_some())
-                    } else {
-                        Value::Num(at.map_or(-1.0, |i| i as f64))
-                    }
-                }
-                Name::At if has => {
-                    let x = self.num(self.xspan(e), &arg0)?;
-                    let rel = if x.is_nan() { 0.0 } else { x.trunc() };
-                    let k = if rel >= 0.0 { rel } else { len as f64 + rel };
-                    if k >= 0.0 && k < len as f64 {
-                        list_item(self.p, &self.m.heap, &ov, k as usize)
-                    } else {
-                        Value::Undef
-                    }
-                }
-                _ => return Err(self.fault(self.xspan(e), format!("A list has no {}.", name.as_str()))),
-            }
-        } else if let Some(s) = str_of(self.p, &self.m.heap, &ov) {
+                _ => return self.list_member(e, ov, len, name, base, has),
+            };
+            self.m.vals.truncate(base);
+            return Ok(r);
+        }
+        let arg0 = if has { self.m.vals.get(base).cloned().unwrap_or(Value::Undef) } else { Value::Undef };
+        let r = if let Some(s) = str_of(self.p, &self.m.heap, &ov) {
             let t = if has { str_of(self.p, &self.m.heap, &arg0).unwrap_or("") } else { "" };
             match name {
                 Name::Length => {
                     let n = utf16_len(s);
-                    self.charge((n >> TEXT_SHIFT) as u32 * STEP, |r| r.xspan(e))?;
+                    self.charge(TEXT_METHOD + (n >> TEXT_SHIFT) as u32 * STEP, |r| r.xspan(e))?;
                     Value::Num(n as f64)
                 }
                 Name::Includes | Name::IndexOf => {
-                    let cost = if s.len() + t.len() < 1 << SEARCH_SHIFT {
-                        0
-                    } else {
-                        ((utf16_len(s) + utf16_len(t)) >> SEARCH_SHIFT) as u32 * STEP
-                    };
-                    self.charge(cost, |r| r.xspan(e))?;
+                    // What it seeks counts twice: a long needle's searcher is readied before it searches.
+                    let units =
+                        if s.len() + 2 * t.len() < 1 << SEARCH_SHIFT { 0 } else { utf16_len(s) + 2 * utf16_len(t) };
+                    self.charge(TEXT_METHOD + (units >> SEARCH_SHIFT) as u32 * STEP, |r| r.xspan(e))?;
                     let s = str_of(self.p, &self.m.heap, &ov).expect("text");
                     let t = if has { str_of(self.p, &self.m.heap, &arg0).unwrap_or("") } else { "" };
-                    if name == Name::Includes { Value::Bool(s.contains(t)) } else { Value::Num(utf16_index_of(s, t)) }
+                    if name == Name::Includes {
+                        Value::Bool(text::find(s, t).is_some())
+                    } else {
+                        Value::Num(utf16_index_of(s, t))
+                    }
                 }
                 _ => return Err(self.fault(self.xspan(e), format!("A string has no {}.", name.as_str()))),
             }
+        } else if let Value::Obj(o) = &ov
+            && o.is_object()
+        {
+            if has {
+                let message = format!("An object has no methods: {} is no function.", name.as_str());
+                return Err(self.fault(self.xspan(e), message));
+            }
+            self.named_field(e, o, name)?
         } else if let Value::Obj(o) = &ov {
             self.coll_member(e, o, name, base, has)?
-        } else if let Value::Mem { kind, run, id } = ov {
-            self.memory_member(e, (kind, run, id), name, base, has)?
+        } else if let Value::Mem { .. } = ov {
+            self.memory_member(e, name, base, has)?
         } else if let Value::Req(cell) = &ov {
             self.request_member(e, cell, name, has)?
         } else if let Value::Tick(t, run) = ov {
             self.tick_op(e, t, run, name, &arg0)?
         } else if let Value::Handle { kind, id, .. } = ov {
-            self.ask(self.xspan(e), base, host_cost(name))?;
-            let m = &mut *self.m;
-            let a = if has { Some(&m.vals[base..]) } else { None };
-            let mut cx = Cx::new(&mut m.heap, self.p, BUDGET - self.work);
-            let v = self.host.member(&mut cx, kind, id, name, a);
-            let gave = (cx.work, cx.fault.take());
-            self.answered(self.xspan(e), gave, &v)?;
-            v
+            self.ask_fact(self.xspan(e), Call::Member { kind, id }, name, base, has)?
         } else if matches!(ov, Value::Undef) {
             let message = format!("undefined has no {}: test for undefined first.", name.as_str());
             return Err(self.fault(self.xspan(e), message));
@@ -3014,6 +3452,43 @@ where
             v
         } else {
             return Err(self.fault(self.xspan(e), format!("Not something with a {}.", name.as_str())));
+        };
+        self.m.vals.truncate(base);
+        Ok(r)
+    }
+
+    /// `ov.name(…)` of a list `ov`, `len` its items, but for its length and the four that add or take items: the
+    /// arguments on the value stack from `base` taken off it.
+    fn list_member(
+        &mut self,
+        e: u32,
+        ov: Value<H::Packet>,
+        len: usize,
+        name: Name,
+        base: usize,
+        has: bool,
+    ) -> R<Value<H::Packet>> {
+        let arg0 = if has { self.m.vals.get(base).cloned().unwrap_or(Value::Undef) } else { Value::Undef };
+        let r = match name {
+            Name::Includes | Name::IndexOf if has => {
+                // Each item scanned, and a text sought compared with each.
+                let sought = str_of(self.p, &self.m.heap, &arg0).map_or(0, utf16_len) as u64;
+                let cost = ((len as u64 * (1 + (sought >> 3))) >> SCAN_SHIFT) * STEP as u64;
+                self.charge(cost.min(u32::MAX as u64) as u32, |r| r.xspan(e))?;
+                let at = position(self.p, &self.m.heap, &ov, &arg0, name == Name::Includes);
+                if name == Name::Includes {
+                    Value::Bool(at.is_some())
+                } else {
+                    Value::Num(at.map_or(-1.0, |i| i as f64))
+                }
+            }
+            Name::At if has => {
+                let x = self.num(self.xspan(e), &arg0)?;
+                let rel = if x.is_nan() { 0.0 } else { x.trunc() };
+                let k = if rel >= 0.0 { rel } else { len as f64 + rel };
+                if k >= 0.0 && k < len as f64 { list_item(self.p, &self.m.heap, &ov, k as usize) } else { Value::Undef }
+            }
+            _ => return Err(self.fault(self.xspan(e), format!("A list has no {}.", name.as_str()))),
         };
         self.m.vals.truncate(base);
         Ok(r)
@@ -3064,7 +3539,7 @@ where
                 return Ok(Value::Undef);
             }
             Name::Keys if has && self.m.vals.len() > base => {
-                return Err(self.fault(self.xspan(e), "Only memory's keys are found by what they start with.".into()));
+                return Err(self.fault(self.xspan(e), "keys takes no arguments.".into()));
             }
             Name::Keys if has => Yield::Keys,
             Name::Values if has => Yield::Values,
@@ -3243,9 +3718,17 @@ where
     }
 
     /// The object a list is, to change: a list of the tick's its home, made for a unit an item.
+    #[inline]
     fn obj_of(&mut self, e: u32, v: &Value<H::Packet>) -> R<Rc<Obj<H::Packet>>> {
         match v {
             Value::Obj(o) => Ok(o.clone()),
+            _ => self.obj_homed(e, v),
+        }
+    }
+
+    /// `obj_of` of a list not yet an object.
+    fn obj_homed(&mut self, e: u32, v: &Value<H::Packet>) -> R<Rc<Obj<H::Packet>>> {
+        match v {
             Value::List(i) => {
                 let r = &self.m.heap.recs[*i as usize];
                 if let Some(o) = &r.home {
@@ -3259,25 +3742,99 @@ where
         }
     }
 
-    /// Before an object changes: one made before the tick changes the bot's state, for `KEPT_CHANGE`, and how much it
-    /// takes is put back with the rest of it where the tick is undone.
+    /// Before a Set or Map is cleared: one made before the tick changes the bot's state, for `KEPT_CHANGE`, and how
+    /// much it takes is put back with the rest of it where the tick is undone.
     ///
-    /// An object of `bot.memory` is saved again once the tick is over: its first change in a tick charges it
-    /// (`RESAVE`, and a unit an item, `Obj::bytes`' items), and the keys of memory itself are saved one by one
-    /// (`mem_key`).
+    /// One of a store is saved again whole once the tick is over: its first clear in a tick charges it (`RESAVE`, and a
+    /// `STEP` an item, `Obj::bytes`' items). A store written by a bot other than its own has that one run next tick.
     fn touch(&mut self, e: u32, o: &Rc<Obj<H::Packet>>) -> R<()> {
+        self.change(e, o)?;
+        let home = o.home.get();
+        if home != NOWHERE && o.saved.get() != self.table.epoch.get() {
+            let items = (o.bytes.get() / ITEM_BYTES as u64).min(u32::MAX as u64) as u32;
+            self.charge(RESAVE.saturating_add(items.saturating_mul(STEP)), |r| r.xspan(e))?;
+            let store = self.table.store(home);
+            if store.owner.get() != self.acct.id {
+                store.poked.set(true);
+            }
+            self.keeper().dirty(&store, o);
+        }
+        Ok(())
+    }
+
+    /// Before an object changes, its entries as they were (`unshape`, `pack`), or one at a time (`entry_saved`): one
+    /// made before the tick changes the bot's state, for `KEPT_CHANGE`, and how much it takes is put back with the rest
+    /// of it where the tick is undone.
+    #[inline]
+    fn change(&mut self, e: u32, o: &Rc<Obj<H::Packet>>) -> R<()> {
         if !o.fresh.get() {
             self.charge(KEPT_CHANGE, |r| r.xspan(e))?;
             self.changed_obj = true;
             self.wrote = true;
             self.m.undo.push(Undo::Bytes { o: o.clone(), before: o.bytes.get() });
         }
-        if o.in_memory() && o.saved.get() != self.run && !Rc::ptr_eq(o, &self.mem.root) {
-            let items = (o.bytes.get() / ITEM_BYTES as u64).min(u32::MAX as u64) as u32;
-            self.charge(RESAVE.saturating_add(items.saturating_mul(STEP)), |r| r.xspan(e))?;
-            o.saved.set(self.run);
-            self.mem.dirty.push(o.clone());
+        Ok(())
+    }
+
+    /// Entry `key` of Set, Map or object `o` set or `deleted`, as `o` holds the key: in a store, saved once the tick is
+    /// over (`SAVE_ENTRY` and the key's text), unless the object is saved whole. A store written by a bot other than
+    /// its own has that one run next tick.
+    pub(super) fn entry_saved(
+        &mut self,
+        e: u32,
+        o: &Rc<Obj<H::Packet>>,
+        key: &Value<H::Packet>,
+        deleted: bool,
+    ) -> R<()> {
+        let home = o.home.get();
+        if home == NOWHERE || o.saved.get() == self.table.epoch.get() {
+            return Ok(());
         }
+        let store = self.table.store(home);
+        if store.owner.get() != self.acct.id {
+            store.poked.set(true);
+        }
+        {
+            let sv = store.saving.borrow();
+            if let Some((last, k, d)) = sv.ops.last()
+                && Rc::ptr_eq(last, o)
+                && *d == deleted
+                && same_key(k, key)
+            {
+                return Ok(());
+            }
+        }
+        let text = str_of(self.p, &self.m.heap, key).map_or(0, text_cost);
+        self.charge(SAVE_ENTRY.saturating_add(text), |r| r.xspan(e))?;
+        self.keeper().note_store(&store);
+        store.saving.borrow_mut().ops.push((o.clone(), key.clone(), deleted));
+        Ok(())
+    }
+
+    /// A change `op` of list `o`, `items` its items added, taken off or written: in a store, saved once the tick is
+    /// over (`SAVE_ITEM` an item, and `SAVE_LIST` its first in a tick), unless the list is saved whole. A store written by a bot other than its own has
+    /// that one run next tick.
+    #[inline]
+    fn list_saved(&mut self, e: u32, o: &Rc<Obj<H::Packet>>, op: ListOp, items: u32) -> R<()> {
+        if o.home.get() == NOWHERE || o.saved.get() == self.table.epoch.get() {
+            return Ok(());
+        }
+        self.list_logged(e, o, op, items)
+    }
+
+    /// `list_saved` of a list in a store and not saved whole this tick.
+    fn list_logged(&mut self, e: u32, o: &Rc<Obj<H::Packet>>, op: ListOp, items: u32) -> R<()> {
+        let home = o.home.get();
+        let epoch = self.table.epoch.get();
+        let first = if o.logged.get() == epoch { 0 } else { SAVE_LIST };
+        self.charge(SAVE_ITEM.saturating_mul(items).saturating_add(first), |r| r.xspan(e))?;
+        o.logged.set(epoch);
+        let store = self.table.store(home);
+        if store.owner.get() != self.acct.id {
+            store.poked.set(true);
+        }
+        self.keeper().note_store(&store);
+        store.saving.borrow_mut().lists.push((o.clone(), op));
         Ok(())
     }
 
@@ -3289,62 +3846,167 @@ where
         }
     }
 
-    /// `v` as object `o` holds it: kept with it where it is kept (`Keep`).
+    /// `v` as object `o` holds it: kept with it where it is kept. In a bot's graph, held by it (`Keep::hold`); in a
+    /// store, made a store's: an object without a home moved there with what it reaches, one of another store or
+    /// that reaches one copied (`copy_into`), refused where it is what a store cannot hold.
     fn taken(&mut self, e: u32, o: &Obj<H::Packet>, v: Value<H::Packet>) -> R<Value<H::Packet>> {
-        if !o.kept() {
-            return Ok(v);
-        }
-        if o.in_memory()
-            && let Some(why) = crate::mem::refused(&v)
-        {
-            return Err(self.fault(self.xspan(e), why.into()));
-        }
-        let x = match self.keeper().homed(&v) {
-            Ok(x) => x,
-            Err(Over) => return Err(self.over(self.xspan(e))),
-        };
-        let mut r = Ok(());
-        if o.refs.get() > 0 {
-            r = self.keeper().adopt(&x);
-        }
-        if r.is_ok() && o.in_memory() {
-            r = self.mem_keeper().adopt(&x);
-        }
-        match r {
-            Ok(()) => Ok(x),
-            Err(Halt::Over) => Err(self.over(self.xspan(e))),
-            Err(Halt::Refused(why)) => {
-                // What it held of `x` before the item refused is counted as held by none again.
-                self.count_again();
-                Err(self.fault(self.xspan(e), why.into()))
+        let Some(place) = Self::graph_of(o) else { return Ok(v) };
+        let span = self.xspan(e);
+        let Place::Store(s) = place else {
+            if !matches!(v, Value::Obj(_)) && !unhomed(&v, false) {
+                return Ok(v);
             }
+            let x = if unhomed(&v, false) {
+                match homed(self.p, &mut self.m.heap, &mut self.work, &v, false) {
+                    Ok(x) => x,
+                    Err(Over) => return Err(self.over(span)),
+                }
+            } else {
+                v
+            };
+            if self.keeper().hold(&x, place).is_err() {
+                return Err(self.over(span));
+            }
+            self.placed = true;
+            return Ok(x);
+        };
+        if let Some(why) = crate::mem::refused(&v) {
+            return Err(self.fault(span, why.into()));
+        }
+        let mut x = if unhomed(&v, true) {
+            match homed(self.p, &mut self.m.heap, &mut self.work, &v, true) {
+                Ok(x) => x,
+                Err(Over) => return Err(self.over(span)),
+            }
+        } else {
+            v
+        };
+        if let Value::Obj(c) = &x {
+            match c.home.get() {
+                h if h == s => {}
+                NOWHERE => {
+                    let fits = match self.keeper().movable(c, s) {
+                        Ok(fits) => fits,
+                        Err(Halt::Over) => return Err(self.over(span)),
+                        Err(Halt::Refused(why)) => return Err(self.fault(span, why.into())),
+                    };
+                    if !fits {
+                        x = self.copy_into(&x, s, span)?;
+                    }
+                }
+                _ => x = self.copy_into(&x, s, span)?,
+            }
+            if let Value::Obj(c) = &x
+                && c.home.get() == NOWHERE
+            {
+                self.keeper().move_in(&x, s);
+            } else {
+                let _ = self.keeper().hold(&x, place);
+            }
+            self.placed = true;
+        }
+        Ok(x)
+    }
+
+    /// A deep copy of `v` for store `s`: the objects it reaches but those of `s` new, holding each other as the
+    /// originals do; `COPY_OBJECT` an object and `COPY_ITEM` an item. Moved into it (`movable`, which pays for the move)
+    /// once made.
+    fn copy_into(&mut self, v: &Value<H::Packet>, s: u32, at: Span) -> R<Value<H::Packet>> {
+        let Value::Obj(o) = v else { return Ok(v.clone()) };
+        let mut by: HashMap<*const Obj<H::Packet>, Rc<Obj<H::Packet>>> = HashMap::new();
+        let mut todo = Vec::new();
+        let mut shell =
+            |r: &mut Self, o: &Rc<Obj<H::Packet>>, todo: &mut Vec<Rc<Obj<H::Packet>>>| -> R<Value<H::Packet>> {
+                if o.home.get() == s {
+                    return Ok(Value::Obj(o.clone()));
+                }
+                if let Some(c) = by.get(&Rc::as_ptr(o)) {
+                    return Ok(Value::Obj(c.clone()));
+                }
+                r.charge(COPY_OBJECT, |_| at)?;
+                r.make(o.bytes.get(), at)?;
+                let data = match &*o.data.borrow() {
+                    Data::List(items) => Data::List(items.clone()),
+                    Data::Coll(d) => Data::Coll(d.clone()),
+                };
+                let c = Obj::new(r.m.heap.next_serial(), data, o.bytes.get());
+                r.m.heap.born.push(c.clone());
+                by.insert(Rc::as_ptr(o), c.clone());
+                todo.push(c.clone());
+                Ok(Value::Obj(c))
+            };
+        let out = shell(self, o, &mut todo)?;
+        while let Some(c) = todo.pop() {
+            let mut items: Vec<Value<H::Packet>> = Vec::new();
+            c.each(|x| items.push(x.clone()));
+            let mut copied = Vec::with_capacity(items.len());
+            for x in &items {
+                self.charge(COPY_ITEM, |_| at)?;
+                copied.push(match x {
+                    Value::Obj(o) => shell(self, o, &mut todo)?,
+                    x => x.clone(),
+                });
+            }
+            let mut it = copied.into_iter();
+            let mut data = c.data.borrow_mut();
+            match &mut *data {
+                Data::List(list) => list.iter_mut().for_each(|x| *x = it.next().expect("an item")),
+                Data::Coll(d) => {
+                    let map = d.map;
+                    for k in 0..d.keys.len() {
+                        d.keys[k] = it.next().expect("a key");
+                        if map {
+                            d.vals[k] = it.next().expect("a value");
+                        }
+                    }
+                }
+            }
+        }
+        let Value::Obj(c) = &out else { unreachable!("an object") };
+        match self.keeper().movable(c, s) {
+            Ok(true) => Ok(out),
+            Ok(false) => unreachable!("a copy reaches no other store"),
+            Err(Halt::Over) => Err(self.over(at)),
+            Err(Halt::Refused(why)) => Err(self.fault(at, why.into())),
         }
     }
 
     /// `v` no longer held by object `o`.
     fn dropped(&mut self, o: &Obj<H::Packet>, v: &Value<H::Packet>) {
-        if o.refs.get() > 0 {
-            self.keeper().release(v);
-        }
-        if o.in_memory() {
-            self.mem_keeper().release(v);
+        if let Some(place) = Self::graph_of(o) {
+            self.keeper().let_go(v, place);
         }
     }
 
-    /// Object `o` takes `delta` bytes more, and the bot as much where it keeps it, in its variables' count or
-    /// memory's: within `MAX_KEPT` and `MAX_MEMORY`, at `e`.
+    /// Object `o` takes `delta` bytes more, and its graph as much: within its cap, at `e`.
+    #[inline]
     fn grew(&mut self, e: u32, o: &Obj<H::Packet>, delta: i64) -> R<()> {
         o.add_bytes(delta);
-        if !o.kept() {
-            return Ok(());
+        let placed = std::mem::take(&mut self.placed);
+        let Some(place) = Self::graph_of(o) else { return Ok(()) };
+        self.grew_in(e, place, delta, placed)
+    }
+
+    /// `grew` of an object a graph keeps, in `place`.
+    fn grew_in(&mut self, e: u32, place: Place, delta: i64, placed: bool) -> R<()> {
+        match place {
+            Place::Bot(a) if a == self.acct.id => {
+                let acct = self.acct;
+                self.keeper().note_acct(acct);
+                acct.kept.set((acct.kept.get() as i64 + delta) as u64);
+            }
+            Place::Bot(a) => {
+                let acct = self.table.acct(a);
+                self.keeper().note_acct(&acct);
+                acct.kept.set((acct.kept.get() as i64 + delta) as u64);
+            }
+            Place::Store(s) => {
+                let store = self.table.store(s);
+                self.keeper().note_store(&store);
+                store.kept.set((store.kept.get() as i64 + delta) as u64);
+            }
         }
-        if o.refs.get() > 0 {
-            *self.kept = (*self.kept as i64 + delta) as u64;
-        }
-        if o.in_memory() {
-            self.mem.kept = (self.mem.kept as i64 + delta) as u64;
-        }
-        if delta > 0 { self.within_kept(self.xspan(e)) } else { Ok(()) }
+        if delta > 0 || placed { self.within(place, self.xspan(e)) } else { Ok(()) }
     }
 
     #[inline]
@@ -3352,8 +4014,15 @@ where
         extra(self.p, &self.m.heap, v) as i64
     }
 
-    /// `key` added to Set or Map `o`, with `v` a Map's value: its value set where it is there already.
-    fn coll_put(&mut self, e: u32, o: &Rc<Obj<H::Packet>>, key: Value<H::Packet>, v: Value<H::Packet>) -> R<()> {
+    /// `key` added to Set or Map `o`, with `v` a Map's value: its value set where it is there already. The key's hash
+    /// and its entry's place.
+    fn coll_put(
+        &mut self,
+        e: u32,
+        o: &Rc<Obj<H::Packet>>,
+        key: Value<H::Packet>,
+        v: Value<H::Packet>,
+    ) -> R<(u64, usize)> {
         let cost = PUT + key_cost(self.p, &self.m.heap, &key);
         self.charge(cost, |r| r.xspan(e))?;
         let h = coll::hash(self.p, &self.m.heap, &key);
@@ -3364,24 +4033,29 @@ where
         };
         if let Some(i) = found {
             if !map {
-                return Ok(());
+                return Ok((h, i));
             }
-            self.touch(e, o)?;
+            self.change(e, o)?;
             let v = self.taken(e, o, v)?;
             let add = self.extra(&v);
-            let before = match &mut *o.data.borrow_mut() {
-                Data::Coll(c) => std::mem::replace(&mut c.vals[i], v),
+            let stored = o.home.get() != NOWHERE;
+            let (before, k) = match &mut *o.data.borrow_mut() {
+                Data::Coll(c) => (std::mem::replace(&mut c.vals[i], v), stored.then(|| c.keys[i].clone())),
                 Data::List(_) => unreachable!("a Map"),
             };
             let delta = add - self.extra(&before);
             self.dropped(o, &before);
             self.journal(o, || Undo::Val { o: o.clone(), i: i as u32, before });
-            return self.grew(e, o, delta);
+            if let Some(k) = k {
+                self.entry_saved(e, o, &k, false)?;
+            }
+            return self.grew(e, o, delta).map(|()| (h, i));
         }
         if live >= MAX_LIST {
-            return Err(self.fault(self.xspan(e), format!("A Set or Map of more than {MAX_LIST} entries.")));
+            let what = if o.is_object() { "An object of more than" } else { "A Set or Map of more than" };
+            return Err(self.fault(self.xspan(e), format!("{what} {MAX_LIST} entries.")));
         }
-        self.touch(e, o)?;
+        self.change(e, o)?;
         let frame = coll_frame(o);
         if grows {
             // Its index made again: each place gone through and its key hashed again, and a text key's text.
@@ -3405,11 +4079,18 @@ where
             Data::Coll(c) => c.put(self.p, &self.m.heap, key, v, h),
             Data::List(_) => unreachable!("a Set or Map"),
         };
-        let Err((_, at, was)) = put else { unreachable!("a new key") };
+        let Err((i, at, was)) = put else { unreachable!("a new key") };
         self.journal(o, || Undo::Unput { o: o.clone(), at: at as u32, was });
+        if o.home.get() != NOWHERE {
+            let k = match &*o.data.borrow() {
+                Data::Coll(c) => c.keys[i].clone(),
+                Data::List(_) => unreachable!("a Set or Map"),
+            };
+            self.entry_saved(e, o, &k, false)?;
+        }
         let delta = coll_frame(o) as i64 - frame as i64;
         self.make(delta.max(0) as u64, self.xspan(e))?;
-        self.grew(e, o, delta + add)
+        self.grew(e, o, delta + add).map(|()| (h, i))
     }
 
     /// `key` deleted from Set or Map `o`: whether it was there.
@@ -3422,7 +4103,7 @@ where
             Data::List(_) => unreachable!("a Set or Map"),
         };
         let Some(i) = found else { return Ok(false) };
-        self.touch(e, o)?;
+        self.change(e, o)?;
         let (k, v, at) = match &mut *o.data.borrow_mut() {
             Data::Coll(c) => c.delete(i, h),
             Data::List(_) => unreachable!("a Set or Map"),
@@ -3430,7 +4111,11 @@ where
         let delta = -(self.extra(&k) + self.extra(&v));
         self.dropped(o, &k);
         self.dropped(o, &v);
+        let key = (o.home.get() != NOWHERE).then(|| k.clone());
         self.journal(o, || Undo::Undelete { o: o.clone(), i: i as u32, at: at as u32, gone: Box::new((k, v, h)) });
+        if let Some(key) = key {
+            self.entry_saved(e, o, &key, true)?;
+        }
         self.grew(e, o, delta)?;
         self.pack_dead(e, o)?;
         Ok(true)
@@ -3455,7 +4140,7 @@ where
             c.places() as u64 * STEP as u64 + keys
         };
         self.charge(cost.min(u32::MAX as u64) as u32, |r| r.xspan(e))?;
-        self.touch(e, o)?;
+        self.change(e, o)?;
         let frame = coll_frame(o);
         self.snapshot(e, o)?;
         if let Data::Coll(c) = &mut *o.data.borrow_mut() {
@@ -3532,7 +4217,8 @@ where
             if len == 0 {
                 return Ok(Value::Undef);
             }
-            self.touch(e, &o)?;
+            self.change(e, &o)?;
+            self.list_saved(e, &o, if name == Name::Pop { ListOp::Pop } else { ListOp::Shift }, 1)?;
             let v = match &mut *o.data.borrow_mut() {
                 Data::List(items) if name == Name::Pop => items.pop_back(),
                 Data::List(items) => items.pop_front(),
@@ -3540,11 +4226,12 @@ where
             }
             .expect("an item");
             let delta = -(ITEM_BYTES as i64 + self.extra(&v));
-            self.dropped(&o, &v);
-            let back = v.clone();
+            if Self::graph_of(&o).is_some() {
+                self.dropped(&o, &v);
+            }
             self.journal(&o, || match name {
-                Name::Pop => Undo::PushBack { o: o.clone(), v: back },
-                _ => Undo::PushFront { o: o.clone(), v: back },
+                Name::Pop => Undo::PushBack { o: o.clone(), v: v.clone() },
+                _ => Undo::PushFront { o: o.clone(), v: v.clone() },
             });
             self.grew(e, &o, delta)?;
             return Ok(v);
@@ -3555,16 +4242,27 @@ where
         }
         self.charge(n as u32 * STEP, |r| r.xspan(e))?;
         self.make(ITEM_BYTES as u64 * n as u64, self.xspan(e))?;
-        self.touch(e, &o)?;
-        self.journal(&o, || match name {
-            Name::Push => Undo::Truncate { o: o.clone(), len: len as u32 },
-            _ => Undo::DropFront { o: o.clone(), n: n as u32 },
-        });
+        self.change(e, &o)?;
+        let op = if name == Name::Push { ListOp::Push(n as u32) } else { ListOp::Unshift(n as u32) };
+        self.list_saved(e, &o, op, n as u32)?;
+        if name == Name::Push {
+            self.journal(&o, || Undo::Truncate { o: o.clone(), len: len as u32 });
+        }
         let mut delta = 0;
+        let kept = Self::graph_of(&o).is_some();
         for k in 0..n {
             let at = if name == Name::Push { base + k } else { base + n - 1 - k };
             let v = std::mem::replace(&mut self.m.vals[at], Value::Undef);
-            let v = self.taken(e, &o, v)?;
+            let v = match self.list_item_in(e, &o, v, kept) {
+                Ok(v) => v,
+                Err(stop) => {
+                    // The items put at its start so far, taken off again where the tick is undone.
+                    if name == Name::Unshift && k > 0 {
+                        self.journal(&o, || Undo::DropFront { o: o.clone(), n: k as u32 });
+                    }
+                    return Err(stop);
+                }
+            };
             delta += ITEM_BYTES as i64 + self.extra(&v);
             match &mut *o.data.borrow_mut() {
                 Data::List(items) if name == Name::Push => items.push_back(v),
@@ -3572,8 +4270,20 @@ where
                 Data::Coll(_) => unreachable!("a list"),
             }
         }
+        if name == Name::Unshift {
+            self.journal(&o, || Undo::DropFront { o: o.clone(), n: n as u32 });
+        }
         self.grew(e, &o, delta)?;
         Ok(Value::Num((len + n) as f64))
+    }
+
+    /// `v`, an item given to `push` or `unshift` of list `o`, as `o` holds it.
+    #[inline]
+    fn list_item_in(&mut self, e: u32, o: &Rc<Obj<H::Packet>>, v: Value<H::Packet>, kept: bool) -> R<Value<H::Packet>> {
+        if matches!(v, Value::Text { .. }) {
+            self.charge(TEXT_ITEM, |r| r.xspan(e))?;
+        }
+        if kept { self.taken(e, o, v) } else { Ok(v) }
     }
 
     /// `on[i] = v`, of the statement at `at`: past the list's end, the items between undefined.
@@ -3591,7 +4301,8 @@ where
         let i = i as usize;
         let o = self.obj_of(e, on)?;
         if i < len {
-            self.touch(e, &o)?;
+            self.change(e, &o)?;
+            self.list_saved(e, &o, ListOp::Set(i as u32), 1)?;
             let v = self.taken(e, &o, v)?;
             let add = self.extra(&v);
             let before = match &mut *o.data.borrow_mut() {
@@ -3606,7 +4317,9 @@ where
         let n = i + 1 - len;
         self.charge(n as u32 * STEP, |r| r.xspan(e))?;
         self.make(ITEM_BYTES as u64 * n as u64, self.xspan(e))?;
-        self.touch(e, &o)?;
+        self.change(e, &o)?;
+        // The items between are written as undefined, paid for above.
+        self.list_saved(e, &o, ListOp::Push(n as u32), 1)?;
         self.journal(&o, || Undo::Truncate { o: o.clone(), len: len as u32 });
         let v = self.taken(e, &o, v)?;
         let delta = ITEM_BYTES as i64 * n as i64 + self.extra(&v);
@@ -3621,6 +4334,7 @@ where
     fn tick_op(&mut self, e: u32, t: f64, run: u32, name: Name, arg: &Value<H::Packet>) -> R<Value<H::Packet>> {
         if matches!((name, arg), (Name::IsAfter | Name::IsBefore | Name::Is, Value::Tick(_, u)) if run == self.run || *u == self.run)
         {
+            self.tell_site(self.xspan(e));
             self.host.ticks_compared();
         }
         match (name, arg) {
@@ -3642,6 +4356,9 @@ where
 
     /// `lv op rv`, as node `e` compares them.
     fn compared(&mut self, e: u32, op: CompareOp, lv: &Value<H::Packet>, rv: &Value<H::Packet>) -> R<Value<H::Packet>> {
+        if let (Value::Num(a), Value::Num(b)) = (lv, rv) {
+            return Ok(Value::Bool(op.test(*a, *b)));
+        }
         if matches!((lv, rv), (Value::Tick(..), Value::Tick(..))) && matches!(op, CompareOp::Eq | CompareOp::Ne) {
             return Err(self.fault(self.xspan(e), "Compare two Ticks with a.is(b).".into()));
         }
@@ -3663,6 +4380,7 @@ where
     fn testing(&mut self, e: u32, run: impl FnOnce(&mut Self) -> R<(Value<H::Packet>, Tested)>) -> R<Value<H::Packet>> {
         self.charge(TEST, |r| r.xspan(e))?;
         let base = self.m.vals.len();
+        self.tell_site(self.xspan(e));
         let m = &mut *self.m;
         self.host.testing(&mut Cx::new(&mut m.heap, self.p, BUDGET - self.work));
         let r = run(self);
@@ -3799,14 +4517,8 @@ where
                 if has {
                     self.usable(f, base, true)?;
                 }
-                self.ask(self.xspan(f), base, host_cost(name))?;
-                let m = &mut *self.m;
-                let a = if has { Some(&m.vals[base..]) } else { None };
-                let mut cx = Cx::new(&mut m.heap, self.p, BUDGET - self.work);
-                let v = self.host.bot(&mut cx, name, a);
-                let gave = (cx.work, cx.fault.take());
-                let end = m.vals.len();
-                self.answered(self.xspan(f), gave, &v)?;
+                let v = self.ask_fact(self.xspan(f), Call::Bot, name, base, has)?;
+                let end = self.m.vals.len();
                 Ok((v, Some(Asked { on: None, name, base, end, has, lin: None })))
             }
             X::Member { e: on, name, args, n, has, .. } => {
@@ -3818,51 +4530,79 @@ where
                 let Value::Handle { kind, id, .. } = ov else {
                     return Ok((self.member_of(f, ov, name, base, has)?, None));
                 };
-                self.ask(self.xspan(f), base, host_cost(name))?;
-                let m = &mut *self.m;
-                let a = if has { Some(&m.vals[base..]) } else { None };
-                let mut cx = Cx::new(&mut m.heap, self.p, BUDGET - self.work);
-                let v = self.host.member(&mut cx, kind, id, name, a);
-                let gave = (cx.work, cx.fault.take());
-                let end = m.vals.len();
-                self.answered(self.xspan(f), gave, &v)?;
+                let v = self.ask_fact(self.xspan(f), Call::Member { kind, id }, name, base, has)?;
+                let end = self.m.vals.len();
                 Ok((v, Some(Asked { on: Some((kind, id)), name, base, end, has, lin: None })))
             }
             _ => unreachable!("a fact as asked"),
         }
     }
 
-    /// `fact op x`, with x a number, as the host's test; None when `fact` is not a fact the host tests.
-    fn fact_test(&mut self, fact: u32, op: CompareOp, other: u32) -> R<Option<bool>> {
-        let (name, args, n, on) = match self.p.x[fact as usize] {
-            X::Bot { name, args, n, .. } => (name, args, n, NONE),
-            X::Member { e, name, args, n, .. } => (name, args, n, e),
-            _ => return Ok(None),
-        };
-        let mut handle = None;
-        if on != NONE {
-            match self.expr(on)? {
-                Value::Null => {}
-                Value::Handle { kind, id, .. } => handle = Some((kind, id)),
-                _ => return Ok(None),
+    /// Comparison `e`, `fact op other` (`other op fact` where `right`), `fact` the bot's or a member: where `fact` is
+    /// one of the host's and `other` a number, the host's test, else both read and compared. Each side is evaluated
+    /// once, the left first; the fact's node is counted as it is read.
+    fn fact_test(&mut self, e: u32, op: CompareOp, fact: u32, other: u32, right: bool) -> R<Value<H::Packet>> {
+        let (name, args, n, has, on, opt) = match self.p.x[fact as usize] {
+            X::Bot { name, args, n, has } => (name, args, n, has, NONE, false),
+            X::Member { e, name, args, n, has, opt } => (name, args, n, has, e, opt),
+            _ => {
+                let (fv, xv) = if right {
+                    let xv = self.expr(other)?;
+                    (self.expr(fact)?, xv)
+                } else {
+                    let fv = self.expr(fact)?;
+                    (fv, self.expr(other)?)
+                };
+                return self.sides(e, op, fv, xv, right);
             }
+        };
+        let first = if right { Some(self.expr(other)?) } else { None };
+        let ov = if on == NONE { Value::Null } else { self.expr(on)? };
+        if !matches!(ov, Value::Null | Value::Handle { .. }) {
+            self.count(|r| r.xspan(fact))?;
+            let fv = self.member_seen(fact, on, ov, name, args, n, has, opt)?;
+            let xv = match first {
+                Some(v) => v,
+                None => self.expr(other)?,
+            };
+            return self.sides(e, op, fv, xv, right);
         }
+        let handle = if let Value::Handle { kind, id, .. } = ov { Some((kind, id)) } else { None };
         let base = self.push_args(args, n)?;
         self.usable(fact, base, on == NONE)?;
-        let rhs = self.expr(other)?;
-        let Value::Num(rhs) = rhs else {
-            self.m.vals.truncate(base);
-            return Ok(None);
+        let xv = match first {
+            Some(v) => v,
+            None => self.expr(other)?,
         };
         self.count(|r| r.xspan(fact))?;
-        self.ask(self.xspan(fact), base, host_cost(name))?;
-        let m = &mut *self.m;
-        let mut cx = Cx::new(&mut m.heap, self.p, BUDGET - self.work);
-        let r = self.host.compare(&mut cx, handle, name, &m.vals[base..], op, rhs);
-        let gave = (cx.work, cx.fault.take());
-        m.vals.truncate(base);
-        self.settle(self.xspan(fact), gave)?;
-        Ok(r)
+        if let Value::Num(rhs) = xv {
+            let op = if right { op.flip() } else { op };
+            if let Some(b) = self.ask_compare(self.xspan(fact), handle, name, base, op, rhs)? {
+                return Ok(Value::Bool(b));
+            }
+        }
+        let fv = if on != NONE {
+            self.member_of(fact, ov, name, base, has)?
+        } else if name == Name::BotMemory {
+            let key = self.m.vals.get(base).cloned().unwrap_or(Value::Undef);
+            self.m.vals.truncate(base);
+            self.bot_memory_of(fact, &key)?
+        } else {
+            self.bot_fact(fact, name, base, has)?
+        };
+        self.sides(e, op, fv, xv, right)
+    }
+
+    /// `fact op other`, both read, as the program has them: the other's side first where `right`.
+    fn sides(
+        &mut self,
+        e: u32,
+        op: CompareOp,
+        fact: Value<H::Packet>,
+        other: Value<H::Packet>,
+        right: bool,
+    ) -> R<Value<H::Packet>> {
+        if right { self.compared(e, op, &other, &fact) } else { self.compared(e, op, &fact, &other) }
     }
 
     fn compare(&mut self, at: Span, op: CompareOp, l: &Value<H::Packet>, r: &Value<H::Packet>) -> R<bool> {
@@ -4185,7 +4925,12 @@ where
             }
             X::Memory(kind) => {
                 if T {
-                    (if kind == MEM_BOT { "bot.memory" } else { "memory" }).to_owned()
+                    match kind {
+                        MEM_BOT => "bot.memory",
+                        MEM_WORLD => "bot.worldMemory",
+                        _ => "bot.userMemory",
+                    }
+                    .to_owned()
                 } else {
                     String::new()
                 }
@@ -4307,11 +5052,30 @@ where
                 let d = self.et(f, vals);
                 if T { format!("{a} if {b}, else {d}") } else { String::new() }
             }
-            X::Index { e: on, i } => {
+            X::Index { e: on, i, .. } => {
                 let a = self.et(on, vals);
                 let b = self.et(i, vals);
                 if T { format!("{a}[{b}]") } else { String::new() }
             }
+            X::Object { .. } => {
+                if T {
+                    "an object".to_owned()
+                } else {
+                    String::new()
+                }
+            }
+            X::Field { e: on, key, .. } => {
+                if let Some(v) = self.values(e, vals) {
+                    return v;
+                }
+                let t = self.et(on, vals);
+                if T { format!("{t}'s {}", words(p.str(key)).to_lowercase()) } else { String::new() }
+            }
+            X::Delete { e: on, .. } => {
+                let t = self.et(on, vals);
+                if T { format!("a field of {t} deleted") } else { String::new() }
+            }
+            X::In { key, e: on } => self.et_bin(e, "in", key, on, vals),
         }
     }
 
@@ -4482,9 +5246,9 @@ where
     }
 }
 
-/// `bot.cpu.remaining(n)`: whether a tick that may take `limit` units and has taken `used` has `n` CPU left.
+/// `bot.cpu.remaining(n)`: whether a tick that may take `limit` units and has taken `used` has `n` left.
 pub fn cpu_remains(limit: u32, used: u32, n: f64) -> bool {
-    limit.saturating_sub(used) as f64 >= n * UNITS_PER_CPU as f64
+    limit.saturating_sub(used) as f64 >= n
 }
 
 impl<P> Machine<P> {

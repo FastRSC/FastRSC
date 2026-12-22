@@ -1,22 +1,26 @@
 // The bots' memory in the lab: what a run changed, kept as the page keeps it (memory.ts), is there for the next run a
-// Reset starts, from its top level on; a Clear is an input of the run; a request of memory.user is answered a tick
+// Reset starts, from its top level on; a Clear is an input of the run; a request of bot.userMemory is answered a tick
 // after it is sent.
 import assert from "node:assert/strict";
-import {memoryChanged, memoryShown, type MemoryPart} from "../lang/machine.ts";
 import {keepMemory, keptMemory, type Kept} from "../memory.ts";
+import type {MemoryPart} from "./engine.ts";
 import {nodeWorldSource, worldTest} from "./nodeWorld.ts";
 import {LAB_BOT} from "./protocol.ts";
 import {LabSession, oneFile} from "./session.ts";
 
 /** Counts its runs in bot.memory, and its ticks in the world's and, by request, the user's. */
-const COUNTER = `let runs = (bot.memory.get<number>("runs") ?? 0) + 1;
-let set = bot.memory.set("runs", runs);
+const COUNTER = `let runs = (bot.memory.runs ?? 0) + 1;
+function keep(): number {
+    bot.memory.runs = runs;
+    return 0;
+}
+let set = keep();
 let asked: MemoryRequest<number> | undefined = undefined;
 let answers: string[] = [];
 export function onTick(): Action {
-    memory.world.getAndIncrement("ticks");
+    bot.worldMemory.ticks = (bot.worldMemory.ticks ?? 0) + 1;
     if (asked !== undefined) answers.push(\`\${asked.done}:\${asked.value}\`);
-    asked = memory.user.getAndIncrement("ticks");
+    asked = bot.userMemory.getAndIncrement("ticks");
     return idle();
 }
 `;
@@ -29,63 +33,91 @@ function storage(): Kept & {items: Map<string, string>} {
 
 /** A run of COUNTER from the memory `kept` holds, `ticks` ticks of it, its changes kept there after. */
 async function run(kept: Kept, ticks: number): Promise<LabSession> {
-    const memory = keptMemory(kept, LAB_BOT, "radium");
-    const s = await LabSession.start(nodeWorldSource("radium"), {seed: "5", ...oneFile(COUNTER), memory});
+    const s = await start(COUNTER, keptMemory(kept, [LAB_BOT], "radium"));
     for (let i = 0; i < ticks; i++) await s.step();
-    keepMemory(kept, memoryChanged(), "radium");
+    keepMemory(kept, s.engine.memoryChanged(), "radium");
     return s;
 }
 
-const value = (s: LabSession, name: string) => s.script?.state[`script.ts#${name}`];
+/** A run of `source`, its one bot the lab's, from `memory`. */
+function start(source: string, memory: MemoryPart[]): Promise<LabSession> {
+    return LabSession.start(nodeWorldSource("radium"), {
+        seed: "5",
+        ...oneFile(source),
+        bots: [{name: LAB_BOT, entry: "script.ts"}],
+        memory,
+    });
+}
+
+const value = (s: LabSession, name: string) => s.bot(LAB_BOT)?.state[`script.ts#${name}`];
 
 void worldTest("memory a run kept is there from the top level of the next a Reset starts", async () => {
     const kept = storage();
     const first = await run(kept, 3);
-    assert.equal(value(first, "runs"), 1);
+    assert.equal(value(first, "runs"), "1");
+    first.close();
     assert.deepEqual([...kept.items.keys()].sort(), [
         "fastrsc.lab.memory.bot.Labbot",
         "fastrsc.lab.memory.user",
         "fastrsc.lab.memory.world.radium",
     ]);
     const second = await run(kept, 2);
-    assert.equal(value(second, "runs"), 2);
-    assert.deepEqual(memoryShown("bot", LAB_BOT), [["runs", "2"]]);
-    assert.deepEqual(memoryShown("world", ""), [["ticks", "5"]]);
+    assert.equal(value(second, "runs"), "2");
+    assert.deepEqual(second.engine.memoryShown("bot", LAB_BOT), [["runs", "2"]]);
+    assert.deepEqual(second.engine.memoryShown("world", ""), [["ticks", "5"]]);
+    second.close();
 });
 
-void worldTest("a request of memory.user is answered the tick after it is sent", async () => {
+void worldTest("a request of bot.userMemory is answered the tick after it is sent", async () => {
     const s = await run(storage(), 4);
-    assert.deepEqual(value(s, "answers"), ["true:0", "true:1", "true:2"]);
+    assert.equal(value(s, "answers"), "true:0,true:1,true:2");
+    s.close();
 });
 
 void worldTest("a Clear empties a part of memory, at a tick boundary, for the page to keep", async () => {
     const kept = storage();
     const s = await run(kept, 2);
-    s.input({k: "forget", kind: "world"});
-    s.input({k: "forget", kind: "bot"});
+    s.input({k: "forget", name: LAB_BOT, kind: "world"});
+    s.input({k: "forget", name: LAB_BOT, kind: "bot"});
     await s.applyInputs();
-    assert.deepEqual(memoryShown("world", ""), []);
-    assert.deepEqual(memoryShown("bot", LAB_BOT), []);
-    assert.deepEqual(
-        s.log.map((l) => l.input.k),
-        ["forget", "forget"],
-        "each an input of the run, for its replay",
-    );
-    const parts: MemoryPart[] = memoryChanged();
+    assert.deepEqual(s.engine.memoryShown("world", ""), []);
+    assert.deepEqual(s.engine.memoryShown("bot", LAB_BOT), []);
+    const parts: MemoryPart[] = s.engine.memoryChanged();
     assert.deepEqual(parts.map((p) => p.kind).sort(), ["bot", "world"]);
     keepMemory(kept, parts, "radium");
+    s.close();
     const again = await run(kept, 1);
-    assert.equal(value(again, "runs"), 1);
+    assert.equal(value(again, "runs"), "1");
+    again.close();
 });
 
-void worldTest("a replay starts from the memory its run started from", async () => {
-    const kept = storage();
-    await run(kept, 2);
-    const memory = keptMemory(kept, LAB_BOT, "radium");
-    const a = await LabSession.start(nodeWorldSource("radium"), {seed: "5", ...oneFile(COUNTER), memory});
-    for (let i = 0; i < 3; i++) await a.step();
-    const shownA = memoryShown("world", "");
-    const b = await LabSession.replay(nodeWorldSource("radium"), a.origin, a.log, Infinity, a.tick);
-    assert.deepEqual(memoryShown("world", ""), shownA);
-    assert.equal(value(b, "runs"), 2);
-});
+/** Writes each tick into bot.memory and the world's, and faults at its second tick after its writes. */
+const FAULTS = `let n = 0;
+export function onTick(): Action {
+    n += 1;
+    bot.memory[\`t\${n}\`] = n;
+    bot.worldMemory.n = n;
+    const u = (n == 2 ? undefined : {q: 1}) as unknown as {q: number};
+    return u.q > 0 ? idle() : idle();
+}
+`;
+
+void worldTest(
+    "a tick that faults leaves every memory as it was before it, and keeps none of its changes",
+    async () => {
+        const kept = storage();
+        const s = await start(FAULTS, keptMemory(kept, [LAB_BOT], "radium"));
+        for (let i = 0; i < 3; i++) await s.step();
+        assert.deepEqual(s.engine.memoryShown("bot", LAB_BOT), [["t1", "1"]]);
+        assert.deepEqual(s.engine.memoryShown("world", ""), [["n", "1"]]);
+        keepMemory(kept, s.engine.memoryChanged(), "radium");
+        s.close();
+        const t = await start(COUNTER, keptMemory(kept, [LAB_BOT], "radium"));
+        await t.step();
+        assert.deepEqual(t.engine.memoryShown("bot", LAB_BOT), [
+            ["t1", "1"],
+            ["runs", "1"],
+        ]);
+        t.close();
+    },
+);

@@ -1,8 +1,8 @@
 // Every shipped script stays well clear of running out of CPU (docs/bot-lang-work.md): each template of scripts/, with
 // the library it uses, its own bots at its scriptConfig's start on each realm, over thousands of ticks of a world
-// disturbed as the lab's page can disturb it (deaths, a mugger set on it, teleports, coins), a bot a seed. A bot its
-// script stopped starts again as a new character, so that each script goes round its whole cycle (gather, bank, walk,
-// fight, shop) many times.
+// disturbed as the lab's page can disturb it (deaths, a mugger set on it, teleports, coins), a bot a seed, the bots
+// run by the lab's engine `MAX_BOTS` to a run. A bot its script stopped starts again as a new character, so that each
+// script goes round its whole cycle (gather, bank, walk, fight, shop) many times.
 //
 // A script fails where:
 // - a tick of it was stopped out of CPU, or skipped for an empty bucket;
@@ -12,7 +12,7 @@
 // - its bucket held less than `BUCKET_LEAST` after a tick `PLAN_CLEAR` ticks or more past its last new route: a plan
 //   takes half a full bucket, which its earnings make good in 4 ticks.
 // What comes near one is work a fixed-cost API or a cheaper engine should do. Each script's line says what its ticks
-// took, and where it came nearest, the ticks before it with what each asked of its route and its costliest lines.
+// took, and where it came nearest, the ticks before it with their costliest lines.
 //
 // More ticks or seeds, or some scripts alone:
 //
@@ -25,15 +25,11 @@ import {itemId} from "../gamedata/index.ts";
 import {REALMS, type Realm} from "../lang/api.ts";
 import {BUCKET, BUDGET, EARN, ROUTE_PLAN} from "../lang/costs.ts";
 import {compileModules} from "../lang/compiler.ts";
-import {hostOf} from "../lang/host.ts";
 import type {Compiled} from "../lang/ir.ts";
-import {profile, start} from "../lang/machine.ts";
 import {byLine, readProfile} from "../lang/profile.ts";
-import type {TickUse} from "./budget.ts";
-import {clientView} from "./facts.ts";
-import type {LabBot, LabWorld, Script, Setup} from "./lab.ts";
-import {bootLabWorld, worldTest} from "./nodeWorld.ts";
-import {MUGGER, Stage} from "./stage.ts";
+import type {TickUse} from "./cpu.ts";
+import {nodeWorldSource, worldTest} from "./nodeWorld.ts";
+import {LabSession, MAX_BOTS, type Input, type LabBot} from "./session.ts";
 import {startOf} from "./start.ts";
 
 /** The most a tick's run may spend, a new route's price aside: half the tick's limit. */
@@ -118,19 +114,7 @@ interface Tally {
     stops: Map<string, number>;
     /** With `LINES`, what each line spent over the run. */
     lines: Map<string, number>;
-    /** Its route steps that found a blocking NPC on the walk ahead, walked round it or named it (route.ts `bodies`). */
-    bodies: Bodies;
-    /** Of those found, how many in the ticks of its costliest `WINDOW`. */
-    sustainedBodies: number;
 }
-
-interface Bodies {
-    ahead: number;
-    detours: number;
-    named: number;
-}
-
-const noBodies = (): Bodies => ({ahead: 0, detours: 0, named: 0});
 
 const tallied = (name: string): Tally => ({
     name,
@@ -145,74 +129,71 @@ const tallied = (name: string): Tally => ({
     clear: {value: BUCKET, at: ""},
     stops: new Map(),
     lines: new Map(),
-    bodies: noBodies(),
-    sustainedBodies: 0,
 });
 
-/** One of a script's bots: its character, its script, where it starts and its seed's disturbances. */
+/** One of a script's bots: its script, where it starts and its seed's disturbances. */
 interface Runner {
     tally: Tally;
+    /** The script's file among the run's. */
+    entry: string;
     program: Compiled;
-    setup: Omit<Setup, "name">;
+    start: {x: number; y: number};
     seed: number;
     rnd: () => number;
-    /** Its character, once it is joining; its script, once it is in the world. */
-    bot: LabBot | null;
-    script: Script | null;
+    /** Its character's name, once it has joined the run; null while it is to join again. */
+    name: string | null;
+    /** The ticks until it joins again: its character's leaving is made at the next tick's boundary, a run holding
+     * `MAX_BOTS` until then. */
+    away: number;
     /** Its last ticks, as the trace writes them; and their runs' spends, the latest last. */
     recent: string[];
     window: number[];
     /** The ticks since its last new route. */
     sincePlan: number;
-    /** The tiles its script asked `bot.route` for this tick, and what each answered. */
-    asked: string[];
-    /** Its character's route steps' bodies as last read; and those found each tick of `window`. */
-    bodies: Bodies;
-    bodyWindow: number[];
-}
-
-function scriptFor(b: LabBot, program: Compiled): Script {
-    const host = hostOf(clientView(b.client, b.refs, b.followed), b.client.realm);
-    return {program, ...start(program, host)};
+    /** The tiles it has stood on, the latest last: where a teleport puts it, a walk it could take. */
+    stood: {x: number; y: number}[];
 }
 
 let made = 0;
-/** The world takes a few logins a tick and drops the rest (`max_logins_per_server_per_tick`). */
-const LOGINS_A_TICK = 3;
+let edits = 0;
 
-/** A new character of `r`'s, joining the world; its script starts afresh once it is in. */
-function join(world: LabWorld, r: Runner): void {
-    made++;
-    r.bot = world.join({...r.setup, name: `Cpu${String(made)}`});
-    r.script = null;
-    const nav = r.bot.followed.routes;
-    if (typeof nav === "string") return;
-    const route = nav.route.bind(nav);
-    nav.route = (v, to) => {
-        const got = route(v, to);
-        r.asked.push(`route ${String(to.x)},${String(to.y)}: ${got.step?.kind ?? "none"}${got.bought ? " PLAN" : ""}`);
-        return got;
-    };
+/** A new character of `r`'s joining `s`: its script starts afresh once it is in. */
+function join(s: LabSession, r: Runner): void {
+    const name = `Cpu${String(++made)}`;
+    const refused = s.input({k: "add", bot: {name, entry: r.entry}});
+    assert.equal(refused, null);
+    r.name = name;
+    r.recent = [];
+    r.window = [];
+    r.stood = [];
 }
 
 /** Now and then, as the lab's page can: killed and sent home, a mugger set on it, moved, given coins. */
-async function disturb(world: LabWorld, r: Runner): Promise<void> {
-    const b = r.bot;
-    if (!b || !r.script || r.rnd() > 1 / 200) return;
-    const me = b.client.view?.self;
-    if (!me || !b.client.loggedIn) return;
-    const name = b.client.name;
+function disturb(s: LabSession, r: Runner, b: LabBot): void {
+    const me = b.report;
+    if (!me?.inWorld || b.starting !== null || r.rnd() > 1 / 200) return;
+    const name = b.name;
     const x = r.rnd();
+    const edit = (e: Input) => s.input(e);
     if (x < 0.25) {
-        await world.kill(name);
-        await world.edit(name, {kind: "location", x: r.setup.x, y: r.setup.y});
-    } else if (x < 0.55) await world.spawnNpc(MUGGER, me.x, me.y + 1, 1, 5);
+        s.input({k: "poke", name, poke: {k: "die"}});
+        edit({k: "character", name, n: ++edits, edit: {kind: "location", x: r.start.x, y: r.start.y}});
+    } else if (x < 0.55) s.input({k: "poke", name, poke: {k: "attack"}});
     else if (x < 0.8) {
-        const to = Stage.somewhereNear(b, 8, 20, r.rnd);
-        if (to) await world.edit(name, {kind: "location", x: to.x, y: to.y});
+        const far = r.stood.filter((t) => {
+            const d = Math.max(Math.abs(t.x - me.at[0]), Math.abs(t.y - me.at[1]));
+            return d >= 8 && d <= 20;
+        });
+        const to = far.at(Math.floor(r.rnd() * far.length));
+        if (to) edit({k: "character", name, n: ++edits, edit: {kind: "location", ...to}});
     } else {
         const amount = 1 + Math.floor(r.rnd() * 60);
-        await world.edit(name, {kind: "spawn", to: "inventory", item: itemId("Coins"), noted: false, amount});
+        edit({
+            k: "character",
+            name,
+            n: ++edits,
+            edit: {kind: "spawn", to: "inventory", item: itemId("Coins"), noted: false, amount},
+        });
     }
 }
 
@@ -241,23 +222,16 @@ function note(r: Runner, bot: LabBot, use: TickUse, tick: number): void {
     const t = r.tally;
     const run = use.interpreter + use.host;
     r.sincePlan = use.plan > 0 ? 0 : r.sincePlan + 1;
-    const me = bot.client.view?.self;
-    const what = [...r.asked, ...(run > 1000 ? linesOf(r, bot, use, 4) : [])];
+    const me = bot.report;
+    const self = me?.view?.players.find((p) => p[0] === me.index);
+    const what = run > 1000 ? linesOf(r, bot, use, 4) : [];
     const spent = use.skipped ? "skipped" : `${cpu(run)}${use.plan > 0 ? ` + plan ${cpu(use.plan)}` : ""}`;
     r.recent.push(
-        `${String(tick)} at ${String(me?.x)},${String(me?.y)}${me && me.sprite >= 8 ? " fighting" : ""}: ${spent}${use.waited ? " (a plan waited)" : ""}${use.out ? " OUT" : ""} → ${cpu(use.saved)}${what.length > 0 ? ` [${what.join("; ")}]` : ""}`,
+        `${String(tick)} at ${String(me?.at[0])},${String(me?.at[1])}${self && self[4] >= 8 ? " fighting" : ""}: ${spent}${use.out ? " OUT" : ""} → ${cpu(use.saved)}${what.length > 0 ? ` [${what.join("; ")}]` : ""}`,
     );
     if (r.recent.length > TRACE) r.recent.shift();
     r.window.push(run);
     if (r.window.length > WINDOW) r.window.shift();
-    const routes = bot.followed.routes;
-    const now = typeof routes === "string" ? noBodies() : routes.bodies;
-    t.bodies.ahead += now.ahead - r.bodies.ahead;
-    t.bodies.detours += now.detours - r.bodies.detours;
-    t.bodies.named += now.named - r.bodies.named;
-    r.bodyWindow.push(now.ahead - r.bodies.ahead);
-    if (r.bodyWindow.length > WINDOW) r.bodyWindow.shift();
-    r.bodies = {...now};
     t.ticks++;
     if (use.skipped || use.out) {
         t.out++;
@@ -274,83 +248,84 @@ function note(r: Runner, bot: LabBot, use: TickUse, tick: number): void {
         }
     if (run > t.most.value) t.most = {value: run, at: trace(r)};
     const mean = r.window.reduce((a, b) => a + b, 0) / WINDOW;
-    if (mean > t.sustained.value) {
-        t.sustained = {value: mean, at: trace(r)};
-        t.sustainedBodies = r.bodyWindow.reduce((a, b) => a + b, 0);
-    }
+    if (mean > t.sustained.value) t.sustained = {value: mean, at: trace(r)};
     t.least = Math.min(t.least, use.saved);
     if (r.sincePlan >= PLAN_CLEAR && use.saved < t.clear.value) t.clear = {value: use.saved, at: trace(r)};
 }
 
+/** `runners`' bots, `MAX_BOTS` at most, for `TICKS` ticks of a run of `realm`'s world of their own. */
+async function runBatch(realm: Realm, runners: Runner[], files: Map<string, string>): Promise<void> {
+    const s = await LabSession.start(nodeWorldSource(realm), {seed: "1", files, bots: []});
+    for (const r of runners) join(s, r);
+    try {
+        for (let tick = 1; tick <= TICKS; tick++) {
+            for (const r of runners) {
+                if (r.name === null && --r.away <= 0) join(s, r);
+                const b = r.name === null ? null : s.bot(r.name);
+                if (b) disturb(s, r, b);
+            }
+            await s.step();
+            for (const r of runners) {
+                const b = r.name === null ? null : s.bot(r.name);
+                if (!b) continue;
+                const at = b.report?.at;
+                if (at && b.report?.inWorld) {
+                    const last = r.stood.at(-1);
+                    if (last?.x !== at[0] || last.y !== at[1]) r.stood.push({x: at[0], y: at[1]});
+                    if (r.stood.length > 200) r.stood.shift();
+                }
+                const use = b.uses.at(-1);
+                if (use?.tick === s.tick - 1) note(r, b, use, tick);
+                const stopped = b.stopped;
+                if (stopped === null) continue;
+                r.tally.stops.set(stopped, (r.tally.stops.get(stopped) ?? 0) + 1);
+                // The runaway fault (api.rs `RUNAWAY`): a second tick past the limit.
+                if (stopped.includes("shares of work")) {
+                    if (r.tally.firstOut === "") r.tally.firstOut = trace(r);
+                    r.tally.out++;
+                }
+                // Gone: logged out by the world, or stopped by its script. A new character starts it again, once
+                // this one has left.
+                s.input({k: "remove", name: b.name});
+                r.name = null;
+                r.away = 2;
+            }
+        }
+    } finally {
+        s.close();
+    }
+}
+
 async function runRealm(realm: Realm): Promise<Tally[]> {
-    const world = await bootLabWorld(realm);
-    profile(true);
     const tallies: Tally[] = [];
     const runners: Runner[] = [];
-    for (const s of shipped()) {
-        const program = compiled(s.src);
+    const files = new Map<string, string>();
+    for (const [k, sc] of shipped().entries()) {
+        const program = compiled(sc.src);
         const realms = (program.config as {realms?: string[]} | undefined)?.realms;
         if (realms && !realms.includes(realm)) continue;
-        const tally = tallied(s.name);
+        const entry = `s${String(k)}.ts`;
+        files.set(entry, sc.src);
+        const tally = tallied(sc.name);
         tallies.push(tally);
         for (const seed of SEEDS) {
             runners.push({
                 tally,
+                entry,
                 program,
-                setup: startOf(program.config, realm).setup,
+                start: startOf(program.config, realm).setup,
                 seed,
-                rnd: mulberry(seed * 7919 + s.name.length),
-                bot: null,
-                script: null,
+                rnd: mulberry(seed * 7919 + sc.name.length),
+                name: null,
+                away: 0,
                 recent: [],
                 window: [],
                 sincePlan: PLAN_CLEAR,
-                asked: [],
-                bodies: noBodies(),
-                bodyWindow: [],
+                stood: [],
             });
         }
     }
-    try {
-        for (let tick = 1; tick <= TICKS; tick++) {
-            let logins = 0;
-            for (const r of runners) {
-                if (r.bot === null && logins < LOGINS_A_TICK) {
-                    join(world, r);
-                    logins++;
-                }
-                const b = r.bot;
-                if (b && !r.script && b.client.loggedIn && b.client.view) r.script = scriptFor(b, r.program);
-                await disturb(world, r);
-            }
-            const going = runners.flatMap((r) => (r.bot && r.script ? [{r, bot: r.bot, script: r.script}] : []));
-            const before = going.map((g) => g.bot.uses.at(-1));
-            for (const g of going) g.r.asked = [];
-            await world.step(new Map(going.map((g) => [g.bot, g.script])));
-            for (const [i, {r, bot}] of going.entries()) {
-                const use = bot.uses.at(-1);
-                if (use && use !== before[i]) note(r, bot, use, tick);
-                const stopped = bot.stopped;
-                if (stopped === null && !world.world.closed(bot.client.conn)) continue;
-                if (stopped !== null) r.tally.stops.set(stopped, (r.tally.stops.get(stopped) ?? 0) + 1);
-                // The runaway fault (api.rs `RUNAWAY`): a second tick past the limit.
-                if (stopped?.includes("shares of work") && r.tally.firstOut === "") r.tally.firstOut = trace(r);
-                if (stopped?.includes("shares of work")) r.tally.out++;
-                // Gone: logged out by the world, or stopped by its script. A new character starts it again.
-                world.world.close(bot.client.conn);
-                world.forget(bot);
-                bot.close();
-                r.bot = null;
-                r.script = null;
-                r.recent = [];
-                r.window = [];
-                r.bodies = noBodies();
-                r.bodyWindow = [];
-            }
-        }
-    } finally {
-        profile(false);
-    }
+    for (let i = 0; i < runners.length; i += MAX_BOTS) await runBatch(realm, runners.slice(i, i + MAX_BOTS), files);
     return tallies;
 }
 
@@ -409,11 +384,6 @@ for (const realm of REALMS) {
                 for (const [at, units] of [...x.lines].sort((a, b) => b[1] - a[1]).slice(0, LINES))
                     t.diagnostic(`${x.name}: ${cpu(units / ran)} a tick, ${at}`);
                 for (const [why, n] of x.stops) t.diagnostic(`${x.name}: stopped ×${String(n)}: ${why}`);
-                const b = x.bodies;
-                if (b.ahead > 0)
-                    t.diagnostic(
-                        `${x.name}: a blocking NPC on the walk ahead ×${String(b.ahead)}, walked round ${String(b.detours)}, named ${String(b.named)}; ${String(x.sustainedBodies)} in its costliest ${String(WINDOW)} ticks`,
-                    );
             }
             assert.deepEqual(failures, []);
         },

@@ -1,0 +1,283 @@
+package fastrsc.web;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.net.http.HttpResponse;
+import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.Statement;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.postgresql.PGConnection;
+import tools.jackson.databind.JsonNode;
+
+/**
+ * A user's bot script files and hosted bots through the website, on a real Postgres: files written only on the version
+ * they were made on, so two tabs never overwrite each other unseen; the caps; a script compiled on its assign by the
+ * real compiler and refused with its errors, a script made to cost the compiler refused as quickly in its words, the
+ * compiles held to one a user and so many a JVM; a bot started only within the user's online limit, counted as the
+ * world's login counts it, and the realm's JVMs' doorbell rung. A deliberate deviation (design §2, D-hosted-engine).
+ */
+class HostedEndpointsTest {
+
+    @TempDir
+    Path dir;
+
+    private WebFixture f;
+    private String cookie;
+
+    private static final String WALK = "export function home(): Action { return bot.walk(120, 650); }\n";
+    private static final String MAIN = "import { home } from \"./lib/walk\";\nexport const scriptConfig: ScriptConfig = {};\n"
+            + "export function onTick(): Action { return bot.npcs().length > 0 ? idle() : home(); }\n";
+
+    @AfterEach
+    void down() {
+        if (f != null) {
+            f.close();
+        }
+    }
+
+    private void start(String... settings) throws Exception {
+        String compiler = System.getProperty("fastrsc.botCompiler");
+        assertNotNull(compiler, "-Dfastrsc.botCompiler names the bot-lang compiler (:bot-lang-rs:botCompiler)");
+        startWith(compiler, settings);
+    }
+
+    private void startWith(String compiler, String... settings) throws Exception {
+        List<String> all = new java.util.ArrayList<>(List.of("site.bot_compiler = " + compiler));
+        all.addAll(List.of(settings));
+        f = new WebFixture(dir, all.toArray(String[]::new));
+        f.start();
+        f.linked(1, "radium", "radium-1");
+        cookie = WebFixture.cookie(WebFixture.token(f.login("Wren")));
+    }
+
+    private HttpResponse<String> send(String method, String path, String json) throws Exception {
+        return f.send(method, path, json, "Cookie", cookie);
+    }
+
+    private JsonNode ok(HttpResponse<String> r) {
+        assertEquals(200, r.statusCode(), r.body());
+        return WebFixture.MAPPER.readTree(r.body());
+    }
+
+    private JsonNode refused(HttpResponse<String> r, int status, String error) {
+        assertEquals(status, r.statusCode(), r.body());
+        JsonNode b = WebFixture.MAPPER.readTree(r.body());
+        assertEquals(error, b.get("error").asString(), r.body());
+        return b;
+    }
+
+    private static String json(Object o) {
+        return WebFixture.MAPPER.writeValueAsString(o);
+    }
+
+    private long write(String path, String text, long base) throws Exception {
+        return ok(send("PUT", "/api/me/scripts/file", json(Map.of("path", path, "text", text, "base", base)))).get("version").asLong();
+    }
+
+    private void wrenUser(String set) throws Exception {
+        f.query("UPDATE users SET " + set + " WHERE id = (SELECT user_id FROM accounts WHERE username = 'Wren') RETURNING id");
+    }
+
+    @Test
+    void a_file_is_written_only_on_the_version_it_was_made_on_so_two_tabs_never_overwrite_unseen() throws Exception {
+        start();
+        long v1 = write("main.ts", "a", 0);
+        JsonNode again = refused(send("PUT", "/api/me/scripts/file", json(Map.of("path", "main.ts", "text", "b", "base", 0))), 409, "stale");
+        assertEquals(v1, again.get("version").asLong(), "a new file's write finds one there, and is told its version");
+        long v2 = write("main.ts", "tab A", v1);
+        JsonNode lost = refused(send("PUT", "/api/me/scripts/file", json(Map.of("path", "main.ts", "text", "tab B", "base", v1))), 409, "stale");
+        assertEquals(v2, lost.get("version").asLong());
+        HttpResponse<String> read = f.get("/api/me/scripts/file?path=main.ts", "Cookie", cookie);
+        assertEquals("tab A", ok(read).get("text").asString());
+        assertEquals("\"" + v2 + "\"", read.headers().firstValue("ETag").orElse(""));
+        JsonNode moved = ok(send("POST", "/api/me/scripts/rename", json(Map.of("from", "main.ts", "to", "lib/main.ts", "base", v2))));
+        assertTrue(moved.get("version").asLong() > v2, "a rename is a change: a new version");
+        refused(send("POST", "/api/me/scripts/delete", json(Map.of("path", "lib/main.ts", "base", v2))), 409, "stale");
+        ok(send("POST", "/api/me/scripts/delete", json(Map.of("path", "lib/main.ts", "base", moved.get("version").asLong()))));
+        long v3 = write("lib/main.ts", "c", 0);
+        assertTrue(v3 > moved.get("version").asLong(), "a file written again after its delete never has a version it had");
+        JsonNode list = ok(f.get("/api/me/scripts", "Cookie", cookie));
+        assertEquals(1, list.get("files").size());
+        assertEquals("lib/main.ts", list.get("files").get(0).get("path").asString());
+        assertEquals(1, list.get("bytes").asLong());
+        refused(f.get("/api/me/scripts/file?path=nope.ts", "Cookie", cookie), 404, "not_found");
+        assertEquals(401, f.get("/api/me/scripts").statusCode(), "no session, no files");
+    }
+
+    @Test
+    void paths_and_sizes_are_held_to_the_caps() throws Exception {
+        start();
+        for (String bad : List.of("", "/a.ts", "a//b.ts", "../a.ts", ".hidden", "a\\b.ts", "a/b/c/d/e/f/g/h/i.ts")) {
+            refused(send("PUT", "/api/me/scripts/file", json(Map.of("path", bad, "text", "x", "base", 0))), 400, "rules");
+        }
+        refused(send("PUT", "/api/me/scripts/file", json(Map.of("path", "big.ts", "text", "x".repeat(128 * 1024 + 1), "base", 0))),
+                413, "too_big");
+        String chunk = "y".repeat(128 * 1024);
+        for (int i = 0; i < 16; i++) {
+            write("f" + i + ".ts", chunk, 0);
+        }
+        JsonNode over = refused(send("PUT", "/api/me/scripts/file", json(Map.of("path", "one-more.ts", "text", "z", "base", 0))), 413, "too_big");
+        assertEquals(2 * 1024 * 1024, over.get("userMost").asInt());
+    }
+
+    @Test
+    void an_assign_compiles_the_users_files_and_refuses_a_script_with_its_errors() throws Exception {
+        start();
+        PlayTokenTest.character(f, "Wren", "radium");
+        long walk = write("lib/walk.ts", WALK, 0);
+        long main = write("main.ts", MAIN, 0);
+        write("unused.ts", "this is not even a script", 0);
+        JsonNode bot = ok(send("PUT", "/api/me/hosted/radium/wren", json(Map.of("entry", "main.ts", "world", 1))));
+        assertEquals("Wren", bot.get("character").asString());
+        assertEquals(1, bot.get("world").asInt());
+        assertEquals(Map.of("main.ts", main, "lib/walk.ts", walk), Map.of("main.ts", bot.get("files").get("main.ts").asLong(),
+                "lib/walk.ts", bot.get("files").get("lib/walk.ts").asLong()), "the versions of the files it was compiled from");
+        assertEquals(2, bot.get("files").size(), "a file the script does not import is not its");
+        assertFalse(bot.get("running").asBoolean());
+        assertEquals("stopped", bot.get("state").asString());
+        assertEquals(List.of("1"), f.query("SELECT count(*) FROM hosted_bots WHERE ir LIKE '{%' AND octet_length(ir_sha256) = 32"));
+        write("main.ts", "export function onTick(): Action { return nope(); }\n", main);
+        JsonNode broken = refused(send("PUT", "/api/me/hosted/radium/wren", json(Map.of("entry", "main.ts", "world", 1))), 422, "compile");
+        JsonNode e = broken.get("errors").get(0);
+        assertEquals("main.ts", e.get("file").asString());
+        assertTrue(e.get("message").asString().contains("nope"), broken.toString());
+        assertTrue(e.get("end").asInt() > e.get("at").asInt());
+        refused(send("PUT", "/api/me/hosted/radium/nobody", json(Map.of("entry", "lib/walk.ts", "world", 1))), 404, "not_found");
+        refused(send("PUT", "/api/me/hosted/radium/wren", json(Map.of("entry", "lib/walk.ts", "world", 9))), 400, "rules");
+    }
+
+    @Test
+    void a_script_made_to_cost_the_compiler_is_refused_quickly_in_its_words() throws Exception {
+        start("site.bot_compile_mib = 32");
+        PlayTokenTest.character(f, "Wren", "radium");
+        String head = "export const scriptConfig: ScriptConfig = {};\nexport function onTick(): Action { return idle(); }\n";
+        long main = write("main.ts", head, 0);
+        ok(send("PUT", "/api/me/hosted/radium/wren", json(Map.of("entry", "main.ts", "world", 1))));
+        Map<String, String> costly = new java.util.LinkedHashMap<>();
+        costly.put("nested brackets", "const v = " + "[".repeat(60_000) + "1" + "]".repeat(60_000) + ";\n");
+        costly.put("nested operators", "const v = " + "!".repeat(120_000) + "1;\n");
+        costly.put("a long chain", "const v = " + "1+".repeat(60_000) + "1;\n");
+        costly.put("a huge literal", "const a = [" + "1,".repeat(60_000) + "1];\n");
+        Map<String, String> said = Map.of("nested brackets", "nested more than 256 deep", "nested operators", "nested more than 256 deep",
+                "a long chain", "nested more than 256 deep", "a huge literal", "more than 32 MiB");
+        for (var c : costly.entrySet()) {
+            main = write("main.ts", head + c.getValue(), main);
+            long t0 = System.nanoTime();
+            JsonNode refused = refused(send("PUT", "/api/me/hosted/radium/wren", json(Map.of("entry", "main.ts", "world", 1))), 422,
+                    "compile");
+            long ms = (System.nanoTime() - t0) / 1_000_000;
+            JsonNode e = refused.get("errors").get(0);
+            assertEquals("main.ts", e.get("file").asString(), c.getKey());
+            assertTrue(e.get("message").asString().contains(said.get(c.getKey())), c.getKey() + ": " + refused);
+            assertTrue(ms < 5_000, c.getKey() + ": refused in " + ms + " ms");
+        }
+        assertEquals(List.of("1"), f.query("SELECT count(*) FROM hosted_bots"), "the program assigned before stands");
+        StringBuilder many = new StringBuilder(head);
+        for (int i = 0; i < 3_000; i++) {
+            many.append("function f").append(i).append("(): number { return ").append(i).append("; }\n");
+        }
+        write("main.ts", many.toString(), main);
+        long t0 = System.nanoTime();
+        ok(send("PUT", "/api/me/hosted/radium/wren", json(Map.of("entry", "main.ts", "world", 1))));
+        long ms = (System.nanoTime() - t0) / 1_000_000;
+        assertTrue(ms < 5_000, "a file of functions compiles within its bounds, in " + ms + " ms");
+    }
+
+    @Test
+    void compiles_are_one_a_user_and_so_many_a_jvm() throws Exception {
+        Path started = dir.resolve("started");
+        Path compiler = dir.resolve("slow-compiler");
+        java.nio.file.Files.writeString(compiler, "#!/bin/sh\ncat > /dev/null\ntouch '" + started + "'\nsleep 3\n"
+                + "printf '{\"ir\": \"{}\", \"interests\": 0, \"files\": [\"main.ts\"]}'\n");
+        assertTrue(compiler.toFile().setExecutable(true));
+        startWith(compiler.toString(), "site.bot_compiles_at_once = 1");
+        PlayTokenTest.character(f, "Wren", "radium");
+        write("main.ts", MAIN, 0);
+        f.operator.accounts().create("Ash", WebFixture.PASSWORD, "0.0.0.0");
+        String ash = WebFixture.cookie(WebFixture.token(f.login("Ash")));
+        PlayTokenTest.character(f, "Ash", "radium");
+        assertEquals(200, f.send("PUT", "/api/me/scripts/file", json(Map.of("path", "main.ts", "text", MAIN, "base", 0)), "Cookie", ash)
+                .statusCode());
+        var first = java.util.concurrent.CompletableFuture.supplyAsync(() -> {
+            try {
+                return send("PUT", "/api/me/hosted/radium/wren", json(Map.of("entry", "main.ts", "world", 1)));
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+        });
+        WebFixture.eventually(() -> java.nio.file.Files.exists(started), 10_000, "the first compile runs");
+        refused(send("PUT", "/api/me/hosted/radium/wren", json(Map.of("entry", "main.ts", "world", 1))), 429, "rate_limited");
+        refused(f.send("PUT", "/api/me/hosted/radium/ash", json(Map.of("entry", "main.ts", "world", 1)), "Cookie", ash), 503,
+                "compiler_unavailable");
+        ok(first.get(30, java.util.concurrent.TimeUnit.SECONDS));
+        ok(f.send("PUT", "/api/me/hosted/radium/ash", json(Map.of("entry", "main.ts", "world", 1)), "Cookie", ash));
+    }
+
+    /** {@code account}'s character in radium logged in on world 1, live, or logged out. */
+    private void online(String account, boolean in) throws Exception {
+        f.query("INSERT INTO game_sessions (account_id, realm, epoch, world, instance, claimed_at) SELECT a.id, r.id, 1, "
+                + (in ? "1, 0" : "NULL, NULL") + ", now() FROM accounts a, realms r WHERE a.username = '" + account
+                + "' AND r.name = 'radium' ON CONFLICT (account_id, realm) DO UPDATE SET world = excluded.world,"
+                + " instance = excluded.instance RETURNING account_id");
+    }
+
+    @Test
+    void a_start_is_held_to_the_online_limit_as_the_login_counts_it_and_rings_the_realms_doorbell() throws Exception {
+        start();
+        for (String other : List.of("Wren2", "Wren3")) {
+            f.operator.accounts().create(other, WebFixture.PASSWORD, "0.0.0.0");
+            f.query("UPDATE accounts SET user_id = (SELECT user_id FROM accounts WHERE username = 'Wren') WHERE username = '" + other
+                    + "' RETURNING id");
+        }
+        for (String a : List.of("Wren", "Wren2", "Wren3")) {
+            PlayTokenTest.character(f, a, "radium");
+        }
+        f.query("UPDATE worlds SET up = true, heartbeat = now() WHERE number = 1 RETURNING number");
+        write("lib/walk.ts", WALK, 0);
+        write("main.ts", MAIN, 0);
+        ok(send("PUT", "/api/me/hosted/radium/wren", json(Map.of("entry", "main.ts", "world", 1))));
+        ok(send("PUT", "/api/me/hosted/radium/wren2", json(Map.of("entry", "main.ts", "world", 1))));
+        wrenUser("online_limit = 2");
+        try (Connection listen = f.operator.deployment().db().dedicated("test doorbell");
+                Statement s = listen.createStatement()) {
+            listen.setAutoCommit(true);
+            s.execute("LISTEN fastrsc_hosted_bots");
+            JsonNode started = ok(send("POST", "/api/me/hosted/radium/wren/start", "{}"));
+            assertTrue(started.get("running").asBoolean());
+            assertEquals("starting", started.get("state").asString());
+            assertEquals(2, started.get("generation").asLong(), "a start is a new generation, which a new token goes with");
+            var rung = listen.unwrap(PGConnection.class).getNotifications(10_000);
+            assertTrue(rung != null && rung.length > 0, "the realm's JVMs are rung");
+            assertEquals(f.query("SELECT id FROM realms WHERE name = 'radium'").getFirst(), rung[0].getParameter());
+        }
+        online("Wren3", true);
+        JsonNode full = refused(send("POST", "/api/me/hosted/radium/wren2/start", "{}"), 409, "online_limit");
+        assertEquals(2, full.get("online").asInt(), "wren's bot wanted running and Wren3 logged in from a client, as a login counts them");
+        f.query("UPDATE worlds SET heartbeat = now() - interval '1 hour' WHERE number = 1 RETURNING number");
+        ok(send("POST", "/api/me/hosted/radium/wren2/start", "{}"));
+        ok(send("POST", "/api/me/hosted/radium/wren2/stop", "{}"));
+        f.query("UPDATE worlds SET heartbeat = now() WHERE number = 1 RETURNING number");
+        online("Wren3", false);
+        online("Wren2", true);
+        JsonNode attach = ok(send("POST", "/api/me/hosted/radium/wren2/start", "{}"));
+        assertTrue(attach.get("running").asBoolean(), "a character logged in already attaches its bot: it counts nothing more");
+        JsonNode list = ok(f.get("/api/me/hosted", "Cookie", cookie));
+        assertEquals(2, list.get("running").asLong());
+        assertEquals(2, list.get("bots").size());
+        ok(send("POST", "/api/me/hosted/radium/wren/stop", "{}"));
+        online("Wren3", true);
+        wrenUser("online_limit = 1");
+        refused(send("POST", "/api/me/hosted/radium/wren/start", "{}"), 409, "online_limit");
+        ok(send("POST", "/api/me/hosted/radium/wren2/remove", "{}"));
+        assertEquals(List.of("1"), f.query("SELECT count(*) FROM hosted_bots"));
+        refused(send("POST", "/api/me/hosted/radium/wren2/start", "{}"), 404, "not_found");
+    }
+}
