@@ -38,7 +38,6 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.TimeUnit;
 import java.util.TreeMap;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -135,13 +134,40 @@ class BotLinkWorldsLiveTest {
         throw new AssertionError("not in " + WAIT + ": " + what);
     }
 
-    /** The game frames {@code channel} is sent within 3 s, up to 20. */
-    private static int frames(TestBotLink l, int channel) throws Exception {
-        int n = 0;
-        while (n < 20 && l.frame(channel, Duration.ofSeconds(3)) != null) {
-            n++;
+    /** Whether {@code channel} is sent three game frames, each within {@link #WAIT}: its join's. */
+    private static boolean joined(TestBotLink l, int channel) throws Exception {
+        for (int n = 0; n < 3; n++) {
+            if (l.frame(channel, WAIT) == null) {
+                return false;
+            }
         }
-        return n;
+        return true;
+    }
+
+    /** {@code name}'s fight held on, its combat and its last shot not yet over, until {@link #endFight}. */
+    private static void holdFight(GameServer server, String name) throws Exception {
+        assertTrue(server.call(() -> {
+            Player fighting = server.world().onlinePlayer.apply(Logins.usernameToHash(name));
+            fighting.combatTimer = Long.MAX_VALUE / 2;
+            fighting.lastShot = Long.MAX_VALUE / 2;
+            return true;
+        }, 10_000));
+    }
+
+    /** {@code name}'s fight's last blow now: over in its 10 s. */
+    private static void endFight(GameServer server, String name) throws Exception {
+        assertTrue(server.call(() -> {
+            Player fighting = server.world().onlinePlayer.apply(Logins.usernameToHash(name));
+            fighting.combatTimer = server.world().gameTime();
+            fighting.lastShot = 0;
+            return true;
+        }, 10_000));
+    }
+
+    /** Waits until {@code n} more of {@code server}'s ticks have run. */
+    private static void ticks(GameServer server, int n) throws Exception {
+        long until = server.call(() -> server.world().tick(), 10_000) + n;
+        waitFor(() -> server.call(() -> server.world().tick(), 10_000) >= until, n + " ticks");
     }
 
     /**
@@ -230,7 +256,7 @@ class BotLinkWorldsLiveTest {
             waitFor(() -> online(one, "Ann") && online(two, "Ben") && online(two, "Cat"), "each on its own world");
             assertTrue(!online(two, "Ann") && !online(one, "Ben"));
             for (int ch = 0; ch < 3; ch++) {
-                assertTrue(frames(l, ch) >= 3, "channel " + ch + "'s join, read in its family's frames");
+                assertTrue(joined(l, ch), "channel " + ch + "'s join, read in its family's frames");
             }
             // 235 sends its heartbeat as 67 in the clear; 69 its own as 5: both read, each player still in its world.
             for (int i = 0; i < 3; i++) {
@@ -331,23 +357,13 @@ class BotLinkWorldsLiveTest {
             GameServer one = worlds.worlds().get(0).server();
             TestBotLink l = TestBotLink.tcp(botPort, "127.0.0.1", session);
             assertNotNull(l.welcome(WAIT), "WELCOME");
-            long welcomed = System.nanoTime();
             l.open(0, 1, 10010, "Ann");
             assertEquals(BotWire.OK, l.opened(0, WAIT).status());
             l.open(1, 1, 10010, "Ben");
             assertEquals(BotWire.OK, l.opened(1, WAIT).status());
             waitFor(() -> online(one, "Ann") && online(one, "Ben"), "both in the world");
-            // The refusal below asks for a check made at once, not one put off to 5 s from the last (BotTransport.recheck),
-            // so Ben's fight outlasts the logout request by most of its 10 s.
-            long left = TimeUnit.SECONDS.toNanos(6) - (System.nanoTime() - welcomed);
-            if (left > 0) {
-                Thread.sleep(TimeUnit.NANOSECONDS.toMillis(left));
-            }
-            assertTrue(one.call(() -> {
-                Player fighting = one.world().onlinePlayer.apply(Logins.usernameToHash("Ben"));
-                fighting.combatTimer = one.world().gameTime();
-                return true;
-            }, 10_000));
+            // Ben in a fight that lasts until the test ends it.
+            holdFight(one, "Ben");
             // The token gone with no revocation's logout of the characters it opened: the link's check alone finds it.
             db.idempotent(x -> {
                 try (PreparedStatement p = x.prepareStatement("DELETE FROM session_tokens WHERE token_hash = ?")) {
@@ -375,6 +391,8 @@ class BotLinkWorldsLiveTest {
                 assertTrue(!order.get(i).startsWith("DATA 0 "), "nothing of Ann's after its CLOSED: " + order);
             }
             waitFor(() -> !online(one, "Ann"), "Ann logged out");
+            assertTrue(online(one, "Ben"), "still held by its fight");
+            endFight(one, "Ben");
             waitFor(() -> !online(one, "Ben"), "the fight over, Ben leaves");
             l.close();
         }
@@ -457,7 +475,7 @@ class BotLinkWorldsLiveTest {
             TestBotLink.Opened opened = a.opened(0, WAIT);
             assertEquals(BotWire.OK, opened.status(), "the token's character: " + opened);
             assertEquals(0x40, opened.code() & 0x40);
-            assertTrue(frames(a, 0) >= 3, "joined");
+            assertTrue(joined(a, 0), "joined");
             waitFor(() -> online(one, "Ann"), "Ann in the world");
             assertTrue(a.deflatedMessages() >= 3, "the link's messages deflated: " + a.deflatedMessages());
             assertEquals(0, a.plainMessages(), "every one of them");
@@ -485,7 +503,7 @@ class BotLinkWorldsLiveTest {
             assertEquals(BotWire.ZSTD, bw.capabilities());
             bots.open(0, 1, 10010, "Cat");
             assertEquals(BotWire.OK, bots.opened(0, WAIT).status(), "a bot player held to the bot cap, not max_players_per_ip");
-            assertTrue(frames(bots, 0) >= 3, "Cat joined");
+            assertTrue(joined(bots, 0), "Cat joined");
             assertTrue(bots.deflate(), "the bot link's upgrade granted permessage-deflate, as it grants it to any");
             assertEquals(0, bots.deflatedMessages(), "but zstd granted, nothing is deflated over it");
             assertTrue(bots.plainMessages() > 0);
@@ -493,17 +511,14 @@ class BotLinkWorldsLiveTest {
             // In a fight: the session's end is no way out of it. Its logout request is refused, as the logout button's
             // would be, and its connection closed, which waits out the fight as a client going away does
             // (RSCConnectionHandler.java:149, UnregisterRequest.java:50-69): not a kick.
-            assertTrue(one.call(() -> {
-                Player fighting = one.world().onlinePlayer.apply(Logins.usernameToHash("Ann"));
-                fighting.combatTimer = one.world().gameTime();
-                return true;
-            }, 10_000));
+            holdFight(one, "Ann");
             assertTrue(accounts.endSessionOf(user, site.id(), "revoked by its user"));
             TestBotLink.Closed closed = a.closed(0, WAIT);
             assertEquals(new TestBotLink.Closed(0, BotWire.BY_SERVER), closed, "its channel closed by the server");
             assertTrue(online(one, "Ann"), "held by the fight after its connection closed");
-            Thread.sleep(3_000);
-            assertTrue(online(one, "Ann"), "still held: the fight's 10 s are not over");
+            ticks(one, 5);
+            assertTrue(online(one, "Ann"), "still held: the fight is not over");
+            endFight(one, "Ann");
             waitFor(() -> !online(one, "Ann"), "the fight over, the character it opened leaves");
             assertTrue(online(one, "Cat"), "the launcher's character stays");
             // The link's check of its token, due since Cat's refusal, may have ended it during the fight: then the open is

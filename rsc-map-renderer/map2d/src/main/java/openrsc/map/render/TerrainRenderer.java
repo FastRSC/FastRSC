@@ -1,6 +1,7 @@
 package openrsc.map.render;
 
 import java.awt.image.BufferedImage;
+import java.util.Arrays;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import javax.imageio.ImageIO;
@@ -49,6 +50,8 @@ public final class TerrainRenderer {
         int w = CollisionMap.WIDTH;
         int h = CollisionMap.FLOOR_HEIGHT;
         BufferedImage img = new BufferedImage(w * s, h * s, BufferedImage.TYPE_INT_ARGB);
+        int[] px = MapPreview.argb(img);
+        int stride = w * s;
         int floorBase = floor * CollisionMap.FLOOR_HEIGHT;
         int overlayCount = 0;
         for (int zLocal = 0; zLocal < h; zLocal++) {
@@ -76,9 +79,8 @@ public final class TerrainRenderer {
                 }
                 rgb |= 0xFF000000;
                 for (int dy = 0; dy < s; dy++) {
-                    for (int dx = 0; dx < s; dx++) {
-                        img.setRGB(pixelX + dx, pixelY + dy, rgb);
-                    }
+                    int at = (pixelY + dy) * stride + pixelX;
+                    Arrays.fill(px, at, at + s, rgb);
                 }
             }
         }

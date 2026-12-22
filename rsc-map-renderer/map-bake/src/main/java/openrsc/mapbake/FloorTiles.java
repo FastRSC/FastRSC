@@ -1,6 +1,7 @@
 package openrsc.mapbake;
 
 import java.awt.image.BufferedImage;
+import java.awt.image.DataBufferInt;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -43,19 +44,17 @@ public final class FloorTiles {
 
     /** Writes every level of {@code img}'s tiles under each of {@code dirs}, which it creates. */
     public static void write(BufferedImage img, List<Path> dirs) throws IOException {
-        BufferedImage level = img;
+        Pixels level = Pixels.of(img);
         for (int k = 0; k < levels(img.getWidth(), img.getHeight()); k++) {
             if (k > 0) {
-                level = half(level);
+                level = level.half();
             }
             List<Path> outs = new ArrayList<>();
             for (Path dir : dirs) {
                 outs.add(Files.createDirectories(dir.resolve(Integer.toString(k))));
             }
-            for (Tile t : tiles(level.getWidth(), level.getHeight())) {
-                BufferedImage tile = new BufferedImage(t.w(), t.h(), BufferedImage.TYPE_INT_ARGB);
-                tile.setRGB(0, 0, t.w(), t.h(), level.getRGB(t.x(), t.y(), t.w(), t.h(), null, 0, t.w()), 0, t.w());
-                byte[] png = MapPreview.png(tile);
+            for (Tile t : tiles(level.w(), level.h())) {
+                byte[] png = MapPreview.png(level.cut(t));
                 for (Path out : outs) {
                     Files.write(out.resolve(t.column() + "_" + t.row() + ".png"), png);
                 }
@@ -81,46 +80,67 @@ public final class FloorTiles {
 
     /** {@code img} at half its size, rounded up: each pixel the alpha-weighted mean of the up to four under it. */
     static BufferedImage half(BufferedImage img) {
-        int w = img.getWidth();
-        int h = img.getHeight();
-        int hw = (w + 1) / 2;
-        int hh = (h + 1) / 2;
-        int[] src = img.getRGB(0, 0, w, h, null, 0, w);
-        int[] dst = new int[hw * hh];
-        for (int y = 0; y < hh; y++) {
-            for (int x = 0; x < hw; x++) {
-                long a = 0;
-                long r = 0;
-                long g = 0;
-                long b = 0;
-                int n = 0;
-                for (int dy = 0; dy < 2; dy++) {
-                    for (int dx = 0; dx < 2; dx++) {
-                        int sx = 2 * x + dx;
-                        int sy = 2 * y + dy;
-                        if (sx >= w || sy >= h) {
-                            continue;
-                        }
-                        int p = src[sy * w + sx];
-                        int pa = p >>> 24;
-                        a += pa;
-                        r += (long) ((p >> 16) & 0xFF) * pa;
-                        g += (long) ((p >> 8) & 0xFF) * pa;
-                        b += (long) (p & 0xFF) * pa;
-                        n++;
-                    }
-                }
-                int outA = (int) Math.round((double) a / n);
-                dst[y * hw + x] = a == 0
-                        ? 0
-                        : (outA << 24)
-                                | ((int) Math.round((double) r / a) << 16)
-                                | ((int) Math.round((double) g / a) << 8)
-                                | (int) Math.round((double) b / a);
-            }
+        Pixels half = Pixels.of(img).half();
+        return half.cut(new Tile(0, 0, 0, 0, half.w(), half.h()));
+    }
+
+    /**
+     * An image's pixels, row by row, as {@link BufferedImage#getRGB(int, int)} gives them ({@link MapPreview#argb}):
+     * read and written as arrays, since {@code getRGB} and {@code setRGB} convert each pixel through the colour model.
+     * Never written: the array may be an image's own.
+     */
+    private record Pixels(int w, int h, int[] argb) {
+
+        static Pixels of(BufferedImage img) {
+            return new Pixels(img.getWidth(), img.getHeight(), MapPreview.argb(img));
         }
-        BufferedImage out = new BufferedImage(hw, hh, BufferedImage.TYPE_INT_ARGB);
-        out.setRGB(0, 0, hw, hh, dst, 0, hw);
-        return out;
+
+        /** The pixels {@code t} covers, as a {@link BufferedImage#TYPE_INT_ARGB} image of their own. */
+        BufferedImage cut(Tile t) {
+            BufferedImage out = new BufferedImage(t.w(), t.h(), BufferedImage.TYPE_INT_ARGB);
+            int[] dst = ((DataBufferInt) out.getRaster().getDataBuffer()).getData();
+            for (int y = 0; y < t.h(); y++) {
+                System.arraycopy(argb, (t.y() + y) * w + t.x(), dst, y * t.w(), t.w());
+            }
+            return out;
+        }
+
+        Pixels half() {
+            int hw = (w + 1) / 2;
+            int hh = (h + 1) / 2;
+            int[] src = argb;
+            int[] dst = new int[hw * hh];
+            for (int y = 0; y < hh; y++) {
+                boolean below = 2 * y + 1 < h;
+                for (int x = 0; x < hw; x++) {
+                    boolean right = 2 * x + 1 < w;
+                    int i = 2 * y * w + 2 * x;
+                    int p0 = src[i];
+                    int p1 = right ? src[i + 1] : 0;
+                    int p2 = below ? src[i + w] : 0;
+                    int p3 = right && below ? src[i + w + 1] : 0;
+                    int n = (right ? 2 : 1) * (below ? 2 : 1);
+                    int a0 = p0 >>> 24;
+                    int a1 = p1 >>> 24;
+                    int a2 = p2 >>> 24;
+                    int a3 = p3 >>> 24;
+                    int a = a0 + a1 + a2 + a3;
+                    if (a == 0) {
+                        continue;
+                    }
+                    // Each mean rounded half up: (2 * sum + count) / (2 * count).
+                    int r = ((p0 >> 16) & 0xFF) * a0 + ((p1 >> 16) & 0xFF) * a1 + ((p2 >> 16) & 0xFF) * a2
+                            + ((p3 >> 16) & 0xFF) * a3;
+                    int g = ((p0 >> 8) & 0xFF) * a0 + ((p1 >> 8) & 0xFF) * a1 + ((p2 >> 8) & 0xFF) * a2
+                            + ((p3 >> 8) & 0xFF) * a3;
+                    int b = (p0 & 0xFF) * a0 + (p1 & 0xFF) * a1 + (p2 & 0xFF) * a2 + (p3 & 0xFF) * a3;
+                    dst[y * hw + x] = (((2 * a + n) / (2 * n)) << 24)
+                            | (((2 * r + a) / (2 * a)) << 16)
+                            | (((2 * g + a) / (2 * a)) << 8)
+                            | ((2 * b + a) / (2 * a));
+                }
+            }
+            return new Pixels(hw, hh, dst);
+        }
     }
 }

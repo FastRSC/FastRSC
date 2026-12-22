@@ -210,6 +210,16 @@ public final class TestMapLink implements AutoCloseable {
         }
     }
 
+    /** The code and text of the ERROR the link ends with, the frames before it passed over. */
+    public String errorText() throws Exception {
+        while (true) {
+            BotWire.Frame f = next();
+            if (f.type() == BotWire.ERROR) {
+                return error(f);
+            }
+        }
+    }
+
     /** An ERROR frame's code and text. */
     public static String error(BotWire.Frame f) {
         try {

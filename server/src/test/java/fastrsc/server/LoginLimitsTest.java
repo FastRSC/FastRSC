@@ -29,6 +29,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -90,7 +91,12 @@ class LoginLimitsTest {
             for (Socket s : held.subList(1, held.size())) {
                 s.close();
             }
-            Thread.sleep(300);
+            // Their closes handled, so the next is refused for the ban and not for their count.
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(60);
+            while (server.call(() -> server.world().packetFilter.connectionCount("127.0.0.5"), 10_000) > 0) {
+                assertTrue(System.nanoTime() < deadline, "the closes handled");
+                Thread.sleep(10);
+            }
             assertEquals(11, attempt(server, "127.0.0.5", "a3", PASSWORD, keys), "the flooding IP is banned");
         } finally {
             for (Socket s : held) {

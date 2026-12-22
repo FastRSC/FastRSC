@@ -1,6 +1,6 @@
 package fastrsc.server.net;
 
-import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.Future;
 import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
@@ -38,6 +38,20 @@ public final class PreLoginGate {
         return e;
     }
 
+    /** Where a gate's timer is set: {@code timer} run at {@code deadlineNanos} ({@link System#nanoTime}). */
+    public interface Timers {
+        Future<?> schedule(PreLoginGate gate, Runnable timer, long deadlineNanos);
+    }
+
+    private static final Timers WALL = (g, timer, deadline) -> TIMERS.schedule(timer, deadline - System.nanoTime(), TimeUnit.NANOSECONDS);
+
+    private static volatile Timers timers = WALL;
+
+    /** Sets the gates' timers with {@code t} from here, a test's that runs them when it chooses; null for the wall clock's. */
+    public static void timers(Timers t) {
+        timers = t == null ? WALL : t;
+    }
+
     /** The timer has run and the id is the connection's ({@code att.sessionId}, RSCSessionIdSender.java:29). */
     public interface Decided {
         /** Under the gate's lock, once. */
@@ -50,7 +64,7 @@ public final class PreLoginGate {
     /** The connection the session id goes to; null for a gate that sends none. */
     private final Connection connection;
     private final Decided decided;
-    private ScheduledFuture<?> timer;
+    private Future<?> timer;
     private boolean due;
     private boolean given;
     private int id;
@@ -76,8 +90,7 @@ public final class PreLoginGate {
     public static PreLoginGate sendingSessionId(Connection connection, long acceptedNanos, int timerMs, Decided decided) {
         PreLoginGate g = new PreLoginGate(connection, decided);
         synchronized (g) {
-            long delay = acceptedNanos + TimeUnit.MILLISECONDS.toNanos(timerMs) - System.nanoTime();
-            g.timer = TIMERS.schedule(g::timerRan, delay, TimeUnit.NANOSECONDS);
+            g.timer = timers.schedule(g, g::timerRan, acceptedNanos + TimeUnit.MILLISECONDS.toNanos(timerMs));
         }
         return g;
     }
@@ -151,6 +164,11 @@ public final class PreLoginGate {
     /** The connection's session id once the timer has made it so; -1 before, which no id is. */
     public synchronized int sessionId() {
         return sessionId;
+    }
+
+    /** Whether a frame with no player has been read: the session id then goes as eight bytes after a session request, else not at all. */
+    public synchronized boolean read() {
+        return read;
     }
 
     /** Whether the timer has yet to send the session id. */

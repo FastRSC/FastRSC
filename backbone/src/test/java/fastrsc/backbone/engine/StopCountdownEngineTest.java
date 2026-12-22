@@ -56,15 +56,16 @@ class StopCountdownEngineTest {
                 assertEquals(0x40, c.answer() & 0x40);
                 assertNotNull(c.await(f -> true, Duration.ofSeconds(10)), "entered the world");
                 c.send(187, (byte) 0, (byte) 122, (byte) 2, (byte) 136);
-                c.await(f -> false, Duration.ofSeconds(3));
+                assertNotNull(c.await(f -> c.seen.x() == 122 && c.seen.y() == 648, Duration.ofSeconds(60)), "walked to 122, 648");
                 assertEquals(1, Pg.one(url, "SELECT count(*) FROM game_sessions WHERE world = 1"));
 
                 long term = System.nanoTime();
                 child.destroy();
-                Client.Frame update = c.await(f -> f.opcode() == 52, Duration.ofSeconds(5));
+                Client.Frame update = c.await(f -> f.opcode() == 52, Duration.ofSeconds(60));
                 assertNotNull(update, "the countdown's packet");
                 int fiftieths = ByteBuffer.wrap(update.payload()).getShort();
-                // The countdown's event first runs the tick after it is made, the whole seconds left then (Server.java:986-996).
+                // The countdown's event first runs the tick after it is made, the whole seconds left then (Server.java:986-996):
+                // sent at once, its game time's whole length but that tick.
                 assertEquals((int) ((COUNTDOWN - 1) / 32D * 50), fiftieths, "the configured length, as the custom client is sent it");
                 assertNotNull(c.await(f -> f.opcode() == Client.LOGGED_OUT, Duration.ofSeconds(COUNTDOWN + 20)), "logged out at its end");
                 assertTrue(System.nanoTime() - term >= TimeUnit.SECONDS.toNanos(COUNTDOWN - 1), "after the countdown, not before");

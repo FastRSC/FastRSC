@@ -50,6 +50,11 @@ final class Inbox {
         }
     }
 
+    /** How many items waiting are {@code which}. Any thread. */
+    long count(java.util.function.Predicate<Object> which) {
+        return items.stream().filter(which).count();
+    }
+
     /** The next item, or null for none; the game thread. */
     Object poll() {
         return items.poll();

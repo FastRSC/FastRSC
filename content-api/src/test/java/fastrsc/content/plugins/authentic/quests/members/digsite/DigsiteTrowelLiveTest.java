@@ -59,7 +59,9 @@ class DigsiteTrowelLiveTest {
                 int before = count(client.text(), "You dig with the trowel...");
                 client.send(115, ByteBuffer.allocate(6).putShort((short) soil[0]).putShort((short) soil[1]).putShort((short) 0).array());
                 ContentLiveWorld.waitFor(() -> count(client.text(), "You dig with the trowel...") > before, "dig " + i);
-                live.ticks(6);
+                // A dig sent while the last one's script still runs is refused (ItemUseOnObject.java:90-93); ticks
+                // skipped on a loaded machine count toward live.ticks but not toward the script's delay.
+                ContentLiveWorld.waitFor(() -> !live.<Boolean>of("digger", p -> p.busy), "dig " + i + "'s end");
             }
             assertTrue(client.text().contains("You find nothing"), "a nothing roll in " + DIGS + " digs");
             live.ticks(3);

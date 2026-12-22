@@ -175,20 +175,15 @@ class LoginPipelineTest {
     }
 
     /**
-     * A login's cost once read ahead: N logins take about one store round trip and N claims, against N reads and N claims
-     * one at a time. Each read's answer is held back 25 ms; the game thread's hops through the inbox are counted.
+     * A login's cost once read ahead: N logins' reads all out at once, one store round trip, and a hop each for the claim,
+     * against N reads one after another and a hop each for the read and the claim. Each read's answer is held until the
+     * test lets it go; the game thread's hops through the inbox are counted.
      */
     @Test
     void logins_read_ahead_cost_one_round_trip_and_a_hop_each() throws Exception {
         int n = 30;
-        Cost serial = cost(false, n);
-        Cost ahead = cost(true, n);
-        assertTrue(serial.hops() >= 2 * n, "one at a time, a hop for the read and one for the claim: " + serial);
-        assertTrue(ahead.hops() <= n + n / 4, "ahead, a hop for the claim and few for reads not in yet: " + ahead);
-        assertTrue(serial.nanos() >= n * 25_000_000L, "one at a time, every read waited for: " + serial);
-        // The time saved is the reads' waits, whatever the logins' own work costs on a loaded machine.
-        assertTrue(serial.nanos() - ahead.nanos() >= n * 25_000_000L / 2,
-                "ahead, the reads overlap: " + ahead + " against " + serial);
+        assertEquals(2 * n, cost(false, n), "one at a time, a hop for the read and one for the claim");
+        assertEquals(n + 1, cost(true, n), "ahead, a hop for each claim and one for the first login's read, not in at its turn");
     }
 
     /**
@@ -201,20 +196,15 @@ class LoginPipelineTest {
         try (OneWorld.Offline db = OneWorld.offline(TestPostgres.scratch("pipesave"))) {
             seed(world, db.store(), 1, "save");
             int[] reads = {0};
-            Harness h = new Harness(world, db.store(), true, false, m -> m.equals("loadForLogin") && reads[0]++ == 0 ? 300 : 0);
+            Harness h = new Harness(world, db.store(), true, false, m -> m.equals("loadForLogin") && reads[0]++ == 0 ? HELD : 0);
             h.submit(new Ask(false, "save0", password(0), "10.9.1.1"));
             h.inboxDrained();
             h.logins.runBetweenTicks();
             assertEquals(List.of("loadForLogin save0"), h.calls, "the read is asked as the login enters the lane");
             h.logins.queueSave(TestWorld.player(world, "save0", 1, 216, 451), false);
             h.logins.runBetweenTicks();
-            while (h.answered() < 1) {
-                Runnable r = h.inbox.poll(5, TimeUnit.SECONDS);
-                if (r == null) {
-                    throw new AssertionError("no answer within 5 s: " + h.calls);
-                }
-                r.run();
-            }
+            h.heldAnswer().run();
+            h.hopsUntilAnswered(1);
             assertEquals(List.of("loadForLogin save0", "saveAll save0", "loadForLogin save0", "claim save0"),
                     h.calls.stream().map(c -> c.startsWith("saveAll") ? "saveAll save0" : c).toList(),
                     "read again after the save, and claimed with that read");
@@ -263,31 +253,66 @@ class LoginPipelineTest {
         }
     }
 
-    private record Cost(long nanos, int hops) {}
-
-    private Cost cost(boolean prefetch, int n) throws Exception {
+    /**
+     * The game thread's hops to answer {@code n} logins, every read's answer held until the test lets it go. Ahead, all
+     * {@code n} reads are out before any comes back, and come back before the second login's turn; one at a time, each
+     * read is asked once the login before it is answered.
+     */
+    private int cost(boolean prefetch, int n) throws Exception {
         Map<String, String> conf = new HashMap<>(CONF);
         conf.put("max_logins_per_server_per_tick", String.valueOf(n));
         GameWorld world = TestWorld.of("uranium.conf", conf);
         try (OneWorld.Offline db = OneWorld.offline(TestPostgres.scratch("pipecost"))) {
             seed(world, db.store(), n, "cost");
-            Harness h = new Harness(world, db.store(), prefetch, false, m -> m.equals("loadForLogin") ? 25 : 0);
+            Harness h = new Harness(world, db.store(), prefetch, false, m -> m.equals("loadForLogin") ? HELD : 0);
             for (int i = 0; i < n; i++) {
                 h.submit(new Ask(false, "cost" + i, password(i), "10.9.0." + i));
             }
             h.inboxDrained();
-            long start = System.nanoTime();
             h.logins.runBetweenTicks();
             int hops = 0;
-            while (h.answered() < n) {
-                Runnable r = h.inbox.poll(5, TimeUnit.SECONDS);
-                if (r == null) {
-                    throw new AssertionError("no answer within 5 s: " + h.answered() + " of " + n);
+            if (prefetch) {
+                assertEquals(n, h.reads(), "every login's read asked as the lane takes it: " + h.calls);
+                assertEquals(0, h.answered(), "no login answered while the reads are out");
+                for (int i = 0; i < n; i++) {
+                    h.heldAnswer().run();
                 }
-                r.run();
-                hops++;
+                passwordChecksDone();
+                hops = h.hopsUntilAnswered(n);
+            } else {
+                for (int i = 0; i < n; i++) {
+                    assertEquals(i + 1, h.reads(), "the next read asked only once the login before it is answered: " + h.calls);
+                    h.heldAnswer().run();
+                    hops += h.hopsUntilAnswered(i + 1);
+                }
             }
-            return new Cost(System.nanoTime() - start, hops);
+            assertEquals(n, h.reads(), "each account read once: " + h.calls);
+            return hops;
+        }
+    }
+
+    /**
+     * Returns once every password check handed to the bcrypt threads so far has run: each of the threads taken at once
+     * by a task of the test's, queued behind them.
+     */
+    private static void passwordChecksDone() throws Exception {
+        var field = Hashing.class.getDeclaredField("THREADS");
+        field.setAccessible(true);
+        int threads = ((java.util.concurrent.ThreadPoolExecutor) field.get(null)).getMaximumPoolSize();
+        java.util.concurrent.CountDownLatch all = new java.util.concurrent.CountDownLatch(threads);
+        List<CompletableFuture<Boolean>> barrier = new ArrayList<>();
+        for (int i = 0; i < threads; i++) {
+            barrier.add(Hashing.run(() -> {
+                all.countDown();
+                try {
+                    return all.await(HANG_SECONDS, TimeUnit.SECONDS);
+                } catch (InterruptedException e) {
+                    throw new IllegalStateException(e);
+                }
+            }));
+        }
+        for (CompletableFuture<Boolean> b : barrier) {
+            assertTrue(b.join(), "the bcrypt threads, all taken by the barrier");
         }
     }
 
@@ -365,9 +390,17 @@ class LoginPipelineTest {
             .mapToObj(i -> Logins.hashPassword(password(i), "", BCrypt.gensalt(10, fastrsc.server.rng.Streams.seeded(1).stream("bcrypt-salt", i))))
             .toList();
 
+    /** A store call's delay that holds its answer until the test lets it go ({@link Harness#heldAnswer}). */
+    private static final int HELD = -1;
+
+    /** How long the test waits for what must come before it calls the run hung: no claim on how fast anything is. */
+    private static final int HANG_SECONDS = 60;
+
     /** A world's logins on the test's thread as its game thread, over the store with its answers held back. */
     private static final class Harness {
         final LinkedBlockingQueue<Runnable> inbox = new LinkedBlockingQueue<>();
+        /** The answers held, each handing its call's answer to the logins when run. */
+        final LinkedBlockingQueue<Runnable> held = new LinkedBlockingQueue<>();
         final Logins logins;
         final List<String> answers = new ArrayList<>();
         final List<String> joins = new ArrayList<>();
@@ -405,15 +438,22 @@ class LoginPipelineTest {
                             return out;
                         }
                         int ms = delayMs.applyAsInt(m);
-                        CompletableFuture<Object> held = new CompletableFuture<>();
-                        f.whenComplete((v, e) -> later.schedule(() -> {
-                            if (e != null) {
-                                held.completeExceptionally(e);
+                        CompletableFuture<Object> answer = new CompletableFuture<>();
+                        f.whenComplete((v, e) -> {
+                            Runnable give = () -> {
+                                if (e != null) {
+                                    answer.completeExceptionally(e);
+                                } else {
+                                    answer.complete(v);
+                                }
+                            };
+                            if (ms == HELD) {
+                                held.add(give);
                             } else {
-                                held.complete(v);
+                                later.schedule(give, ms, TimeUnit.MILLISECONDS);
                             }
-                        }, ms, TimeUnit.MILLISECONDS));
-                        return held;
+                        });
+                        return answer;
                     });
             logins = new Logins(world, store, Handoff.queued(inbox::add, Runnable::run), SkillTable.of(world.config), autoCreate, 10, 216, 451,
                     new Logins.OnlineCheck() {
@@ -459,6 +499,34 @@ class LoginPipelineTest {
                 joins.add(j.player().username);
             }
             logins.tickDone();
+        }
+
+        /** The next held answer, once the store has given it. */
+        Runnable heldAnswer() throws InterruptedException {
+            Runnable r = held.poll(HANG_SECONDS, TimeUnit.SECONDS);
+            if (r == null) {
+                throw new AssertionError("no held answer: " + calls);
+            }
+            return r;
+        }
+
+        /** Runs the inbox's hops until {@code n} requests are answered; how many it took. */
+        int hopsUntilAnswered(int n) throws InterruptedException {
+            int hops = 0;
+            while (answered() < n) {
+                Runnable r = inbox.poll(HANG_SECONDS, TimeUnit.SECONDS);
+                if (r == null) {
+                    throw new AssertionError(answered() + " of " + n + " answered, no hop came: " + calls);
+                }
+                r.run();
+                hops++;
+            }
+            return hops;
+        }
+
+        /** The account reads asked for logins. */
+        long reads() {
+            return calls.stream().filter(c -> c.startsWith("loadForLogin")).count();
         }
 
         int answered() {

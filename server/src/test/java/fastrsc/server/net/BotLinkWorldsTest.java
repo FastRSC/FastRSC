@@ -194,16 +194,14 @@ class BotLinkWorldsTest {
         assertNull(pipe.writes.poll(200, TimeUnit.MILLISECONDS), "a batch that does not ask is not answered");
         BotWire.Out batch = new BotWire.Out(16);
         batch.frame(BotWire.control(BotWire.BATCH), new BotWire.Out(10).uv(300).uv(BotWire.ACK_WANTED));
-        long sent = System.nanoTime();
         pipe.toRead.add(java.util.Arrays.copyOf(batch.array(), batch.size()));
-        byte[] w = pipe.writes.poll(10, TimeUnit.SECONDS);
-        long ms = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - sent);
+        // Answered with the world's flush point not yet come: the test makes it, below.
+        byte[] w = pipe.writes.poll(60, TimeUnit.SECONDS);
         assertNotNull(w, "an answer");
         List<BotWire.Frame> got = frames(w);
         assertEquals(List.of(BotWire.ACK, BotWire.BATCH), got.stream().map(f -> f.data() ? -1 : f.type()).toList(),
                 "the ACK alone in the link's own batch, the world's frames waiting for its flush point");
         assertEquals(300, new BotWire.In(got.getFirst().payload()).uv(), "the client's batch number");
-        assertTrue(ms < 1000, "at once, not at the world's flush point: " + ms + " ms");
         one.flushPoint();
         assertEquals(List.of(Map.of(1, 100)), batches(pipe, 1));
     }

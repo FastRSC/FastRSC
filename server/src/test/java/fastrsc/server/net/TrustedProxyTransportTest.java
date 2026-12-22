@@ -28,6 +28,7 @@ class TrustedProxyTransportTest {
     private SocketTransport transport;
     private int ws;
     private final BlockingQueue<NetEvent> events = new LinkedBlockingQueue<>();
+    private final BlockingQueue<String> log = new LinkedBlockingQueue<>();
 
     private void start(ClientAddresses rules, String path) throws IOException {
         start(rules, path, SocketTransport.PREAMBLE_MS);
@@ -35,7 +36,7 @@ class TrustedProxyTransportTest {
 
     /** @param preambleMs how long a trusted peer has to name its client: short for the tests of the deadline alone */
     private void start(ClientAddresses rules, String path, long preambleMs) throws IOException {
-        transport = new SocketTransport(false, line -> {});
+        transport = new SocketTransport(false, log::add);
         transport.trust(rules);
         transport.preambleMs(preambleMs);
         transport.start(0, events::add);
@@ -163,12 +164,15 @@ class TrustedProxyTransportTest {
     @Test
     void a_proxy_header_not_sent_in_time_is_refused() throws Exception {
         start(ClientAddresses.of("127.0.0.1", "", "required"), "/", 500);
+        long t0 = System.nanoTime();
         try (Socket s = tcp()) {
+            s.setSoTimeout(60_000);
             send(s, ascii("PROX"));
-            long t0 = System.nanoTime();
             assertTrue(refused(s), "slow");
             long ms = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - t0);
-            assertTrue(ms >= 300 && ms < 4_000, "closed at its deadline, " + ms + " ms");
+            assertTrue(ms >= 500, "not before its deadline, from the accept: " + ms + " ms after the connect began");
+            assertEquals("refusing a connection from 127.0.0.1: no PROXY header within 500 ms", log.poll(10, TimeUnit.SECONDS),
+                    "closed by its deadline");
         }
         try (Socket s = tcp()) {
             send(s, ascii("PROXY TCP4 198.51.100.7 192.168.0.10 51234"));

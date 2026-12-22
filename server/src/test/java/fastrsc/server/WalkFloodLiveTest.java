@@ -11,12 +11,14 @@ import java.lang.management.ThreadMXBean;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
  * One walk packet of 30,000 steps, its first far off ({@code Walking.addStep}, which leaves out the passes past a full
- * path that would only repeat the one before), costs a live world a tick like any other, in each player-blocking mode.
+ * path that would only repeat the one before), is taken by a live world in each player-blocking mode, and in the soak tier
+ * costs it a tick like any other.
  * A tick's cost is the game thread's CPU time over it: its wall time also counts the time the thread waited for a core,
  * which on a machine shared with other test JVMs can be most of it. Needs {@code -Dfastrsc.dataRoot}.
  */
@@ -58,7 +60,8 @@ class WalkFloodLiveTest {
                 done.getAsBoolean() ? 1 : 0}, 120_000);
     }
 
-    private static void flood(Path dir, String mode) throws Exception {
+    /** The flood in {@code mode}: taken, its walker still online, and with {@code timed} its tick's cost held to a bound. */
+    private static void flood(Path dir, String mode, boolean timed) throws Exception {
         try (LiveWorld w = LiveWorld.boot(dir, "uranium.conf", Map.of("player_blocking", mode),
                         new LiveWorld.Character("walker", 10, 120, 648));
                 LiveWorld.Client c = w.logIn("walker")) {
@@ -75,24 +78,49 @@ class WalkFloodLiveTest {
             // Up to the tick that took the walk, at least three: a frame is queued for the player on the game thread, its
             // client activity time set (GameServer's frame handler), and taken off the queue in the tick's packet phase.
             long[] flooded = costliestTick(w, 3, () -> walker.lastClientActivity > before && walker.incoming.isEmpty());
-            assertTrue(flooded[0] < Math.max(250, idle[0] * 4), "mode " + mode + ": game thread CPU idle " + idle[0] + " ms, flooded "
-                    + flooded[0] + " ms (wall " + idle[1] + " ms, " + flooded[1] + " ms)");
+            if (timed) {
+                assertTrue(flooded[0] < Math.max(250, idle[0] * 4), "mode " + mode + ": game thread CPU idle " + idle[0] + " ms, flooded "
+                        + flooded[0] + " ms (wall " + idle[1] + " ms, " + flooded[1] + " ms)");
+            }
             assertNotNull(w.online("walker"), "still online");
         }
     }
 
     @Test
     void noPlayerBlocking(@TempDir Path dir) throws Exception {
-        flood(dir, "0");
+        flood(dir, "0", false);
     }
 
     @Test
     void theLastStepsPlayerBlocks(@TempDir Path dir) throws Exception {
-        flood(dir, "1");
+        flood(dir, "1", false);
     }
 
     @Test
     void playersBlockLikeWalls(@TempDir Path dir) throws Exception {
-        flood(dir, "2");
+        flood(dir, "2", false);
+    }
+
+    /**
+     * Its cost on the machine it runs on, in the soak tier: the quick and main checks' runners share their cores, and on
+     * C1 and the serial collector a tick's CPU time is theirs as much as the walk's.
+     */
+    @Tag("soak")
+    static final class Bench {
+
+        @Test
+        void noPlayerBlocking(@TempDir Path dir) throws Exception {
+            flood(dir, "0", true);
+        }
+
+        @Test
+        void theLastStepsPlayerBlocks(@TempDir Path dir) throws Exception {
+            flood(dir, "1", true);
+        }
+
+        @Test
+        void playersBlockLikeWalls(@TempDir Path dir) throws Exception {
+            flood(dir, "2", true);
+        }
     }
 }

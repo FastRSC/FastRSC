@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import fastrsc.server.login.Logins;
 import fastrsc.server.model.player.Player;
+import fastrsc.server.net.NetEvent;
 import fastrsc.server.protocol.Outbound;
 import java.io.DataInputStream;
 import java.io.IOException;
@@ -12,7 +13,9 @@ import java.io.InputStream;
 import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.nio.file.Path;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -46,23 +49,13 @@ class ConnectionLifecycleLiveTest {
         return s;
     }
 
-    /** Holds the game thread until the returned latch is counted down; returns once it is held. */
-    private static CountDownLatch holdGameThread(LiveWorld world) throws InterruptedException {
-        CountDownLatch held = new CountDownLatch(1);
-        CountDownLatch release = new CountDownLatch(1);
-        Thread.ofPlatform().daemon().start(() -> {
-            try {
-                world.call(() -> {
-                    held.countDown();
-                    release.await();
-                    return null;
-                });
-            } catch (Exception e) {
-                throw new IllegalStateException(e);
-            }
-        });
-        held.await();
-        return release;
+    /**
+     * Returns once the closes of the connections from {@code host} at {@code ports} wait for the held game thread, each
+     * behind what its transport read before it.
+     */
+    private static void closesWaiting(LiveWorld world, String host, Set<Integer> ports) throws Exception {
+        LiveWorld.waitFor(() -> world.server.waiting(e -> e instanceof NetEvent.Closed c && c.connection().hostAddress().equals(host)
+                && ports.contains(c.connection().clientPort())) == ports.size(), "the closes in the game thread's inbox");
     }
 
     /** Reads to the end of the stream; how many bytes came. */
@@ -92,11 +85,14 @@ class ConnectionLifecycleLiveTest {
     void connections_closed_before_their_admission_leave_their_hosts_count_as_it_was(@TempDir Path dir) throws Exception {
         try (LiveWorld world = LiveWorld.boot(dir, "uranium.conf",
                 Map.of("max_connections_per_ip", "3", "max_connections_per_second", "100"))) {
-            CountDownLatch release = holdGameThread(world);
+            CountDownLatch release = world.hold().release();
+            Set<Integer> ports = new HashSet<>();
             for (int i = 0; i < 5; i++) {
-                from(world, HOST, 0).close();
+                Socket s = from(world, HOST, 0);
+                ports.add(s.getLocalPort());
+                s.close();
             }
-            Thread.sleep(500);
+            closesWaiting(world, HOST, ports);
             release.countDown();
             world.ticks(1);
             assertEquals(0, connectionCount(world, HOST), "the host's count once they are gone");
@@ -124,15 +120,17 @@ class ConnectionLifecycleLiveTest {
                     drain(s);
                 }
             }
-            CountDownLatch release = holdGameThread(world);
+            CountDownLatch release = world.hold().release();
+            Set<Integer> ports = new HashSet<>();
             for (int i = 0; i < 5; i++) {
                 try (Socket s = from(world, "127.0.0.1", 0)) {
+                    ports.add(s.getLocalPort());
                     if (i % 2 == 0) {
                         s.getOutputStream().write(CONFIG_REQUEST);
                     }
                 }
             }
-            Thread.sleep(500);
+            closesWaiting(world, "127.0.0.1", ports);
             release.countDown();
             try (LiveWorld.Client c = world.logIn("leaver")) {
                 world.call(() -> {
@@ -196,15 +194,18 @@ class ConnectionLifecycleLiveTest {
         try (LiveWorld world = LiveWorld.boot(dir, "uranium.conf", Map.of(), new LiveWorld.Character("frozen", 10, 120, 648));
                 Socket s = loggedInNotReading(world, "frozen")) {
             long handed = backlog(world, "frozen");
+            long[] freed = {0};
             Player frozen = world.call(() -> {
                 Player p = world.server.world().onlinePlayer.apply(Logins.usernameToHash("frozen"));
                 p.unregister(Player.Force.FORCED);
+                // The logout's wait counts from its tick, this one or one after it.
+                freed[0] = world.server.world().tick() + (long) Math.ceil(2500.0 / world.server.world().config.game().gameTick());
                 return p;
             });
             LiveWorld.waitFor(() -> world.online("frozen") == null, "frozen logged out");
-            long start = System.nanoTime();
+            // Nothing but the logout's wait closes the connection of a player gone from the world whose client reads nothing.
             LiveWorld.waitFor(() -> world.call(() -> frozen.connectionClosed), "the connection closed");
-            assertTrue(System.nanoTime() - start < 10_000_000_000L, "within the logout's wait and a little");
+            assertTrue(world.tick() >= freed[0], "not before the logout's wait is over, at tick " + freed[0]);
             LiveWorld.waitFor(() -> world.call(world.server::sessionsHeld) == 0, "and forgotten");
             assertTrue(drain(s) < handed, "what the kernel took before the close, then the end of the stream");
         }
@@ -225,11 +226,12 @@ class ConnectionLifecycleLiveTest {
             for (int i = 0; i < 30; i++) {
                 System.arraycopy(HEARTBEAT, 0, flood, i * HEARTBEAT.length, HEARTBEAT.length);
             }
+            Player flooder = world.call(() -> world.server.world().onlinePlayer.apply(Logins.usernameToHash("flooder")));
             s.getOutputStream().write(flood);
-            long start = System.nanoTime();
             LiveWorld.waitFor(() -> world.online("flooder") == null, "the flooder leaves");
-            assertTrue(System.nanoTime() - start < 10_000_000_000L, "long before its 30 s without a packet");
             assertTrue(world.log().contains("not allowed for player flooder"), "the refusal logged");
+            // Its connection's close, not its 30 s without a packet, which asks it to leave with the connection open.
+            assertTrue(world.call(() -> flooder.connectionClosed), "it left as its connection closed");
             assertTrue(drain(s) < handed, "what the kernel took before the close, then the end of the stream");
         }
     }

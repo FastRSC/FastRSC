@@ -12,6 +12,9 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 import java.util.zip.GZIPInputStream;
@@ -79,15 +82,20 @@ class World3dBakeTest {
         WorldBake.Inputs in = new WorldBake.Inputs("uranium", CONF, null, CACHE, null);
         Path world3d = dir.resolve("world3d");
         Files.createDirectories(world3d.resolve("stale"));
-        WorldBake.bake3d(in, world3d, World3dBakeTest::quiet);
-        assertFalse(Files.exists(world3d.resolve("stale")), "replaced whole");
-        assertTrue(WorldBake.isCurrent3d(world3d, in));
-
-        BakedTree reused = open(
-                WorldBake.bake(in, dir.resolve("reused"), false, world3d, World3dBakeTest::quiet),
-                dir.resolve("reused"));
-        BakedTree exported = open(
-                WorldBake.bake(in, dir.resolve("exported"), false, World3dBakeTest::quiet), dir.resolve("exported"));
+        BakedTree reused;
+        BakedTree exported;
+        // The bake that exports its 3D world itself needs nothing of the other two, so it runs beside them.
+        try (ExecutorService beside = Executors.newSingleThreadExecutor()) {
+            Future<BakedTree.Info> exporting =
+                    beside.submit(() -> WorldBake.bake(in, dir.resolve("exported"), false, World3dBakeTest::quiet));
+            WorldBake.bake3d(in, world3d, World3dBakeTest::quiet);
+            assertFalse(Files.exists(world3d.resolve("stale")), "replaced whole");
+            assertTrue(WorldBake.isCurrent3d(world3d, in));
+            reused = open(
+                    WorldBake.bake(in, dir.resolve("reused"), false, world3d, World3dBakeTest::quiet),
+                    dir.resolve("reused"));
+            exported = open(exporting.get(), dir.resolve("exported"));
+        }
         List<String> paths = paths(exported.files());
         assertEquals(paths, paths(reused.files()));
         assertTrue(paths.contains("api/world3d/manifest.json") && paths.contains("api/map/scenery-atlas.png"));

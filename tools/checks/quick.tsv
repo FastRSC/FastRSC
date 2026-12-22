@@ -18,6 +18,7 @@ share	120
 wait	1800
 leave	:integration-tests:integrationTest
 leave	:web:frontend:worldTest
+leave	:bot-lang-rs:cargoLongTest
 cargo	:bot-lang-rs:cargoTest
 cargo	:bot-lang-rs:compilerWasm
 cargo	:bot-lang-rs:engineTest

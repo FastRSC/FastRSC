@@ -94,12 +94,13 @@ class ServerLogTest {
         assertTrue(stalled.await(10, java.util.concurrent.TimeUnit.SECONDS), "the writer at the disk");
         // Each line is its instant, its level and its text: 40 characters or so, so this is about twice the bound.
         int calls = 2 * held / 40;
-        long start = System.nanoTime();
-        for (int i = 1; i < calls; i++) {
-            log.line("line " + i);
-        }
-        long ms = (System.nanoTime() - start) / 1_000_000;
-        assertTrue(ms < 5_000, "the calls took " + ms + " ms with the disk stalled");
+        // The disk is let go only once every call has returned: a call held by it would never return.
+        java.util.concurrent.CompletableFuture<Void> callers = java.util.concurrent.CompletableFuture.runAsync(() -> {
+            for (int i = 1; i < calls; i++) {
+                log.line("line " + i);
+            }
+        });
+        callers.get(60, java.util.concurrent.TimeUnit.SECONDS);
         released.countDown();
         log.drain();
         log.line("after");

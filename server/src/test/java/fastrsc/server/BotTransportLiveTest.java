@@ -106,8 +106,7 @@ class BotTransportLiveTest {
             assertTrue(!one.ended(), "a refused open leaves the link up");
             assertEquals(CONFIGS, one.frame(1, WAIT).opcode());
             int before = one.batches();
-            Thread.sleep(2000);
-            assertTrue(one.batches() >= before + 2, "a batch a tick: " + (one.batches() - before));
+            batchesAtLeast(one, before + 2, "a batch a tick, idle or not");
 
             // A takeover: the same session on another link while the first still holds the channel.
             TestBotLink two = TestBotLink.tcp(botPort, "127.0.0.1", session);
@@ -254,8 +253,7 @@ class BotTransportLiveTest {
             assertEquals(CONFIGS, zipped.frame(0, WAIT).opcode(), "the channel's stream through zstd, the configs first");
             assertNotNull(zipped.await(0, 191, WAIT), "and the view");
             int batches = zipped.batches();
-            Thread.sleep(2000);
-            assertTrue(zipped.batches() >= batches + 2, "a batch a tick, each decoded whole");
+            batchesAtLeast(zipped, batches + 2, "a batch a tick, each decoded whole");
             assertTrue(zipped.compressedBytes() > 0);
 
             // A session token that opens nothing, and a launcher of the protocol before, are refused on the link.
@@ -286,9 +284,11 @@ class BotTransportLiveTest {
             assertEquals(BotWire.OK, ivy.status(), "a 69 channel: " + ivy);
             assertTrue(ivy.code() <= 1, "with 69's success code: " + ivy);
             for (int c = 0; c < 3; c++) {
-                assertTrue(frames(families, c) >= 3, "channel " + c + "'s join, read in its family's frames");
+                assertTrue(joined(families, c), "channel " + c + "'s join, read in its family's frames");
             }
-            log = Files.readString(Path.of(server.logFile()));
+            logWith(server, "login name=Gwen", 1);
+            logWith(server, "login name=Hank", 1);
+            log = logWith(server, "login name=Ivy", 1);
             assertTrue(log.contains("login name=Gwen ip=127.0.0.1 client=r235 version=235"), "joined as 235");
             assertTrue(log.contains("login name=Hank ip=127.0.0.1 client=r177 version=177"), "joined as 177");
             assertTrue(log.contains("login name=Ivy ip=127.0.0.1 client=r69 version=69"), "joined as 69");
@@ -302,8 +302,8 @@ class BotTransportLiveTest {
             // is not held, so an open within the hold logs in afresh rather than reattaching.
             TestBotLink.Opened ivyAgain = openRetryingAs(families, 2, world, 69, "Ivy");
             assertEquals(BotWire.OK, ivyAgain.status(), "Ivy opens again: " + ivyAgain);
-            assertTrue(frames(families, 2) >= 3, "joined");
-            log = Files.readString(Path.of(server.logFile()));
+            assertTrue(joined(families, 2), "joined");
+            log = logWith(server, "login name=Ivy", 2);
             assertEquals(2, count(log, "login name=Ivy"), "a closed channel's player left at once and joined again");
             assertEquals(0, count(log, "reattach name=Ivy"), "never held for a reattach");
 
@@ -327,16 +327,23 @@ class BotTransportLiveTest {
         return false;
     }
 
-    /** The game frames {@code channel} is sent within 3 s. */
-    private static int frames(TestBotLink l, int channel) throws Exception {
-        int n = 0;
-        while (l.frame(channel, Duration.ofSeconds(3)) != null) {
-            n++;
-            if (n >= 20) {
-                break;
+    /** Whether {@code channel} is sent three game frames, each within {@link #WAIT}: its join's. */
+    private static boolean joined(TestBotLink l, int channel) throws Exception {
+        for (int n = 0; n < 3; n++) {
+            if (l.frame(channel, WAIT) == null) {
+                return false;
             }
         }
-        return n;
+        return true;
+    }
+
+    /** Waits until {@code l} has read {@code n} batches. */
+    private static void batchesAtLeast(TestBotLink l, int n, String what) throws Exception {
+        long deadline = System.nanoTime() + WAIT.toNanos();
+        while (l.batches() < n) {
+            assertTrue(System.nanoTime() < deadline, what + ": " + l.batches() + " of " + n + " batches in " + WAIT);
+            Thread.sleep(20);
+        }
     }
 
     /** Asks to log out with {@code opcode} once a second until the server closes the channel. */
@@ -369,6 +376,18 @@ class BotTransportLiveTest {
             Thread.sleep(250);
         }
         return o;
+    }
+
+    /** The server's log once it holds {@code n} lines of {@code text}: its writer is behind the game thread. */
+    private static String logWith(GameServer server, String text, int n) throws Exception {
+        long deadline = System.nanoTime() + WAIT.toNanos();
+        while (true) {
+            String log = Files.readString(Path.of(server.logFile()));
+            if (count(log, text) >= n || System.nanoTime() >= deadline) {
+                return log;
+            }
+            Thread.sleep(20);
+        }
     }
 
     private static int count(String log, String text) {

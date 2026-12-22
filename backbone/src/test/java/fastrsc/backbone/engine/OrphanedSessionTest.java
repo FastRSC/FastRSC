@@ -11,6 +11,7 @@ import fastrsc.backbone.Worlds;
 import fastrsc.backbone.admin.Accounts;
 import fastrsc.backbone.bus.Endpoint;
 import fastrsc.backbone.social.Wire;
+import fastrsc.server.GameServer;
 import fastrsc.server.login.RsaKeys;
 import fastrsc.server.social.StaffOrder;
 import java.nio.file.Path;
@@ -126,21 +127,27 @@ class OrphanedSessionTest {
         Path root = Deployed.dataRoot();
         String url = Pg.fresh();
         Deployed.accounts(url, root, "alice");
-        try (Worlds _ = Worlds.boot(Deployed.config(url, root, dir, 1));
+        try (Worlds worlds = Worlds.boot(Deployed.config(url, root, dir, 1));
                 Deployment tools = Fixtures.pg(url, "tools", Endpoint.Mode.STEPPED)) {
             Accounts accounts = accounts(tools, dir);
             Pg.exec(url, "INSERT INTO game_sessions (account_id, realm) SELECT account_id, realm FROM characters");
             Pg.exec(url, "UPDATE game_sessions SET epoch = epoch + 1, world = 1, instance = (SELECT instance FROM worlds WHERE number = 1)");
             Pg.exec(url, "UPDATE characters SET holder = (SELECT epoch FROM game_sessions)");
             assertTrue(accounts.rename("alice", "Alicia", false, "", "operator").atLogout(), "parked with world 1, which holds the session");
+            // The pause is the world's game time (GameServer.RENAME_BOUNCE_PAUSE_MS), which is what bounds its asks.
+            GameServer one = worlds.worlds().getFirst().server();
+            long from = one.call(() -> fastrsc.server.WorldAccess.world(one).gameTime(), 60_000);
             List<Integer> counts = new ArrayList<>();
-            for (int i = 0; i < 14; i++) {
+            long to = from;
+            while (to - from < 7_000) {
                 Thread.sleep(500);
                 counts.add(parked(tools).size());
+                to = one.call(() -> fastrsc.server.WorldAccess.world(one).gameTime(), 60_000);
             }
-            System.out.println("renames parked on the bus, every 500 ms: " + counts);
-            // The tools' park, the world's first ask parked straight back, and one ask after the pause.
-            assertTrue(counts.getLast() <= 3, "asked again once a pause: " + counts);
+            System.out.println("renames parked on the bus, every 500 ms: " + counts + " over " + (to - from) + " ms of game time");
+            // The tools' park, the world's first ask parked straight back, and one ask a pause after that.
+            long pauses = (to - from) / 5_000;
+            assertTrue(counts.getLast() <= 2 + pauses, "asked again once a pause: " + counts + " in " + pauses + " pauses");
             assertEquals(0, Pg.one(url, "SELECT count(*) FROM accounts WHERE username = 'Alicia'"));
 
             Pg.exec(url, "UPDATE game_sessions SET world = NULL, instance = NULL");

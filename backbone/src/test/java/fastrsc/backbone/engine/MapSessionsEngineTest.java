@@ -1,7 +1,6 @@
 package fastrsc.backbone.engine;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import fastrsc.backbone.Deployment;
 import fastrsc.backbone.Fixtures;
@@ -29,14 +28,15 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * A website session's end and a change of what its map tokens name reach a running world's map links at once
  * (docs/2026-11-24-world-map.md §7.2): the bus's news, written as the session ends or the user's rank changes, ends the
- * links its tokens signed in within a few ticks, and the world refuses those tokens from then. Needs {@code
+ * links its tokens signed in, by that news and not by their tokens lapsing, and the world refuses those tokens from then. Needs {@code
  * -Dfastrsc.dataRoot}.
  * A deliberate deviation (design §2, D-map-link).
  */
 class MapSessionsEngineTest {
 
-    /** How soon a link ends once the news is written: the bus read once a tick, and the ERROR's way to the page. */
-    private static final long PROMPTLY_MS = 5_000;
+    /** The ERROR of a link whose session ended, and of one whose session changed: the news's, not a lapsed token's. */
+    private static final String SIGNED_OUT = BotWire.SESSION_REJECTED + " signed out: ask the website for another token";
+    private static final String CHANGED = BotWire.SESSION_REJECTED + " your sign-in changed: ask the website for another token";
 
     private static String token(Deployment.MapTokenKey k, String session, long checkedMs) {
         MapToken t = new MapToken(Fixtures.RADIUM, MapToken.Audience.OWNER, "tester", List.of(), -1, false, false, false, List.of(),
@@ -49,14 +49,6 @@ class MapSessionsEngineTest {
         l.hello(token);
         assertEquals(BotWire.WELCOME, l.next().type(), "welcomed");
         return l;
-    }
-
-    /** {@code l}'s ERROR code, and that it came within {@link #PROMPTLY_MS} of {@code fromNanos}. */
-    private static long ended(TestMapLink l, long fromNanos, String why) throws Exception {
-        long code = l.error();
-        long ms = (System.nanoTime() - fromNanos) / 1_000_000;
-        assertTrue(ms < PROMPTLY_MS, why + ": the link ended " + ms + " ms after");
-        return code;
     }
 
     @Test
@@ -81,9 +73,8 @@ class MapSessionsEngineTest {
             String signed = token(key, site.id(), System.currentTimeMillis());
             try (TestMapLink l = link(http, port, signed);
                     TestMapLink other = link(http, port, token(key, "another session", System.currentTimeMillis()))) {
-                long at = System.nanoTime();
                 accounts.mapLogout(site.id(), "logout");
-                assertEquals(BotWire.SESSION_REJECTED, ended(l, at, "a logout"));
+                assertEquals(SIGNED_OUT, l.errorText(), "a logout");
                 TestMapLink again = new TestMapLink(http, URI.create("ws://127.0.0.1:" + port + "/ws/radium-1"));
                 again.hello(signed);
                 assertEquals(BotWire.SESSION_REJECTED, again.error(), "its token refused from then");
@@ -94,14 +85,12 @@ class MapSessionsEngineTest {
 
             Accounts.MapSession next = accounts.userLogin(in.user(), in.login(), "10.0.0.1", "", Accounts.MapPolicy.of(true));
             try (TestMapLink l = link(http, port, token(key, next.id(), System.currentTimeMillis() - 5_000))) {
-                long at = System.nanoTime();
                 users.setRank(in.user(), "Moderator", false);
-                assertEquals(BotWire.SESSION_REJECTED, ended(l, at, "a rank change"));
+                assertEquals(CHANGED, l.errorText(), "a rank change");
             }
             try (TestMapLink l = link(http, port, token(key, next.id(), System.currentTimeMillis()))) {
-                long at = System.nanoTime();
                 accounts.logoutUser(in.user(), "log out everywhere");
-                assertEquals(BotWire.SESSION_REJECTED, ended(l, at, "a logout everywhere"));
+                assertEquals(SIGNED_OUT, l.errorText(), "a logout everywhere");
             }
         }
     }

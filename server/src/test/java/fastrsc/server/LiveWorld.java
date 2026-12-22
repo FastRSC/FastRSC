@@ -189,6 +189,36 @@ final class LiveWorld implements AutoCloseable {
         return call(() -> server.world().tick());
     }
 
+    /** The game thread held between two ticks, at {@code tick}, until {@code release} is counted down. */
+    record Hold(long tick, java.util.concurrent.CountDownLatch release) {}
+
+    /** Holds the game thread until the returned hold's latch is counted down; returns once it is held. */
+    Hold hold() throws InterruptedException {
+        java.util.concurrent.CountDownLatch held = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
+        long[] at = {0};
+        Thread.ofPlatform().daemon().start(() -> {
+            try {
+                server.call(() -> {
+                    at[0] = server.world().tick();
+                    held.countDown();
+                    release.await();
+                    return null;
+                }, 120_000);
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+        });
+        held.await();
+        return new Hold(at[0], release);
+    }
+
+    /** How many reads from {@code c} wait for the game thread. */
+    long readsWaiting(Client c) {
+        int port = c.socket.getLocalPort();
+        return server.waiting(e -> e instanceof fastrsc.server.net.NetEvent.Read r && r.connection().clientPort() == port);
+    }
+
     /** Waits until {@code n} more ticks have run. */
     void ticks(int n) throws Exception {
         long until = tick() + n;

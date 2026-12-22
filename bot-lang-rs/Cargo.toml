@@ -29,6 +29,20 @@ flate2 = { version = "1", default-features = false, features = ["rust_backend"] 
 # The tests read the corpus's recordings one at a time (tests/replay).
 serde_json = { version = "1", default-features = false, features = ["std", "float_roundtrip", "raw_value"] }
 
+# The long runs (about 150 s on a runner): `cargo test` leaves them out, and :bot-lang-rs:cargoLongTest runs them by name,
+# beside the rest in cargoTest (build.gradle.kts), which the quick check runs alone.
+[[test]]
+name = "equivalence"
+test = false
+
+[[test]]
+name = "memory"
+test = false
+
+[[test]]
+name = "text"
+test = false
+
 [[bench]]
 name = "tick"
 harness = false

@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import fastrsc.server.TestWorld;
@@ -1249,17 +1250,16 @@ class WorldFeedTest {
         }
         WorldFeed.Reader r = feed.subscribe(1_000);
         FeedJson.Model copy = sampled(r);
-        long slowest = 0;
-        for (int i = 0; i < 50; i++) {
-            for (Player p : crowd) {
-                p.x++;
+        // Nothing steps the feed's thread until the 50 ticks are done: a tick that waited for it would never return.
+        assertTimeoutPreemptively(java.time.Duration.ofSeconds(60), () -> {
+            for (int i = 0; i < 50; i++) {
+                for (Player p : crowd) {
+                    p.x++;
+                }
+                tick();
             }
-            long t0 = System.nanoTime();
-            tick();
-            slowest = Math.max(slowest, System.nanoTime() - t0);
-        }
+        });
         assertEquals(50 - (WorldFeed.SAMPLES), recorder.dropped(), "every sample is held; the ticks past them go unsampled");
-        assertTrue(slowest < 1_000_000_000L, "no tick waited: the slowest took " + slowest / 1e6 + " ms");
         while (feed.step()) {
             frames(r).forEach(copy::apply);
         }

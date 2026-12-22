@@ -11,6 +11,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -141,36 +142,41 @@ class MetricsTest {
         assertThrows(IllegalArgumentException.class, () -> MetricsEndpoint.address("localhost:metrics"));
     }
 
-    /**
-     * What a tick's recording costs the game thread: the duration and the players online, once a tick;
-     * and a login's answer and a save's completion as they happen. Measured after a warm-up, printed, and held far below
-     * a tick.
-     */
-    @Test
-    void recording_costs_the_game_thread_nanoseconds() {
-        WorldMetrics w = new WorldMetrics(1, "radium", "One");
-        int n = 5_000_000;
-        long sink = 0;
-        for (int round = 0; round < 3; round++) {
-            long t0 = System.nanoTime();
-            for (int i = 0; i < n; i++) {
-                w.tick(40_000_000L + (i & 0xFFFF) * 1_000, 2000);
+    /** Its cost on the machine it runs on, in the soak tier: the quick and main checks' runners share their cores. */
+    @Tag("soak")
+    static final class Bench {
+
+        /**
+         * What a tick's recording costs the game thread: the duration and the players online, once a tick;
+         * and a login's answer and a save's completion as they happen. Measured after a warm-up, printed, and held far below
+         * a tick.
+         */
+        @Test
+        void recording_costs_the_game_thread_nanoseconds() {
+            WorldMetrics w = new WorldMetrics(1, "radium", "One");
+            int n = 5_000_000;
+            long sink = 0;
+            for (int round = 0; round < 3; round++) {
+                long t0 = System.nanoTime();
+                for (int i = 0; i < n; i++) {
+                    w.tick(40_000_000L + (i & 0xFFFF) * 1_000, 2000);
+                }
+                long t1 = System.nanoTime();
+                for (int i = 0; i < n; i++) {
+                    w.loginAnswered(i & 7, (i & 1) == 0);
+                    w.saved(2_000_000L + i, WorldMetrics.Saved.WRITTEN);
+                }
+                long t2 = System.nanoTime();
+                sink += w.ticks();
+                double perTick = (double) (t1 - t0) / n;
+                double perEvent = (double) (t2 - t1) / (2.0 * n);
+                if (round == 2) {
+                    System.out.printf("metrics cost: %.1f ns a tick, %.1f ns a login answer or save%n", perTick, perEvent);
+                    assertTrue(perTick < 1_000, "a tick's recording: " + perTick + " ns");
+                    assertTrue(perEvent < 1_000, "an event's recording: " + perEvent + " ns");
+                }
             }
-            long t1 = System.nanoTime();
-            for (int i = 0; i < n; i++) {
-                w.loginAnswered(i & 7, (i & 1) == 0);
-                w.saved(2_000_000L + i, WorldMetrics.Saved.WRITTEN);
-            }
-            long t2 = System.nanoTime();
-            sink += w.ticks();
-            double perTick = (double) (t1 - t0) / n;
-            double perEvent = (double) (t2 - t1) / (2.0 * n);
-            if (round == 2) {
-                System.out.printf("metrics cost: %.1f ns a tick, %.1f ns a login answer or save%n", perTick, perEvent);
-                assertTrue(perTick < 1_000, "a tick's recording: " + perTick + " ns");
-                assertTrue(perEvent < 1_000, "an event's recording: " + perEvent + " ns");
-            }
+            assertTrue(sink > 0);
         }
-        assertTrue(sink > 0);
     }
 }

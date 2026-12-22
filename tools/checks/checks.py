@@ -294,7 +294,7 @@ def dealt_apart(shard_dirs):
 
 
 def times(directory, tree, paths):
-    mods = projects(tree)
+    mods = all_projects(tree)
     allowed = {x.strip() for x in open(paths, encoding='utf-8')}
     sources = {}
     for head, p in mods.items():

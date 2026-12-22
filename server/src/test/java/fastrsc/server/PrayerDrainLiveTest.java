@@ -1,10 +1,10 @@
 package fastrsc.server;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import fastrsc.server.model.player.Player;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -12,7 +12,7 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * A prayer put on after login drains from the tick its packet is handled, on a count that starts at 0, a
  * deliberate deviation (design §2, U200): at rate 60 and bonus 1 the first point goes five ticks after that tick
- * (six ticks of 60 pass 310), as in Jagex's recordings. On a live Uranium world over sockets; needs
+ * (six ticks of 60 pass 310), as in Jagex's recordings. On a Uranium world stepped tick by tick, over a socket; needs
  * {@code -Dfastrsc.dataRoot}.
  */
 @SuppressWarnings("try")
@@ -25,34 +25,23 @@ class PrayerDrainLiveTest {
 
     @Test
     void theFirstPointGoesFiveTicksAfterThePrayerIsPutOn(@TempDir Path dir) throws Exception {
-        try (LiveWorld live = LiveWorld.boot(dir, "uranium.conf", Map.of(), new LiveWorld.Character("praying", 10, 120, 648));
-                LiveWorld.Client client = live.logIn("praying")) {
-            live.ticks(2);
-            live.call(() -> {
-                Player p = live.server.online("praying");
+        try (SteppedWorld w = SteppedWorld.boot(dir, 1, Map.of(), List.of(new SteppedWorld.Character("praying", 120, 648)))) {
+            w.login("praying", false);
+            w.stepUntil(() -> w.server.online("praying") != null, 50, "logged in");
+            w.step();
+            w.step();
+            w.call(() -> {
+                Player p = w.server.online("praying");
                 p.level[PRAYER] = 50;
                 p.maxLevel[PRAYER] = 50;
                 return null;
             });
-            client.send(PRAYER_ACTIVATED, (byte) STEEL_SKIN);
-            long on = tickWhen(live, p -> p.prayers[STEEL_SKIN]);
-            long dropped = tickWhen(live, p -> p.level[PRAYER] < 50);
+            w.send("praying", 0, new byte[0], PRAYER_ACTIVATED, new byte[] {STEEL_SKIN});
+            long on = w.stepUntil(() -> w.server.online("praying").prayers[STEEL_SKIN], 10, "the prayer on");
+            long dropped = w.stepUntil(() -> w.server.online("praying").level[PRAYER] < 50, 20, "a point lost");
             assertEquals(5, dropped - on, "ticks from the prayer's tick to the first point lost");
-            long second = tickWhen(live, p -> p.level[PRAYER] < 49);
+            long second = w.stepUntil(() -> w.server.online("praying").level[PRAYER] < 49, 20, "a second point lost");
             assertEquals(5, second - dropped, "50 over carried: five more ticks pass 310");
-        }
-    }
-
-    /** The first tick after which {@code holds} is true of the player, read on the game thread between ticks. */
-    private static long tickWhen(LiveWorld live, java.util.function.Predicate<Player> holds) throws Exception {
-        long deadline = System.nanoTime() + 30_000_000_000L;
-        while (true) {
-            long t = live.call(() -> holds.test(live.server.online("praying")) ? live.server.world().tick() : -1L);
-            if (t >= 0) {
-                return t;
-            }
-            assertTrue(System.nanoTime() < deadline, "timed out");
-            Thread.sleep(5);
         }
     }
 }

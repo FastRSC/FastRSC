@@ -116,10 +116,10 @@ class MapControlLiveTest {
                 l.command(1, CustomPackets.of().tradeRequest(ann).bytes());
                 waitFor(() -> m.of(1, "Ann", p -> p.trade.active), "the trade open");
                 l.command(0, CustomPackets.of().tradeOffer(COINS, 40).bytes());
-                Thread.sleep(1_000);
+                waitFor(() -> m.of(1, "Ann", p -> p.trade.offer.stream().anyMatch(i -> i.id == COINS && i.amount == 40)), "the coins offered");
                 l.command(0, CustomPackets.of().tradeAccept().bytes());
                 l.command(1, CustomPackets.of().tradeAccept().bytes());
-                Thread.sleep(1_000);
+                waitFor(() -> m.of(1, "Ann", p -> p.trade.accepted) && m.of(1, "Ben", p -> p.trade.accepted), "both accepted");
                 l.command(0, CustomPackets.of().tradeConfirm().bytes());
                 l.command(1, CustomPackets.of().tradeConfirm().bytes());
                 waitFor(() -> m.of(1, "Ben", p -> amount(p.inventory, COINS) == 40), "Ben has the 40 coins");
@@ -155,7 +155,8 @@ class MapControlLiveTest {
 
                 l.command(1, CustomPackets.of().chat("hello from the map").bytes());
                 l.command(0, CustomPackets.of().packet(195, "Ben\n".getBytes(StandardCharsets.ISO_8859_1)).bytes());
-                Thread.sleep(1_000);
+                long benHash = fastrsc.server.login.Logins.usernameToHash("Ben");
+                waitFor(() -> m.of(1, "Ann", p -> p.friends.containsKey(benHash)), "Ben on Ann's friends list");
                 l.command(0, CustomPackets.of().privateMessage("Ben", "a private word").bytes());
                 waitFor(() -> m.logged("hello from the map") && m.logged("a private word"), "Ben's chat and Ann's message to him, logged");
 

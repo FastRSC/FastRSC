@@ -19,7 +19,7 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * A teleport cast holding Ana in a barrel is refused as Jagex's server refuses it, a
  * deliberate deviation (design §2, U105): her second line two ticks after the first, the caster busy between, so a cast
- * then has no answer, and the caster stays. On a live world over sockets; needs {@code -Dfastrsc.dataRoot}.
+ * then has no answer, and the caster stays. On a world stepped tick by tick, over a socket; needs {@code -Dfastrsc.dataRoot}.
  */
 class AnaTeleportLiveTest {
 
@@ -28,10 +28,11 @@ class AnaTeleportLiveTest {
 
     @Test
     void aTeleportHoldingAnaIsRefused(@TempDir Path dir) throws Exception {
-        try (LiveWorld live = LiveWorld.boot(dir, "uranium.conf", Map.of(), new LiveWorld.Character("caster", 10, 120, 648));
-                LiveWorld.Client client = live.logIn("caster")) {
-            int spell = live.call(() -> {
-                GameWorld world = live.server.world();
+        try (SteppedWorld w = SteppedWorld.boot(dir, 1, Map.of(), List.of(new SteppedWorld.Character("caster", 120, 648)))) {
+            w.login("caster", false);
+            w.stepUntil(() -> w.server.online("caster") != null, 50, "logged in");
+            int spell = w.call(() -> {
+                GameWorld world = w.server.world();
                 List<SpellDef> spells = world.image.definitions().spells();
                 int index = -1;
                 for (int i = 0; i < spells.size(); i++) {
@@ -50,32 +51,23 @@ class AnaTeleportLiveTest {
                 return index;
             });
             assertTrue(spell >= 0, "the Varrock teleport");
-            live.ticks(2);
+            w.step();
+            w.step();
             byte[] cast = ByteBuffer.allocate(2).putShort((short) spell).array();
-            client.send(137, cast);
-            long first = tickOf(live, client, "You can't teleport while holding Ana,");
-            boolean busy = live.of("caster", p -> p.busy);
-            assertTrue(busy, "busy between her lines");
-            client.send(137, cast);
-            long second = tickOf(live, client, "It's just too difficult to concentrate.");
+            w.send("caster", 0, new byte[0], 137, cast);
+            long first = w.stepUntil(() -> w.text("caster").contains("You can't teleport while holding Ana,"), 20, "her first line");
+            assertTrue(w.call(() -> w.server.online("caster").busy), "busy between her lines");
+            w.send("caster", 0, new byte[0], 137, cast);
+            long second = w.stepUntil(() -> w.text("caster").contains("It's just too difficult to concentrate."), 20, "her second line");
             assertEquals(first + 2, second, "her second line two ticks after the first");
-            live.ticks(3);
-            assertEquals(1, client.text().split("You can't teleport while holding Ana,", -1).length - 1, "the cast between unanswered");
-            boolean free = !live.of("caster", p -> p.busy);
-            assertTrue(free, "free after her second line");
-            assertNotNull(live.online("caster"), "still in the world");
-            assertFalse(client.closed(), "the connection open");
-            assertEquals(List.of(120, 648), live.of("caster", p -> List.of(p.x, p.y)), "not teleported");
+            for (int i = 0; i < 3; i++) {
+                w.step();
+            }
+            assertEquals(1, w.text("caster").split("You can't teleport while holding Ana,", -1).length - 1, "the cast between unanswered");
+            assertTrue(w.call(() -> !w.server.online("caster").busy), "free after her second line");
+            assertNotNull(w.call(() -> w.server.online("caster")), "still in the world");
+            assertFalse(((SteppedWorld.SocketClient) w.client("caster")).closedWithin(0), "the connection open");
+            assertEquals(List.of(120, 648), w.call(() -> List.of(w.server.online("caster").x, w.server.online("caster").y)), "not teleported");
         }
-    }
-
-    /** The tick the line came in: the world's tick read on the game thread, between ticks, once the client has it. */
-    private static long tickOf(LiveWorld live, LiveWorld.Client client, String line) throws Exception {
-        long deadline = System.nanoTime() + 30_000_000_000L;
-        while (!client.text().contains(line)) {
-            assertTrue(System.nanoTime() < deadline, "timed out waiting: " + line);
-            Thread.sleep(5);
-        }
-        return live.tick();
     }
 }

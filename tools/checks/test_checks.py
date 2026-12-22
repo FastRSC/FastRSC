@@ -2,7 +2,8 @@
 """checks.py place over a throwaway fetched run: a shard that skipped the task never overwrites the built file. The wait
 for a run (tools/gh/lib.sh's await_run) and `gh-check fetch` against a stub gh: a watch that ends early, or a look GitHub
 does not answer, never ends the wait while the run is still going, and a run not completed is never fetched. What a
-change reaches (checks.py affected) over this tree, and what a failed run runs again (checks.py failed). The tree sent
+change reaches (checks.py affected) over this tree, the weights of every project's test classes, the map renderer's and
+the bot's among them (checks.py times), and what a failed run runs again (checks.py failed). The tree sent
 is the checkout as it is (tools/gh/lib.sh's same_as_checkout).
 
     python3 -I tools/checks/test_checks.py
@@ -23,7 +24,10 @@ GH_CHECK = os.path.join(HERE, 'gh-check')
 LIB = os.path.join(HERE, '..', 'gh', 'lib.sh')
 
 # The stub gh: `run watch` exits with the next of watch.codes (0 once they are used up), `run view --json status` says
-# the next of statuses (the last once they are used up; `-` for no answer), `--json conclusion` success. Logs each call.
+# the next of statuses (the last once they are used up; `-` for no answer), `--json conclusion` success, `api` (a run's
+# jobs, as await_shards' query prints them: each job's shard, status, conclusion, and whether its results and its
+# Gradle are done) the next of the files jobs.1, jobs.2, ... (the last once they are used up;
+# one holding `-` for no answer), `run download` nothing. Logs each call.
 STUB_GH = r'''#!/bin/bash
 S=$STUB_STATE
 echo "gh $*" >> "$S/calls"
@@ -37,6 +41,12 @@ case "$1 $2" in
   "run watch")
     [ -s "$S/watch.codes" ] || exit 0
     code=$(head -n 1 "$S/watch.codes"); sed -i 1d "$S/watch.codes"; exit "$code" ;;
+  "api "*)
+    n=$(($(cat "$S/jobs.n" 2> /dev/null || echo 0) + 1))
+    [ -f "$S/jobs.$n" ] && echo "$n" > "$S/jobs.n" || n=$((n - 1))
+    [ "$(cat "$S/jobs.$n")" != - ] || { echo "HTTP 502" >&2; exit 1; }
+    cat "$S/jobs.$n" ;;
+  "run download") ;;
   "run view")
     case "$*" in
       *"--json status"*) s=$(next statuses); [ "$s" != - ] || { echo "HTTP 502" >&2; exit 1; }; echo "$s" ;;
@@ -174,6 +184,37 @@ class AwaitRunTest(unittest.TestCase):
         self.assertEqual(0, out.returncode, out.stderr)
         self.assertEqual(2, len(self.calls('gh run watch')))
 
+    def await_shards(self, shards):
+        return subprocess.run(['bash', '-c', 'set -euo pipefail; source <(sed "/^cmd=\\${1:-}/,\\$d" "$0"); '
+                               f'await_shards 7 {shards} 2; wait; echo back', GH_CHECK],
+                              env=self.env, capture_output=True, text=True, cwd=self.tmp.name)
+
+    def test_each_shards_results_are_downloaded_once_uploaded_and_the_wait_ends_with_the_last_shard(self):
+        self.given('jobs.1', 'plan in_progress - 0')
+        self.given('jobs.2', 'plan completed success 0 0', '0 in_progress - 0 0', '1 in_progress - 1 1')
+        self.given('jobs.3', 'plan completed success 0 0', '0 in_progress - 1 1', '1 completed success 1 1')
+        self.given('jobs.4', 'plan completed success 0 0', '0 completed success 1 1', '1 completed success 1 1')
+        out = self.await_shards(2)
+        self.assertEqual(0, out.returncode, out.stderr)
+        self.assertEqual('back\n', out.stdout)
+        self.assertEqual(4, len(self.calls('gh api repos/Test/Repo/actions/runs/7/jobs')))
+        # Every 2 s until a shard's Gradle has ended, then every second.
+        self.assertEqual(['sleep 2', 'sleep 1', 'sleep 1'], self.calls('sleep'))
+        self.assertEqual(sorted(f'-n checks-shard-{n}' for n in (0, 1)),
+                         sorted(c.split(' -D ')[0].split('-R Test/Repo ')[1] for c in self.calls('gh run download 7')))
+
+    def test_a_plan_that_failed_ends_the_wait_with_no_shard(self):
+        self.given('jobs.1', 'plan completed failure 0')
+        out = self.await_shards(3)
+        self.assertEqual(0, out.returncode, out.stderr)
+        self.assertEqual([], self.calls('gh run download'))
+
+    def test_jobs_github_keeps_not_answering_for_fail_the_wait(self):
+        self.given('jobs.1', '-')
+        out = self.await_shards(1)
+        self.assertEqual(1, out.returncode)
+        self.assertIn('run 7: GitHub did not say its jobs 3 times in a row', out.stderr)
+
     def gh_check(self, *args):
         return subprocess.run([GH_CHECK, *args], env=self.env, capture_output=True, text=True, cwd=self.tmp.name)
 
@@ -264,6 +305,32 @@ class AffectedTest(unittest.TestCase):
         web = sum(s for t, s in others.items() if t.rpartition(':')[0] == ':web') / 4
         self.assertAlmostEqual(tests[':web:browserTest'] + web, checks.estimate(TREE, [':web:browserTest'])[0])
         self.assertAlmostEqual(tests[':web:test'] / 6 + web, checks.estimate(TREE, [':web:build'])[0])
+
+
+class TimesTest(unittest.TestCase):
+    def test_the_map_renderers_and_the_bots_classes_get_their_seconds(self):
+        # A report's project directory, its task and its class.
+        reports = [
+            ('server', ':server:test', 'fastrsc.server.LoginTest'),
+            ('rsc-map-renderer/map-bake', ':map-bake:test', 'openrsc.mapbake.WorldBakeTest'),
+            ('hbj/core', ':core:test', 'openrsc.bot.core.WalkTest'),
+        ]
+        with tempfile.TemporaryDirectory() as d:
+            paths = os.path.join(d, 'paths')
+            with open(paths, 'w') as listed:
+                for project, _, cls in reports:
+                    out = 'build' if project == 'server' else 'target'
+                    p = os.path.join(d, 'shard-0', project, out, 'test-results', 'test', f'TEST-{cls}.xml')
+                    os.makedirs(os.path.dirname(p))
+                    with open(p, 'w') as f:
+                        f.write(f'<testsuite name="{cls}" tests="1" failures="0" errors="0" skipped="0" time="12.5">'
+                                '</testsuite>')
+                    listed.write(f"{project}/src/test/java/{cls.replace('.', '/')}.java\n")
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                checks.times(d, TREE, paths)
+            rows = [line for line in out.getvalue().splitlines() if not line.startswith('#')]
+            self.assertEqual(sorted(f'{task}\t{cls}\t12.5' for _, task, cls in reports), rows)
 
 
 class FailedTest(unittest.TestCase):

@@ -196,12 +196,66 @@ suggest() {
   fi
 }
 
+# The shards' artifacts await_shards downloads while the run goes on, and the downloads' processes.
+EARLY=''
+EARLY_PIDS=()
+
+# await_shards <run> <shards> <seconds>: back once each of the run's <shards> shard jobs has ended (or its Plan failed, or
+# the run ended), from its jobs, looked at every <seconds>, and every second once a shard's Gradle has ended. Each
+# shard's results are downloaded into EARLY as soon as its job has uploaded them (its `Encrypted results` step), while
+# the other shards and its own last steps still run.
+await_shards() {
+  local run=$1 want=$2 every=$3 said unanswered=0 looks=0 n status done ready built ending
+  local -A fetching=()
+  EARLY=$(mktemp -d -p "$SCRATCH")
+  while true; do
+    looks=$((looks + 1))
+    if said=$(gh api "repos/$REPO/actions/runs/$run/jobs?per_page=100" --jq '.jobs[]
+        | select(.name == "Plan" or (.name | test("^(Checks / )?Shard [0-9]+$")))
+        | [(if .name == "Plan" then "plan" else (.name | capture("(?<n>[0-9]+)$").n) end), .status,
+           (.conclusion // "-"),
+           ([.steps[]? | select(.name == "Encrypted results" and .status == "completed")] | length | tostring),
+           ([.steps[]? | select(.name == "Gradle" and .status == "completed")] | length | tostring)]
+        | join(" ")' 2> /dev/null); then
+      unanswered=0
+      done=0
+      ending=0
+      while read -r n status conclusion ready built; do
+        [ -n "${n:-}" ] || continue
+        if [ "$n" = plan ]; then
+          # A Plan that failed starts no shard: the run ends with it.
+          [ "$status" != completed ] || [ "$conclusion" = success ] || return 0
+          continue
+        fi
+        [ "$status" != completed ] || done=$((done + 1))
+        [ "$status" = completed ] || [ "${built:-0}" = 0 ] || ending=1
+        if [ "$ready" != 0 ] && [ -z "${fetching[$n]:-}" ]; then
+          fetching[$n]=1
+          gh run download "$run" -R "$REPO" -n "checks-shard-$n" -D "$EARLY/checks-shard-$n" > /dev/null 2>&1 &
+          EARLY_PIDS+=($!)
+        fi
+      done <<< "$said"
+      [ "$done" -lt "$want" ] || return 0
+    else
+      unanswered=$((unanswered + 1))
+      [ "$unanswered" -lt "$AWAIT_TRIES" ] ||
+        die "run $run: GitHub did not say its jobs $AWAIT_TRIES times in a row; $TOOL watch $run, then $TOOL fetch $run"
+    fi
+    # A run whose shards never all end (cancelled before they started) has ended all the same.
+    if [ $((looks % 20)) = 0 ] && [ "$(run_status "$run")" = completed ]; then return 0; fi
+    if [ "${ending:-0}" = 1 ]; then sleep 1; else sleep "$every"; fi
+  done
+}
+
 fetch() {
-  local run='' out='' checkout=1
+  local run='' out='' checkout=1 settle=0
   while [ $# -gt 0 ]; do
     case $1 in
       --out) out=$(readlink -m "$2"); shift 2 ;;
       --no-checkout) checkout=0; shift ;;
+      # Internal (run, after await_shards): the shards have ended, the run may take a second more; EARLY holds what
+      # was downloaded meanwhile.
+      --settle) settle=1; shift ;;
       -h | --help) help; exit 0 ;;
       -*) usage ;;
       *) run=$1; shift ;;
@@ -209,29 +263,56 @@ fetch() {
   done
   [ -n "$run" ] || run=$(default_run completed)
   [ -n "$run" ] || die "no finished run of $WF"
-  need_completed "$run"
+  [ "$settle" = 1 ] || need_completed "$run"
   [ -f "$KEY" ] || die "no age key at $KEY"
-  drop_run "$run"
   [ -n "$out" ] || prune_runs 30
   out=${out:-$(out_dir "$run")}
   rm -rf -- "$out"
   mkdir -p "$out"
-  local enc f n
+  local enc f n said status conclusion shards line title times tries=0
+  # One look at the run says how it ended, its name and each shard's start and end; with --settle, it is looked at
+  # again until it has ended, a second or two after its last shard.
+  while true; do
+    said=$(gh run view "$run" -R "$REPO" --json status,conclusion,displayTitle,url,jobs --jq '
+      [.jobs[] | select(.name | test("^(Checks / )?Shard ")) | select(.startedAt != null and .completedAt != null
+        and (.startedAt | startswith("0001")) == false) | [(.startedAt | fromdate), (.completedAt | fromdate)]] as $t
+      | [.status, .conclusion,
+         ([.jobs[] | select(.name | test("^(Checks / )?Shard "))] | length | tostring),
+         "\(.displayTitle): \(.conclusion), \(.url)", .displayTitle,
+         (if ($t | length) > 0 then "\($t | map(.[1] - .[0]) | max) \($t | map(.[1]) | max)" else "-" end)]
+      | join("\t")' 2> /dev/null || true)
+    IFS=$'\t' read -r status conclusion shards line title times <<< "$said"
+    [ "$status" != completed ] || break
+    tries=$((tries + 1))
+    [ "$settle" = 1 ] && [ "$tries" -lt 60 ] || die "run $run is ${status:-unknown}, not completed: $TOOL watch $run, then $TOOL fetch $run"
+    sleep 1
+  done
+  # The longest shard's time and the last one's end, for the quick check's budget.
+  echo "$times" > "$SCRATCH/times"
+  # A fetch asked for deletes the run's branches first; the run's own wait, once its results are in.
+  [ "$settle" = 1 ] || drop_run "$run" "$title"
   enc=$(mktemp -d -p "$SCRATCH")
-  case $(gh run view "$run" -R "$REPO" --json displayTitle --jq .displayTitle) in
+  case $title in
     *" · installer · "* | *" · installer "*" · "*) installer_fetch "$run" "$out" "$enc"; return ;;
   esac
-  gh run download "$run" -R "$REPO" -p 'checks-shard-*' -D "$enc" || die "run $run has no results to download"
+  if [ "$settle" = 1 ] && [ -n "$EARLY" ]; then
+    wait ${EARLY_PIDS[@]+"${EARLY_PIDS[@]}"} 2> /dev/null || true
+    enc=$EARLY
+    # A shard whose results the wait missed (GitHub listed them a moment late) is downloaded now.
+    for ((n = 0; n < shards; n++)); do
+      compgen -G "$enc/checks-shard-$n/shard-*.tar.zst.age" > /dev/null ||
+        gh run download "$run" -R "$REPO" -n "checks-shard-$n" -D "$enc/checks-shard-$n" > /dev/null 2>&1 || true
+    done
+    compgen -G "$enc/checks-shard-*/shard-*.tar.zst.age" > /dev/null || die "run $run has no results to download"
+  else
+    gh run download "$run" -R "$REPO" -p 'checks-shard-*' -D "$enc" || die "run $run has no results to download"
+  fi
   while IFS= read -r -d '' f; do
     n=$(basename "$f" .tar.zst.age)
     mkdir -p "$out/$n"
     age -d -i "$KEY" "$f" | zstd -q -d | tar -xf - -C "$out/$n" || die "$(basename "$f") does not decrypt and unpack"
   done < <(find "$enc" -name 'shard-*.tar.zst.age' -print0)
-  local said conclusion shards line got rc=0
-  said=$(gh run view "$run" -R "$REPO" --json conclusion,displayTitle,url,jobs --jq '[.conclusion,
-    ([.jobs[] | select(.name | test("^(Checks / )?Shard "))] | length | tostring),
-    "\(.displayTitle): \(.conclusion), \(.url)"] | join("\t")')
-  IFS=$'\t' read -r conclusion shards line <<< "$said"
+  local got rc=0
   echo "run $run: $line"
   got=$(find "$out" -mindepth 1 -maxdepth 1 -name 'shard-*' | wc -l)
   python3 -I "$here/checks.py" report "$out" || rc=1
@@ -261,6 +342,9 @@ fetch() {
     python3 -I "$here/checks.py" place "$out" "$top"
   fi
   echo "results: $out (shard-<n>/: reports, gradle.log, plan.txt)"
+  # The results are in: the quick check's time ends here, before the run's branches are deleted.
+  date +%s > "$SCRATCH/reported"
+  [ "$settle" = 0 ] || drop_run "$run" "$title"
   return $rc
 }
 
@@ -387,11 +471,6 @@ run() {
   # accessors are in the classloader every plugin's descends from, and every task with a plugin's action would miss
   # main's cache (docs/checks.md §1).
   gradle+=(${leave[@]+"${leave[@]}"})
-  # The tree's own deal (its tools/checks/shard.init.gradle), ahead of the workflow's copy: dealing all the work to
-  # one shard (-Pchecks.shards=1, which only the workflow's copy reads), that copy leaves every task to the tree's.
-  if [ -z "$installer" ] && git cat-file -e "${commit:-HEAD}:tools/checks/shard.init.gradle" 2> /dev/null; then
-    gradle+=(--init-script tools/checks/shard.init.gradle -Pchecks.shards=1 -Pchecks.shard=0)
-  fi
   if [ -z "$shards" ]; then
     local sizing=()
     [ -z "$share" ] || sizing+=(--share "$share")
@@ -456,9 +535,15 @@ run() {
       gh run cancel "$run" -R "$REPO" > /dev/null 2>&1 || true ) &
     guard=$!
   fi
-  await_run "$run" "${POLL:-10}"
+  if [ -n "$installer" ]; then
+    await_run "$run" "${POLL:-10}"
+    [ -z "$guard" ] || kill "$guard" 2> /dev/null || true
+    fetch "$run" "${out[@]}"
+    return
+  fi
+  await_shards "$run" "$shards" "${POLL:-10}"
   [ -z "$guard" ] || kill "$guard" 2> /dev/null || true
-  fetch "$run" "${out[@]}"
+  fetch "$run" --settle ${out[@]+"${out[@]}"}
 }
 
 # The quick check's settings (tools/checks/quick.tsv): `setting NAME` prints NAME's values, one a line.
@@ -506,7 +591,7 @@ quick() {
   set +e
   (
     set -e
-    POLL=3 run --budget "$budget" --share "$share" --most "$most" --cancel-at $((start + wait)) "${passed[@]}"
+    POLL=2 run --budget "$budget" --share "$share" --most "$most" --cancel-at $((start + wait)) "${passed[@]}"
   )
   rc=$?
   set -e
@@ -519,15 +604,13 @@ quick() {
     rc=1
   fi
   # The budget counts from each shard's own start (GitHub's jobs): the sending and the queue are not the check's. The
-  # check's time is its longest shard's, from its start to its end, and the fetch after the last shard ended.
-  local said longest last
-  said=$(gh run view "$after" -R "$REPO" --json jobs --jq '[.jobs[] | select(.name | test("^Shard "))
-    | select(.startedAt != null and .completedAt != null and (.startedAt | startswith("0001")) == false)
-    | [(.startedAt | fromdate), (.completedAt | fromdate)]] | select(length > 0)
-    | "\(map(.[1] - .[0]) | max) \(map(.[1]) | max)"' 2> /dev/null || true)
-  read -r longest last <<< "$said"
-  if [[ $longest =~ ^[0-9]+$ && $last =~ ^[0-9]+$ ]]; then
-    since=$((longest + $(date +%s) - last))
+  # check's time is its longest shard's, from its start to its end, and the fetch after the last shard ended, until
+  # its results were in (fetch's `times` and `reported`).
+  local longest last reported
+  read -r longest last < "$SCRATCH/times" 2> /dev/null || true
+  reported=$(cat "$SCRATCH/reported" 2> /dev/null || date +%s)
+  if [[ ${longest:-} =~ ^[0-9]+$ && ${last:-} =~ ^[0-9]+$ ]]; then
+    since=$((longest + reported - last))
     if [ "$since" -gt "$budget" ]; then
       echo "$TOOL: the quick check took ${since}s from its runners' start, over its budget of ${budget}s (tools/checks/quick.tsv); ${took}s in all"
       rc=1

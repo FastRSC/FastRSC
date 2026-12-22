@@ -113,23 +113,24 @@ class OutageResumeTest {
                     () -> s1.save(Fixtures.played(alice, 1)).join());
             assertTrue(Unreachable.is(met), "a save in the outage meets the database out of reach: " + met);
             one.endpoint().post(Message.of(Message.EVERY_WORLD, 9, "during".getBytes(StandardCharsets.UTF_8)));
+            // Each world's first beat back, before it sets when it may reap from: no beat reaches the database before then.
+            java.util.concurrent.atomic.AtomicLong firstBack = new java.util.concurrent.atomic.AtomicLong(Long.MAX_VALUE);
+            for (WorldNode w : List.of(one, two)) {
+                w.afterEachBeat(() -> firstBack.accumulateAndGet(System.nanoTime(), Math::min));
+            }
             Thread.sleep(3 * EXPIRY.toMillis());
             pg.start();
             long outage = System.nanoTime() - stopped;
             assertTrue(outage > 2 * EXPIRY.toNanos(), "the outage outlasted the expiry twice over");
 
-            await(() -> beatSince(url, 1, 1) || beatSince(url, 2, 1), Duration.ofSeconds(20), "a world beats again");
-            long resumed = System.nanoTime();
-            await(() -> beatSince(url, 1, 2) && beatSince(url, 2, 2), Duration.ofSeconds(10), "worlds One and Two beat again");
+            await(() -> beatSince(url, 1, 2) && beatSince(url, 2, 2), Duration.ofSeconds(20), "worlds One and Two beat again");
             assertFalse(one.fenced());
             assertFalse(two.fenced());
-            assertEquals(3, Pg.one(url, "SELECT count(*) FROM worlds WHERE up"), "nobody reaped on the beats back from the outage");
             assertTrue(logged.stream().anyMatch(l -> l.contains("beat again after")), String.join("\n", logged));
 
-            // World Three never beats: it is reaped once One or Two has beaten on time for an expiry.
-            await(() -> Pg.one(url, "SELECT count(*) FROM worlds WHERE number = 3 AND up") == 0, EXPIRY.multipliedBy(4), "world Three reaped");
-            assertTrue(System.nanoTime() - resumed >= EXPIRY.toNanos() - Duration.ofMillis(300).toNanos(),
-                    "nobody reaped within an expiry of the first beat back");
+            // World Three never beats: it is reaped once One or Two has beaten on time for an expiry, and not before.
+            await(() -> Pg.one(url, "SELECT count(*) FROM worlds WHERE number = 3 AND up") == 0, Duration.ofSeconds(60), "world Three reaped");
+            assertTrue(System.nanoTime() - firstBack.get() >= EXPIRY.toNanos(), "nobody reaped within an expiry of the first beat back");
             assertEquals(2, Pg.one(url, "SELECT count(*) FROM worlds WHERE up"));
             assertEquals(0, Pg.one(url, "SELECT count(*) FROM game_sessions s JOIN accounts i ON i.id = s.account_id"
                     + " WHERE i.username = 'Carol' AND s.world IS NOT NULL"), "the dead world's session is free");
@@ -180,11 +181,12 @@ class OutageResumeTest {
             for (int i = 0; i < 3; i++) {
                 taken.add(a.db().connection());
             }
-            long until = System.nanoTime() + 2 * EXPIRY.toNanos();
-            while (System.nanoTime() < until) {
-                assertTrue(beatSince(url, 1, EXPIRY.toMillis() / 1000.0 - 1), "world One beats with its pool taken");
-                Thread.sleep(50);
-            }
+            // Two expiries with the pool taken, and world One's beats reaching the database all through them.
+            java.util.concurrent.atomic.AtomicInteger beats = new java.util.concurrent.atomic.AtomicInteger();
+            Runnable stop = one.afterEachBeat(beats::incrementAndGet);
+            Thread.sleep(2 * EXPIRY.toMillis());
+            await(() -> beats.get() >= 2, Duration.ofSeconds(60), "world One beats with its pool taken");
+            stop.run();
         } finally {
             for (Connection c : taken) {
                 c.close();

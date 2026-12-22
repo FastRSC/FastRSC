@@ -62,14 +62,12 @@ class PreLoginGateTest {
         assertEquals(1, passed);
     }
 
-    /** The bytes written to it, each with when it was written. */
+    /** The bytes written to it. */
     private static final class Written {
         final LinkedBlockingQueue<byte[]> bytes = new LinkedBlockingQueue<>();
-        final LinkedBlockingQueue<Long> at = new LinkedBlockingQueue<>();
         final Connection connection = (Connection) java.lang.reflect.Proxy.newProxyInstance(Connection.class.getClassLoader(),
                 new Class<?>[] {Connection.class}, (proxy, m, args) -> {
                     if (m.getName().equals("write") && args.length == 1) {
-                        at.add(System.nanoTime());
                         bytes.add((byte[]) args[0]);
                     }
                     return null;
@@ -80,15 +78,27 @@ class PreLoginGateTest {
     void a_client_that_sent_nothing_is_sent_four_bytes_at_the_timer() throws Exception {
         Written w = new Written();
         LinkedBlockingQueue<Integer> decided = new LinkedBlockingQueue<>();
+        long[] deadline = {0};
+        java.util.concurrent.FutureTask<?>[] timer = {null};
         long accepted = System.nanoTime();
-        PreLoginGate g = PreLoginGate.sendingSessionId(w.connection, accepted, PreLoginGate.SESSION_ID_MS, decided::add);
+        PreLoginGate g;
+        PreLoginGate.timers((gate, r, at) -> {
+            deadline[0] = at;
+            timer[0] = new java.util.concurrent.FutureTask<>(r, null);
+            return timer[0];
+        });
+        try {
+            g = PreLoginGate.sendingSessionId(w.connection, accepted, PreLoginGate.SESSION_ID_MS, decided::add);
+        } finally {
+            PreLoginGate.timers(null);
+        }
+        assertEquals(accepted + TimeUnit.MILLISECONDS.toNanos(640), deadline[0], "the timer set 640 ms from the accept");
         g.id(0x01020304);
         assertEquals(-1, g.sessionId(), "none before the timer");
-        byte[] b = w.bytes.poll(5, TimeUnit.SECONDS);
-        long ms = TimeUnit.NANOSECONDS.toMillis(w.at.poll() - accepted);
-        assertArrayEqualsBytes(new byte[] {1, 2, 3, 4}, b);
-        assertTrue(ms >= 640 && ms < 700, ms + " ms");
-        assertEquals(0x01020304, decided.poll(5, TimeUnit.SECONDS));
+        assertEquals(null, w.bytes.poll(), "nothing before the timer");
+        timer[0].run();
+        assertArrayEqualsBytes(new byte[] {1, 2, 3, 4}, w.bytes.poll());
+        assertEquals(0x01020304, decided.poll());
         assertEquals(0x01020304, g.sessionId());
         assertFalse(g.pending());
     }

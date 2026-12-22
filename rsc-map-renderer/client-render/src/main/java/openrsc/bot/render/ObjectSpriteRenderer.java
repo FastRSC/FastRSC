@@ -2,8 +2,8 @@ package openrsc.bot.render;
 
 import com.openrsc.client.entityhandling.EntityHandler;
 import com.openrsc.client.entityhandling.defs.GameObjectDef;
-import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
+import java.awt.image.DataBufferInt;
 import orsc.graphics.three.RSModel;
 
 /**
@@ -174,13 +174,14 @@ public final class ObjectSpriteRenderer {
     private static boolean touchesEdge(BufferedImage f) {
         int w = f.getWidth();
         int h = f.getHeight();
+        int[] px = pixels(f);
         for (int x = 0; x < w; x++) {
-            if ((f.getRGB(x, 0) >>> 24) != 0 || (f.getRGB(x, h - 1) >>> 24) != 0) {
+            if ((px[x] >>> 24) != 0 || (px[(h - 1) * w + x] >>> 24) != 0) {
                 return true;
             }
         }
         for (int y = 0; y < h; y++) {
-            if ((f.getRGB(0, y) >>> 24) != 0 || (f.getRGB(w - 1, y) >>> 24) != 0) {
+            if ((px[y * w] >>> 24) != 0 || (px[y * w + w - 1] >>> 24) != 0) {
                 return true;
             }
         }
@@ -191,13 +192,15 @@ public final class ObjectSpriteRenderer {
     private static Sprite crop(BufferedImage frame, int pxPerTile) {
         int w = frame.getWidth();
         int h = frame.getHeight();
+        int[] px = pixels(frame);
         int minX = w;
         int minY = h;
         int maxX = -1;
         int maxY = -1;
         for (int y = 0; y < h; y++) {
+            int row = y * w;
             for (int x = 0; x < w; x++) {
-                if ((frame.getRGB(x, y) >>> 24) != 0) {
+                if ((px[row + x] >>> 24) != 0) {
                     if (x < minX) minX = x;
                     if (x > maxX) maxX = x;
                     if (y < minY) minY = y;
@@ -208,12 +211,20 @@ public final class ObjectSpriteRenderer {
         if (maxX < 0) {
             return null;
         }
-        BufferedImage cropped = frame.getSubimage(minX, minY, maxX - minX + 1, maxY - minY + 1);
-        // Copy out of the shared subimage raster so callers own the pixels.
-        BufferedImage out = new BufferedImage(cropped.getWidth(), cropped.getHeight(), BufferedImage.TYPE_INT_ARGB);
-        Graphics2D g = out.createGraphics();
-        g.drawImage(cropped, 0, 0, null);
-        g.dispose();
+        // A copy the caller owns. Every pixel of a frame is opaque or 0, so drawing it over a cleared image, as a
+        // copy, leaves it as it is.
+        int cw = maxX - minX + 1;
+        int ch = maxY - minY + 1;
+        BufferedImage out = new BufferedImage(cw, ch, BufferedImage.TYPE_INT_ARGB);
+        int[] to = pixels(out);
+        for (int y = 0; y < ch; y++) {
+            System.arraycopy(px, (minY + y) * w + minX, to, y * cw, cw);
+        }
         return new Sprite(out, w / 2 - minX, h / 2 - minY, pxPerTile);
+    }
+
+    /** The pixels of {@code img}, a {@link WorldRenderer#renderArgb} frame or a copy of one: ARGB, row by row. */
+    private static int[] pixels(BufferedImage img) {
+        return ((DataBufferInt) img.getRaster().getDataBuffer()).getData();
     }
 }

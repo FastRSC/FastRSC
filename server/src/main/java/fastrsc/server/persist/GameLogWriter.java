@@ -41,6 +41,8 @@ public final class GameLogWriter implements AutoCloseable {
     }
 
     private final Sink sink;
+    /** The clock its seconds are counted on, {@link System#nanoTime}'s but in a test. */
+    private final java.util.function.LongSupplier nanos;
     /** The tables {@code game_logs} keeps; a row of any other is dropped as it is added. */
     private final java.util.Set<GameLogRow.Table> kept;
     private final Consumer<String> log;
@@ -64,7 +66,13 @@ public final class GameLogWriter implements AutoCloseable {
     public Consumer<GameLogRow> tap;
 
     public GameLogWriter(Sink sink, java.util.Set<GameLogRow.Table> kept, Consumer<String> log) {
+        this(sink, kept, log, System::nanoTime);
+    }
+
+    /** A writer whose seconds are counted on {@code nanos}: a test's clock, which it moves on. */
+    public GameLogWriter(Sink sink, java.util.Set<GameLogRow.Table> kept, Consumer<String> log, java.util.function.LongSupplier nanos) {
         this.sink = sink;
+        this.nanos = nanos;
         this.kept = java.util.Set.copyOf(kept);
         this.log = log;
         this.thread = sink == null || kept.isEmpty() ? null : Thread.ofVirtual().name("game logs").start(this::run);
@@ -101,10 +109,10 @@ public final class GameLogWriter implements AutoCloseable {
     private void run() {
         List<GameLogRow> batch = new ArrayList<>(BATCH);
         long backoff = 1_000;
-        long next = System.nanoTime() + PERIOD_NS;
+        long next = nanos.getAsLong() + PERIOD_NS;
         while (true) {
             if (batch.isEmpty()) {
-                long wait = next - System.nanoTime();
+                long wait = next - nanos.getAsLong();
                 if (wait > 0 && !closing && flushing.get() == 0) {
                     LockSupport.parkNanos(this, wait);
                     continue;
@@ -120,13 +128,13 @@ public final class GameLogWriter implements AutoCloseable {
                     if (closing) {
                         return;
                     }
-                    next = System.nanoTime() + PERIOD_NS;
+                    next = nanos.getAsLong() + PERIOD_NS;
                     // A flush still waiting wakes this every few milliseconds.
                     LockSupport.parkNanos(this, PERIOD_NS);
                     continue;
                 }
                 if (queue.isEmpty()) {
-                    next = System.nanoTime() + PERIOD_NS;
+                    next = nanos.getAsLong() + PERIOD_NS;
                 }
             }
             try {

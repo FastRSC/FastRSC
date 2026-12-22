@@ -10,6 +10,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
 import java.util.SplittableRandom;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -148,9 +149,8 @@ class ShopSalesTest {
         }
     }
 
-    @Test
-    void a_purchase_costs_the_items_sellers_not_every_sale_the_shop_remembers() {
-        Shop shop = shop();
+    /** 50 sellers by turns, never saved: every sale a new one, 200,000 of them remembered. */
+    private static List<Player> sold(Shop shop) {
         List<Player> players = new ArrayList<>();
         for (int i = 0; i < 50; i++) {
             Player p = new Player("p" + i, i + 1, 18, 0);
@@ -158,18 +158,43 @@ class ShopSalesTest {
             players.add(p);
         }
         long[] number = {0};
-        int[] links = {0};
-        // 50 sellers by turns, never saved: every sale a new one, 200,000 of them remembered.
         for (int i = 0; i < 200_000; i++) {
             shop.sold(players.get(i % 50), 11, 1, 0, () -> ++number[0]);
         }
-        long t0 = System.nanoTime();
+        return players;
+    }
+
+    @Test
+    void a_purchase_links_the_items_seller_it_takes_from_not_every_sale_the_shop_remembers() {
+        Shop shop = shop();
+        List<Player> players = sold(shop);
+        int[] links = {0};
+        int[] taken = {0};
         for (int i = 0; i < 2_000; i++) {
-            shop.bought(players.get((i + 1) % 50), 11, 1, p -> links[0]++, (s, n, part) -> {});
+            shop.bought(players.get((i + 1) % 50), 11, 1, p -> links[0]++, (s, n, part) -> taken[0]++);
         }
-        long ms = (System.nanoTime() - t0) / 1_000_000;
-        // Each purchase links the one unsettled seller whose sale it takes, not the item's other 48.
+        // Each purchase takes from one sale and links its unsettled seller, not the item's other 48.
+        assertEquals(2_000, taken[0]);
         assertEquals(2_000, links[0]);
-        assertTrue(ms < 2_000, "2,000 purchases over 200,000 remembered sales took " + ms + " ms");
+    }
+
+    /** Its cost on the machine it runs on, in the soak tier: the quick and main checks' runners share their cores. */
+    @Tag("soak")
+    static final class Bench {
+
+        /** 2,000 purchases' cost over 200,000 remembered sales: the sales they take from, not every sale. */
+        @Test
+        void a_purchase_costs_the_items_sellers_not_every_sale_the_shop_remembers() {
+            Shop shop = shop();
+            List<Player> players = sold(shop);
+            int[] links = {0};
+            long t0 = System.nanoTime();
+            for (int i = 0; i < 2_000; i++) {
+                shop.bought(players.get((i + 1) % 50), 11, 1, p -> links[0]++, (s, n, part) -> {});
+            }
+            long ms = (System.nanoTime() - t0) / 1_000_000;
+            assertEquals(2_000, links[0]);
+            assertTrue(ms < 2_000, "2,000 purchases over 200,000 remembered sales took " + ms + " ms");
+        }
     }
 }

@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import fastrsc.server.model.player.Player;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -13,7 +14,7 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * A player standing still is warned when its movement count reaches 500 ticks and timed out at 600, a
  * deliberate deviation (design §2, U202). The count is set near each mark on the game thread, so the test
- * does not wait five minutes. On a live Uranium world over sockets; needs {@code -Dfastrsc.dataRoot}.
+ * does not wait five minutes. On a Uranium world stepped tick by tick, over a socket; needs {@code -Dfastrsc.dataRoot}.
  */
 @SuppressWarnings("try")
 class MovementTimerLiveTest {
@@ -22,39 +23,31 @@ class MovementTimerLiveTest {
 
     @Test
     void theWarningAndTheTimeOutComeOnTheCount(@TempDir Path dir) throws Exception {
-        try (LiveWorld live = LiveWorld.boot(dir, "uranium.conf", Map.of(), new LiveWorld.Character("idler", 10, 120, 648));
-                LiveWorld.Client client = live.logIn("idler")) {
-            live.ticks(2);
-            long counted = live.call(() -> {
-                Player p = live.server.online("idler");
+        // Uranium's own limit, Jagex's five minutes, which the stepped world turns off.
+        try (SteppedWorld w = SteppedWorld.boot(dir, 1, Map.of("idle_timer", "300000"), List.of(new SteppedWorld.Character("idler", 120, 648)))) {
+            w.login("idler", false);
+            w.stepUntil(() -> w.server.online("idler") != null, 50, "logged in");
+            w.step();
+            w.step();
+            long counted = w.call(() -> {
+                Player p = w.server.online("idler");
                 p.stillTicks = 495;
-                return live.server.world().tick();
+                return w.server.world().tick();
             });
-            long warned = tickWhen(live, p -> p.warnedToMove);
+            long warned = w.stepUntil(() -> w.server.online("idler").warnedToMove, 20, "the warning");
             assertEquals(5, warned - counted, "ticks from a count of 495 to the warning");
-            LiveWorld.waitFor(() -> client.text().contains(WARNING), "the warning");
-            assertFalse(client.closed(), "not yet timed out");
-            long again = live.call(() -> {
-                live.server.online("idler").stillTicks = 595;
-                return live.server.world().tick();
+            assertTrue(w.text("idler").contains(WARNING), "the warning sent by the tick's end");
+            assertFalse(((SteppedWorld.SocketClient) w.client("idler")).closedWithin(0), "not yet timed out");
+            long again = w.call(() -> {
+                w.server.online("idler").stillTicks = 595;
+                return w.server.world().tick();
             });
-            LiveWorld.waitFor(() -> live.online("idler") == null, "timed out");
-            long out = live.tick();
+            long out = w.stepUntil(() -> w.server.online("idler") == null, 50, "timed out");
             assertTrue(out - again >= 5, "not before the count reached 600: " + (out - again) + " ticks");
-            LiveWorld.waitFor(client::closed, "the connection closed");
-        }
-    }
-
-    /** The first tick after which {@code holds} is true of the player, read on the game thread between ticks. */
-    private static long tickWhen(LiveWorld live, java.util.function.Predicate<Player> holds) throws Exception {
-        long deadline = System.nanoTime() + 30_000_000_000L;
-        while (true) {
-            long t = live.call(() -> holds.test(live.server.online("idler")) ? live.server.world().tick() : -1L);
-            if (t >= 0) {
-                return t;
+            for (int i = 0; i < 20 && !((SteppedWorld.SocketClient) w.client("idler")).closedWithin(0); i++) {
+                w.step();
             }
-            assertTrue(System.nanoTime() < deadline, "timed out");
-            Thread.sleep(5);
+            assertTrue(((SteppedWorld.SocketClient) w.client("idler")).closedWithin(30_000), "the connection closed");
         }
     }
 }

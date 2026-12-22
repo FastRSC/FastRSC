@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import fastrsc.embeddedpg.HeldPort;
+import fastrsc.server.net.PreLoginGate;
 import fastrsc.server.net.WebSocketClient;
 import fastrsc.testing.TestInputs;
 import java.io.IOException;
@@ -13,7 +14,10 @@ import java.net.Socket;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
+import java.util.function.BooleanSupplier;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -22,16 +26,16 @@ import org.junit.jupiter.api.io.TempDir;
  * The session id at {@code session_id_sender_timer}'s 640 ms from the accept on a live world, over TCP, {@code ws://} and
  * {@code wss://}, on the connection's own timer whatever the ticks do, as upstream's thread sends it
  * (RSCConnectionHandler.java:37-46, RSCSessionIdSender.java:26-44): four bytes to a client that sent nothing, eight to a
- * 196 to 204 client that asked for it first, none to one that sent anything else. Needs
- * {@code -Dfastrsc.dataRoot}.
+ * 196 to 204 client that asked for it first, none to one that sent anything else. Each connection's timer is held until
+ * the test runs it, its deadline checked against when the connection was made. Needs {@code -Dfastrsc.dataRoot}.
  */
 class SessionIdTimerLiveTest {
 
-    /** How late past 640 ms the id may come on a builder busy with other test JVMs. */
-    private static final long LATE_MS = 100;
+    /** How long the test waits for what must come before it calls the run hung: no claim on how fast anything is. */
+    private static final long HANG_SECONDS = 60;
 
-    /** How soon after the connect a frame is sent for the server to read it before the timer runs, half its 640 ms. */
-    private static final long FIRST_MS = 320;
+    /** A connection's timer as its gate set it, run when the test chooses. */
+    private record Held(PreLoginGate gate, FutureTask<?> timer, long deadlineNanos, long setNanos) {}
 
     /** One connection's two directions, whatever carries them. */
     private interface Pipe extends AutoCloseable {
@@ -54,76 +58,90 @@ class SessionIdTimerLiveTest {
             Files.write(key, k.readAllBytes());
         }
         int wsPort = HeldPort.forTheJvm();
+        LinkedBlockingQueue<Held> held = new LinkedBlockingQueue<>();
+        PreLoginGate.timers((gate, timer, deadline) -> {
+            FutureTask<?> t = new FutureTask<>(timer, null);
+            held.add(new Held(gate, t, deadline, System.nanoTime()));
+            return t;
+        });
         try (LiveWorld live = LiveWorld.boot(dir, "uranium.conf", Map.of("session_id_sender_timer", "640",
                 "want_feature_websockets", "true", "ws_server_port", Integer.toString(wsPort), "ssl_server_cert_path",
                 cert.toString(), "ssl_server_key_path", key.toString(), "max_connections_per_second", "1000"))) {
             for (int wire = 0; wire < 3; wire++) {
                 String name = new String[] {"TCP", "ws://", "wss://"}[wire];
-                // First, so that no timed connection is the wire's first, whose TLS handshake on wss:// loads and compiles
-                // JSSE on both ends.
-                sentFirst(live.server, wire, name);
                 long t0 = System.nanoTime();
                 try (Pipe p = pipe(live.server, wire)) {
-                    long open = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - t0);
+                    Held h = timerSet(held, t0, name + ": a client that sent nothing");
+                    h.timer().run();
                     byte[] id = p.in().readNBytes(4);
-                    long ms = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - t0);
                     assertEquals(4, id.length, name);
-                    assertOnTime(ms, open, name + ": a client that sent nothing");
                 }
                 t0 = System.nanoTime();
                 try (Pipe p = pipe(live.server, wire)) {
-                    long open = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - t0);
+                    Held h = timerSet(held, t0, name + ": a session request");
                     // A 203 client's session request: opcode 32, its byte a part of the name's hash (RSCConnectionHandler.java:76-93).
                     p.send(new byte[] {2, 12, 32});
+                    until(h.gate()::read, name + ": the session request read");
+                    h.timer().run();
                     byte[] id = p.in().readNBytes(8);
-                    long ms = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - t0);
                     assertEquals(8, id.length, name);
                     assertEquals(0, id[0] | id[1] | id[2] | id[3], name + ": the id as a long");
-                    assertOnTime(ms, open, name + ": a session request");
+                }
+                t0 = System.nanoTime();
+                try (Pipe p = pipe(live.server, wire)) {
+                    Held h = timerSet(held, t0, name + ": another frame first");
+                    sentFirst(p, h, name);
                 }
             }
+        } finally {
+            PreLoginGate.timers(null);
         }
     }
 
     /**
-     * Any other frame first: no id (RSCConnectionHandler.java:67). Opcode 33, a byte before it. First means read before the
-     * timer runs, 640 ms from the accept whatever the handshake (RSCConnectionHandler.java:37-46): a connection whose wire
-     * took longer than {@link #FIRST_MS} to open and take the frame, a cold TLS handshake on a busy builder, tests nothing,
-     * so it is left and another made.
+     * Any other frame first: no id (RSCConnectionHandler.java:67). Opcode 33, a byte before it, read before the timer runs;
+     * once it has run and made the id the connection's, nothing comes.
      */
-    private static void sentFirst(GameServer server, int wire, String name) throws Exception {
-        java.util.List<Long> late = new java.util.ArrayList<>();
-        for (int attempt = 0; attempt < 5; attempt++) {
-            long t0 = System.nanoTime();
-            try (Pipe p = pipe(server, wire)) {
-                p.send(new byte[] {2, 5, 33});
-                long sent = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - t0);
-                if (sent > FIRST_MS) {
-                    late.add(sent);
-                    continue;
-                }
-                CompletableFuture<Integer> got = CompletableFuture.supplyAsync(() -> {
-                    try {
-                        return p.in().read();
-                    } catch (IOException e) {
-                        return -2;
-                    }
-                });
-                Thread.sleep(1500);
-                assertTrue(!got.isDone(), name + ": nothing to a client that sent a frame first, " + sent
-                        + " ms after the connect, got " + got.getNow(null));
-                return;
+    private static void sentFirst(Pipe p, Held h, String name) throws Exception {
+        p.send(new byte[] {2, 5, 33});
+        until(h.gate()::read, name + ": the frame read");
+        h.timer().run();
+        until(() -> h.gate().sessionId() != -1, name + ": the id the connection's");
+        CompletableFuture<Integer> got = CompletableFuture.supplyAsync(() -> {
+            try {
+                return p.in().read();
+            } catch (IOException e) {
+                return -2;
             }
-        }
-        throw new AssertionError(name + ": no frame sent within " + FIRST_MS + " ms of the connect, sent after " + late + " ms");
+        });
+        Thread.sleep(1500);
+        assertTrue(!got.isDone(), name + ": nothing to a client that sent a frame first, got " + got.getNow(null));
     }
 
     /**
-     * The id {@code ms} after the connect, the wire open (its TLS handshake and upgrade done) {@code open} after it: at
-     * 640 ms, or at once on the open where the client's own handshake took longer, since nothing goes out before it.
+     * The timer of the connection made from {@code t0}, set for 640 ms from its accept: an accept after {@code t0} and
+     * before the timer was set.
      */
-    private static void assertOnTime(long ms, long open, String what) {
-        assertTrue(ms >= 635 && ms <= Math.max(640, open) + LATE_MS, what + ", its id after " + ms + " ms, the wire open after " + open + " ms");
+    private static Held timerSet(LinkedBlockingQueue<Held> held, long t0, String what) throws InterruptedException {
+        Held h = held.poll(HANG_SECONDS, TimeUnit.SECONDS);
+        if (h == null) {
+            throw new AssertionError(what + ": no timer set");
+        }
+        long accepted = h.deadlineNanos() - TimeUnit.MILLISECONDS.toNanos(640);
+        assertTrue(accepted >= t0 && accepted <= h.setNanos(), what + ": the timer counts from " + (accepted - t0)
+                + " ns after the connect began, set " + (h.setNanos() - t0) + " ns after it");
+        return h;
+    }
+
+    /** Waits for {@code done}, which comes from the server's threads. */
+    private static void until(BooleanSupplier done, String what) throws InterruptedException {
+        long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(HANG_SECONDS);
+        while (!done.getAsBoolean()) {
+            if (System.nanoTime() > end) {
+                throw new AssertionError(what + ": not within " + HANG_SECONDS + " s");
+            }
+            Thread.sleep(1);
+        }
     }
 
     private static Pipe pipe(GameServer server, int wire) throws Exception {

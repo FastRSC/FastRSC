@@ -70,10 +70,29 @@ class SocialTwoJvmTest {
                 bea.sendLogin(Deployed.PASSWORD, keys);
                 assertEquals(0x40, ann.answer() & 0x40);
                 assertEquals(0x40, bea.answer() & 0x40);
-                // In once the world entry's frames come; then each has its presence on the other world.
+                // In once the world entry's frames come.
                 assertNotNull(ann.await(f -> true, WITHIN));
                 assertNotNull(bea.await(f -> true, WITHIN));
-                Thread.sleep(3_000);
+                // World 1 invites by bea's presence there.
+                Worlds.World first = worlds.worlds().getFirst();
+                fastrsc.server.social.Backbone index = first.host().backbone();
+                long beaHash = fastrsc.server.login.Logins.usernameToHash("bea");
+                long deadline = System.nanoTime() + WITHIN.toNanos();
+                while (first.server().call(() -> index.online(beaHash), 5_000) == null && System.nanoTime() < deadline) {
+                    Thread.sleep(50);
+                }
+                assertNotNull(first.server().call(() -> index.online(beaHash), 5_000), "bea's presence on world 1");
+
+                bea.send(111, (byte) 11, (byte) 0);
+                clan(ann, 0, "Greens", "GRN");
+                assertNotNull(ann.await(text("You have created clan: Greens"), WITHIN));
+                // The clan's record and its bus message are written in one transaction, so ann's line, posted once the
+                // record has it, reaches world 2 after the clan does: bea hearing it means world 2 knows the clan.
+                long recorded = System.nanoTime() + WITHIN.toNanos();
+                while (Pg.one(url, "SELECT count(*) FROM clans WHERE NOT deleted") == 0 && System.nanoTime() < recorded) {
+                    Thread.sleep(50);
+                }
+                assertEquals(1, Pg.one(url, "SELECT count(*) FROM clans WHERE NOT deleted"), "the clan in the record");
 
                 ann.privateMessage("Global$", "hello from one");
                 assertNotNull(ann.await(text("@cya@Global$@ora@[@gre@ann@ora@]: @cya@Hello from one"), WITHIN), "ann's own line");
@@ -81,10 +100,6 @@ class SocialTwoJvmTest {
                 bea.privateMessage("Global$", "hello from two");
                 assertNotNull(ann.await(text("@cya@Global$@ora@[@gre@bea@ora@]: @cya@Hello from two"), WITHIN), "ann hears bea's line");
 
-                bea.send(111, (byte) 11, (byte) 0);
-                clan(ann, 0, "Greens", "GRN");
-                assertNotNull(ann.await(text("You have created clan: Greens"), WITHIN));
-                Thread.sleep(1_500);
                 clan(ann, 2, "bea");
                 assertNotNull(bea.await(f -> f.opcode() == 112 && f.payload()[0] == 2, WITHIN), "bea is invited from the other JVM");
                 assertNotNull(ann.await(text("You have invited bea to your clan"), WITHIN), "the answer comes back");

@@ -13,12 +13,13 @@ plugins {
 val rustToolchain = ":launcher-rs:rustToolchain"
 val target = rootProject.layout.projectDirectory.dir("target")
 
-val cargoTest = tasks.register<Exec>("cargoTest") {
-    description = "the bot runtime's and compiler's tests, by cargo"
+/** The runtime's and the compiler's tests by cargo, ARGS after the two crates: what they read is every one's inputs. */
+fun botLangTest(name: String, what: String, vararg args: String) = tasks.register<Exec>(name) {
+    description = what
     group = "verification"
     dependsOn(rustToolchain)
     workingDir = projectDir
-    commandLine("cargo", "test", "--locked", "-p", "fastrsc-bot-lang", "-p", "fastrsc-bot-lang-compile")
+    commandLine(listOf("cargo", "test", "--locked", "-p", "fastrsc-bot-lang", "-p", "fastrsc-bot-lang-compile") + args)
     inputs.files(
         fileTree("src"), fileTree("tests"), fileTree("benches"), fileTree("compile/src"), fileTree("compile/tests"),
         fileTree("compile/examples"),
@@ -32,8 +33,17 @@ val cargoTest = tasks.register<Exec>("cargoTest") {
     fastrsc.gradle.Cargo.cachedTest(this)
 }
 
+// The long runs, which the crates' manifests leave out of `cargo test` (test = false) and the quick check leaves to the
+// full check (tools/checks/quick.tsv): the runtime against the interpreter's recorded ticks, memory, text against
+// node's vectors, and the fuzz target over its seeds; cargoTest the rest.
+val cargoTest = botLangTest("cargoTest", "the bot runtime's and compiler's tests, by cargo, but the long runs")
+val cargoLongTest = botLangTest(
+    "cargoLongTest", "the bot runtime's and compiler's long runs, by cargo",
+    "--test", "equivalence", "--test", "memory", "--test", "text", "--test", "fuzz_seeds",
+)
+
 tasks.check {
-    dependsOn(cargoTest)
+    dependsOn(cargoTest, cargoLongTest)
 }
 
 // A snapshot has no walk/, and only the public mode builds without it.

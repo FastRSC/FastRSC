@@ -7,6 +7,7 @@ import java.awt.Stroke;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.util.Arrays;
 import javax.imageio.ImageIO;
 import openrsc.gamedata.world.CollisionMap;
 import org.slf4j.Logger;
@@ -43,7 +44,6 @@ public final class WallsRenderer {
     private static final int WALL_ARGB = 0xFF606060; // the client's wallColor,
     // https://gitlab.com/openrsc/openrsc/-/blob/df86308af/Client_Base/src/orsc/graphics/three/World.java#L824
     private static final int BLOCK_ARGB = 0x60000000;
-    private static final int CLEAR_ARGB = 0x00000000;
 
     private static final int WATER_OVERLAY_ID = 11;
 
@@ -63,12 +63,9 @@ public final class WallsRenderer {
         int h = CollisionMap.FLOOR_HEIGHT;
         int imgW = w * s;
         int imgH = h * s;
+        // A new image is clear: every pixel 0.
         BufferedImage img = new BufferedImage(imgW, imgH, BufferedImage.TYPE_INT_ARGB);
-        for (int y = 0; y < imgH; y++) {
-            for (int x = 0; x < imgW; x++) {
-                img.setRGB(x, y, CLEAR_ARGB);
-            }
-        }
+        int[] px = MapPreview.argb(img);
         boolean lines = part != Part.FILL;
         int floorBase = floor * CollisionMap.FLOOR_HEIGHT;
         int wallCount = 0, diagCount = 0, blockCount = 0;
@@ -85,7 +82,7 @@ public final class WallsRenderer {
                 if ((f & CollisionMap.FULL_BLOCK_C) != 0) {
                     int overlay = cm.groundOverlay(x, absZ) & 0xFF;
                     if (overlay - 1 != WATER_OVERLAY_ID) {
-                        fillBlock(img, pixelX, pixelY, s, BLOCK_ARGB);
+                        fillBlock(px, imgW, pixelX, pixelY, s, BLOCK_ARGB);
                         blockCount++;
                     }
                 }
@@ -98,31 +95,31 @@ public final class WallsRenderer {
                 // off-map.
                 // https://gitlab.com/openrsc/openrsc/-/blob/df86308af/server/src/com/openrsc/server/model/world/World.java#L556
                 if ((f & CollisionMap.WALL_NORTH) != 0) {
-                    hline(img, pixelX, pixelY, s, WALL_ARGB);
+                    hline(px, imgW, pixelX, pixelY, s, WALL_ARGB);
                     wallCount++;
                 }
                 if ((f & CollisionMap.WALL_EAST) != 0) {
-                    vline(img, pixelX + s - 1, pixelY, s, WALL_ARGB);
+                    vline(px, imgW, pixelX + s - 1, pixelY, s, WALL_ARGB);
                     wallCount++;
                 }
                 if ((f & CollisionMap.WALL_SOUTH) != 0 && zLocal == h - 1) {
-                    hline(img, pixelX, pixelY + s - 1, s, WALL_ARGB);
+                    hline(px, imgW, pixelX, pixelY + s - 1, s, WALL_ARGB);
                     wallCount++;
                 }
                 if ((f & CollisionMap.WALL_WEST) != 0 && x == w - 1) {
-                    vline(img, pixelX, pixelY, s, WALL_ARGB);
+                    vline(px, imgW, pixelX, pixelY, s, WALL_ARGB);
                     wallCount++;
                 }
 
                 if ((f & CollisionMap.FULL_BLOCK_A) != 0) {
                     for (int i = 0; i < s; i++) {
-                        img.setRGB(pixelX + i, pixelY + i, WALL_ARGB);
+                        px[(pixelY + i) * imgW + pixelX + i] = WALL_ARGB;
                     }
                     diagCount++;
                 }
                 if ((f & CollisionMap.FULL_BLOCK_B) != 0) {
                     for (int i = 0; i < s; i++) {
-                        img.setRGB(pixelX + i, pixelY + s - 1 - i, WALL_ARGB);
+                        px[(pixelY + s - 1 - i) * imgW + pixelX + i] = WALL_ARGB;
                     }
                     diagCount++;
                 }
@@ -223,23 +220,21 @@ public final class WallsRenderer {
         g.setStroke(prev);
     }
 
-    private static void fillBlock(BufferedImage img, int x0, int y0, int size, int argb) {
+    private static void fillBlock(int[] px, int stride, int x0, int y0, int size, int argb) {
         for (int dy = 0; dy < size; dy++) {
-            for (int dx = 0; dx < size; dx++) {
-                img.setRGB(x0 + dx, y0 + dy, argb);
-            }
+            int at = (y0 + dy) * stride + x0;
+            Arrays.fill(px, at, at + size, argb);
         }
     }
 
-    private static void hline(BufferedImage img, int x0, int y, int length, int argb) {
-        for (int dx = 0; dx < length; dx++) {
-            img.setRGB(x0 + dx, y, argb);
-        }
+    private static void hline(int[] px, int stride, int x0, int y, int length, int argb) {
+        int at = y * stride + x0;
+        Arrays.fill(px, at, at + length, argb);
     }
 
-    private static void vline(BufferedImage img, int x, int y0, int length, int argb) {
+    private static void vline(int[] px, int stride, int x, int y0, int length, int argb) {
         for (int dy = 0; dy < length; dy++) {
-            img.setRGB(x, y0 + dy, argb);
+            px[(y0 + dy) * stride + x] = argb;
         }
     }
 

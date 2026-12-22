@@ -12,18 +12,21 @@
 # RECORDINGS_AGE_KEY. The private test inputs come from enc/inputs of the private recordings repository (gh-check
 # inputs), cloned with RECORDINGS_DEPLOY_KEY, the public ones from their own repositories at pinned commits
 # (the inputs table the lab's tree carries, tools/checks/shard.init.gradle).
-# Each key is written to a file of the runner's temp directory, mode 0600, for the one step that needs it, and removed
-# at its end. Only first-party actions run beside the keys, and every script that does is this run's commit's.
+# Each key is written to a file of the runner's temp directory, mode 0600, for the step that needs it, and removed at its
+# end, or, for a shard's setup, which runs in the background beside the steps that restore its dependencies and its
+# JDK, once that setup has ended, before the tree's build. Only first-party actions run beside the keys, and every
+# script that does is this run's commit's.
 #
 # Each shard runs its share of the build's work (tools/checks/shard.init.gradle). Everything it prints goes through age,
 # to the recipient AGE_RECIPIENT, into its artifact with its test reports and any file asked for (a built jar), which
 # only the key's holder reads (gh-check fetch); the public log gets each shard's counts, its Gradle exit status and its
-# peak memory and load. Nothing derived from the branch or the private inputs goes into a cache in the clear, which a
-# fork's pull request can restore: the dependencies restored here are saved by ci.yml from the public tree, or by a check
-# of the lab's main from the lab's tree as public artifacts only (the Gradle and npm packages, cargo's builds of the
-# crates.io packages), and the lab's build cache (compiled classes, bakes, test results) is one entry encrypted to the workflow's own key and signed with a
-# key derived from it (tools/checks/lab-cache), which only a run of the lab's main (`cache: save`, gh-check full --main)
-# writes: every other run reads it. Never `set -x` in a step here.
+# peak memory and load. Nothing derived from the branch or the private inputs goes into a cache or an artifact in the
+# clear, which a fork's pull request can download: the dependencies restored here are saved by ci.yml from the public
+# tree, or by a check of the lab's main from the lab's tree as public artifacts only (the Gradle and npm packages, cargo's
+# builds of the crates.io packages), and the lab's build cache (compiled classes, bakes, test results) is one blob
+# encrypted to the workflow's own key and signed with a key derived from it (tools/checks/lab-cache), which only a run of
+# the lab's main (`cache: save`, gh-check full --main) uploads, and every shard downloads from the newest such run.
+# Never `set -x` in a step here.
 #
 # A run succeeds when its machinery did: Gradle ran on each shard and its results went into the shard's artifact. A
 # failed build or test is in those results, which gh-check fetch reads (and exits 1 on), not in the run's conclusion,
@@ -200,6 +203,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: ${{ fromJSON(inputs.timeout || '75') }}
     environment: replays
+    # actions: read, for the lab cache's artifacts (tools/checks/lab-cache fetch).
+    permissions:
+      contents: read
+      actions: read
     strategy:
       fail-fast: false
       max-parallel: 19
@@ -226,9 +233,13 @@ jobs:
             echo "CHECK_PLAN=$RUNNER_TEMP/results"
           } >> "$GITHUB_ENV"
           mkdir -p "$RUNNER_TEMP/out" "$RUNNER_TEMP/results"
+      # A lab branch's tree comes from the scratch repository: of this checkout, only its scripts (tools/) are needed, and
+      # only theirs are fetched. A snapshot's check builds this checkout itself.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          sparse-checkout: ${{ inputs.source && 'tools' || '' }}
+          filter: ${{ inputs.source && 'blob:none' || '' }}
       # age's release, pinned by its SHA-256 (GitHub's digest of the asset).
       - name: age
         run: |
@@ -237,42 +248,43 @@ jobs:
           echo "cbe24006683f8eb669266162894b9a522a1af52f2665fbc63a4bb032ed26ac10  $RUNNER_TEMP/age.tgz" | sha256sum -c --quiet
           tar -xzf "$RUNNER_TEMP/age.tgz" -C "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/age" >> "$GITHUB_PATH"
-      # The tree: src/<id> holds it whole, or the change since a commit of main (delta/BASE names src/base-<its id>-<day>,
-      # which holds that commit's tree whole; tools/gh/lib.sh's send_delta), laid over it (tools/checks/open-tree, as
-      # every job here that builds the tree opens it). The inputs come beside it.
-      - name: Lab branch and inputs
-        id: tree
+      # In the background, beside the dependencies' and the JDK's steps (tools/checks/shard-setup): the tree (src/<id>
+      # holds it whole, or the change since a commit of main, laid over src/base-<its id>-<day>: tools/checks/open-tree),
+      # the private inputs, and the lab's build cache, the newest a check of the lab's main uploaded (tools/checks/lab-cache:
+      # its signature checked before it is opened). The keys stay until all three have ended (Keys removed, below): only
+      # this checkout's scripts and first-party actions run beside them.
+      - name: Lab branch, inputs and lab cache, started
         env:
           SOURCE: ${{ inputs.source }}
           ARGS: ${{ inputs.args }}
           DEPLOY_KEY: ${{ secrets.RECORDINGS_DEPLOY_KEY }}
           SCRATCH_KEY: ${{ secrets.SCRATCH_DEPLOY_KEY }}
           AGE_KEY: ${{ secrets.RECORDINGS_AGE_KEY }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
         run: |
-          key=$RUNNER_TEMP/deploy-key
-          scratch=$RUNNER_TEMP/scratch-key
-          identity=$RUNNER_TEMP/recordings-key
-          trap 'rm -f "$key" "$scratch" "$identity"' EXIT
-          (umask 077 && printf '%s\n' "$DEPLOY_KEY" > "$key" && printf '%s\n' "$SCRATCH_KEY" > "$scratch" &&
-            printf '%s\n' "$AGE_KEY" > "$identity")
-          (tools/replays/clone-recordings.sh "$key" enc/inputs "$RUNNER_TEMP/inputs" &&
-            tools/replays/open-recordings "$RUNNER_TEMP/inputs" --identity "$identity") &
-          inputs=$!
-          if [ -n "$SOURCE" ]; then
-            tools/checks/open-tree "$SOURCE" "$scratch" "$identity" "$RUNNER_TEMP"
-            printf '%s\n' "$ARGS" | age -d -i "$identity" > "$RUNNER_TEMP/args.json"
-          else
-            # The snapshot: this checkout, and over it what it leaves out.
-            mkdir -p "$TREE"
-            tar -C "$GITHUB_WORKSPACE" --exclude=./.git -cf - . | tar -xf - -C "$TREE"
-            tools/replays/clone-recordings.sh "$scratch" "src/snap-${GITHUB_SHA:0:12}" "$RUNNER_TEMP/snap"
-            tools/replays/open-recordings "$RUNNER_TEMP/snap" --identity "$identity"
-            [ -f "$RUNNER_TEMP/snap/tree/ops/inputs.tsv" ] || { echo "src/snap-${GITHUB_SHA:0:12} holds no left-out files" >&2; exit 1; }
-            cp -a "$RUNNER_TEMP/snap/tree/." "$TREE/"
-            rm -rf "$RUNNER_TEMP/snap"
-            printf '%s\n' "$ARGS" > "$RUNNER_TEMP/args.json"
-          fi
-          wait "$inputs"
+          (umask 077 && printf '%s\n' "$DEPLOY_KEY" > "$RUNNER_TEMP/deploy-key" &&
+            printf '%s\n' "$SCRATCH_KEY" > "$RUNNER_TEMP/scratch-key" && printf '%s\n' "$AGE_KEY" > "$RUNNER_TEMP/recordings-key")
+          unset DEPLOY_KEY SCRATCH_KEY AGE_KEY
+          tools/checks/shard-setup start
+      # Saved by ci.yml from the public tree, or by a check of the lab's main from the lab's (the deps job below), the same
+      # paths each; never saved here. Each save deletes the older entries: the newest is the one.
+      - name: Dependencies (ci.yml's)
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper/dists
+            ~/.gradle/caches/*/generated-gradle-jars
+            ~/.gradle/caches/*/kotlin-dsl
+            ~/.npm/_cacache
+            ~/.local/share/pnpm/store
+          key: checks-deps-newest
+          restore-keys: checks-deps-
+      - name: Lab branch and inputs
+        id: tree
+        run: |
+          tools/checks/shard-setup wait tree inputs
           python3 -I tools/checks/checks.py args "$RUNNER_TEMP/args.json" "$RUNNER_TEMP/gradle-args" "$RUNNER_TEMP/fetch-paths"
           # Rust when a task the arguments name can run cargo: the toolchain of the tree's rust-toolchain.toml.
           if python3 -I tools/checks/checks.py cargo "$TREE" "$RUNNER_TEMP/gradle-args"; then
@@ -284,39 +296,16 @@ jobs:
         with:
           distribution: temurin
           java-version-file: ${{ env.TREE }}/.tool-versions
-      # Saved by ci.yml from the public tree, the same paths each; never saved here.
-      - name: Dependencies (ci.yml's)
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.gradle/caches/modules-2
-            ~/.gradle/wrapper/dists
-            ~/.gradle/caches/*/generated-gradle-jars
-            ~/.gradle/caches/*/kotlin-dsl
-            ~/.npm/_cacache
-            ~/.local/share/pnpm/store
-          key: checks-deps-${{ hashFiles('**/*.gradle.kts', 'gradle/**', '**/gradle.properties', '**/*.versions.toml', 'pnpm-lock.yaml', 'clients/idlersc/**/*.gradle', 'clients/idlersc/gradle/wrapper/gradle-wrapper.properties') }}
-          restore-keys: checks-deps-
-      # The lab's build cache (tools/checks/lab-cache): the newest entry a check of the lab's main saved. Before the first,
-      # ci.yml's of the public tree.
       - name: Lab cache
         id: labcache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ runner.temp }}/labcache
-          key: lab-cache-${{ github.run_id }}
-          restore-keys: lab-cache-
-      - name: Lab cache, opened
-        env:
-          AGE_KEY: ${{ secrets.RECORDINGS_AGE_KEY }}
         run: |
-          identity=$RUNNER_TEMP/recordings-key
-          trap 'rm -f "$identity"' EXIT
-          (umask 077 && printf '%s\n' "$AGE_KEY" > "$identity")
-          tools/checks/lab-cache open "$RUNNER_TEMP/labcache" "$identity" ~/.gradle/caches/build-cache-1
-          rm -rf "$RUNNER_TEMP/labcache"
+          tools/checks/shard-setup wait labcache
+          if [ -s ~/.gradle/caches/build-cache-1.before ]; then echo "found=true" >> "$GITHUB_OUTPUT"; fi
+      - name: Keys removed
+        if: always()
+        run: tools/checks/shard-setup keys
       - name: Build cache (ci.yml's)
-        if: ${{ steps.labcache.outputs.cache-matched-key == '' }}
+        if: ${{ steps.labcache.outputs.found != 'true' }}
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.gradle/caches/build-cache-1
@@ -706,8 +695,9 @@ jobs:
             while read -r k; do gh cache delete "$k" -R "$REPO" || true; done
 
   # The lab's build cache, saved once a check of the lab's main has run (cache: save): the entry it restored, the shards'
-  # new entries and the ones they used, the newest up to tools/checks/lab-cache's bound, encrypted and signed. The older
-  # entries go, so that one entry holds the cache (the repository's 10 GB of Actions caches, docs/checks.md §5).
+  # new entries and the ones they used, the newest up to tools/checks/lab-cache's bound, encrypted and signed, as this
+  # run's artifacts lab-cache.tar.zst.age and lab-cache.sig, unzipped, which the shards download in parts beside their
+  # other setup. The entries of the runs before the last go.
   lab-cache:
     name: Lab cache
     needs: [plan, shard]
@@ -730,11 +720,11 @@ jobs:
           tar -xzf "$RUNNER_TEMP/age.tgz" -C "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/age" >> "$GITHUB_PATH"
       - name: Lab cache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ runner.temp }}/labcache
-          key: lab-cache-${{ github.run_id }}
-          restore-keys: lab-cache-
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          tools/checks/lab-cache fetch "$REPO" "$RUNNER_TEMP/labcache" || echo "lab-cache: the entry did not download: none taken"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: lab-cache-shard-*
@@ -749,20 +739,36 @@ jobs:
           mkdir -p "$RUNNER_TEMP/shards"
           tools/checks/lab-cache merge "$RUNNER_TEMP/labcache" "$identity" "$RUNNER_TEMP/shards" "$RUNNER_TEMP/labcache-new" |
             tee -a "$GITHUB_STEP_SUMMARY"
-          # Saved at the path the shards restore it to: a cache entry is found only at the paths it was saved from.
-          rm -rf "$RUNNER_TEMP/labcache"
-          mv "$RUNNER_TEMP/labcache-new" "$RUNNER_TEMP/labcache"
-      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+          # An artifact uploaded unzipped is named by its file.
+          mv "$RUNNER_TEMP/labcache-new/cache.tar.zst.age" "$RUNNER_TEMP/labcache-new/lab-cache.tar.zst.age"
+          mv "$RUNNER_TEMP/labcache-new/cache.sig" "$RUNNER_TEMP/labcache-new/lab-cache.sig"
+      # The blob first: a shard takes the newest signature's run, whose blob is then there.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          path: ${{ runner.temp }}/labcache
-          key: lab-cache-${{ github.run_id }}
+          path: ${{ runner.temp }}/labcache-new/lab-cache.tar.zst.age
+          archive: false
+          retention-days: 7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: ${{ runner.temp }}/labcache-new/lab-cache.sig
+          archive: false
+          retention-days: 7
+      # The entries of the runs before the last, which a shard may be downloading still; and the Actions cache entries the
+      # lab cache was kept in before.
       - name: The older entries, deleted
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          KEEP: lab-cache-${{ github.run_id }}
         run: |
-          gh api --paginate "repos/$REPO/actions/caches?key=lab-cache-" --jq '.actions_caches[] | .key' | grep -vx "$KEEP" |
+          # The last run's (of this repository's main, as lab-cache fetch takes them) stays beside this one's.
+          last=$(gh api "repos/$REPO/actions/artifacts?name=lab-cache.sig&per_page=30" --jq '[.artifacts[]
+            | select(.workflow_run.head_branch == "main" and .workflow_run.head_repository_id == .workflow_run.repository_id)
+            | .workflow_run.id | select(. != ('"$GITHUB_RUN_ID"'))] | .[0] // 0')
+          for name in lab-cache.sig lab-cache.tar.zst.age; do
+            gh api --paginate "repos/$REPO/actions/artifacts?name=$name&per_page=100" --jq '.artifacts[] | "\(.workflow_run.id) \(.id)"'
+          done | awk -v me="$GITHUB_RUN_ID" -v last="$last" '$1 != me && $1 != last { print $2 }' |
+            while read -r id; do gh api -X DELETE "repos/$REPO/actions/artifacts/$id" || true; done
+          gh api --paginate "repos/$REPO/actions/caches?key=lab-cache-" --jq '.actions_caches[] | .key' |
             while read -r k; do gh cache delete "$k" -R "$REPO" || true; done
 
   installer-kit:

@@ -313,41 +313,55 @@ public final class PlayerLayerAtlasBaker {
         int drawX = ORIGIN_X + xOffset;
         int drawY = ORIGIN_Y + yOffset;
 
-        Arrays.fill(surface.pixelData, 0);
+        // Both probes on a cleared surface: only the rectangle the sprite draws in is cleared and read, since every
+        // pixel outside it is empty in both.
+        DrawnRect rect = new DrawnRect(SURF, SURF);
+        rect.add(sprite, drawX, drawY, spriteWidth, height, flip);
+        if (rect.isEmpty()) {
+            return null;
+        }
+        int[] px = surface.pixelData;
+        int rw = rect.x1 - rect.x0;
+        int rh = rect.y1 - rect.y0;
+        rect.fill(px, 0);
         surface.drawSpriteClipping(sprite, drawX, drawY, spriteWidth, height, A_CHAR, A_SKIN, A_BLUE, flip, 0, 1);
-        int[] probeA = surface.pixelData.clone();
-        Arrays.fill(surface.pixelData, 0);
+        int[] probeA = new int[rw * rh];
+        for (int y = 0; y < rh; y++) {
+            System.arraycopy(px, (rect.y0 + y) * SURF + rect.x0, probeA, y * rw, rw);
+        }
+        rect.fill(px, 0);
         surface.drawSpriteClipping(sprite, drawX, drawY, spriteWidth, height, B_CHAR, B_SKIN, B_BLUE, flip, 0, 1);
-        int[] probeB = surface.pixelData;
 
         int cc = anim.getCharColour();
         boolean equipmentFixed = cc < 1 || cc > 3;
         int charFixed = anim.getCharColour();
         int minX = SURF, minY = SURF, maxX = -1, maxY = -1;
-        int[] tag = new int[SURF * SURF];
-        for (int i = 0; i < SURF * SURF; i++) {
-            int a = probeA[i];
-            int b = probeB[i];
-            if (a == 0 && b == 0) {
-                continue;
-            }
-            int px = classify(a, b, equipmentFixed, charFixed, blue);
-            if (px == 0) {
-                continue;
-            }
-            tag[i] = px;
-            int x = i % SURF, y = i / SURF;
-            if (x < minX) {
-                minX = x;
-            }
-            if (x > maxX) {
-                maxX = x;
-            }
-            if (y < minY) {
-                minY = y;
-            }
-            if (y > maxY) {
-                maxY = y;
+        int[] tag = new int[rw * rh];
+        for (int y = rect.y0; y < rect.y1; y++) {
+            for (int x = rect.x0; x < rect.x1; x++) {
+                int i = (y - rect.y0) * rw + (x - rect.x0);
+                int a = probeA[i];
+                int b = px[y * SURF + x];
+                if (a == 0 && b == 0) {
+                    continue;
+                }
+                int p = classify(a, b, equipmentFixed, charFixed, blue);
+                if (p == 0) {
+                    continue;
+                }
+                tag[i] = p;
+                if (x < minX) {
+                    minX = x;
+                }
+                if (x > maxX) {
+                    maxX = x;
+                }
+                if (y < minY) {
+                    minY = y;
+                }
+                if (y > maxY) {
+                    maxY = y;
+                }
             }
         }
         if (maxX < 0) {
@@ -356,9 +370,7 @@ public final class PlayerLayerAtlasBaker {
         int w = maxX - minX + 1, h = maxY - minY + 1;
         int[] argb = new int[w * h];
         for (int y = 0; y < h; y++) {
-            for (int x = 0; x < w; x++) {
-                argb[y * w + x] = tag[(minY + y) * SURF + (minX + x)];
-            }
+            System.arraycopy(tag, (minY - rect.y0 + y) * rw + (minX - rect.x0), argb, y * w, w);
         }
         return new Tagged(argb, w, h, minX, minY);
     }

@@ -93,6 +93,9 @@ public final class NpcSpriteAtlasBaker {
     /** How many times smaller the low atlas is on each side; frames sit on blocks of this many pixels. */
     private static final int LOW_FACTOR = 4;
 
+    /** The side of the surface {@link #compose} draws on. */
+    private static final int SURFACE = 512;
+
     private static final int ORIGIN_X = 160;
     private static final int ORIGIN_Y = 32;
     /** Atlas pixels per engine unit of a def's sprite size; full size would exceed GPU texture limits. */
@@ -274,7 +277,7 @@ public final class NpcSpriteAtlasBaker {
      * @throws IllegalStateException when the cache has no custom sprite archive
      */
     static HeadlessSurface surface(EntityHandler defs) {
-        HeadlessSurface surface = new HeadlessSurface(defs.config, 512, 512, 4501);
+        HeadlessSurface surface = new HeadlessSurface(defs.config, SURFACE, SURFACE, 4501);
         if (!surface.fillSpriteTree()) {
             throw new IllegalStateException("Custom_Sprites.osar missing — npc frames unavailable");
         }
@@ -305,90 +308,90 @@ public final class NpcSpriteAtlasBaker {
         int height = Math.max(1, (int) Math.round(def.getCamera2() * SCALE));
         int variantBase = set * 3 + walk;
 
-        int[] passA = null;
-        Arrays.fill(surface.pixelData, 0x000000);
-        boolean drewAny = false;
-        for (int pass = 0; pass < 2; pass++) {
-            if (pass == 1) {
-                passA = surface.pixelData.clone();
-                Arrays.fill(surface.pixelData, 0xFFFFFF);
+        // The layers, as both passes draw them.
+        List<Layer> layers = new ArrayList<>();
+        DrawnRect rect = new DrawnRect(SURFACE, SURFACE);
+        for (int i = 0; i < 12; i++) {
+            int layer = LAYER_ORDER[layerRow][i];
+            int animId = def.getSprite(layer);
+            if (animId < 0) {
+                continue;
             }
-            drewAny = false;
-            for (int i = 0; i < 12; i++) {
-                int layer = LAYER_ORDER[layerRow][i];
-                int animId = def.getSprite(layer);
-                if (animId < 0) {
-                    continue;
-                }
-                AnimationDef anim = defs.getAnimationDef(animId);
-                if (anim == null) {
-                    continue;
-                }
-                if (set == 5 && !anim.hasA()) {
-                    continue;
-                }
-                int variant = variantBase;
-                if (flip && set >= 1 && set <= 3 && anim.hasF()) {
-                    variant += 15;
-                }
-                Sprite sprite = surface.spriteSelectCustom(anim, variant);
-                Sprite base = surface.spriteSelectCustom(anim, 0);
-                if (sprite == null || base == null) {
-                    continue;
-                }
-                int s1 = sprite.getSomething1();
-                int s2 = sprite.getSomething2();
-                int s3 = base.getSomething1();
-                if (s1 == 0 || s2 == 0 || s3 == 0) {
-                    continue;
-                }
-                int spriteWidth = (s1 * width1) / s3;
-                int xOffset = -(spriteWidth - width1) / 2;
-                int colorVariant = anim.getCharColour();
-                int baseColor = 0;
-                if (colorVariant == 1) {
-                    baseColor = def.getSkinColour();
-                    colorVariant = def.getHairColour();
-                } else if (animId >= 230) {
-                    baseColor = def.getSkinColour();
-                } else if (colorVariant == 2) {
-                    colorVariant = def.getTopColour();
-                    baseColor = def.getSkinColour();
-                } else if (colorVariant == 3) {
-                    baseColor = def.getSkinColour();
-                    colorVariant = def.getBottomColour();
-                }
-                surface.drawSpriteClipping(
-                        sprite,
-                        ORIGIN_X + xOffset,
-                        ORIGIN_Y,
-                        spriteWidth,
-                        height,
-                        colorVariant,
-                        baseColor,
-                        0,
-                        flip,
-                        0,
-                        1);
-                drewAny = true;
+            AnimationDef anim = defs.getAnimationDef(animId);
+            if (anim == null) {
+                continue;
             }
+            if (set == 5 && !anim.hasA()) {
+                continue;
+            }
+            int variant = variantBase;
+            if (flip && set >= 1 && set <= 3 && anim.hasF()) {
+                variant += 15;
+            }
+            Sprite sprite = surface.spriteSelectCustom(anim, variant);
+            Sprite base = surface.spriteSelectCustom(anim, 0);
+            if (sprite == null || base == null) {
+                continue;
+            }
+            int s1 = sprite.getSomething1();
+            int s2 = sprite.getSomething2();
+            int s3 = base.getSomething1();
+            if (s1 == 0 || s2 == 0 || s3 == 0) {
+                continue;
+            }
+            int spriteWidth = (s1 * width1) / s3;
+            int xOffset = -(spriteWidth - width1) / 2;
+            int colorVariant = anim.getCharColour();
+            int baseColor = 0;
+            if (colorVariant == 1) {
+                baseColor = def.getSkinColour();
+                colorVariant = def.getHairColour();
+            } else if (animId >= 230) {
+                baseColor = def.getSkinColour();
+            } else if (colorVariant == 2) {
+                colorVariant = def.getTopColour();
+                baseColor = def.getSkinColour();
+            } else if (colorVariant == 3) {
+                baseColor = def.getSkinColour();
+                colorVariant = def.getBottomColour();
+            }
+            layers.add(new Layer(sprite, ORIGIN_X + xOffset, spriteWidth, colorVariant, baseColor));
+            rect.add(sprite, ORIGIN_X + xOffset, ORIGIN_Y, spriteWidth, height, flip);
         }
-        if (!drewAny || passA == null) {
+        if (layers.isEmpty() || rect.isEmpty()) {
             return null;
         }
 
+        // Each pass on a cleared surface, black then white: only the rectangle the layers draw in is cleared and read,
+        // since every pixel outside it is the background in both and recovers to nothing.
+        int[] px = surface.pixelData;
+        int rw = rect.x1 - rect.x0;
+        int rh = rect.y1 - rect.y0;
+        int[] passA = new int[rw * rh];
+        for (int pass = 0; pass < 2; pass++) {
+            rect.fill(px, pass == 0 ? 0x000000 : 0xFFFFFF);
+            for (Layer l : layers) {
+                surface.drawSpriteClipping(
+                        l.sprite(), l.x(), ORIGIN_Y, l.width(), height, l.colorVariant(), l.baseColor(), 0, flip, 0, 1);
+            }
+            if (pass == 0) {
+                for (int y = 0; y < rh; y++) {
+                    System.arraycopy(px, (rect.y0 + y) * SURFACE + rect.x0, passA, y * rw, rw);
+                }
+            }
+        }
+
         // The same two-background alpha recovery as ItemSpriteAtlasBaker.compose.
-        int[] passB = surface.pixelData;
-        int[] argb = new int[512 * 512];
-        int minX = 512;
-        int minY = 512;
+        int[] argb = new int[rw * rh];
+        int minX = SURFACE;
+        int minY = SURFACE;
         int maxX = -1;
         int maxY = -1;
-        for (int y = 0; y < 512; y++) {
-            for (int x = 0; x < 512; x++) {
-                int i = y * 512 + x;
+        for (int y = rect.y0; y < rect.y1; y++) {
+            for (int x = rect.x0; x < rect.x1; x++) {
+                int i = (y - rect.y0) * rw + (x - rect.x0);
                 int b = passA[i];
-                int w2 = passB[i];
+                int w2 = px[y * SURFACE + x];
                 int dr = ((w2 >> 16) & 255) - ((b >> 16) & 255);
                 int dg = ((w2 >> 8) & 255) - ((b >> 8) & 255);
                 int db = (w2 & 255) - (b & 255);
@@ -422,7 +425,7 @@ public final class NpcSpriteAtlasBaker {
         BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
         for (int y = 0; y < h; y++) {
             for (int x = 0; x < w; x++) {
-                int p = argb[(minY + y) * 512 + (minX + x)];
+                int p = argb[(minY - rect.y0 + y) * rw + (minX - rect.x0 + x)];
                 if (p != 0) {
                     img.setRGB(x, y, p);
                 }
@@ -430,6 +433,9 @@ public final class NpcSpriteAtlasBaker {
         }
         return new Composed(img, ORIGIN_X + width1 / 2 - minX, ORIGIN_Y + height - minY);
     }
+
+    /** A layer {@link #compose} draws: its sprite at {@code x}, {@code width} wide, in its colours. */
+    private record Layer(Sprite sprite, int x, int width, int colorVariant, int baseColor) {}
 
     private NpcSpriteAtlasBaker() {}
 }

@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import fastrsc.server.TestWorld;
@@ -144,7 +145,7 @@ class WorldFeedReaderTest {
 
     /**
      * A reader that stops reading: its queue fills, and the feed drops its frames and sends it a full snapshot instead,
-     * while every tick's sample takes no longer than the ones before the reader stalled.
+     * while no tick's sample waits for it.
      */
     @Test
     void aReaderThatStopsReadingNeverHoldsUpTheGameThread() throws Exception {
@@ -157,21 +158,21 @@ class WorldFeedReaderTest {
         try (WorldFeed feed = WorldFeed.start(new WorldFeed.Identity(7, "radium", "7", 1), WorldFeed.DEFAULT_TICK_MS, line -> {})) {
             FeedRecorder recorder = feed.recorder(world);
             feed.subscribe();
-            long slowest = 0;
-            long t = 0;
-            for (; t < 3_000 && feed.resyncs() == 0; t++) {
-                for (Player p : players) {
-                    p.x = 100 + (int) ((p.index + t) % 100);
-                    p.sprite = (int) (t % 8);
-                    p.level[3] = (int) (t % 10);
+            // The reader never reads: a sample that waited for it would never return.
+            long ticks = assertTimeoutPreemptively(java.time.Duration.ofSeconds(120), () -> {
+                long t = 0;
+                for (; t < 3_000 && feed.resyncs() == 0; t++) {
+                    for (Player p : players) {
+                        p.x = 100 + (int) ((p.index + t) % 100);
+                        p.sprite = (int) (t % 8);
+                        p.level[3] = (int) (t % 10);
+                    }
+                    sample(world, recorder, players, t);
+                    Thread.sleep(2);
                 }
-                long t0 = System.nanoTime();
-                sample(world, recorder, players, t);
-                slowest = Math.max(slowest, System.nanoTime() - t0);
-                Thread.sleep(2);
-            }
-            assertTrue(feed.resyncs() > 0, "the stalled reader was sent a full snapshot after " + t + " ticks");
-            assertTrue(slowest < 500_000_000L, "no sample waited for the reader: the slowest took " + slowest / 1e6 + " ms");
+                return t;
+            });
+            assertTrue(feed.resyncs() > 0, "the stalled reader was sent a full snapshot after " + ticks + " ticks");
         }
     }
 

@@ -497,20 +497,18 @@ public final class WorldRenderer {
         boolean prevInpaint = this.inpaint;
         this.inpaint = false;
         try {
-            render(camX, camZ, yElevationBias, pitch1024, yaw1024, roll1024, zoom);
+            draw(camX, -world.getElevation(camX, camZ) + yElevationBias, camZ, pitch1024, yaw1024, roll1024, zoom);
         } finally {
             this.inpaint = prevInpaint;
         }
-        int w = width;
-        int h = height;
-        BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
-        int[] row = new int[w];
-        for (int y = 0; y < h; y++) {
-            for (int x = 0; x < w; x++) {
-                int p = surface.pixelData[(top + y) * w + x];
-                row[x] = p == SENTINEL ? 0 : 0xFF000000 | p;
-            }
-            img.setRGB(0, y, w, 1, row, 0, w);
+        BufferedImage img = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+        // The image's own pixels, non-premultiplied ARGB, as setRGB would leave them.
+        int[] out = ((DataBufferInt) img.getRaster().getDataBuffer()).getData();
+        int[] px = surface.pixelData;
+        int offset = top * width;
+        for (int i = 0; i < out.length; i++) {
+            int p = px[offset + i];
+            out[i] = p == SENTINEL ? 0 : 0xFF000000 | p;
         }
         return img;
     }

@@ -215,13 +215,15 @@ drop() {
   fi
 }
 
-# drop_run <run>: once the run has ended, the src/ and sel/ branches of its tag, the last word of its name, deleted:
-# nothing reads them again (gh-replays rerun sends the commit anew).
+# drop_run <run> [<name>]: once the run has ended, the src/ and sel/ branches of its tag, the last word of its name,
+# deleted: nothing reads them again (gh-replays rerun sends the commit anew). With its name, the run has ended.
 drop_run() {
-  local said status title tag
-  said=$(gh run view "$1" -R "$REPO" --json status,displayTitle --jq '"\(.status) \(.displayTitle)"') || return 0
-  read -r status title <<< "$said"
-  [ "$status" = completed ] || return 0
+  local said status title=${2:-} tag
+  if [ -z "$title" ]; then
+    said=$(gh run view "$1" -R "$REPO" --json status,displayTitle --jq '"\(.status) \(.displayTitle)"') || return 0
+    read -r status title <<< "$said"
+    [ "$status" = completed ] || return 0
+  fi
   tag=${title##* }
   [[ $tag =~ ^[0-9a-f]{8}$ ]] || return 0
   # shellcheck disable=SC2046

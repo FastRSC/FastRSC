@@ -6,9 +6,12 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.zaxxer.hikari.HikariDataSource;
+import com.zaxxer.hikari.metrics.IMetricsTracker;
 import fastrsc.embeddedpg.HeldPort;
 import java.sql.Connection;
 import java.time.Duration;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -24,12 +27,20 @@ class PoolTimeoutTest {
         return Database.Config.of(url, "postgres", null, "pool timeout").withPool(1).withTimeouts(WAIT, Duration.ofSeconds(10));
     }
 
-    /** The failure of a call while the pool's only connection is held, and how long it took, ms. */
-    private static Database.DatabaseException busy(Database db, long[] tookMs) throws Exception {
+    /** The failure of a call while the pool's only connection is held, and how many times it waited for one. */
+    private static Database.DatabaseException busy(Database db, int[] waits) throws Exception {
+        AtomicInteger timedOut = new AtomicInteger();
+        var pool = Database.class.getDeclaredField("pool");
+        pool.setAccessible(true);
+        ((HikariDataSource) pool.get(db)).setMetricsTrackerFactory((name, stats) -> new IMetricsTracker() {
+            @Override
+            public void recordConnectionTimeout() {
+                timedOut.incrementAndGet();
+            }
+        });
         try (Connection _ = db.connection()) {
-            long t0 = System.nanoTime();
             Database.DatabaseException e = assertThrows(Database.DatabaseException.class, () -> db.tx(c -> 1));
-            tookMs[0] = (System.nanoTime() - t0) / 1_000_000;
+            waits[0] = timedOut.get();
             return e;
         }
     }
@@ -38,8 +49,8 @@ class PoolTimeoutTest {
     void a_pool_wait_once_timeout_is_thrown_after_one_wait_and_is_not_a_lost_connection() throws Exception {
         String url = Pg.fresh();
         try (Database db = Database.open(oneConnection(url).withPoolWaitOnce())) {
-            long[] took = {0};
-            Database.DatabaseException e = busy(db, took);
+            int[] waits = {0};
+            Database.DatabaseException e = busy(db, waits);
 
             Database.PoolTimeout timeout = assertInstanceOf(Database.PoolTimeout.class, e.sql());
             assertEquals(1, timeout.inUse());
@@ -47,7 +58,7 @@ class PoolTimeoutTest {
             assertEquals(WAIT, timeout.waited());
             assertTrue(Database.poolTimeout(e));
             assertFalse(Database.connectionLost(e), "the server answers");
-            assertTrue(took[0] >= WAIT.toMillis() - 20 && took[0] < 2 * WAIT.toMillis(), "one wait: " + took[0] + " ms");
+            assertEquals(1, waits[0], "one wait");
             assertEquals(1, (int) db.tx(c -> 1), "the pool serves again once a connection is free");
         }
     }
@@ -56,12 +67,12 @@ class PoolTimeoutTest {
     void a_pool_timeout_is_waited_again_by_default() throws Exception {
         String url = Pg.fresh();
         try (Database db = Database.open(oneConnection(url))) {
-            long[] took = {0};
-            Database.DatabaseException e = busy(db, took);
+            int[] waits = {0};
+            Database.DatabaseException e = busy(db, waits);
 
             assertInstanceOf(Database.PoolTimeout.class, e.sql());
             assertFalse(Database.connectionLost(e));
-            assertTrue(took[0] >= 3 * WAIT.toMillis() - 20, "three waits: " + took[0] + " ms");
+            assertEquals(3, waits[0], "three waits");
         }
     }
 

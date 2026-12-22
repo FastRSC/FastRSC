@@ -1,6 +1,7 @@
 package fastrsc.backbone;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -42,7 +43,8 @@ class MigrationTimeoutTest {
 
         assertEquals(1, Pg.one(url, "SELECT count(*) FROM schema_migrations WHERE name = 'T1__sleeps_two_seconds'"));
         assertEquals("migrating T1__sleeps_two_seconds", log.get(0), log.toString());
-        assertTrue(log.get(1).matches("migrated T1__sleeps_two_seconds in [2-9]\\.\\d s"), log.toString());
+        assertTrue(log.get(1).matches("migrated T1__sleeps_two_seconds in \\d+\\.\\d s") && seconds(log.get(1)) >= 2.0,
+                "the script's two seconds, past the socket timeout's one: " + log);
         assertEquals(2, log.size(), log.toString());
     }
 
@@ -55,6 +57,7 @@ class MigrationTimeoutTest {
         p.setProperty("ApplicationName", "holder");
         List<String> log = new CopyOnWriteArrayList<>();
         CountDownLatch waiting = new CountDownLatch(1);
+        long hang = System.nanoTime() + TimeUnit.SECONDS.toNanos(60);
         try (Connection holder = new org.postgresql.Driver().connect(url, p); Statement s = holder.createStatement()) {
             holder.setAutoCommit(false);
             s.execute("SELECT pg_advisory_xact_lock(" + Database.MIGRATION_LOCK + ")");
@@ -66,14 +69,26 @@ class MigrationTimeoutTest {
                         }
                     }).close());
             assertTrue(waiting.await(10, TimeUnit.SECONDS), log.toString());
+            while (Pg.one(url, "SELECT count(*) FROM pg_stat_activity WHERE application_name = 'second' AND wait_event_type = 'Lock'") == 0) {
+                assertTrue(System.nanoTime() < hang, "the boot never waited on the lock: " + log);
+                Thread.sleep(10);
+            }
+            // Its wait timed from before it asked for the lock: held past the socket timeout from here.
             Thread.sleep(2_000);
+            assertFalse(boot.isDone(), "the boot still waits, its socket timeout past");
             holder.commit();
             boot.get(10, TimeUnit.SECONDS);
         }
 
         assertTrue(log.get(0).matches("waiting for the schema migration lock, which holder \\(pid \\d+\\) holds"), log.toString());
-        assertTrue(log.get(1).matches("took the schema migration lock after [2-9]\\.\\d s"), log.toString());
+        assertTrue(log.get(1).matches("took the schema migration lock after \\d+\\.\\d s") && seconds(log.get(1)) >= 2.0, log.toString());
         assertEquals(2, log.size(), log.toString());
+    }
+
+    /** The seconds a log line ends with, {@code "… 2.0 s"}. */
+    private static double seconds(String line) {
+        String[] w = line.split(" ");
+        return Double.parseDouble(w[w.length - 2]);
     }
 
     @Test

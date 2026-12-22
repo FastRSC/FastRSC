@@ -12,6 +12,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -131,38 +132,43 @@ class InboundLogTest {
         assertEquals(n, onDisk + writer.lostPackets(), "each packet written or counted lost");
     }
 
-    /**
-     * What capture costs the game thread at Kimchi's packets (about 12 bytes on the wire each): the ring alone, and with
-     * the disk's writer behind it. Printed for the record; the bounds only catch a gross regression.
-     */
-    @Test
-    void capture_costs_little_a_packet(@TempDir Path dir) throws Exception {
-        byte[] payload = {1, 2, 3, 4, 5, 6, 7, 8, 9};
-        InboundLog ring = new InboundLog(32 << 20, null);
-        InboundLogWriter writer = new InboundLogWriter(dir, 1L << 30, "w", 64, InboundRecords.segment(1, 0, "w", "r"), line -> {});
-        InboundLog both = new InboundLog(32 << 20, writer);
-        for (InboundLog log : List.of(ring, both)) {
-            for (int i = 0; i < 2_000_000; i++) {
-                log.packet(i / 2000, i, i % 2000, 100_000 + i % 2000, 99, 0, payload, payload.length);
-            }
-        }
-        int n = 10_000_000;
-        double[] ns = new double[2];
-        int k = 0;
-        for (InboundLog log : List.of(ring, both)) {
-            long start = System.nanoTime();
-            for (int i = 0; i < n; i++) {
-                log.packet(i / 2000, i, i % 2000, 100_000 + i % 2000, 99, 0, payload, payload.length);
-                if (i % 2000 == 1999) {
-                    log.tickEnd(0);
+    /** Its cost on the machine it runs on, in the soak tier: the quick and main checks' runners share their cores. */
+    @Tag("soak")
+    static final class Bench {
+
+        /**
+         * What capture costs the game thread at Kimchi's packets (about 12 bytes on the wire each): the ring alone, and with
+         * the disk's writer behind it. Printed for the record; the bounds only catch a gross regression.
+         */
+        @Test
+        void capture_costs_little_a_packet(@TempDir Path dir) throws Exception {
+            byte[] payload = {1, 2, 3, 4, 5, 6, 7, 8, 9};
+            InboundLog ring = new InboundLog(32 << 20, null);
+            InboundLogWriter writer = new InboundLogWriter(dir, 1L << 30, "w", 64, InboundRecords.segment(1, 0, "w", "r"), line -> {});
+            InboundLog both = new InboundLog(32 << 20, writer);
+            for (InboundLog log : List.of(ring, both)) {
+                for (int i = 0; i < 2_000_000; i++) {
+                    log.packet(i / 2000, i, i % 2000, 100_000 + i % 2000, 99, 0, payload, payload.length);
                 }
             }
-            ns[k++] = (System.nanoTime() - start) / (double) n;
+            int n = 10_000_000;
+            double[] ns = new double[2];
+            int k = 0;
+            for (InboundLog log : List.of(ring, both)) {
+                long start = System.nanoTime();
+                for (int i = 0; i < n; i++) {
+                    log.packet(i / 2000, i, i % 2000, 100_000 + i % 2000, 99, 0, payload, payload.length);
+                    if (i % 2000 == 1999) {
+                        log.tickEnd(0);
+                    }
+                }
+                ns[k++] = (System.nanoTime() - start) / (double) n;
+            }
+            both.close();
+            long raw = ring.ringBytesWritten();
+            System.out.printf("inbound log capture: %.1f ns a packet to the ring, %.1f with the writer; %.1f B a record; %d written, %d lost%n",
+                    ns[0], ns[1], raw / (double) ring.packets(), writer.written(), writer.lostPackets());
+            assertTrue(ns[0] < 2_000 && ns[1] < 2_000, ns[0] + " and " + ns[1] + " ns");
         }
-        both.close();
-        long raw = ring.ringBytesWritten();
-        System.out.printf("inbound log capture: %.1f ns a packet to the ring, %.1f with the writer; %.1f B a record; %d written, %d lost%n",
-                ns[0], ns[1], raw / (double) ring.packets(), writer.written(), writer.lostPackets());
-        assertTrue(ns[0] < 2_000 && ns[1] < 2_000, ns[0] + " and " + ns[1] + " ns");
     }
 }

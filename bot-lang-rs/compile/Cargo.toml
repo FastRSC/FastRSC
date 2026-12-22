@@ -21,6 +21,11 @@ name = "bot-lang-compile"
 path = "src/bin/bot-lang-compile.rs"
 required-features = ["cli"]
 
+# A long run, as the runtime's (../Cargo.toml): :bot-lang-rs:cargoLongTest runs it by name.
+[[test]]
+name = "fuzz_seeds"
+test = false
+
 [dependencies]
 bot_lang = { package = "fastrsc-bot-lang", path = "..", }
 oxc_allocator = "=0.160.0"

@@ -7,11 +7,12 @@ import fastrsc.server.TestWorld;
 import fastrsc.server.model.GameWorld;
 import fastrsc.server.model.player.Player;
 import java.util.SplittableRandom;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * The word filter's leet spellings: upstream's 24 regular-expression passes (MessageFilter.java:363-394) give what the
- * literal passes give, and a long line costs a pass over it, not 24 compiled patterns per bad word.
+ * literal passes give, and (in the soak tier) a long line costs a pass over it, not 24 compiled patterns per bad word.
  */
 class WordFilterCostTest {
 
@@ -58,27 +59,32 @@ class WordFilterCostTest {
         }
     }
 
-    @Test
-    void a_long_line_against_many_bad_words_costs_a_few_passes_over_it() throws Exception {
-        GameWorld world = TestWorld.of("uranium.conf", java.util.Map.of("server_sided_word_filtering", "true"));
-        WordFilter filter = new WordFilter(TestWorld.dataRoot(), world.config, line -> {}, fastrsc.server.ops.EventSink.NONE);
-        for (int i = 0; i < 200; i++) {
-            filter.add(WordFilter.Kind.BAD, "qx" + Integer.toString(i * 7919, 36) + "zq");
+    /** Its cost on the machine it runs on, in the soak tier: the quick and main checks' runners share their cores. */
+    @Tag("soak")
+    static final class Bench {
+
+        @Test
+        void a_long_line_against_many_bad_words_costs_a_few_passes_over_it() throws Exception {
+            GameWorld world = TestWorld.of("uranium.conf", java.util.Map.of("server_sided_word_filtering", "true"));
+            WordFilter filter = new WordFilter(TestWorld.dataRoot(), world.config, line -> {}, fastrsc.server.ops.EventSink.NONE);
+            for (int i = 0; i < 200; i++) {
+                filter.add(WordFilter.Kind.BAD, "qx" + Integer.toString(i * 7919, 36) + "zq");
+            }
+            Player p = TestWorld.player(world, "talker", 1, 120, 648);
+            StringBuilder b = new StringBuilder();
+            while (b.length() < 2_000) {
+                b.append("H3ll0 th3r3 ph()nes 1337 vv0rld! ");
+            }
+            String line = b.substring(0, 2_000);
+            assertEquals(upstream(line), WordFilter.de1337(line));
+            long t0 = System.nanoTime();
+            for (int i = 0; i < 2_000; i++) {
+                filter.filter(p, line, "chat");
+            }
+            long ms = (System.nanoTime() - t0) / 1_000_000;
+            System.out.println("2,000 lines of 2,000 characters against 200 bad words: " + ms + " ms");
+            // Upstream's spelling of the line once per bad word is 24 compiled patterns over 2,000 characters, 200 times a line.
+            assertTrue(ms < 20_000, ms + " ms");
         }
-        Player p = TestWorld.player(world, "talker", 1, 120, 648);
-        StringBuilder b = new StringBuilder();
-        while (b.length() < 2_000) {
-            b.append("H3ll0 th3r3 ph()nes 1337 vv0rld! ");
-        }
-        String line = b.substring(0, 2_000);
-        assertEquals(upstream(line), WordFilter.de1337(line));
-        long t0 = System.nanoTime();
-        for (int i = 0; i < 2_000; i++) {
-            filter.filter(p, line, "chat");
-        }
-        long ms = (System.nanoTime() - t0) / 1_000_000;
-        System.out.println("2,000 lines of 2,000 characters against 200 bad words: " + ms + " ms");
-        // Upstream's spelling of the line once per bad word is 24 compiled patterns over 2,000 characters, 200 times a line.
-        assertTrue(ms < 20_000, ms + " ms");
     }
 }

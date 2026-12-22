@@ -1,0 +1,103 @@
+#!/bin/bash
+# shard-setup: what a shard of checks.yml sets up before its Gradle, in three parts that run in the background, beside
+# each other and beside the steps that restore the dependencies and set up the JDK:
+#   tree      the lab branch's tree at TREE (tools/checks/open-tree, SOURCE) and its arguments (ARGS), decrypted; with no
+#             SOURCE, the snapshot's: this checkout, and over it the files it leaves out (src/snap-<GITHUB_SHA's first 12
+#             digits>), its arguments plain
+#   inputs    the private test inputs, enc/inputs of the recordings repository, decrypted at RUNNER_TEMP/inputs
+#   labcache  the lab's build cache (tools/checks/lab-cache fetch, then open) into ~/.gradle/caches/build-cache-1
+#
+#   shard-setup start
+#       Starts the three. The keys are RUNNER_TEMP's deploy-key, scratch-key and recordings-key, which the step wrote and
+#       the last wait removes. Each part's output goes to RUNNER_TEMP/setup/<part>.log, its exit status to <part>.rc.
+#   shard-setup wait PART...
+#       Back once each part has ended (at most 10 minutes), its output printed; fails when one failed.
+#   shard-setup keys
+#       Removes the keys, once every part started has ended (or 10 minutes on).
+#
+# Only this checkout's scripts run beside the keys, and the first-party actions of the steps between: no file of the
+# tree runs before the keys are gone.
+set -euo pipefail
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+setup=$RUNNER_TEMP/setup
+key=$RUNNER_TEMP/deploy-key
+scratch=$RUNNER_TEMP/scratch-key
+identity=$RUNNER_TEMP/recordings-key
+PARTS=(tree inputs labcache)
+
+part_tree() {
+  if [ -n "${SOURCE:-}" ]; then
+    "$here/open-tree" "$SOURCE" "$scratch" "$identity" "$RUNNER_TEMP"
+    printf '%s\n' "$ARGS" | age -d -i "$identity" > "$RUNNER_TEMP/args.json"
+  else
+    mkdir -p "$TREE"
+    tar -C "$GITHUB_WORKSPACE" --exclude=./.git -cf - . | tar -xf - -C "$TREE"
+    "$here/../replays/clone-recordings.sh" "$scratch" "src/snap-${GITHUB_SHA:0:12}" "$RUNNER_TEMP/snap"
+    "$here/../replays/open-recordings" "$RUNNER_TEMP/snap" --identity "$identity"
+    [ -f "$RUNNER_TEMP/snap/tree/ops/inputs.tsv" ] || { echo "src/snap-${GITHUB_SHA:0:12} holds no left-out files" >&2; exit 1; }
+    cp -a "$RUNNER_TEMP/snap/tree/." "$TREE/"
+    rm -rf "$RUNNER_TEMP/snap"
+    printf '%s\n' "$ARGS" > "$RUNNER_TEMP/args.json"
+  fi
+}
+
+part_inputs() {
+  "$here/../replays/clone-recordings.sh" "$key" enc/inputs "$RUNNER_TEMP/inputs"
+  "$here/../replays/open-recordings" "$RUNNER_TEMP/inputs" --identity "$identity"
+}
+
+# A lab cache that does not download is none: the build runs from the public build cache, only slower.
+part_labcache() {
+  "$here/lab-cache" fetch "$REPO" "$RUNNER_TEMP/labcache" || echo "lab-cache: the entry did not download: none taken"
+  "$here/lab-cache" open "$RUNNER_TEMP/labcache" "$identity" ~/.gradle/caches/build-cache-1
+  rm -rf "$RUNNER_TEMP/labcache"
+}
+
+# part <name>: the part, its output into its log, then its exit status.
+part() {
+  local rc=0
+  ( set -euo pipefail; "part_$1" ) > "$setup/$1.log" 2>&1 < /dev/null || rc=$?
+  echo "$rc" > "$setup/$1.rc.new"
+  mv "$setup/$1.rc.new" "$setup/$1.rc"
+}
+
+# ended <name>: back once the part has ended, or 10 minutes on.
+ended() {
+  local i
+  for ((i = 0; i < 3000; i++)); do
+    [ -f "$setup/$1.rc" ] && return 0
+    sleep 0.2
+  done
+  return 1
+}
+
+cmd=${1:-}
+[ $# -gt 0 ] && shift
+case $cmd in
+  start)
+    mkdir -p "$setup"
+    for p in "${PARTS[@]}"; do
+      # Not on the step's output: the step ends while they run on.
+      part "$p" > /dev/null 2>&1 < /dev/null &
+    done
+    ;;
+  wait)
+    failed=0
+    for p in "$@"; do
+      if ! ended "$p"; then
+        echo "shard-setup: $p did not end in 10 minutes" >&2
+        failed=1
+        continue
+      fi
+      cat "$setup/$p.log"
+      rc=$(cat "$setup/$p.rc")
+      [ "$rc" = 0 ] || { echo "shard-setup: $p failed (exit $rc)" >&2; failed=1; }
+    done
+    exit "$failed"
+    ;;
+  keys)
+    for p in "${PARTS[@]}"; do [ ! -f "$setup/$p.log" ] || ended "$p" || true; done
+    rm -f "$key" "$scratch" "$identity"
+    ;;
+  *) sed -n '2,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//' >&2; exit 2 ;;
+esac

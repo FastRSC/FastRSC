@@ -538,6 +538,27 @@ final class SteppedWorld implements AutoCloseable {
         return server.call(work, TIMEOUT_MS);
     }
 
+    /** The world's tick read between ticks: the next to run. */
+    long tick() throws Exception {
+        return call(() -> server.world().tick());
+    }
+
+    /** Steps until {@code holds}, read on the game thread between ticks, at most {@code most} times; the {@link #tick} then. */
+    long stepUntil(java.util.concurrent.Callable<Boolean> holds, int most, String what) throws Exception {
+        for (int i = 0; i < most; i++) {
+            step();
+            if (call(holds)) {
+                return tick();
+            }
+        }
+        throw new AssertionError("not within " + most + " ticks: " + what);
+    }
+
+    /** Everything the world has sent socket client {@code name}, each tick's bytes in by its end, each byte a character. */
+    String text(String name) {
+        return new String(((SocketClient) client(name)).all(), StandardCharsets.ISO_8859_1);
+    }
+
     private record After(int[] order, Map<Integer, String> slots, byte[] inbound) {}
 
     /** What the link wrote that is not yet a whole frame. */

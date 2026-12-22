@@ -271,18 +271,25 @@ class StaffRowsTest {
                 + " AND reporter_y = 6 AND reported_x = 0 AND reported_y IS NULL AND suggests_or_mutes AND tried_apply_action"));
     }
 
-    /** The writer drains once a second: rows added within a second go in one batch, without a flush. */
+    /**
+     * The writer drains once a second: rows added within a second go in one batch, without a flush. Its second is counted
+     * on a clock the test moves on.
+     */
     @Test
     void the_writer_drains_once_a_second() throws Exception {
         List<Integer> batches = new java.util.concurrent.CopyOnWriteArrayList<>();
+        java.util.concurrent.atomic.AtomicLong clock = new java.util.concurrent.atomic.AtomicLong();
         try (GameLogWriter w = new GameLogWriter(rows -> batches.add(rows.size()), java.util.EnumSet.allOf(GameLogRow.Table.class),
-                line -> {})) {
+                line -> {}, clock::get)) {
             w.add(GameLogRow.of(GameLogRow.Table.GENERIC_LOGS, 1, 0, 0, "first"));
+            clock.set(999_999_999L);
             Thread.sleep(200);
             assertEquals(List.of(), batches, "nothing is written before the second is out");
             w.add(GameLogRow.of(GameLogRow.Table.GENERIC_LOGS, 1, 0, 0, "second"));
-            long until = System.nanoTime() + 5_000_000_000L;
+            // The second out, and a second more each pass, however late the writer counted from.
+            long until = System.nanoTime() + 60_000_000_000L;
             while (batches.isEmpty() && System.nanoTime() < until) {
+                clock.addAndGet(1_000_000_000L);
                 Thread.sleep(20);
             }
             assertEquals(List.of(2), batches);

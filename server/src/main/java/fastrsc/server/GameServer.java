@@ -3651,6 +3651,11 @@ public final class GameServer implements AutoCloseable {
         return preLogin.sessionsHeld();
     }
 
+    /** How many of the items waiting for the game thread are {@code which}, for a test that holds it; any thread. */
+    long waiting(java.util.function.Predicate<Object> which) {
+        return inbox.count(which);
+    }
+
     /** The world, for a test on the game thread ({@link #call}). */
     GameWorld world() {
         return world;
