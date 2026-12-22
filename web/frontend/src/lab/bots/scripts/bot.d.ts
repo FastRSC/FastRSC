@@ -1307,7 +1307,11 @@ interface Bot {
     sell(item: ItemDef): Action;
     /** @cost 882 CPU */
     closeShop(): Action;
-    /** @cost 882 CPU */
+    /**
+     * Logs out. The script stands logged out, its variables kept; Run logs
+     * the bot in again and the script runs on.
+     * @cost 882 CPU
+     */
     logout(): Action;
     /**
      * Uses the item with another, or on what lies, stands or walks there,

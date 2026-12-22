@@ -3247,6 +3247,11 @@ public final class GameServer implements AutoCloseable {
         }, 60_000);
     }
 
+    /** The quest points {@code stages}, by quest id, give in this world, as a save stores them ({@link GameWorld#questPoints}). */
+    public int questPoints(Map<Integer, Integer> stages) {
+        return world.questPoints(stages);
+    }
+
     /**
      * The lab's edit of the character {@code username} plays here, {@code edit} a staff edit's JSON object, made at this
      * tick boundary as the world makes a staff edit from the website (LiveEdits), by the world's owner: {@code {"line"}},

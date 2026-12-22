@@ -63,7 +63,6 @@ void test("each template says where its bot starts and what it has there, the re
     const woodcutter = {x: 501, y: 456, levels: {8: 30}};
     assert.deepEqual(startOf(of("woodcutter.ts"), "radium"), {
         setup: {...woodcutter, inventory: [{id: 12, amount: 1, w: false}], bank: [bag]},
-        quests: [],
         cache: [],
     });
     assert.deepEqual(startOf(of("woodcutter.ts"), "kimchi"), {
@@ -74,7 +73,6 @@ void test("each template says where its bot starts and what it has there, the re
                 {id: 1480, amount: 1, w: false},
             ],
         },
-        quests: [],
         cache: [],
     });
 });
@@ -124,7 +122,7 @@ void test("a pack's stack is one slot, what does not stack a slot each; a script
     ]);
     const none = compiled("export function onTick(): Action {\n    return idle();\n}\n");
     assert.equal(none.config, undefined);
-    assert.deepEqual(startOf(none.config, "kimchi"), {setup: {x: 120, y: 648}, quests: [], cache: []});
+    assert.deepEqual(startOf(none.config, "kimchi"), {setup: {x: 120, y: 648}, cache: []});
 });
 
 void test("Kimchi's items and skills start a bot on Kimchi; on Radium the run is refused, saying which", () => {
@@ -233,19 +231,20 @@ export function onTick(): Action {
 }
 
 void test('quests: "done" is each of the realm\'s quests done; {all: "done", …} then the stages it names', () => {
-    const quests = (lab: string, realm: Realm = "radium") => startOf(configured(lab).config, realm).quests;
-    const radium = QUESTS.filter((q) => !q.kimchiOnly).map((q): [string, number] => [q.name, -1]);
-    const kimchi = QUESTS.map((q): [string, number] => [q.name, -1]);
-    assert.equal(radium.length, 50);
-    assert.equal(kimchi.length, 52);
+    const quests = (lab: string, realm: Realm = "radium") => startOf(configured(lab).config, realm).setup.quests;
+    const id = (name: string) => QUESTS.find((q) => q.name === name)?.id;
+    const radium = Object.fromEntries(QUESTS.filter((q) => !q.kimchiOnly).map((q) => [q.id, -1]));
+    const kimchi = Object.fromEntries(QUESTS.map((q) => [q.id, -1]));
+    assert.equal(Object.keys(radium).length, 50);
+    assert.equal(Object.keys(kimchi).length, 52);
     assert.deepEqual(quests('{start: {x: 1, y: 2}, quests: "done"}'), radium);
     assert.deepEqual(quests('{start: {x: 1, y: 2}, quests: "done"}', "kimchi"), kimchi);
     const mixed = quests(`{start: {x: 1, y: 2}, quests: {all: "done", "Cook's assistant": 1}}`, "kimchi");
-    assert.deepEqual(
-        mixed,
-        kimchi.map(([name]) => [name, name === "Cook's assistant" ? 1 : -1]),
-    );
-    assert.deepEqual(quests(`{start: {x: 1, y: 2}, quests: {"Cook's assistant": 1}}`), [["Cook's assistant", 1]]);
+    assert.deepEqual(mixed, {...kimchi, [String(id("Cook's assistant"))]: 1});
+    assert.deepEqual(quests(`{start: {x: 1, y: 2}, quests: {"Cook's assistant": 1}}`), {
+        [String(id("Cook's assistant"))]: 1,
+    });
+    assert.equal(quests("{start: {x: 1, y: 2}}"), undefined, "no quests, no stages");
     assert.throws(() => quests('{start: {x: 1, y: 2}, quests: "all"}'), {
         message: 'scriptConfig.lab.quests is "done" or an object.',
     });
@@ -255,9 +254,35 @@ void test('quests: "done" is each of the realm\'s quests done; {all: "done", …
     assert.throws(() => quests('{start: {x: 1, y: 2}, quests: {"Peeling the Onion": 1}}'), {
         message: "scriptConfig.lab.quests: Peeling the Onion is Kimchi's, and this is Radium.",
     });
-    assert.deepEqual(quests('{start: {x: 1, y: 2}, quests: {"Peeling the Onion": 1}}', "kimchi"), [
-        ["Peeling the Onion", 1],
-    ]);
+    const cache = (lab: string, realm: Realm = "radium") =>
+        startOf(configured(lab).config, realm).cache.map((e) => (e.kind === "cache" ? [e.key, e.type, e.value] : []));
+    assert.deepEqual(
+        cache(
+            '{start: {x: 1, y: 2}, quests: {"Shield of Arrav": -2, "Dragon slayer": 2}, cache: {arrav_gang: 1, a: 2}}',
+        ),
+        [
+            ["arrav_gang", "int", "1"],
+            ["read_arrav", "boolean", "true"],
+            ["a", "int", "2"],
+        ],
+        "a done quest's keys, the script's own in their place",
+    );
+    const done = cache('{start: {x: 1, y: 2}, quests: "done"}');
+    assert.deepEqual(
+        done.find(([key]) => key === "owns_ship"),
+        ["owns_ship", "boolean", "true"],
+    );
+    assert.equal(
+        done.some(([key]) => key === "ogre_makeover_voucher"),
+        false,
+        "Kimchi's quest's keys on Kimchi only",
+    );
+    assert.ok(
+        cache('{start: {x: 1, y: 2}, quests: "done"}', "kimchi").some(([key]) => key === "ogre_makeover_voucher"),
+    );
+    assert.deepEqual(quests('{start: {x: 1, y: 2}, quests: {"Peeling the Onion": 1}}', "kimchi"), {
+        [String(id("Peeling the Onion"))]: 1,
+    });
 });
 
 for (const realm of REALMS) {
@@ -281,6 +306,15 @@ export function onTick(): Action {
             new Map(c.quests.map((q) => [q.id, q.stage])),
             new Map(mine.map((q) => [q.id, q.id === id ? stage : -1])),
         );
+        const points = s
+            .quests()
+            .filter((q) => q.quest !== id && mine.some((m) => m.id === q.quest))
+            .reduce((n, q) => n + q.questPoints, 0);
+        assert.ok(points > 100, "the realm's quests give points");
+        assert.equal(c.questPoints, points, "the points of the quests done, as a save stores them");
+        const keys = new Map(c.cache.map((e) => [e.key, e.value]));
+        assert.equal(keys.get("arrav_gang"), "1", "Shield of Arrav done, as a Phoenix");
+        assert.equal(keys.has("owns_ship"), false, "Dragon slayer not done");
         s.close();
     });
 }
@@ -289,7 +323,7 @@ void worldTest(
     "a script reads the experience, quest stages and quest points its scriptConfig starts it with",
     async () => {
         const source = `export const scriptConfig: ScriptConfig = {
-    lab: {start: {x: 122, y: 647}, stats: {Attack: 12}, quests: {"Black knight's fortress": 2}},
+    lab: {start: {x: 122, y: 647}, stats: {Attack: 12}, quests: {"Black knight's fortress": 2, "Cook's assistant": -1}},
 };
 let seen = "";
 export function onTick(): Action {
@@ -301,8 +335,8 @@ export function onTick(): Action {
         for (let i = 0; i < 3; i++) await s.step();
         assert.equal(
             s.bot("Labbot")?.state["script.ts#seen"],
-            "1584 0 2 0 0",
-            "level 12's experience; stage 2, not done",
+            "1584 0 2 -1 1",
+            "level 12's experience; stage 2, not done; Cook's assistant done, its quest point",
         );
         s.close();
     },

@@ -10,9 +10,18 @@
 #   wait    seconds from gh-check quick's start, the sending and GitHub's queue included, after which the run is
 #           cancelled: a queue that never moves still ends
 #   leave   a task the quick check leaves to the full check, one a row
+#   cargo   a cargo task whose builds of the crates.io packages a check of main caches for every check that runs cargo
+#           (tools/checks/cargo-deps), one a row
 budget	300
 shards	16
 share	120
 wait	1800
 leave	:integration-tests:integrationTest
 leave	:web:frontend:worldTest
+cargo	:bot-lang-rs:cargoTest
+cargo	:bot-lang-rs:compilerWasm
+cargo	:bot-lang-rs:engineTest
+cargo	:bot-lang-rs:walkTest
+cargo	:bot-lang-rs:engineWasm
+cargo	:bot-lang-rs:walkerWasm
+cargo	:bot-lang-rs:botCompiler

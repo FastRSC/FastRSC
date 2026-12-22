@@ -7,13 +7,14 @@ import java.util.TreeMap;
 
 /**
  * A character a sandbox's store holds before its world boots, as a save would have left it: its login, group and tile,
- * its levels (the experience each needs, the others a new character's), and what it carries, wields and banks. A host
- * sets up the characters it plays so, through the test capability's store ({@link MemoryStore}).
+ * its levels (the experience each needs, the others a new character's), what it carries, wields and banks, and its quest
+ * stages. A host sets up the characters it plays so, through the test capability's store ({@link MemoryStore}).
  *
  * @param levels by skill index, a level and the experience its curve gives it
+ * @param quests by quest id, a stage: below 0 a quest done
  */
 public record Character(String username, String password, int group, int x, int y, Map<Integer, Integer> levels,
-        List<Item> inventory, List<Item> bank) {
+        List<Item> inventory, List<Item> bank, Map<Integer, Integer> quests) {
 
     /** An item held: its catalog id, its amount, and whether it is worn. */
     public record Item(int id, int amount, boolean wielded) {}
@@ -21,7 +22,8 @@ public record Character(String username, String password, int group, int x, int 
     /**
      * A character as text, one {@code key=value} a line: {@code username}, {@code password}, {@code group}, {@code x},
      * {@code y}; {@code level} as {@code <skill index>:<level>} pairs, {@code inventory} and {@code bank} as
-     * {@code <id>:<amount>} items, an inventory item {@code <id>:<amount>:w} worn, each list comma-separated.
+     * {@code <id>:<amount>} items, an inventory item {@code <id>:<amount>:w} worn, {@code quests} as
+     * {@code <quest id>:<stage>} pairs, each list comma-separated.
      */
     public static Character parse(String text) {
         Map<String, String> v = new TreeMap<>();
@@ -31,13 +33,17 @@ public record Character(String username, String password, int group, int x, int 
                 v.put(line.substring(0, eq).trim(), line.substring(eq + 1).trim());
             }
         }
-        Map<Integer, Integer> levels = new TreeMap<>();
-        for (String[] p : pairs(v.get("level"))) {
-            levels.put(Integer.parseInt(p[0]), Integer.parseInt(p[1]));
-        }
         return new Character(required(v, "username"), required(v, "password"), Integer.parseInt(v.getOrDefault("group", "10")),
-                Integer.parseInt(required(v, "x")), Integer.parseInt(required(v, "y")), levels, items(v.get("inventory")),
-                items(v.get("bank")));
+                Integer.parseInt(required(v, "x")), Integer.parseInt(required(v, "y")), numbers(v.get("level")), items(v.get("inventory")),
+                items(v.get("bank")), numbers(v.get("quests")));
+    }
+
+    private static Map<Integer, Integer> numbers(String list) {
+        Map<Integer, Integer> out = new TreeMap<>();
+        for (String[] p : pairs(list)) {
+            out.put(Integer.parseInt(p[0]), Integer.parseInt(p[1]));
+        }
+        return out;
     }
 
     private static String required(Map<String, String> v, String key) {

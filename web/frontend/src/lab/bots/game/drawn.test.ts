@@ -10,6 +10,7 @@ const report = (over: Partial<Report> = {}): Report => ({
     name: "Labbot",
     life: "running",
     gone: null,
+    refused: null,
     open: true,
     inWorld: true,
     stopped: false,

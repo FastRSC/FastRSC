@@ -46,6 +46,9 @@
         Exits 0 when a task the Gradle arguments (ARGS_FILE, NUL-terminated) name can run cargo: a task of every
         project's (`build`), or one of a project that runs cargo (CARGO_PROJECTS) or builds on one; else 1. The
         workflow installs Rust for such a run only.
+    checks.py cargo-keep TARGET TREE
+        Leaves in the cargo target folder TARGET only the builds of the packages TREE's Cargo.lock takes from crates.io
+        or git, for the checks' cache of cargo's builds (tools/checks/cargo-deps): nothing of the workspace's own.
     checks.py failed DIR
         The arguments that run again what failed in a fetched run, NUL-joined: each failed top-level test class after
         its task's --tests, and each task that failed without a failed test.
@@ -713,6 +716,78 @@ def cargo(tree, gradle_args):
     return False
 
 
+UNIT = re.compile(r'^(.+)-[0-9a-f]{16}$')
+DEP_FILE = re.compile(r'^(lib)?(.+)-([0-9a-f]{16})(\.[a-z]+)$')
+
+
+def cargo_keep(target, tree):
+    """Leaves in the cargo target folder only what cargo built of the packages tree/Cargo.lock takes from a registry or a
+    git repository: in each profile's folder (one with a .fingerprint/), their fingerprints, their build scripts' folders
+    and their libraries in deps/ with each one's dep-info. Every crate of the workspace's own, its tests and binaries,
+    the incremental state and every other file go. Prints what stays."""
+    import shutil
+    with open(os.path.join(tree, 'Cargo.lock'), encoding='utf-8') as f:
+        lock = f.read()
+    third, own = set(), set()
+    for block in lock.split('[[package]]')[1:]:
+        name = re.search(r'^name = "([^"]+)"', block, re.M).group(1)
+        (third if re.search(r'^source = "(registry|git|sparse)\+', block, re.M) else own).add(name)
+    third -= own
+    crates = {n.replace('-', '_') for n in third} - {n.replace('-', '_') for n in own}
+    profiles = {d for d, dirs, _ in os.walk(target) if '.fingerprint' in dirs}
+    above = set()
+    for p in profiles:
+        q = os.path.dirname(p)
+        while q != target:
+            above.add(q)
+            q = os.path.dirname(q)
+
+    def drop(p):
+        if os.path.isdir(p) and not os.path.islink(p):
+            shutil.rmtree(p)
+        else:
+            os.unlink(p)
+
+    def filter_profile(d):
+        for e in os.listdir(d):
+            p = os.path.join(d, e)
+            if e in ('.fingerprint', 'build'):
+                for u in os.listdir(p):
+                    m = UNIT.match(u)
+                    if not m or m.group(1) not in third:
+                        drop(os.path.join(p, u))
+            elif e == 'deps':
+                files = os.listdir(p)
+                libs = set()
+                for f in files:
+                    m = DEP_FILE.match(f)
+                    if m and m.group(1) and m.group(2) in crates:
+                        libs.add((m.group(2), m.group(3)))
+                for f in files:
+                    m = DEP_FILE.match(f)
+                    if not m or (m.group(2), m.group(3)) not in libs or (not m.group(1) and m.group(4) != '.d'):
+                        drop(os.path.join(p, f))
+            else:
+                drop(p)
+
+    def walk(d):
+        for e in os.listdir(d):
+            p = os.path.join(d, e)
+            if p in profiles:
+                filter_profile(p)
+            elif p in above and os.path.isdir(p):
+                walk(p)
+            else:
+                drop(p)
+
+    if os.path.isdir(target):
+        walk(target)
+    for p in sorted(profiles):
+        n = sum(1 for f in os.listdir(os.path.join(p, 'deps')) if f.startswith('lib')) \
+            if os.path.isdir(os.path.join(p, 'deps')) else 0
+        print(f'{os.path.relpath(p, target)}: {n} libraries')
+
+
 def failed(directory):
     """The Gradle arguments that run again what failed in a fetched run: each failed test class with --tests after its
     task, and each task that failed without a failed test (a compile, a lint)."""
@@ -878,6 +953,9 @@ def main():
     if a[:1] == ['cargo'] and len(a) == 3:
         with open(a[2], encoding='utf-8') as f:
             sys.exit(0 if cargo(a[1], [x for x in f.read().split('\0') if x]) else 1)
+    if a[:1] == ['cargo-keep'] and len(a) == 3:
+        cargo_keep(os.path.realpath(a[1]), a[2])
+        return
     if a[:1] == ['delta'] and len(a) >= 5:
         delta(a[1], a[2], a[3], a[4], a[5:])
         return

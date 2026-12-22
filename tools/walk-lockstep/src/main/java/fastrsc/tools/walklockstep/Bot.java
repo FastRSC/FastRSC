@@ -48,7 +48,7 @@ final class Bot {
      * {@code name} put down on {@code tile} with {@code levels} and logged in; ticks the world until its coordinates come.
      */
     static Bot login(Sandbox world, String name, int tile, Map<Integer, Integer> levels, byte[] limits) throws InterruptedException {
-        world.character(new Character(name, "lab", 10, Stretches.x(tile), Stretches.y(tile), levels, List.of(), List.of()));
+        world.character(new Character(name, "lab", 10, Stretches.x(tile), Stretches.y(tile), levels, List.of(), List.of(), Map.of()));
         Bot b = new Bot(world, world.connect());
         world.send(b.conn, loginFrame(name, "lab", limits));
         for (int i = 0; i < 10 && b.x < 0; i++) {

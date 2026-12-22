@@ -853,13 +853,19 @@ public final class GameWorld {
      * completed, set as its quest points as they are returned.
      */
     public int calculateQuestPoints(fastrsc.server.model.player.Player p) {
+        int qps = questPoints(p.quests);
+        p.questPoints = qps;
+        return qps;
+    }
+
+    /** The points of the world's quests that {@code stages}, by quest id, has completed: a stage below 0. */
+    public int questPoints(java.util.Map<Integer, Integer> stages) {
         int qps = 0;
         for (fastrsc.world.quests.Quest q : image.quests().quests()) {
-            if (p.quests.getOrDefault(q.id(), 0) < 0) {
+            if (stages.getOrDefault(q.id(), 0) < 0) {
                 qps += q.questPoints();
             }
         }
-        p.questPoints = qps;
         return qps;
     }
 

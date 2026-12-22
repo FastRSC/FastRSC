@@ -284,6 +284,50 @@ class FailedTest(unittest.TestCase):
             self.assertEqual([':server:test', '--tests', 'a.BTest', ':web:frontend:lint'], checks.failed(d))
 
 
+class CargoKeepTest(unittest.TestCase):
+    def test_only_the_registry_packages_builds_stay(self):
+        h, g = '0123456789abcdef', 'fedcba9876543210'
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, 'Cargo.lock'), 'w') as f:
+                f.write('version = 4\n\n[[package]]\nname = "fastrsc-bot-lang"\nversion = "0.0.0"\n\n'
+                        '[[package]]\nname = "proc-macro2"\nversion = "1.0.0"\n'
+                        'source = "registry+https://github.com/rust-lang/crates.io-index"\n\n'
+                        '[[package]]\nname = "memory"\nversion = "0.1.0"\n'
+                        'source = "registry+https://github.com/rust-lang/crates.io-index"\n')
+            target = os.path.join(d, 'target')
+            files = {
+                'debug/.fingerprint/proc-macro2-' + h + '/lib-proc_macro2': True,
+                'debug/.fingerprint/fastrsc-bot-lang-' + h + '/lib-bot_lang': False,
+                'debug/build/proc-macro2-' + h + '/output': True,
+                'debug/build/fastrsc-bot-lang-' + g + '/out/library.js': False,
+                'debug/deps/libproc_macro2-' + h + '.rlib': True,
+                'debug/deps/libproc_macro2-' + h + '.rmeta': True,
+                'debug/deps/proc_macro2-' + h + '.d': True,
+                'debug/deps/libbot_lang-' + h + '.rlib': False,
+                'debug/deps/bot_lang-' + h + '.d': False,
+                # A test binary named as a package is: no library beside it.
+                'debug/deps/memory-' + g: False,
+                'debug/deps/memory-' + g + '.d': False,
+                'debug/incremental/bot_lang-' + h + '/x': False,
+                'debug/examples/table': False,
+                'debug/fastrsc-hosted': False,
+                'wasm32-unknown-unknown/wasm/.fingerprint/proc-macro2-' + g + '/x': True,
+                'wasm32-unknown-unknown/wasm/deps/libproc_macro2-' + g + '.rlib': True,
+                'wasm32-unknown-unknown/wasm/bot_lang_compile.wasm': False,
+                'wasm32-unknown-unknown/CACHEDIR.TAG': False,
+                'CACHEDIR.TAG': False,
+                'tmp/x': False,
+            }
+            for rel in files:
+                p = os.path.join(target, rel)
+                os.makedirs(os.path.dirname(p), exist_ok=True)
+                open(p, 'w').close()
+            with contextlib.redirect_stdout(io.StringIO()):
+                checks.cargo_keep(target, d)
+            left = {os.path.relpath(os.path.join(r, f), target) for r, _, fs in os.walk(target) for f in fs}
+            self.assertEqual({rel for rel, kept in files.items() if kept}, left)
+
+
 class ReportTest(unittest.TestCase):
     """Every project's results count: build/ and target/ (the map renderer's and the bot's), node's one JUnit file of
     many suites, and cargo's kept test output."""

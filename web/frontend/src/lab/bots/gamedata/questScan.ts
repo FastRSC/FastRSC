@@ -4,6 +4,7 @@
 
 import {readdirSync, readFileSync} from "node:fs";
 import {QUEST_STAGES} from "./quests.ts";
+import {QUEST_DONE_CACHE} from "./questsDone.ts";
 
 const ROOT = new URL("../../../../../../", import.meta.url);
 const read = (path: string) => readFileSync(new URL(path, ROOT), "utf8");
@@ -123,6 +124,78 @@ export function stageTableFaults(): string[] {
         const server = new Set([...(set.get(q.id) ?? [])].filter((s) => s !== -1));
         for (const s of server) if (!table.has(s)) faults.push(`${q.name}: the server sets stage ${String(s)}`);
         for (const s of table) if (!server.has(s)) faults.push(`${q.name}: the server never sets stage ${String(s)}`);
+    }
+    return faults;
+}
+
+/** The enums' ids, by `Enum.NAME`: each constant of content-api's generated enums, its first argument. */
+function enumIds(): Map<string, number> {
+    const dir = "content-api/src/generated/java/fastrsc/content/api/external/";
+    const out = new Map<string, number>();
+    for (const f of readdirSync(new URL(dir, ROOT)).filter((f) => f.endsWith(".java"))) {
+        const java = read(dir + f);
+        const name = /\benum\s+(\w+)/.exec(java)?.[1];
+        if (name === undefined) continue;
+        for (const m of java.matchAll(/^\s*([A-Z][A-Z0-9_]*)\s*\(\s*(-?\d+)\s*[,)]/gm))
+            out.set(`${name}.${m[1]}`, Number(m[2]));
+    }
+    return out;
+}
+
+/** Every value a plugin writes to a cache key, by key, that the scan can read: a boolean, a number. */
+export function cacheWrites(): Map<string, Set<number | boolean>> {
+    const files = readdirSync(new URL(PLUGINS, ROOT), {recursive: true, encoding: "utf8"}).filter(
+        (f) => f.endsWith(".java") && !`/${f}`.includes(STAFF),
+    );
+    const sources = new Map(
+        files.map((f) => [
+            f,
+            read(PLUGINS + f)
+                .replace(/\/\*[\s\S]*?\*\//g, "")
+                .replace(/^\s*\/\/.*$/gm, ""),
+        ]),
+    );
+    const classes = new Map([...sources].map(([f, java]) => [f.replace(/^.*\/|\.java$/g, ""), intConstants(java)]));
+    const enums = enumIds();
+    const out = new Map<string, Set<number | boolean>>();
+    for (const java of sources.values()) {
+        const own = intConstants(java);
+        const value = (expr: string): number | boolean | undefined => {
+            if (expr === "true" || expr === "false") return expr === "true";
+            if (/^-?\d+$/.test(expr)) return Number(expr);
+            const id = /^(\w+\.\w+)\.id\(\)$/.exec(expr)?.[1];
+            if (id !== undefined) return enums.get(id);
+            const [owner, name] = expr.includes(".") ? expr.split(".") : ["", expr];
+            return (owner === "" ? own : classes.get(owner))?.get(name);
+        };
+        for (const m of java.matchAll(/getCache\(\)\s*\.\s*(?:set|store)\(\s*"([^"]+)"\s*,\s*([^;]+?)\s*\)\s*;/g)) {
+            const v = value(m[2]);
+            if (v === undefined) continue;
+            const values = out.get(m[1]) ?? new Set();
+            values.add(v);
+            out.set(m[1], values);
+        }
+    }
+    return out;
+}
+
+/**
+ * Where the done quests' cache table (questsDone.ts) and the server's code disagree: a quest it names that the server
+ * has not, a stage that is no done one of the quest's, a key and value no plugin writes.
+ */
+export function doneCacheFaults(): string[] {
+    const writes = cacheWrites();
+    const listed = questList();
+    const faults: string[] = [];
+    for (const [name, stages = {}] of Object.entries(QUEST_DONE_CACHE)) {
+        if (!listed.some((q) => q.name === name)) faults.push(`the done table's ${name} is no quest of the server's`);
+        for (const [stage, keys = {}] of Object.entries(stages)) {
+            const s = Number(stage);
+            if (s !== -1 && !(s < 0 && name in QUEST_STAGES && s in QUEST_STAGES[name]))
+                faults.push(`${name}: ${stage} is no done stage of the quest's`);
+            for (const [key, v] of Object.entries(keys))
+                if (writes.get(key)?.has(v) !== true) faults.push(`${name}: no plugin writes ${key} as ${String(v)}`);
+        }
     }
     return faults;
 }

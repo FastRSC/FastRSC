@@ -187,7 +187,7 @@ export interface Snapshot {
     /** The script's variables, by file and name, each as a template string shows it. */
     state: Record<string, string>;
     stopped: string | null;
-    /** Why its bot is logged out, its script kept until Run or Step logs it in again; null for none. */
+    /** "Logged out" while its bot is, its script kept until Run or Step logs it in again; null for none. */
     parked: string | null;
     /** Not stopped, or stopped and runs on with Run or Step: its bot is still in the world, or parked. */
     resumable: boolean;

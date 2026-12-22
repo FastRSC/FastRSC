@@ -1,17 +1,18 @@
-// Where the lab starts a bot, and what it has there: its script's `scriptConfig.lab`, the tile, levels, pack and bank
-// set up through the world's test capability before its login, the quests and cache made as edits after it. A script
-// without one starts as a new character does, in Lumbridge with nothing.
+// Where the lab starts a bot, and what it has there: its script's `scriptConfig.lab`, the tile, levels, pack, bank and
+// quest stages set up through the world's test capability before its login, as a save would have left them, the quest
+// points they give with them; the cache made as edits after it, a done quest's keys (gamedata/questsDone.ts) before the
+// script's own. A script without one starts as a new character does, in Lumbridge with nothing.
 
 import type {StaffEdit} from "../../../staff/api.ts";
 import {has, item, KIMCHI_SKILLS, QUESTS, SKILLS} from "../gamedata/index.ts";
+import {QUEST_DONE_CACHE} from "../gamedata/questsDone.ts";
 import type {DefKind, Realm} from "../lang/api.ts";
 import type {ConfigValue, DefRef} from "../lang/ir.ts";
 import type {Setup} from "./lab.ts";
 
-/** A bot's start: its setup but for the name, and the quest stages (by quest name) and cache made after its login. */
+/** A bot's start: its setup but for the name, and the cache made after its login. */
 export interface Start {
     setup: Omit<Setup, "name">;
-    quests: [string, number][];
     cache: StaffEdit[];
 }
 
@@ -37,7 +38,7 @@ export function startOf(config: ConfigValue | undefined, realm: Realm): Start {
         return v;
     };
     const given = fields(config, "scriptConfig").lab;
-    if (given === undefined) return {setup: {...LUMBRIDGE}, quests: [], cache: []};
+    if (given === undefined) return {setup: {...LUMBRIDGE}, cache: []};
     // The realm's own fields in place of the shared ones.
     const {radium, kimchi, ...shared} = fields(given, "scriptConfig.lab");
     const lab: Fields = {...shared, ...fields(realm === "kimchi" ? kimchi : radium, `scriptConfig.lab.${realm}`)};
@@ -77,21 +78,27 @@ export function startOf(config: ConfigValue | undefined, realm: Realm): Start {
         return {id: def(s.item, "item", `${at}.item`), amount: whole(s.amount, `${at}.amount`)};
     });
     // "done", and `all: "done"`, are each of the realm's quests at -1, before the stages named.
-    const stages = new Map<string, number>();
+    const stages = new Map<number, number>();
     if (typeof lab.quests === "string" && lab.quests !== DONE)
         throw new StartRefused(`scriptConfig.lab.quests is "${DONE}" or an object.`);
     const {all, ...named} = lab.quests === DONE ? {all: DONE} : fields(lab.quests, "scriptConfig.lab.quests");
     if (all !== undefined && all !== DONE) throw new StartRefused(`scriptConfig.lab.quests.all is "${DONE}".`);
-    if (all === DONE) for (const q of QUESTS) if (realm === "kimchi" || !q.kimchiOnly) stages.set(q.name, -1);
+    if (all === DONE) for (const q of QUESTS) if (realm === "kimchi" || !q.kimchiOnly) stages.set(q.id, -1);
     for (const [name, stage] of Object.entries(named)) {
         const q = QUESTS.find((k) => k.name === name);
         if (!q) throw new StartRefused(`scriptConfig.lab.quests: there is no quest ${name}.`);
         if (q.kimchiOnly && realm !== "kimchi")
             throw new StartRefused(`scriptConfig.lab.quests: ${name} is Kimchi's, and this is Radium.`);
-        stages.set(name, whole(stage, `scriptConfig.lab.quests["${name}"]`));
+        stages.set(q.id, whole(stage, `scriptConfig.lab.quests["${name}"]`));
     }
-    const quests = [...stages];
-    const cache = Object.entries(fields(lab.cache, "scriptConfig.lab.cache")).map(([key, v]): StaffEdit => {
+    // A done quest's keys as its completion leaves them, the script's own in place of any of the same key.
+    const keys: Fields = {};
+    for (const q of QUESTS) {
+        const stage = stages.get(q.id);
+        if (stage !== undefined) Object.assign(keys, QUEST_DONE_CACHE[q.name]?.[stage]);
+    }
+    Object.assign(keys, fields(lab.cache, "scriptConfig.lab.cache"));
+    const cache = Object.entries(keys).map(([key, v]): StaffEdit => {
         if (typeof v === "boolean") return {kind: "cache", key, type: "boolean", value: String(v)};
         if (typeof v === "string") return {kind: "cache", key, type: "string", value: v};
         const n = whole(v, `scriptConfig.lab.cache["${key}"]`);
@@ -104,5 +111,6 @@ export function startOf(config: ConfigValue | undefined, realm: Realm): Start {
     if (Object.keys(levels).length > 0) setup.levels = levels;
     if (inventory.length > 0) setup.inventory = inventory;
     if (bank.length > 0) setup.bank = bank;
-    return {setup, quests, cache};
+    if (stages.size > 0) setup.quests = Object.fromEntries(stages);
+    return {setup, cache};
 }

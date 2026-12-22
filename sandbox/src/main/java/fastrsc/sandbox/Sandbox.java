@@ -87,7 +87,8 @@ public final class Sandbox implements AutoCloseable {
      * as the test capability's store allows, which nothing a client sends can do.
      */
     public void character(Character c) {
-        store.put(c, fastrsc.server.login.SkillTable.of(server.config()), server.config().custom().wantEquipmentTab());
+        store.put(c, fastrsc.server.login.SkillTable.of(server.config()), server.config().custom().wantEquipmentTab(),
+                server.questPoints(c.quests()));
     }
 
     /** What a custom client on the world's own definitions logs in with after its credentials ({@link GameServer#loginLimits}). */

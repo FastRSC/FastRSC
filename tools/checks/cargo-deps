@@ -1,0 +1,64 @@
+#!/bin/bash
+# cargo-deps commands|key|build: the checks' cache of cargo's builds of the crates.io and git packages (checks.yml), for
+# the cargo tasks tools/checks/quick.tsv's `cargo` rows name. A check of the lab's main builds it (the deps job) when
+# its key changed; every shard that runs cargo restores it into the tree's target/, so that cargo compiles only the
+# workspace's own crates and what the shard's own lock file changed. Nothing of the workspace's own goes in it.
+#
+#   cargo-deps commands TREE OUT
+#       Those tasks' cargo commands as the tree's Gradle configures them (cargo.init.gradle), one a line, to OUT.
+#   cargo-deps key TREE COMMANDS
+#       The cache key's part that says what it holds: the lock file, every manifest of the workspace, Rust, cargo's
+#       settings and the commands.
+#   cargo-deps build TREE COMMANDS LOG
+#       Each command in its folder, a test's with --no-run, then the tree's target/ cut down to the packages' builds
+#       (checks.py cargo-keep). What cargo prints goes to LOG, which names the workspace's crates: the public log gets
+#       each command's number and whether it failed. A command that fails does not stop the others: what it built of
+#       the packages is kept.
+set -euo pipefail
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+usage() { sed -n '2,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//' >&2; exit 2; }
+cmd=${1:-}
+[ $# -gt 0 ] && shift
+case $cmd in
+  commands)
+    [ $# -eq 2 ] || usage
+    tree=$1 out=$2
+    tasks=$(awk -F'\t' '$0 !~ /^#/ && $1 == "cargo" { print $2 }' "$tree/tools/checks/quick.tsv" | paste -sd,)
+    [ -n "$tasks" ] || { echo "cargo-deps: tools/checks/quick.tsv names no cargo task" >&2; exit 1; }
+    (cd "$tree" && ${GRADLEW:-./gradlew} --no-configuration-cache -q --init-script "$here/mirror.init.gradle" \
+      --init-script "$here/cargo.init.gradle" -Pchecks.cargoTasks="$tasks" -Pchecks.cargoOut="$out" help > /dev/null)
+    [ -s "$out" ] || { echo "cargo-deps: no commands came of $tasks" >&2; exit 1; }
+    ;;
+  key)
+    [ $# -eq 2 ] || usage
+    tree=$1 commands=$2
+    {
+      cd "$tree"
+      find . \( -name node_modules -o -name target -o -name build -o -name .git \) -prune -o -name Cargo.toml -print |
+        LC_ALL=C sort | xargs sha256sum
+      sha256sum Cargo.lock rust-toolchain.toml .cargo/config.toml
+      sha256sum < "$commands"
+    } | sha256sum | cut -c1-16
+    ;;
+  build)
+    [ $# -eq 3 ] || usage
+    tree=$1 commands=$2 log=$3 failed=0 n=0
+    : > "$log"
+    while IFS=$'\t' read -r -a w; do
+      n=$((n + 1))
+      dir=${w[0]} run=("${w[@]:1}")
+      [ "${run[1]}" != test ] || run=(cargo test --no-run "${run[@]:2}")
+      start=$SECONDS
+      echo "== in ${dir#"$tree"/}: ${run[*]}" >> "$log"
+      if (cd "$dir" && "${run[@]}") >> "$log" 2>&1; then
+        echo "cargo-deps: command $n: $((SECONDS - start)) s"
+      else
+        echo "cargo-deps: command $n failed after $((SECONDS - start)) s" >&2
+        failed=$((failed + 1))
+      fi
+    done < "$commands"
+    python3 -I "$here/checks.py" cargo-keep "$tree/target" "$tree"
+    echo "cargo-deps: $(du -sm "$tree/target" | cut -f1) MB kept, $failed command(s) failed"
+    ;;
+  *) usage ;;
+esac

@@ -121,7 +121,6 @@ fun npmRun(name: String, script: String, what: String): TaskProvider<PnpmTask> {
         dependsOn(PNPM_INSTALL, stockAssets)
         workingDir.set(projectDir)
         args.set(listOf("run", "--silent", script))
-        inputs.files(compilerWasm).withPropertyName("compiler").withPathSensitivity(PathSensitivity.RELATIVE)
         environment.putAll(npmQuiet)
         inputs.property("node", nodeVersion)
         inputs.files(sources).withPropertyName("sources").withPathSensitivity(PathSensitivity.RELATIVE)
@@ -142,6 +141,9 @@ val typecheck = npmRun("typecheck", "typecheck", "tsc")
  */
 fun nodeTests(name: String, script: String, what: String) = npmRun(name, script, what).also { task ->
     task.configure {
+        // The bot language's compiler (target/wasm), which the tests load; prettier, eslint and tsc never read it, and
+        // start without waiting for its build.
+        inputs.files(compilerWasm).withPropertyName("compiler").withPathSensitivity(PathSensitivity.RELATIVE)
         // The server's quest list and quest code, which the quest stages' table is checked against
         // (gamedata/questScan.ts).
         inputs.files(

@@ -8,6 +8,7 @@
 // page keeps besides.
 import type {QuestRow} from "../../../character/Progress.tsx";
 import type {StaffEdit} from "../../../staff/api.ts";
+import {refusalText} from "../../../world/play/session.ts";
 import type {Realm} from "../lang/api.ts";
 import {irJson} from "../lang/export.ts";
 import type {Compiled} from "../lang/ir.ts";
@@ -150,13 +151,13 @@ export class LabBot {
     private wrote: Diff | null = null;
     stopped: string | null = null;
     /**
-     * Why its character is logged out while its script is kept (the world logged it out, or refused its login again),
-     * as its log says it; null while it is in the world or logging in. Its script counts as stopped meanwhile.
+     * "Logged out" while its character is logged out and its script kept (the world logged it out, or refused its login
+     * again; its log says which); null while it is in the world or logging in. Its script counts as stopped meanwhile.
      */
     parked: string | null = null;
     /** It logs in again from parked: its log says so once it is in. */
     private relogging = false;
-    /** Its start's quest stages and cache, made once it is in the world; its script held until then. */
+    /** Its start's cache, made once it is in the world; its script held until then. */
     starting: Start | null;
     private warnings: string[] = [];
 
@@ -247,11 +248,11 @@ export class LabBot {
         }
         if (r.life === "parked") {
             if (this.parked === null) {
-                const why = r.gone ?? "logged out";
-                this.parked = why.charAt(0).toUpperCase() + why.slice(1);
-                this.stopped = this.parked;
+                // Whatever closed its seat: the world's messages in its log say why.
+                this.parked = LOGGED_OUT;
+                this.stopped = LOGGED_OUT;
                 this.relogging = false;
-                this.note(tick, this.parked);
+                this.note(tick, r.refused === null ? LOGGED_OUT : `Login refused: ${refusalText(r.refused)}`);
             }
         } else if (this.relogging && r.inWorld) {
             this.relogging = false;
@@ -292,6 +293,9 @@ export class LabBot {
         this.note(tick, "Resumed");
     }
 }
+
+/** A parked bot's status. */
+const LOGGED_OUT = "Logged out";
 
 /** Why the bot's script stopped, as its log says it; null while it runs. */
 function stopOf(r: Report, run: TickResult | null): string | null {
@@ -475,15 +479,9 @@ export class LabSession {
         if (started) await this.show();
     }
 
-    /** The bot's start's quest stages (by quest name) and cache, made as edits of its character. */
+    /** The bot's start's cache, made as edits of its character. */
     private async started(b: LabBot, start: Start): Promise<void> {
-        const known = this.quests();
-        const edits = start.quests.map(([name, stage]): StaffEdit => {
-            const q = known.find((k) => k.name === name);
-            if (!q) throw new StartRefused(`scriptConfig.lab.quests: there is no quest ${name}.`);
-            return {kind: "quest", quest: q.quest, stage};
-        });
-        for (const e of [...edits, ...start.cache]) {
+        for (const e of start.cache) {
             const made = await this.world.edit(b.name, e);
             if (made.refused != null) throw new StartRefused(`scriptConfig.lab: ${made.refused}`);
         }

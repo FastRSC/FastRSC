@@ -101,8 +101,15 @@ async function idledAndRunAgain(): Promise<string> {
         const b = s.bot(BOT);
         assert.ok(b);
         for (let i = 0; i < 300 && b.parked === null; i++) await s.step();
-        assert.equal(b.parked, "Logged out: idle");
+        assert.equal(b.parked, "Logged out", "whatever closed its seat");
+        assert.equal(b.stopped, "Logged out");
         assert.equal(b.report?.life, "parked");
+        // The world's warning, a server message, tells why, before the lab's line.
+        const warned = b.log.findIndex((l) => l.server && l.text.includes("Please move to a new area"));
+        assert.ok(warned >= 0, "the idle warning is in its log");
+        assert.equal(b.log.at(-1)?.text, "Logged out");
+        assert.equal(b.log.at(-1)?.server, false);
+        assert.ok(warned < b.log.length - 1);
         const counted = Number(b.state["script.ts#ticks"]);
         for (let i = 0; i < 5; i++) await s.step();
         assert.equal(Number(b.state["script.ts#ticks"]), counted, "parked: its script does not run");

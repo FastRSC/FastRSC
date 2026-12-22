@@ -19,8 +19,9 @@
 # to the recipient AGE_RECIPIENT, into its artifact with its test reports and any file asked for (a built jar), which
 # only the key's holder reads (gh-check fetch); the public log gets each shard's counts, its Gradle exit status and its
 # peak memory and load. Nothing derived from the branch or the private inputs goes into a cache in the clear, which a
-# fork's pull request can restore: the dependencies restored here are saved by ci.yml from the public tree, and the lab's
-# build cache (compiled classes, bakes, test results) is one entry encrypted to the workflow's own key and signed with a
+# fork's pull request can restore: the dependencies restored here are saved by ci.yml from the public tree, or by a check
+# of the lab's main from the lab's tree as public artifacts only (the Gradle and npm packages, cargo's builds of the
+# crates.io packages), and the lab's build cache (compiled classes, bakes, test results) is one entry encrypted to the workflow's own key and signed with a
 # key derived from it (tools/checks/lab-cache), which only a run of the lab's main (`cache: save`, gh-check full --main)
 # writes: every other run reads it. Never `set -x` in a step here.
 #
@@ -356,6 +357,20 @@ jobs:
         with:
           path: ~/.rustup/toolchains/${{ steps.tree.outputs.rust }}
           key: rust-${{ steps.tree.outputs.rust }}-wasm32
+      # cargo's builds of the crates.io packages, which a check of the lab's main saved (the deps job below,
+      # tools/checks/cargo-deps), into the tree's target/ at the path they were built at: the build's cargo tasks then
+      # compile the workspace's own crates, and only what this tree's lock file changed besides.
+      - name: Cargo's builds (main's)
+        if: ${{ steps.tree.outputs.rust != '' }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            ${{ runner.temp }}/source/tree/target
+          key: checks-cargo-${{ steps.tree.outputs.rust }}
+          restore-keys: checks-cargo-${{ steps.tree.outputs.rust }}-
       # As ci.yml's: six tries of a resource that answers 408, 429 or 5xx, 5 s apart and doubling; IdleRSC's build too.
       - name: Gradle's retries
         run: |
@@ -492,7 +507,7 @@ jobs:
     needs: plan
     if: ${{ inputs.cache == 'save' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     environment: replays
     permissions:
       contents: read
@@ -598,6 +613,96 @@ jobs:
           KEEP: checks-deps-lab-${{ steps.files.outputs.hash }}
         run: |
           gh api --paginate "repos/$REPO/actions/caches?key=checks-deps-" --jq '.actions_caches[] | .key' | grep -vx "$KEEP" |
+            while read -r k; do gh cache delete "$k" -R "$REPO" || true; done
+      # The shards' cache of cargo's builds of the crates.io packages (tools/checks/cargo-deps): the builds of the cargo
+      # tasks quick.tsv names, from the lab's tree, at the path the shards build at, over the newest entry, when its key
+      # (the lock file, the manifests, Rust, cargo's settings and the tasks' commands) has none; then the older entries
+      # deleted. Only the packages' builds go in it (checks.py cargo-keep), nothing of the workspace's own crates; what
+      # cargo prints, which names them, goes nowhere.
+      - name: Cargo's builds, their key
+        id: cargo
+        working-directory: ${{ env.TREE }}
+        run: |
+          channel=$(sed -n 's/^ *channel *= *"\([^"]*\)".*/\1/p' rust-toolchain.toml)
+          [[ $channel =~ ^[0-9a-z.-]+$ ]] || { echo "rust-toolchain.toml names no channel" >&2; exit 1; }
+          rust=$channel-x86_64-unknown-linux-gnu
+          tools/checks/cargo-deps commands "$TREE" "$RUNNER_TEMP/cargo-commands"
+          ./gradlew --stop
+          {
+            echo "rust=$rust"
+            echo "key=checks-cargo-$rust-$(tools/checks/cargo-deps key "$TREE" "$RUNNER_TEMP/cargo-commands")"
+          } >> "$GITHUB_OUTPUT"
+      - name: Cargo's builds, saved yet
+        id: cargosaved
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          lookup-only: true
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            ${{ runner.temp }}/source/tree/target
+          key: ${{ steps.cargo.outputs.key }}
+      - name: Rust (cached)
+        id: rustcache
+        if: ${{ steps.cargosaved.outputs.cache-hit != 'true' }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.rustup/toolchains/${{ steps.cargo.outputs.rust }}
+          key: rust-${{ steps.cargo.outputs.rust }}-wasm32
+      - name: Rust
+        if: ${{ steps.cargosaved.outputs.cache-hit != 'true' && steps.rustcache.outputs.cache-hit != 'true' }}
+        timeout-minutes: 15
+        working-directory: ${{ env.TREE }}
+        env:
+          TOOLCHAIN: ${{ steps.cargo.outputs.rust }}
+        run: |
+          for try in 1 2 3; do
+            if timeout 240 rustup toolchain install &&
+                timeout 120 rustup target add --toolchain "$TOOLCHAIN" wasm32-unknown-unknown; then
+              exit 0
+            fi
+            echo "rustup failed (try $try of 3)" >&2
+            sleep $((try * 10))
+          done
+          exit 1
+      - name: Cargo's builds, the newest
+        if: ${{ steps.cargosaved.outputs.cache-hit != 'true' }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            ${{ runner.temp }}/source/tree/target
+          key: ${{ steps.cargo.outputs.key }}
+          restore-keys: checks-cargo-${{ steps.cargo.outputs.rust }}-
+      - name: Cargo's builds
+        id: cargobuilt
+        if: ${{ steps.cargosaved.outputs.cache-hit != 'true' }}
+        working-directory: ${{ env.TREE }}
+        run: |
+          tools/checks/cargo-deps build "$TREE" "$RUNNER_TEMP/cargo-commands" "$RUNNER_TEMP/cargo.log" |
+            tee -a "$GITHUB_STEP_SUMMARY"
+          rm -f "$RUNNER_TEMP/cargo.log"
+          echo "save=true" >> "$GITHUB_OUTPUT"
+      - if: ${{ steps.cargobuilt.outputs.save == 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            ${{ runner.temp }}/source/tree/target
+          key: ${{ steps.cargo.outputs.key }}
+      - name: Cargo's builds, the older entries deleted
+        if: ${{ steps.cargobuilt.outputs.save == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          KEEP: ${{ steps.cargo.outputs.key }}
+        run: |
+          gh api --paginate "repos/$REPO/actions/caches?key=checks-cargo-" --jq '.actions_caches[] | .key' | grep -vx "$KEEP" |
             while read -r k; do gh cache delete "$k" -R "$REPO" || true; done
 
   # The lab's build cache, saved once a check of the lab's main has run (cache: save): the entry it restored, the shards'

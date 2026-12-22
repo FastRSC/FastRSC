@@ -56,7 +56,7 @@ interface LabFields {
      * Quest stages by quest name, as the quest list names them (hover a name
      * for what its stages mean): `{"Cook's assistant": 1}`. `"done"` is every
      * quest of the realm done; `{all: "done", …}` is every quest done but the
-     * ones it names, at their stages.
+     * ones it names, at their stages. The quest points are the done quests'.
      */
     readonly quests?: "done" | QuestStages;
     /**

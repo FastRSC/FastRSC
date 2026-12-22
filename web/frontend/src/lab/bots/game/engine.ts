@@ -90,6 +90,8 @@ export interface Report {
     life: "new" | "running" | "leaving" | "parked" | "gone";
     /** Why its seat is gone, or why it is parked: logged out by the world, its script kept until it is resumed. */
     gone: string | null;
+    /** Parked by its login again refused: the login's answer. */
+    refused: number | null;
     open: boolean;
     inWorld: boolean;
     stopped: boolean;

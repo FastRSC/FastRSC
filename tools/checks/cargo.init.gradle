@@ -1,0 +1,23 @@
+// The cargo commands of the tasks -Pchecks.cargoTasks names (task paths, comma-separated), written to the file
+// -Pchecks.cargoOut names once the projects are configured, one a line: the task's working folder, then the command's
+// words, tab-separated. No task runs. tools/checks/cargo-deps builds their dependencies from them for the checks' cache
+// of cargo's builds (checks.yml's deps job). A named task that is no Exec, or whose command is no cargo's, fails.
+gradle.projectsEvaluated { g ->
+    // The root build's: an included build (build-logic) and buildSrc have a parent.
+    if (g.parent != null) {
+        return
+    }
+    def out = new File(g.rootProject.property('checks.cargoOut').toString())
+    def lines = g.rootProject.property('checks.cargoTasks').toString().split(',').findAll { it }.collect { path ->
+        def t = g.rootProject.tasks.findByPath(path)
+        if (!(t instanceof Exec)) {
+            throw new GradleException("checks.cargoTasks: $path is no Exec task")
+        }
+        def words = t.commandLine
+        if (words.isEmpty() || words[0] != 'cargo' || words.any { it.contains('\t') || it.contains('\n') }) {
+            throw new GradleException("checks.cargoTasks: $path runs no cargo command of plain words: $words")
+        }
+        ([t.workingDir.path] + words).join('\t')
+    }
+    out.text = lines.collect { it + '\n' }.join('')
+}

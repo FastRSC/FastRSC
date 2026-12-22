@@ -10,7 +10,10 @@ import type {Looks, Respawning} from "./protocol.ts";
 /** A game tick, ms. */
 export const TICK_MS = 640;
 
-/** A character the lab sets up before its login (the sandbox's `Character`): where it stands, its levels and items. */
+/**
+ * A character the lab sets up before its login (the sandbox's `Character`): where it stands, its levels, items and quest
+ * stages, the quest points they give stored with them.
+ */
 export interface Setup {
     name: string;
     password?: string;
@@ -23,6 +26,8 @@ export interface Setup {
     /** Item ids and amounts, an inventory item worn when `w`: in the equipment tab of a world with one. */
     inventory?: {id: number; amount: number; w?: boolean}[];
     bank?: {id: number; amount: number}[];
+    /** By quest id, a stage: below 0 a quest done. */
+    quests?: Record<number, number>;
 }
 
 function characterText(s: Setup, password: string): string {
@@ -39,6 +44,9 @@ function characterText(s: Setup, password: string): string {
             .join(",")}`,
         `inventory=${items(s.inventory ?? [])}`,
         `bank=${items(s.bank ?? [])}`,
+        `quests=${Object.entries(s.quests ?? {})
+            .map(([k, v]) => `${k}:${v}`)
+            .join(",")}`,
     ].join("\n");
 }
 

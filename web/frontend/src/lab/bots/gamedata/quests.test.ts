@@ -2,7 +2,15 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {test} from "node:test";
 import {QUEST_ROWS} from "./defs.ts";
-import {LEGENDS_QUEST, questDeclarations, questList, stageTableFaults, stagesSet} from "./questScan.ts";
+import {
+    cacheWrites,
+    doneCacheFaults,
+    LEGENDS_QUEST,
+    questDeclarations,
+    questList,
+    stageTableFaults,
+    stagesSet,
+} from "./questScan.ts";
 import {QUEST_STAGES} from "./quests.ts";
 
 void test("the stage table names each stage the server's quest code sets, and no other", () => {
@@ -24,4 +32,12 @@ void test("the scripts' quest names and the lab's quest rows are the server's qu
         QUEST_ROWS.filter((r) => r[3]).map((r) => r[1]),
         ["Peeling the Onion", "Rune mysteries (members)"],
     );
+});
+
+void test("the done quests' cache table names keys and values the plugins write, at the quests' done stages", () => {
+    const writes = cacheWrites();
+    assert.ok(writes.size >= 100, "the scan finds the plugins' cache writes");
+    assert.deepEqual([...(writes.get("arrav_gang") ?? [])].sort(), [0, 1], "a constant's value");
+    assert.ok(writes.get("famcrest_gauntlets")?.has(3), "an enum's id");
+    assert.deepEqual(doneCacheFaults(), []);
 });
