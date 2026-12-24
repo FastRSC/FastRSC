@@ -545,6 +545,9 @@ pub struct Boot {
     pub engine_hub: Option<EngineHub>,
     /// `WorldHost.hostedOwners`; none for none.
     pub hosted_owners: Option<HostedOwners>,
+    /// `WorldHost.botTransports` and `WorldHost.linkEndpoint`: the bot transports of a process of many worlds, and
+    /// where the world's endpoint is published; none for a transport of the world's own.
+    pub bot_host: Option<super::bot_links::BotHost>,
 }
 
 /// Installs a booted world's content.
@@ -791,6 +794,8 @@ impl WorldThread {
             (boot.data_root.clone(), boot.conf.clone(), boot.overrides.clone(), countdown.clone());
         let zone = boot.zone.clone();
         let content = boot.content.clone();
+        // `WorldHost.realm`: a deployment's world's is its realm's key, the world's own host's the default.
+        let host_realm = boot.bot_host.as_ref().map(|h| h.realm.clone());
         // The world's WebSocket certificate, once its port listens: the listener starts after the world boots.
         let tls_slot: Arc<std::sync::OnceLock<Arc<Tls>>> = Arc::new(std::sync::OnceLock::new());
         let world_tls = tls_slot.clone();
@@ -827,6 +832,14 @@ impl WorldThread {
                         GameServer::boot(loaded.config, loaded.settings, loaded.image, loaded.census, host)
                             .map_err(|e| e.to_string())?;
                     server.world.started_nanos = nano_time();
+                    // GameServer.java:197-199: the metrics' realm is the host's.
+                    if let Some(realm) = &host_realm {
+                        server.world.metrics = Arc::new(crate::ops::world_metrics::WorldMetrics::new(
+                            config.game.world_number,
+                            realm,
+                            &config.game.server_name,
+                        ));
+                    }
                     // Server's constructor and start (Server.java:285, :437): the Discord service where the conf
                     // wants it, its sender started (GameServer.java:220-227).
                     if super::discord_webhooks::wanted(&config.discord) {
@@ -1055,7 +1068,7 @@ impl WorldThread {
             let ordinals = transport.clone();
             let public_only = b.host.client_addresses.public_only;
             let ordinals = Box::new(move || ordinals.take_ordinal());
-            BotLinks::start(&b.bot_transport, hooks, events, ordinals, public_only, &b.metrics)
+            BotLinks::start(&b.bot_transport, hooks, events, ordinals, public_only, &b.metrics, boot.bot_host.clone())
         });
         let web_socket_port = (b.config.game.want_feature_websockets && b.bot_transport.upstream_web_socket)
             .then(|| listen_web_socket(&transport, &b.config, &b.host, tls.clone(), &boot.log, &tls_slot))

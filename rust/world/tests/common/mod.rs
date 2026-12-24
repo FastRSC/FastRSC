@@ -134,3 +134,21 @@ fn sha256_of_the_standard_vectors() {
         sha256(b"abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq")
     );
 }
+
+/// The corpora's reference jar, the embedded jar of the commit they were recorded on: `FASTRSC_REFERENCE_JAR`, else
+/// the Gradle build's `server.referenceJar`.
+pub fn reference_jar() -> Option<PathBuf> {
+    let (variable, key) = ("FASTRSC_REFERENCE_JAR", "server.referenceJar");
+    let path = named(variable, key);
+    if let Some(path) = &path
+        && path.is_file()
+    {
+        return Some(path.clone());
+    }
+    let at = path.map_or("no path".to_owned(), |p| p.display().to_string());
+    if public_mode() {
+        eprintln!("skipped: no {key} at {at} ({variable} names another)");
+        return None;
+    }
+    panic!("no {key} at {at}: {variable} names another, FASTRSC_PUBLIC=true skips the tests that read it");
+}

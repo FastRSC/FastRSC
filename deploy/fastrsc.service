@@ -1,0 +1,72 @@
+# The whole deployment in one process: both realms' worlds, their WebSocket endpoints and their hosted bots
+# (docs/deploy.md, One process), as /etc/fastrsc/fastrsc.properties lists them.
+#   install -m 644 fastrsc.service fastrsc.slice /etc/systemd/system/
+#   systemctl enable --now fastrsc
+# /opt/fastrsc/bin/fastrsc-deployment is the build with the hosted bots where the operator has it, else the public
+# build without them; both read the same file. /etc/fastrsc/fastrsc.env may set the environment the process reads
+# (FASTRSC_JOURNAL, FASTRSC_TICK_TRACE).
+
+[Unit]
+Description=fastrsc
+After=network-online.target postgresql.service
+# The worlds ride out Postgres being away (a restart, a crash) and resume once it is back, their saves waiting for it
+# (docs/backbone.md, Outages), so a restart of Postgres does not stop them. Stop fastrsc first for a planned stop of
+# Postgres longer than a few minutes.
+Wants=network-online.target postgresql.service
+
+[Service]
+Type=simple
+User=fastrsc
+Group=fastrsc
+Slice=fastrsc.slice
+# The data root: upstream's working directory, which the worlds also write (ipbans.txt, ipmutes.txt).
+WorkingDirectory=/srv/fastrsc/server
+EnvironmentFile=-/etc/fastrsc/fastrsc.env
+ExecStart=/opt/fastrsc/bin/fastrsc-deployment /etc/fastrsc/fastrsc.properties
+# Each world's log lines reach the journal at their priority (<3> error, <4> warning, <6> info) as well as its file:
+#   journalctl -u fastrsc -p warning
+SyslogIdentifier=fastrsc
+# The hosted engine's link sockets and the process's own files that need not outlive it.
+RuntimeDirectory=fastrsc
+# The hosted bots' tables, baked from the walker files where missing and kept for the next start.
+StateDirectory=fastrsc
+# SIGTERM: every world's update countdown of stop_countdown_seconds (60 in the realm confs) at once, then each world's
+# final saves, last booted first, and its instance marked down. A full world's saves took 10 s in the persistence bench;
+# a world's stop waits at most 60 s for its saves and 10 s for its game thread, so the countdown and ten worlds' stops
+# fit in 900 s. A longer countdown needs a longer timeout.
+TimeoutStopSec=900
+SuccessExitStatus=143
+# A crashed world's instance stays up until its heartbeat is older than expiry_seconds (30); booting its number again
+# sooner is refused (WorldRunning). Exit 2 is a config the boot refused, or a CPU the build cannot run on: restarting
+# would refuse it again. Exit 3 is the daily shutdown's (want_auto_server_shutdown, restart_hour), which upstream leaves
+# to a cron to start again: started again here. A fenced world exits 75, after the others' saves. ::shutdown and
+# ::update exit 0, and the deployment stays down until it is started.
+Restart=on-failure
+RestartSec=40
+RestartPreventExitStatus=2
+RestartForceExitStatus=3
+# Up to 2,000 players a world, ten worlds, TCP and WebSocket, the hosted engine's links, plus Postgres.
+LimitNOFILE=131072
+# The hosted bots' tiles' ends are read where mapped and locked in memory, so that no plan waits on the disk.
+LimitMEMLOCK=infinity
+# One limit for everything the process holds: ten worlds at the target and both realms' hosted bots
+# (docs/performance.md, docs/hosted-engine.md §15). No swap, so a tick never waits on a swapped page.
+MemoryMax=8G
+MemorySwapMax=0
+# Core dumps go to systemd-coredump: coredumpctl debug fastrsc-deployment.
+LimitCORE=infinity
+
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+# The data root, the logs (session recordings under /var/log/fastrsc/pcaps when a realm turns want_pcap_logging on).
+ReadWritePaths=/srv/fastrsc/server /var/log/fastrsc
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target

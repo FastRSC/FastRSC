@@ -197,6 +197,7 @@ fn boot(
         engines: None,
         engine_hub: None,
         hosted_owners: None,
+        bot_host: None,
     })?;
     let host = host.clone();
     let data_root = PathBuf::from(root);

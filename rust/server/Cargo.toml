@@ -21,6 +21,7 @@ fastrsc-world = { path = "../world" }
 fastrsc-prelogin = { path = "../prelogin" }
 num-bigint = "0.4"
 fastrsc-addresses = { path = "../addresses" }
+fastrsc-engine-link = { path = "../engine-link" }
 fastrsc-net = { path = "../net", optional = true }
 fastrsc-bot-transport = { path = "../bot-transport", optional = true }
 fastrsc-map = { path = "../map", optional = true }

@@ -264,6 +264,9 @@ pub struct Logins {
     /// The map controls' players asked to leave for a direct login here, for the server to log out
     /// ([`Logins::take_yields`]): `Logins.yieldToLogin`.
     yields: Vec<PlayerId>,
+    /// The players whose save, before their logout's, the store refused as another world holds their session, for the
+    /// server to let go ([`Logins::take_lost`]): `Logins.onSessionLost`'s `sessionLost.accept(p, false)`.
+    pub(super) lost: Vec<PlayerId>,
     in_flight: bool,
     draining: bool,
     /// Each store call's sequence number; by username hash, the last save's.
@@ -354,6 +357,7 @@ impl Logins {
             lane: VecDeque::new(),
             yielding: Vec::new(),
             yields: Vec::new(),
+            lost: Vec::new(),
             in_flight: false,
             draining: false,
             store_calls: 0,
@@ -806,6 +810,12 @@ impl Logins {
     /// the server to log out as `GameServer.takeOverFromMap` does: `Logins.yieldToLogin`.
     pub fn take_yields(&mut self) -> Vec<PlayerId> {
         std::mem::take(&mut self.yields)
+    }
+
+    /// The players whose session another world holds, found by a save before their logout's since the last call, in
+    /// the order found, each for the server to log out unsaved as `GameServer.sessionLost` does.
+    pub fn take_lost(&mut self) -> Vec<PlayerId> {
+        std::mem::take(&mut self.lost)
     }
 
     /// Whether `l`, a direct login, takes its character over from `holder`: a map control's player, the login's

@@ -720,3 +720,147 @@ fn a_joint_save_split_by_the_store_writes_its_audit_lines() {
     assert_eq!(rest.last(), Some(&"C\t7\t0\t3\t2\tsplit\t100\t101"));
     assert_eq!(rest.len(), 4, "{rest:?}");
 }
+
+/// A store that refuses every write of `lost`'s character as another world holds its session, and keeps the rest.
+struct Lost {
+    lost: String,
+    rows: fastrsc_server::persist::memory::MemoryStore,
+    /// Each save asked: its username, and whether it released the session.
+    asked: Mutex<Vec<(String, bool)>>,
+}
+
+impl Lost {
+    fn answer(&self, username: &str, release: bool) -> Completion<()> {
+        self.asked.lock().unwrap().push((username.to_string(), release));
+        if username == self.lost {
+            return Completion::failed(StoreError::SessionLost("another world holds it".to_string()));
+        }
+        Completion::done(())
+    }
+}
+
+impl CharacterStore for Lost {
+    fn load(&self, username: &str) -> Completion<Option<RowRef>> {
+        self.rows.load(username)
+    }
+
+    fn create(&self, n: NewCharacter) -> Completion<RowRef> {
+        self.rows.create(n)
+    }
+
+    fn registered_since(&self, ip: &str, since_sec: i64) -> Completion<i32> {
+        self.rows.registered_since(ip, since_sec)
+    }
+
+    fn usernames(&self) -> Completion<Vec<String>> {
+        self.rows.usernames()
+    }
+
+    fn accounts(&self) -> Completion<Vec<Account>> {
+        self.rows.accounts()
+    }
+
+    fn save(&self, row: RowRef) -> Completion<()> {
+        self.answer(&row.username, false)
+    }
+
+    fn save_and_release(&self, row: RowRef) -> Completion<()> {
+        self.answer(&row.username, true)
+    }
+
+    fn save_max_skill(&self, _id: i64, _skill: i32, _max: i32) -> Completion<()> {
+        Completion::done(())
+    }
+
+    fn close(&self) {}
+}
+
+struct NoClock;
+
+impl fastrsc_server::tick::WallClock for NoClock {
+    fn millis(&self) -> i64 {
+        panic!("a world with a clock origin reads no host clock")
+    }
+}
+
+/// A lockstep world on `store`, its log into `lines`.
+fn boot_on(store: Arc<dyn CharacterStore>, lines: &Lines) -> Option<GameServer> {
+    let data_root = support::common::data_root()?;
+    let mut overrides = BTreeMap::new();
+    for (k, v) in [("lockstep", "true"), ("boot_seed", "7"), ("clock_origin", "1750000000000")] {
+        overrides.insert(k.to_string(), v.to_string());
+    }
+    let overrides = fastrsc_server::boot::embedded_overrides(1, &overrides);
+    let loaded = fastrsc_server::boot::load(&data_root, "uranium.conf", &overrides).expect("the conf loads");
+    let host = fastrsc_server::game_server::Host {
+        secret: [0; 16],
+        wall: Box::new(NoClock),
+        log: Box::new(WorldLog(lines.clone())),
+        sanction_lists: Box::new(fastrsc_server::net::packet_filter::MemoryLists::default()),
+        keys: loaded.keys,
+        june: fastrsc_server::host::local_time::june(Some("UTC")).expect("UTC"),
+        zone: fastrsc_server::host::local_time::zone(Some("UTC")).expect("UTC"),
+        stamp: fastrsc_server::host::local_time::stamp(Some("UTC")).expect("UTC"),
+        session_id_timers: None,
+        store: Some(store),
+        jag_words: fastrsc_server::protocol::JagWords::of(None, None),
+    };
+    Some(GameServer::boot(loaded.config, loaded.settings, loaded.image, loaded.census, host).expect("the world boots"))
+}
+
+/// A player as a login and its join leave it: loaded, its account fenced, in the world list.
+fn admitted(server: &mut GameServer, name: &str, k: usize) -> PlayerId {
+    let prayers = server.world.image.definitions.prayers.len();
+    let mut q = Player::new(name.to_string(), username_to_hash(name), server.world.skills.count(), prayers);
+    q.set_database_id(100 + k as i64);
+    q.password = Some("pw".to_string());
+    q.mob.x = 120 + k as i32;
+    q.mob.y = 648;
+    q.membership.admitted().expect("a loaded player");
+    q.logged_in = true;
+    q.level.fill(50);
+    q.max_level.fill(50);
+    q.xp.fill(101_333);
+    let p = server.world.make_player(q);
+    server.logins.fence.loaded(&server.world, p).expect("not fenced yet");
+    server.world.hold_player(p);
+    server.logins.fence.admitted(&server.world, p).expect("fenced");
+    server.world.roster.put(&mut server.world.players, p, k).expect("a free slot");
+    p
+}
+
+/// A save before the logout's that the store refuses as another world holds the session lets the player go at once:
+/// out of the world, unsaved, its account free here, so nothing it holds can pass to a player this world saves
+/// (`GameServer.sessionLost`, GameServer.java:2756-2779). The others' saves are written as asked.
+#[test]
+fn a_save_refused_as_its_session_lost_logs_the_player_out_unsaved() {
+    let lines: Lines = Arc::default();
+    let store = Arc::new(Lost { lost: "alice".to_string(), rows: Default::default(), asked: Mutex::default() });
+    let Some(mut server) = boot_on(store.clone(), &lines) else { return };
+    let alice = admitted(&mut server, "alice", 0);
+    let bob = admitted(&mut server, "bob", 1);
+    fastrsc_server::login::saves::queue_save(&mut server.world, alice, false);
+    fastrsc_server::login::saves::queue_save(&mut server.world, bob, false);
+    server.logins_continue(|logins, cx| logins.run_between_ticks(cx)).expect("the pass");
+    let mut asked = store.asked.lock().unwrap().clone();
+    asked.sort();
+    assert_eq!(
+        asked,
+        [("alice".to_string(), false), ("bob".to_string(), false)],
+        "each save asked once, in the pass's order"
+    );
+    let a = server.world.player(alice);
+    assert!(a.session_lost, "alice is let go as its session is lost");
+    assert!(!a.membership.in_world(), "alice is out of the world");
+    assert!(!server.world.roster.has(&server.world.players, alice), "alice is out of the world list");
+    assert!(server.logins.fence.of(alice).is_none(), "alice's account is free here");
+    assert!(server.world.player(bob).membership.in_world(), "bob plays on");
+    let log = lines.lock().unwrap().clone();
+    assert!(log.iter().any(|l| l.starts_with("log let alice go unsaved: ")), "{log:#?}");
+    assert!(log.iter().any(|l| l == "log logout name=alice unsaved online=1"), "{log:#?}");
+    // Nothing more of alice is written: no logout save, at this pass or the next.
+    for _ in 0..2 {
+        server.logins_continue(|logins, cx| logins.run_between_ticks(cx)).expect("a pass");
+    }
+    assert_eq!(store.asked.lock().unwrap().len(), 2, "{:?}", store.asked.lock().unwrap());
+}

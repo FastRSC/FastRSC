@@ -9,6 +9,8 @@ pub mod bot_watch;
 pub mod disk_lists;
 pub mod engine_frames;
 #[cfg(feature = "host")]
+pub mod engine_inproc;
+#[cfg(feature = "host")]
 pub mod engine_link;
 #[cfg(feature = "host")]
 pub mod engine_links;

@@ -211,7 +211,7 @@ public final class WebMain implements AutoCloseable {
         StaffEditsHub edits = new StaffEditsHub(posts, log);
         configurations.addAll(routes);
         MapService.Links links = new MapService.Links(
-                new fastrsc.web.map.WorldLinks(settings.map().linkOrigin(),
+                new fastrsc.web.map.WorldLinks(settings.map().linkOrigin(), settings.map().linkPorts(),
                         () -> backend.call(op -> op.deployment().links()), System::nanoTime),
                 new fastrsc.web.map.MapTokens(() -> backend.call(op -> op.deployment().mapTokenKey()),
                         tools.jackson.databind.json.JsonMapper.builder().build(), System::currentTimeMillis));

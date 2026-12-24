@@ -32,6 +32,8 @@ enum Item {
     Lent(Vec<u8>, usize, Sent),
     /// One message of a link's own: a WebSocket frame to itself.
     Message(Vec<u8>),
+    /// One message of a link's own, the bytes `from..to` of a buffer lent, given back once they are written.
+    MessageLent(Vec<u8>, usize, usize, Sent),
     /// A whole WebSocket frame made already, written as it is.
     Frame(Arc<[u8]>),
     /// The wire's compressor let go: what follows goes uncompressed.
@@ -45,6 +47,7 @@ impl Item {
         match self {
             Item::Bytes(b) | Item::Message(b) => b.len() as u64,
             Item::Lent(_, n, _) => *n as u64,
+            Item::MessageLent(_, from, to, _) => (to - from) as u64,
             Item::Frame(f) => f.len() as u64,
             Item::StopDeflating | Item::Close(_) => 0,
         }
@@ -201,6 +204,18 @@ impl Conn {
         true
     }
 
+    /// [`Conn::message`] of `buf[from..to]`, lent: `buf` given to `sent` once they are written and it is no longer read,
+    /// on any thread, or at once when the connection has ended. False once it has.
+    pub fn message_lent(&self, buf: Vec<u8>, from: usize, to: usize, sent: Sent) -> bool {
+        if self.aborted.load(Ordering::SeqCst) {
+            sent(buf);
+            return false;
+        }
+        self.queued.fetch_add((to - from) as u64, Ordering::SeqCst);
+        self.hand(Item::MessageLent(buf, from, to, sent));
+        true
+    }
+
     /// Queues `frame`, a whole WebSocket frame ([`ws::binary`]), to be written after what came before it; false once
     /// the connection has ended. One frame of an audience is one allocation for all its links.
     pub fn frame(&self, frame: Arc<[u8]>) -> bool {
@@ -351,15 +366,18 @@ impl Conn {
 /// What the task has to write, in order.
 enum Out {
     Bytes(Vec<u8>),
-    Lent(Vec<u8>, usize, Sent),
+    /// The bytes `from..to` of a buffer lent.
+    Lent(Vec<u8>, usize, usize, Sent),
     Frame(Arc<[u8]>),
+    /// A WebSocket's frames that answer what the peer sent: its pongs, its echoes, its Close.
+    Answer(Vec<u8>),
 }
 
 impl Out {
     fn bytes(&self) -> &[u8] {
         match self {
-            Out::Bytes(b) => b,
-            Out::Lent(b, n, _) => &b[..*n],
+            Out::Bytes(b) | Out::Answer(b) => b,
+            Out::Lent(b, from, to, _) => &b[*from..*to],
             Out::Frame(f) => f,
         }
     }
@@ -395,6 +413,8 @@ struct Driver<'a, S, R> {
     /// Something was taken or dropped since [`Conn::on_drained`]'s callback last ran: it runs once all is written,
     /// whether or not the pass that took it wrote it all (ChannelLink.java's `serve` and `drop`).
     undrained: bool,
+    /// The [`Out::Answer`]s pending: while any waits for the kernel, the peer is read no further.
+    answers: usize,
 }
 
 enum Wrote {
@@ -440,7 +460,10 @@ impl<S: AsyncRead + AsyncWrite + Unpin, R: FnMut(&[u8]) -> bool> Driver<'_, S, R
                 let counted = item.counted();
                 match item {
                     Item::Bytes(b) | Item::Message(b) => self.pending.push_back((Out::Bytes(b), counted)),
-                    Item::Lent(b, n, sent) => self.pending.push_back((Out::Lent(b, n, sent), counted)),
+                    Item::Lent(b, n, sent) => self.pending.push_back((Out::Lent(b, 0, n, sent), counted)),
+                    Item::MessageLent(b, from, to, sent) => {
+                        self.pending.push_back((Out::Lent(b, from, to, sent), counted))
+                    }
                     Item::Frame(f) => self.pending.push_back((Out::Frame(f), counted)),
                     Item::StopDeflating => {}
                     Item::Close(_) => {
@@ -468,10 +491,16 @@ impl<S: AsyncRead + AsyncWrite + Unpin, R: FnMut(&[u8]) -> bool> Driver<'_, S, R
                     link.write(&b[..n]);
                     sent(b);
                 }
-                Item::Message(b) => {
-                    link.flush(&mut wire);
-                    link.write(&b);
-                    link.flush(&mut wire);
+                Item::Message(b) => link.message(&b, &mut wire),
+                // Uncompressed by the wire, the buffer goes as it is behind its frame's head: no copy.
+                Item::MessageLent(b, from, to, sent) => {
+                    if link.head(to - from, &mut wire) {
+                        self.pending.push_back((Out::Bytes(std::mem::take(&mut wire)), 0));
+                        self.pending.push_back((Out::Lent(b, from, to, sent), 0));
+                    } else {
+                        link.message(&b[from..to], &mut wire);
+                        sent(b);
+                    }
                 }
                 Item::Frame(f) => {
                     link.flush(&mut wire);
@@ -527,8 +556,10 @@ impl<S: AsyncRead + AsyncWrite + Unpin, R: FnMut(&[u8]) -> bool> Driver<'_, S, R
                 }
                 left -= rest;
                 self.at = 0;
-                if let Some((Out::Lent(buf, _, sent), _)) = self.pending.pop_front() {
-                    sent(buf);
+                match self.pending.pop_front() {
+                    Some((Out::Lent(buf, _, _, sent), _)) => sent(buf),
+                    Some((Out::Answer(_), _)) => self.answers -= 1,
+                    _ => {}
                 }
                 self.take_head();
             }
@@ -554,7 +585,8 @@ impl<S: AsyncRead + AsyncWrite + Unpin, R: FnMut(&[u8]) -> bool> Driver<'_, S, R
         let flow = link.feed(bytes, &mut stream, &mut wire);
         let reads_on = stream.is_empty() || (self.read)(&stream);
         if !wire.is_empty() {
-            self.pending.push_back((Out::Bytes(wire), 0));
+            self.pending.push_back((Out::Answer(wire), 0));
+            self.answers += 1;
         }
         if flow == Flow::End {
             self.ending = true;
@@ -614,6 +646,11 @@ impl<S: AsyncRead + AsyncWrite + Unpin, R: FnMut(&[u8]) -> bool> Driver<'_, S, R
             if self.ending {
                 return Poll::Pending;
             }
+            // What the peer sent is answered before more of it is read, so a peer that takes no answers stops being
+            // read: what it sends waits in the sockets' buffers. The write left pending has the task woken.
+            if self.answers > 0 {
+                return Poll::Pending;
+            }
             // Read whenever the peer sends, the game's inbox having no bound, as Netty reads on; so many buffers a
             // turn, so a flood takes turns with the shard's other connections.
             let mut answered = false;
@@ -640,7 +677,7 @@ impl<S: AsyncRead + AsyncWrite + Unpin, R: FnMut(&[u8]) -> bool> Driver<'_, S, R
                     Some(false) => return Poll::Ready(()),
                     Some(true) => {
                         answered |= self.pending.len() > before;
-                        if self.ending {
+                        if self.ending || self.answers > 0 {
                             break;
                         }
                     }
@@ -674,6 +711,7 @@ where
         unflushed: false,
         primed: false,
         undrained: false,
+        answers: 0,
     };
     // Declared after the driver, so told once the socket has gone, however the task ends.
     let _let_go = LetGo(conn);

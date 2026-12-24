@@ -19,6 +19,7 @@ mod monitor;
 pub mod pipes;
 pub mod session;
 mod timers;
+pub mod web_sockets;
 
 pub use bot_channel::{BotChannel, Carrier, State};
 pub use bot_link::{BotLink, Pipe};
@@ -26,6 +27,7 @@ pub use bot_settings::BotSettings;
 pub use bot_transport::{BotTransport, Bucket, Hooks, LinkStats, LinkTotals, Shared, World};
 pub use bot_zstd::BotZstd;
 pub use fastrsc_botlink::wire;
+pub use web_sockets::{Listener, Opening, WebSockets};
 
 pub(crate) trait Locked<T> {
     fn locked(&self) -> std::sync::MutexGuard<'_, T>;

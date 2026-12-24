@@ -21,6 +21,7 @@ members = [
     "rust/content-api",
     "rust/content/crates/*",
     "rust/daemon",
+    "rust/engine-link",
     "rust/importer",
     "rust/java",
     "rust/load",
@@ -61,6 +62,14 @@ lto = true
 codegen-units = 1
 debug = 0
 strip = true
+
+# The deployment's binaries as the box runs them (rust/build.gradle.kts, deploymentBinaries): whole-program optimised,
+# for the box's CPU (-Pfastrsc.deploy.cpu), with line tables for a crash's backtrace.
+[profile.deploy]
+inherits = "release"
+lto = "fat"
+codegen-units = 1
+debug = "line-tables-only"
 
 # The modules the lab's pages load (bot-lang-rs/build.gradle.kts): the bot language's compiler, small, with the runtime
 # in it fast; the walker fast. With WebAssembly's SIMD (.cargo/config.toml), which every browser runs.

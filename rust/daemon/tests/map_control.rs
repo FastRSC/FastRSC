@@ -319,6 +319,7 @@ impl Played {
             engines: None,
             engine_hub: None,
             hosted_owners: None,
+            bot_host: None,
         })
         .expect("the world boots");
         let boot = world.call(store::Boot::of).expect("the store's boot");

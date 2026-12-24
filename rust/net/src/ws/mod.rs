@@ -37,7 +37,7 @@ pub mod handshake;
 mod link;
 
 pub use deflate::Deflate;
-pub use handshake::{Handshake, Options, Permits, Upgraded};
+pub use handshake::{Handshake, HttpConn, HttpService, Options, Permits, Route, Routes, Upgraded};
 pub use link::{Asked, Flow, HELD_KEPT, Link, binary};
 
 use std::time::Duration;

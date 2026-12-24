@@ -33,8 +33,11 @@ import org.jspecify.annotations.Nullable;
  * public_clients_only = true                       (default false: a request naming no public client makes no user and
  *                                                   no character, and its address is recorded as 0.0.0.0)
  * play_client = /opt/fastrsc-map/client             (default none: the browser game client's built folder)
- * link_origin = wss://fastrsc.example.org          (required: where the worlds' JVM endpoints are reached, each
- *                                                   world's link {@code <origin>/ws/<the JVM's name>})
+ * link_origin = wss://fastrsc.example.org          (required: where the worlds' endpoints are reached, each
+ *                                                   world's link {@code <origin>/ws/<the endpoint's name>})
+ * link_ports = false                               (default: a proxy at the origin routes each endpoint's path to
+ *                                                   its port; true: each is reached at the origin's host on the
+ *                                                   port it listens on, as the world published it)
  * session_cookie = worldmap_session                (default: the session cookie's name)
  * session_cookie_former = old_session              (default none: names it had before, still read, then dropped)
  * </pre>
@@ -53,6 +56,7 @@ import org.jspecify.annotations.Nullable;
  * @param play the game client the service serves at {@code /play/web}; null for none
  * @param linkOrigin the {@code ws://} or {@code wss://} origin the worlds' JVM endpoints are reached at ({@link
  *     WorldLinks}), which the map's viewers and the website itself read the worlds over ({@link SiteWorlds})
+ * @param linkPorts whether each endpoint is reached at the origin's host on the port the world published for it
  */
 public record MapSettings(
         InetSocketAddress listen,
@@ -61,6 +65,7 @@ public record MapSettings(
         ClientAddress clientAddress,
         @Nullable Play play,
         URI linkOrigin,
+        boolean linkPorts,
         SessionCookie sessionCookie) {
 
     /**
@@ -179,6 +184,7 @@ public record MapSettings(
                         flag(p.getProperty("public_clients_only", "false").trim(), "public_clients_only")),
                 play(p, base),
                 linkOrigin(p),
+                flag(p.getProperty("link_ports", "false").trim(), "link_ports"),
                 new SessionCookie(
                         p.getProperty("session_cookie", StaffAuth.COOKIE).trim(),
                         java.util.Arrays.stream(p.getProperty("session_cookie_former", "")

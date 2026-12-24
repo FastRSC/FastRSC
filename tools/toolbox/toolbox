@@ -1,0 +1,201 @@
+#!/bin/bash
+# toolbox: the toolchains a GitHub Actions job uses, from the toolbox image's layers (ghcr.io/fastrsc/toolbox), each
+# fetched by its digest from the lock (toolbox.lock beside this script, or the tree's), checked against it, and unpacked
+# where the job's tools look for it:
+#
+#   age          RUNNER_TEMP/age (age, age-keygen), on the PATH
+#   jdk          the tool cache's Java_Temurin-Hotspot_jdk/<version>/x64, where setup-java put it; JAVA_HOME,
+#                JAVA_HOME_<major>_X64 and the PATH as it set them
+#   jacoco       RUNNER_TEMP/jacocoagent.jar
+#   gradle       ~/.gradle/wrapper/dists: the distribution gradle-wrapper.properties names, unless a cache restored it
+#   rust         ~/.rustup/toolchains/<rust-toolchain.toml's>-x86_64-unknown-linux-gnu, with wasm32-unknown-unknown
+#   rust-musl    over it: x86_64- and aarch64-unknown-linux-musl (tools/launcher/cli-build)
+#   nightly      ~/.rustup/toolchains/<fuzz.yml's NIGHTLY>-x86_64-unknown-linux-gnu
+#   cargo-fuzz   ~/.cargo/bin/cargo-fuzz
+#   zig          CACHE (else RUNNER_TEMP/tools): cli-build's zig and cargo-zigbuild, unless a cache restored them
+#   go           RUNNER_TEMP/go, its bin on the PATH
+#   chrome       the tool cache's toolbox/chrome; CHROMIUM names its chrome
+#
+#   toolbox get [--tree DIR] [--no-env] COMPONENT...
+#       Fetches the components, all at once. With --tree, the lock is DIR's own when it has one, and a component whose
+#       version differs from the tree's pin (check, below) fails before any download. The environment goes to
+#       GITHUB_ENV and GITHUB_PATH, unless --no-env (a step that runs it in the background, whose files those are not).
+#   toolbox env [--tree DIR] COMPONENT...
+#       Only the environment, for components a background step fetched.
+#   toolbox check [DIR]
+#       The tree's pins (.tool-versions' java, rust-toolchain.toml, fuzz.yml's NIGHTLY, Gradle's wrapper, cli-build's
+#       zig) against its lock (DIR defaults to the current directory): a line for each that differs; exits 1 on any.
+#
+# The registry's token is GH_TOKEN's (a job's github.token, with packages: read).
+set -euo pipefail
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+REPOSITORY=fastrsc/toolbox
+
+say() { printf 'toolbox: %s\n' "$*" >&2; }
+die() { say "$*"; exit 1; }
+
+# lock_of <tree or ''>: the lock to read.
+lock_of() {
+  if [ -n "$1" ] && [ -f "$1/tools/toolbox/toolbox.lock" ]; then echo "$1/tools/toolbox/toolbox.lock"; else echo "$here/toolbox.lock"; fi
+}
+
+# field <lock> <component> <n>: the component's nth field (2 version, 3 layer, 4 bytes).
+field() {
+  local v
+  v=$(awk -F'\t' -v c="$2" -v n="$3" '$1 == c { print $n; exit }' "$1")
+  [ -n "$v" ] || die "$1 has no $2"
+  printf '%s\n' "$v"
+}
+
+# pin <tree> <component>: the version the tree asks for, or nothing for a component it does not pin.
+pin() {
+  local t=$1
+  case $2 in
+    jdk) awk '$1 == "java" { print $2 }' "$t/.tool-versions" 2>/dev/null ;;
+    rust | rust-musl) sed -n 's/^ *channel *= *"\([^"]*\)".*/\1/p' "$t/rust-toolchain.toml" 2>/dev/null ;;
+    nightly) sed -n 's/^ *NIGHTLY: *\(nightly-[0-9-]*\) *$/\1/p' "$t/.github/workflows/fuzz.yml" 2>/dev/null ;;
+    gradle) sed -n 's,^distributionUrl=.*/gradle-\(.*\)-bin\.zip$,\1,p' "$t/gradle/wrapper/gradle-wrapper.properties" 2>/dev/null ;;
+    zig)
+      local z b
+      z=$(sed -n 's/^ZIG_VERSION=//p' "$t/tools/launcher/cli-build" 2>/dev/null)
+      b=$(sed -n 's/^ZIGBUILD_VERSION=//p' "$t/tools/launcher/cli-build" 2>/dev/null)
+      [ -z "$z$b" ] || echo "$z/$b"
+      ;;
+  esac
+}
+
+# differs <tree> <lock> <component>: a line when the tree pins another version than the lock's.
+differs() {
+  local want have
+  want=$(pin "$1" "$3")
+  [ -n "$want" ] || return 1
+  have=$(field "$2" "$3" 2)
+  [ "$want" != "$have" ] || return 1
+  echo "toolbox: $3 is $have in the toolbox image, the tree pins $want: the image needs rebuilding (its lock, $2)"
+}
+
+# dest <lock> <component>: where it is unpacked.
+dest() {
+  local v
+  v=$(field "$1" "$2" 2)
+  case $2 in
+    age) echo "$RUNNER_TEMP/age" ;;
+    jdk) v=${v#temurin-}; echo "$RUNNER_TOOL_CACHE/Java_Temurin-Hotspot_jdk/${v//+/-}/x64" ;;
+    jacoco) echo "$RUNNER_TEMP" ;;
+    gradle) echo "$HOME/.gradle/wrapper/dists" ;;
+    rust | rust-musl | nightly) echo "$HOME/.rustup/toolchains/$v-x86_64-unknown-linux-gnu" ;;
+    cargo-fuzz) echo "$HOME/.cargo/bin" ;;
+    zig) echo "${CACHE:-$RUNNER_TEMP/tools}" ;;
+    go) echo "$RUNNER_TEMP/go" ;;
+    chrome) echo "$RUNNER_TOOL_CACHE/toolbox/chrome" ;;
+    *) die "no component $2" ;;
+  esac
+}
+
+# present <lock> <component> <dest>: whether a cache restored it already (Gradle's distribution, cli-build's zig).
+present() {
+  local v
+  v=$(field "$1" "$2" 2)
+  case $2 in
+    gradle) compgen -G "$3/gradle-$v-bin/*/gradle-$v-bin.zip.ok" > /dev/null ;;
+    zig) [ -x "$3/zig-x86_64-linux-${v%/*}/zig" ] && [ -x "$3/zigbuild/bin/cargo-zigbuild" ] ;;
+    *) return 1 ;;
+  esac
+}
+
+# The directory under opt/toolbox/ that each component's layer holds.
+dir_of() { case $1 in rust-musl) echo rust ;; *) echo "$1" ;; esac; }
+
+token() {
+  [ -n "${GH_TOKEN:-}" ] || die "GH_TOKEN is not set (the job's github.token, with packages: read)"
+  curl -fsS --retry 5 --retry-all-errors -u "token:$GH_TOKEN" \
+    "https://ghcr.io/token?service=ghcr.io&scope=repository:$REPOSITORY:pull" |
+    python3 -I -c 'import json, sys; print(json.load(sys.stdin)["token"])'
+}
+
+# fetch <lock> <component> <token>: downloads the layer, checks its digest and size, unpacks it.
+fetch() {
+  local lock=$1 c=$2 tok=$3 layer bytes to file start
+  start=$SECONDS
+  layer=$(field "$lock" "$c" 3)
+  bytes=$(field "$lock" "$c" 4)
+  [[ $layer =~ ^sha256:[0-9a-f]{64}$ ]] || die "$c: the lock's layer is not a digest: $layer"
+  to=$(dest "$lock" "$c")
+  if present "$lock" "$c" "$to"; then say "$c $(field "$lock" "$c" 2): there already"; return 0; fi
+  file=$RUNNER_TEMP/toolbox-$c.tar.zst
+  curl -fsSL --retry 5 --retry-all-errors -H "Authorization: Bearer $tok" -o "$file" \
+    "https://ghcr.io/v2/$REPOSITORY/blobs/$layer"
+  [ "$(stat -c %s "$file")" = "$bytes" ] || die "$c: $(stat -c %s "$file") bytes, the lock says $bytes"
+  [ "sha256:$(sha256sum "$file" | cut -d' ' -f1)" = "$layer" ] || die "$c: the layer's digest is not the lock's"
+  mkdir -p "$to"
+  zstd -dc "$file" | tar -x -C "$to" --strip-components=3 --no-same-owner "opt/toolbox/$(dir_of "$c")"
+  rm -f "$file"
+  say "$c $(field "$lock" "$c" 2): $((bytes / 1048576)) MB in $((SECONDS - start)) s, at $to"
+}
+
+# environment <lock> <component>: its variables and PATH entries, to GITHUB_ENV and GITHUB_PATH.
+environment() {
+  local to
+  to=$(dest "$1" "$2")
+  case $2 in
+    age) echo "$to" >> "$GITHUB_PATH" ;;
+    jdk)
+      local v
+      v=$(field "$1" "$2" 2)
+      v=${v#temurin-}
+      printf 'JAVA_HOME=%s\nJAVA_HOME_%s_X64=%s\n' "$to" "${v%%.*}" "$to" >> "$GITHUB_ENV"
+      echo "$to/bin" >> "$GITHUB_PATH"
+      ;;
+    go) echo "$to/bin" >> "$GITHUB_PATH" ;;
+    chrome) echo "CHROMIUM=$to/chrome" >> "$GITHUB_ENV" ;;
+  esac
+}
+
+cmd=${1:-}
+[ $# -gt 0 ] && shift
+tree='' noenv=0
+while [ $# -gt 0 ]; do
+  case $1 in
+    --tree) tree=$2; shift 2 ;;
+    --no-env) noenv=1; shift ;;
+    *) break ;;
+  esac
+done
+case $cmd in
+  get | env)
+    [ $# -gt 0 ] || die "$cmd: name the components"
+    : "${RUNNER_TEMP:?}" "${RUNNER_TOOL_CACHE:?}"
+    lock=$(lock_of "$tree")
+    for c in "$@"; do
+      dest "$lock" "$c" > /dev/null
+      if [ -n "$tree" ] && line=$(differs "$tree" "$lock" "$c"); then die "${line#toolbox: }"; fi
+    done
+    if [ "$cmd" = get ]; then
+      tok=$(token)
+      pids=()
+      for c in "$@"; do
+        [ "$c" != rust-musl ] || continue
+        fetch "$lock" "$c" "$tok" & pids+=($!)
+      done
+      failed=0
+      for p in "${pids[@]}"; do wait "$p" || failed=1; done
+      # Over the toolchain the rust layer unpacked.
+      if [[ " $* " == *" rust-musl "* ]]; then fetch "$lock" rust-musl "$tok" || failed=1; fi
+      [ $failed = 0 ] || die "a component did not arrive"
+      [ "$noenv" = 1 ] && exit 0
+    fi
+    [ -n "${GITHUB_ENV:-}" ] && [ -n "${GITHUB_PATH:-}" ] || die "no GITHUB_ENV and GITHUB_PATH for the environment"
+    for c in "$@"; do environment "$lock" "$c"; done
+    ;;
+  check)
+    t=${1:-.}
+    lock=$(lock_of "$t")
+    [ -f "$lock" ] || die "no $lock"
+    n=0
+    for c in jdk rust nightly gradle zig; do
+      if line=$(differs "$t" "$lock" "$c"); then echo "$line"; n=$((n + 1)); fi
+    done
+    [ $n = 0 ]
+    ;;
+  *) sed -n '2,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//' >&2; exit 2 ;;
+esac

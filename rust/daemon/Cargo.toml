@@ -32,6 +32,16 @@ path = "src/bin/inbound-tool.rs"
 name = "fastrsc-deployment"
 path = "src/deployment_main.rs"
 
+# A world's login RSA pair (RsaKeyTool).
+[[bin]]
+name = "rsa-key-tool"
+path = "src/bin/rsa-key-tool.rs"
+
+# A data root assembled with its manifest (DataRootTool).
+[[bin]]
+name = "data-root-tool"
+path = "src/bin/data-root-tool.rs"
+
 # What points each client family at a deployment's worlds (ClientPointerTool).
 [[bin]]
 name = "fastrsc-client-pointers"
@@ -50,6 +60,7 @@ fastrsc-world = { path = "../world" }
 fastrsc-prelogin = { path = "../prelogin" }
 fastrsc-bot-transport = { path = "../bot-transport" }
 num-bigint = "0.4"
+base64 = "0.22"
 
 [dev-dependencies]
 fastrsc-world = { path = "../world" }

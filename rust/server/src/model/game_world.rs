@@ -279,6 +279,9 @@ pub struct Departure {
     pub bytes: Vec<u8>,
     /// Each session attached beside the first, by its session, with its own bytes.
     pub attached: Vec<(u32, Vec<u8>)>,
+    /// Another world holds its session: it leaves the world unsaved once its connections are seen to, its account free
+    /// here (GameServer.java:1923-1926).
+    pub unsaved: bool,
 }
 
 /// An item of the id shattered on the player.

@@ -2194,6 +2194,7 @@ dependencies = [
 name = "fastrsc-daemon"
 version = "0.0.0"
 dependencies = [
+ "base64 0.22.1",
  "fastrsc-backbone",
  "fastrsc-bot-transport",
  "fastrsc-content",
@@ -2209,6 +2210,10 @@ dependencies = [
  "rustix 1.1.6",
  "signal-hook",
 ]
+
+[[package]]
+name = "fastrsc-engine-link"
+version = "0.0.0"
 
 [[package]]
 name = "fastrsc-gui"
@@ -2321,6 +2326,7 @@ version = "0.0.0"
 dependencies = [
  "fastrsc-addresses",
  "fastrsc-bot-transport",
+ "fastrsc-engine-link",
  "fastrsc-java",
  "fastrsc-map",
  "fastrsc-net",

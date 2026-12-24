@@ -131,3 +131,193 @@ fn two_worlds_boot_listen_beat_and_stop_marked_down() {
     db.close();
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// A free port, for a test's settings that must name one.
+fn free_port() -> u16 {
+    std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port()
+}
+
+/// The status line of an upgrade of `path` asking for a bot link, and the stream after the response's head.
+fn upgrade(port: u16, path: &str) -> (String, TcpStream) {
+    use std::io::Write;
+    let mut s = TcpStream::connect(("127.0.0.1", port)).unwrap();
+    s.set_read_timeout(Some(Duration::from_secs(15))).unwrap();
+    write!(
+        s,
+        "GET {path} HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\
+         Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\
+         Sec-WebSocket-Protocol: fastrsc-bot.1\r\n\r\n"
+    )
+    .unwrap();
+    let mut head = Vec::new();
+    let mut b = [0u8; 1];
+    while !head.ends_with(b"\r\n\r\n") && s.read(&mut b).unwrap() == 1 {
+        head.push(b[0]);
+    }
+    (String::from_utf8(head).unwrap().lines().next().unwrap_or_default().to_string(), s)
+}
+
+/// The realm WELCOME names on a bot link upgraded on `path`, signed in by `token`, from loopback, uncompressed.
+fn welcomed(port: u16, path: &str, token: &str) -> String {
+    use fastrsc_bot_transport::wire::{self, In, Out};
+    use std::io::Write;
+    let (status, mut s) = upgrade(port, path);
+    assert_eq!("HTTP/1.1 101 Switching Protocols", status, "{path}");
+    let body = Out::with_capacity(48).str("test/1").str(token).uv(0);
+    let mut hello = Out::with_capacity(64).raw(&wire::PREAMBLE);
+    hello.frame(wire::control(wire::HELLO), &body);
+    let payload = hello.array();
+    let mask = [1u8, 2, 3, 4];
+    let mut f = vec![0x82u8, 0x80 | payload.len() as u8];
+    f.extend_from_slice(&mask);
+    f.extend(payload.iter().enumerate().map(|(i, b)| b ^ mask[i % 4]));
+    s.write_all(&f).unwrap();
+    let mut bytes = Vec::new();
+    loop {
+        let mut h = [0u8; 2];
+        s.read_exact(&mut h).unwrap();
+        let length = match h[1] & 0x7F {
+            126 => {
+                let mut l = [0u8; 2];
+                s.read_exact(&mut l).unwrap();
+                u16::from_be_bytes(l) as usize
+            }
+            l => l as usize,
+        };
+        let mut p = vec![0u8; length];
+        s.read_exact(&mut p).unwrap();
+        bytes.extend(p);
+        let mut input = &bytes[..];
+        while let Ok(Some(f)) = wire::read(&mut input, wire::MAX_FRAME) {
+            if !f.data() && f.kind() == wire::WELCOME {
+                let mut w = In::new(&f.payload);
+                w.uv().unwrap();
+                w.uv().unwrap();
+                return w.str(64).unwrap();
+            }
+        }
+    }
+}
+
+/// Two realms' endpoints on the process's one WebSocket port, a realm's two worlds sharing its endpoint and a third
+/// world on a port of its own: every world boots, publishes `<name>:<port>`, and each path welcomes its realm. A
+/// deliberate deviation (design §2, D-bot-transport): a JVM has one endpoint a realm.
+#[test]
+fn realms_and_worlds_share_or_split_the_websocket_port_and_publish_their_links() {
+    let Some(root) = world_common::data_root() else { return };
+    let Some(bin) = common::pg_bin() else { return };
+    let pg = Postgres::start(&bin);
+    let made = database::scratch(&Config::of(&pg.host(), "postgres", "postgres", None, "fastrsc deployment"), "rlinks")
+        .expect("a scratch database");
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("deployment-links-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let kept = dir.join("sleep");
+    std::fs::create_dir_all(kept.join("cache").join("colourful")).unwrap();
+    std::fs::write(kept.join("words"), "asleep\n").unwrap();
+    let picture = Path::new(env!("CARGO_MANIFEST_DIR")).join("../server/tests/vectors/sleep-pictures/binary.png");
+    std::fs::copy(picture, kept.join("cache").join("colourful").join("sleep_asleep_0.png")).unwrap();
+    let sleep = format!(
+        "sleepword_words={}, sleepword_cache={}, sleepword_cache_variants=1",
+        kept.join("words").display(),
+        kept.join("cache").display()
+    );
+    let (shared, own) = (free_port(), free_port());
+    let mut props = vec![
+        format!("database.url=jdbc:postgresql://{}/{}", pg.host(), made.database),
+        "database.user=postgres".to_string(),
+        "database.pool=8".to_string(),
+        "bus=postgres".to_string(),
+        "heartbeat_seconds=1".to_string(),
+        "realms=radium, kimchi".to_string(),
+    ];
+    for (n, realm, endpoint) in [
+        (1, "radium", format!("fastrsc_websocket_port={shared}, fastrsc_websocket_name=radium-1")),
+        (2, "radium", format!("fastrsc_websocket_port={shared}, fastrsc_websocket_name=radium-1")),
+        (3, "radium", format!("fastrsc_websocket_port={own}, fastrsc_websocket_name=world-3")),
+        (1001, "kimchi", format!("fastrsc_websocket_port={shared}, fastrsc_websocket_name=kimchi-1")),
+    ] {
+        props.push(format!("world.{n}.name={n}"));
+        props.push(format!("world.{n}.realm={realm}"));
+        props.push(format!("world.{n}.data_root={}", root.display()));
+        props.push(format!("world.{n}.conf=uranium.conf"));
+        props.push(format!(
+            "world.{n}.overrides=server_port=0, session_id_sender_timer=0, bind_address=127.0.0.1, \
+             fastrsc_websocket=true, {endpoint}, {sleep}"
+        ));
+        props.push(format!("world.{n}.store_lanes=1"));
+        props.push(format!("world.{n}.log_dir={}", dir.join("logs").display()));
+    }
+    let file = dir.join("deployment.properties");
+    std::fs::write(&file, props.join("\n") + "\n").unwrap();
+    let config = DeploymentConfig::read(&file).expect("the deployment's config");
+    let worlds = Worlds::boot(config, Arc::new(|_| {})).expect("every world boots");
+    let db = Database::reader(made.clone());
+    let links = db
+        .tx(|c| Ok(c.query("SELECT number, link FROM worlds ORDER BY number", &[])?))
+        .expect("the links")
+        .iter()
+        .map(|r| format!("{} {}", get::int(r, 1).unwrap(), get::string(r, 2).unwrap()))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        vec![
+            format!("1 radium-1:{shared}"),
+            format!("2 radium-1:{shared}"),
+            format!("3 world-3:{own}"),
+            format!("1001 kimchi-1:{shared}")
+        ],
+        links,
+        "each world's endpoint published"
+    );
+    let token = db
+        .tx(|c| {
+            let rows =
+                c.query("INSERT INTO users (label, password, created_ms) VALUES ('Tester', 'x', 0) RETURNING id", &[])?;
+            let user = get::long(&rows[0], 1)?;
+            Ok(fastrsc_backbone::store::session_token_rows::mint_session(c, user, "launcher", "test", None, 3_600_000)?
+                .token)
+        })
+        .expect("a launcher's session token");
+    assert_eq!("radium", welcomed(shared, "/ws/radium-1", &token));
+    assert_eq!("kimchi", welcomed(shared, "/ws/kimchi-1", &token));
+    assert_eq!("radium", welcomed(own, "/ws/world-3", &token));
+    assert_eq!("HTTP/1.1 200 OK", upgrade(own, "/ws/kimchi-1").0, "a port serves its own paths alone");
+    worlds.close();
+    assert!(TcpStream::connect(("127.0.0.1", shared)).is_err(), "the port closed with the process's worlds");
+    db.close();
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The one process's file, `deploy/fastrsc.properties`, as the deployment reads it: both realms, ten worlds, each on
+/// the process's one WebSocket port under its realm's name. Its password file is the box's, left out here.
+#[test]
+fn the_one_process_config_reads_as_both_realms_on_one_port() {
+    let shipped = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../deploy/fastrsc.properties");
+    let text = std::fs::read_to_string(&shipped).unwrap();
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("one-process-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("fastrsc.properties");
+    let kept: Vec<&str> = text.lines().filter(|l| !l.starts_with("database.password_file")).collect();
+    std::fs::write(&file, kept.join("\n")).unwrap();
+    let c = DeploymentConfig::read(&file).expect("the shipped config");
+    assert_eq!(vec!["radium", "kimchi"], c.realms);
+    let worlds: Vec<String> = c
+        .worlds
+        .iter()
+        .map(|w| {
+            let o = w.overrides_map();
+            format!(
+                "{} {} {} {}",
+                w.number,
+                w.realm,
+                o.get("fastrsc_websocket_port").map_or("-", String::as_str),
+                o.get("fastrsc_websocket_name").map_or("-", String::as_str)
+            )
+        })
+        .collect();
+    let mut expected: Vec<String> = (1..=5).map(|n| format!("{n} radium 43490 radium-1")).collect();
+    expected.extend((1001..=1005).map(|n| format!("{n} kimchi 43490 kimchi-1")));
+    assert_eq!(expected, worlds);
+    assert_eq!("127.0.0.1:9460", c.metrics_listen);
+    let _ = std::fs::remove_dir_all(&dir);
+}

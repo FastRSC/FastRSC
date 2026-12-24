@@ -1,21 +1,23 @@
-//! `fastrsc.server.net.EngineLink`: one hosted engine's link (docs/hosted-engine.md §2): its byte stream read into
-//! frames ([`super::engine_frames`]), its commands handed to the worlds it is served, and each world's frame written as
-//! its tick ends. Whatever carries the stream feeds it ([`EngineLink::feed`]) on one thread, and takes what it writes
-//! through its [`Peer`]. A frame that breaks the protocol closes the link, after an ERROR.
+//! `fastrsc.server.net.EngineLink`: one hosted engine's link (docs/hosted-engine.md §2): what its engine says handed
+//! to the worlds it is served, and each world's tick told as it ends. A byte stream feeds it frames
+//! ([`EngineLink::feed`]), an engine in the server's process its messages as values ([`EngineLink::take`]), each on one
+//! thread and handled the same way; it tells the engine through its [`Peer`], which writes each message as a frame or
+//! hands it on. A message that breaks the protocol closes the link, after an ERROR.
 //! A deliberate deviation (design §2, D-hosted-engine).
 
 use super::bot_notes;
 use super::bot_watch;
-use super::engine_frames::{self as ef, In, Malformed, Out, Reader};
-use super::engine_links::{self, EngineLinks, Status, Wanted};
+use super::engine_frames::{self as ef, FromServer, Malformed, Reader, ToServer, el};
+use super::engine_links::{EngineLinks, Status, Wanted};
 use super::engine_world::EngineWorld;
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
 
-/// The far end: where the link's frames go, written whole and in order, never blocking.
+/// The far end: where the link's messages go, in order, never blocking: written as frames on a stream, or handed to an
+/// engine in the process.
 pub trait Peer: Send + Sync {
-    fn write(&self, frame: Vec<u8>);
+    fn send(&self, message: FromServer);
 
     /// Closes the far end once what was written has gone.
     fn close(&self);
@@ -101,13 +103,6 @@ impl std::fmt::Display for EngineLink {
     }
 }
 
-fn done(r: &In<'_>) -> Result<(), Malformed> {
-    if r.left() != 0 {
-        return Err(Malformed(format!("{} B past a body's fields", r.left())));
-    }
-    Ok(())
-}
-
 impl EngineLink {
     pub(super) fn new(hub: &Arc<EngineLinks>, peer: Box<dyn Peer>, only: i32, ordinal: i32) -> Arc<EngineLink> {
         Arc::new_cyclic(|me| EngineLink {
@@ -185,28 +180,74 @@ impl EngineLink {
         }
     }
 
+    /// A message as its engine in the server's process said it, handled as its frame off a stream is
+    /// ([`EngineLink::feed`]).
+    pub fn take(&self, m: ToServer) {
+        let error = {
+            let mut inner = self.lock();
+            if self.closing() {
+                return;
+            }
+            self.message(&mut inner, m).err()
+        };
+        if let Some(e) = error {
+            self.error(&e.0);
+        }
+    }
+
+    /// A frame off the stream: COMMANDS' entries each handled as it is read, so those before one that breaks the
+    /// protocol have acted, as they have in a message taken whole; any other frame read whole, then handled.
     fn frame(&self, inner: &mut Inner, kind: i32, body: &[u8]) -> Result<(), Malformed> {
-        let mut r = In::new(body);
         match kind {
-            ef::HELLO => self.hello(inner, &mut r),
-            ef::COMMANDS => self.commands(inner, &mut r),
-            ef::MEMORY_ANSWER => {
+            ef::COMMANDS => {
+                if !inner.welcomed {
+                    return Err(Malformed("COMMANDS before HELLO".to_string()));
+                }
+                let (number, join, head) = el::Commands::head(body)?;
+                let Some(w) = self.joined(inner, number, join)? else { return Ok(()) };
+                let me = self.arc();
+                let mut c = el::Commands::count_read(number, join, head)?;
+                while let Some((seat, e)) = c.next_entry()? {
+                    self.entry(&me, &w, seat, e)?;
+                }
+                c.done()
+            }
+            ef::MEMORY_ANSWER if !inner.welcomed => Err(Malformed("MEMORY before HELLO".to_string())),
+            _ => {
+                let m = ToServer::decode(kind as u8, body)?;
+                self.message(inner, m)
+            }
+        }
+    }
+
+    fn message(&self, inner: &mut Inner, m: ToServer) -> Result<(), Malformed> {
+        match m {
+            ToServer::Hello(protocol) => self.hello(inner, i32::from(protocol)),
+            ToServer::Commands { world, join, entries } => {
+                if !inner.welcomed {
+                    return Err(Malformed("COMMANDS before HELLO".to_string()));
+                }
+                let Some(w) = self.joined(inner, world, join)? else { return Ok(()) };
+                let me = self.arc();
+                for (seat, e) in entries {
+                    self.entry(&me, &w, seat, e)?;
+                }
+                Ok(())
+            }
+            ToServer::MemoryAnswer(a) => {
                 if !inner.welcomed {
                     return Err(Malformed("MEMORY before HELLO".to_string()));
                 }
-                let a = ef::memory_answer(&mut r)?;
+                let a = ef::memory_answer(*a)?;
                 if let Some(hub) = self.hub.upgrade() {
                     hub.answered(&self.arc(), a)?;
                 }
                 Ok(())
             }
-            _ => Err(Malformed(format!("no frame of type {kind}"))),
         }
     }
 
-    fn hello(&self, inner: &mut Inner, r: &mut In<'_>) -> Result<(), Malformed> {
-        let protocol = r.u16()?;
-        done(r)?;
+    fn hello(&self, inner: &mut Inner, protocol: i32) -> Result<(), Malformed> {
         if inner.welcomed {
             return Err(Malformed("a second HELLO".to_string()));
         }
@@ -217,15 +258,14 @@ impl EngineLink {
         self.open.store(true, Ordering::SeqCst);
         let Some(hub) = self.hub.upgrade() else { return Ok(()) };
         let worlds = hub.serve(self.only);
-        let mut o = Out::new();
-        o.u16(ef::PROTOCOL).u16(worlds.len() as i32);
+        let mut served = Vec::with_capacity(worlds.len());
         for w in &worlds {
             inner.served.insert(w.number, w.clone());
             let join = inner.joins.entry(w.number).or_insert(0);
             *join += 1;
-            o.u16(w.number).u32(i64::from(w.tick_ms)).u32(*join);
+            served.push((w.number as u16, w.tick_ms as u32, *join as u32));
         }
-        self.send(ef::frame(ef::WELCOME, o.as_slice()));
+        self.send(FromServer::Welcome { protocol: ef::PROTOCOL as u16, worlds: served });
         let me = self.arc();
         for w in &worlds {
             w.serve(&me);
@@ -265,9 +305,7 @@ impl EngineLink {
         let join = inner.joins.entry(w.number).or_insert(0);
         *join += 1;
         let join = *join;
-        let mut o = Out::new();
-        o.u16(w.number).u32(i64::from(w.tick_ms)).u32(join);
-        self.send(ef::frame(ef::JOINED, o.as_slice()));
+        self.send(FromServer::Joined { world: w.number as u16, tick_ms: w.tick_ms as u32, join: join as u32 });
         w.serve(&self.arc());
         if let Some(hub) = self.hub.upgrade() {
             self.welcome(&mut inner, &hub, std::slice::from_ref(w));
@@ -283,9 +321,7 @@ impl EngineLink {
         }
         inner.served.remove(&w.number);
         inner.programs.remove(&w.number);
-        let mut o = Out::new();
-        o.u16(w.number);
-        self.send(ef::frame(ef::LEFT, o.as_slice()));
+        self.send(FromServer::Left { world: w.number as u16 });
     }
 
     /// Whether the link serves world `number`.
@@ -318,218 +354,143 @@ impl EngineLink {
         runs: &[Wanted],
         stops: &[i64],
         live: &HashSet<String>,
-    ) -> Vec<Vec<u8>> {
+    ) -> Vec<FromServer> {
         let had = inner.programs.entry(world).or_default();
         let mut out = Vec::new();
-        let mut entries = Out::new();
-        let mut n = 0;
+        let mut entries = Entries::default();
         for &id in stops {
-            entries.u8(ef::STOP).u64(id);
-            n += 1;
+            entries.push(el::Wanted::Stop { bot: id as u64 });
         }
         for b in runs {
-            let hash = ef::unhex(&b.program).expect("a program's SHA-256 in hex");
+            let hash = sha256(&b.program);
             if had.add(&b.program) {
-                let ir = b.ir.as_bytes();
-                if n > 0 && entries.size() + ir.len() > ef::BOTS_FRAME {
-                    out.push(engine_links::bots(world, n, &entries));
-                    entries = Out::new();
-                    n = 0;
+                if !entries.0.is_empty() && entries.1 + b.ir.len() > ef::BOTS_FRAME {
+                    out.push(entries.take(world));
                 }
-                entries.u8(ef::PROGRAM).bytes(&hash).u32(ir.len() as i64).bytes(ir);
-                n += 1;
+                entries.push(el::Wanted::Program { sha256: hash, ir: Arc::from(b.ir.as_str()) });
             }
-            entries.u8(ef::RUN).u64(b.id).str(&b.user).str(&b.character).str(&b.token).bytes(&hash);
-            entries.u16(b.mine.len() as i32);
-            for &h in &b.mine {
-                entries.u64(h);
-            }
-            n += 1;
-            if entries.size() > ef::BOTS_FRAME || n == 0xFFFF {
-                out.push(engine_links::bots(world, n, &entries));
-                entries = Out::new();
-                n = 0;
+            entries.push(el::Wanted::Run {
+                bot: b.id as u64,
+                user: b.user.clone(),
+                character: b.character.clone(),
+                token: b.token.clone(),
+                program: hash,
+                mine: b.mine.iter().map(|&h| h as u64).collect(),
+            });
+            if entries.1 > ef::BOTS_FRAME || entries.0.len() == 0xFFFF {
+                out.push(entries.take(world));
             }
         }
         for p in had.ordered() {
             if !live.contains(&p) {
-                let hash = ef::unhex(&p).expect("a program's SHA-256 in hex");
-                entries.u8(ef::FORGET).bytes(&hash);
-                n += 1;
+                entries.push(el::Wanted::Forget { sha256: sha256(&p) });
                 had.remove(&p);
-                if n == 0xFFFF {
-                    out.push(engine_links::bots(world, n, &entries));
-                    entries = Out::new();
-                    n = 0;
+                if entries.0.len() == 0xFFFF {
+                    out.push(entries.take(world));
                 }
             }
         }
-        if n > 0 {
-            out.push(engine_links::bots(world, n, &entries));
+        if !entries.0.is_empty() {
+            out.push(entries.take(world));
         }
         out
     }
 
-    /// [`EngineLink::bots`] under the link's own lock, as Java's `bots` is called alone: for the tests.
+    /// [`EngineLink::bots`] under the link's own lock, as Java's `bots` is called alone, as frames: for the tests.
     #[doc(hidden)]
     pub fn bots_now(&self, world: i32, runs: &[Wanted], stops: &[i64], live: &HashSet<String>) -> Vec<Vec<u8>> {
         let mut inner = self.lock();
-        self.bots(&mut inner, world, runs, stops, live)
+        self.bots(&mut inner, world, runs, stops, live).iter().map(FromServer::encode).collect()
     }
 
-    fn commands(&self, inner: &mut Inner, r: &mut In<'_>) -> Result<(), Malformed> {
-        if !inner.welcomed {
-            return Err(Malformed("COMMANDS before HELLO".to_string()));
-        }
-        let number = r.u16()?;
-        let join = r.u32()?;
+    /// The world of number `number` whose join `join` the link was told, where it still serves that join; none for an
+    /// earlier join's or a world that left, whose commands were on their way and are let go; [`Malformed`] for a join
+    /// never told.
+    fn joined(&self, inner: &Inner, number: u16, join: u32) -> Result<Option<Arc<EngineWorld>>, Malformed> {
+        let number = i32::from(number);
+        let join = i64::from(join);
         let latest = inner.joins.get(&number).copied();
         match latest {
             Some(latest) if join >= 1 && join <= latest => {}
             _ => return Err(Malformed(format!("no join {join} of world {number} on this link"))),
         }
-        let w = match inner.served.get(&number) {
-            Some(w) if Some(join) == latest => w.clone(),
-            _ => return Ok(()),
-        };
-        let me = self.arc();
-        let count = r.u32()?;
-        for _ in 0..count {
-            let kind = r.u8()?;
-            let seat = r.u32()? as i32;
-            let n = r.u16()? as usize;
-            let bytes = r.bytes(n)?;
-            let mut body = In::new(&bytes);
-            match kind {
-                ef::OPEN => {
-                    let username = body.str()?;
-                    let token = body.str()?;
-                    let address = body.str()?;
-                    let interests = body.u16()?;
-                    done(&body)?;
-                    w.open(&me, seat, &username, &token, &address, interests)?;
+        Ok(match inner.served.get(&number) {
+            Some(w) if Some(join) == latest => Some(w.clone()),
+            _ => None,
+        })
+    }
+
+    /// Entry `e` of seat `seat`, for world `w`.
+    fn entry(&self, me: &Arc<EngineLink>, w: &Arc<EngineWorld>, seat: u32, e: el::Entry) -> Result<(), Malformed> {
+        let seat = seat as i32;
+        match e {
+            el::Entry::Open { username, token, address, interests } => {
+                w.open(me, seat, &username, &token, &address, i32::from(interests))?;
+            }
+            el::Entry::Close => w.close_seat(me, seat),
+            el::Entry::Detach => w.detach(me, seat),
+            el::Entry::Command { command, body } => w.command(me, seat, i32::from(command), body),
+            el::Entry::Memory { store, part, last, bytes } => {
+                w.memory(me, seat, i32::from(store), i32::from(part), last, &bytes)?;
+            }
+            el::Entry::Snapshot => w.snapshot(me),
+            el::Entry::CheckViews => w.check_views(me, seat),
+            el::Entry::Interest(interests) => w.interests(me, seat, i32::from(interests)),
+            el::Entry::Status { bot, state, end, code, why, notes } => {
+                let (state, end, code) = (i32::from(state), i32::from(end), i32::from(code));
+                if !(ef::STATE_RUNNING..=ef::STATE_STOPPED).contains(&state) || end > ef::END_DETACHED {
+                    return Err(Malformed(format!("a STATUS of state {state}, end {end}")));
                 }
-                ef::CLOSE => {
-                    done(&body)?;
-                    w.close_seat(&me, seat);
+                let status = Status { world: w.number, id: bot as i64, state, end, code, why, notes: None };
+                w.status(me, seat, status, &notes)?;
+            }
+            el::Entry::Cpu { turn, taken, bucket } => {
+                w.cpu(me, seat, i32::from(turn), i64::from(taken), i64::from(bucket));
+            }
+            el::Entry::Vars(json) => w.vars(me, seat, json),
+            el::Entry::Heard(heard) => {
+                let n = heard.len();
+                if !(1..=bot_watch::LINES_A_TICK).contains(&n) {
+                    return Err(Malformed(format!("a HEARD of {n} lines")));
                 }
-                ef::DETACH => {
-                    done(&body)?;
-                    w.detach(&me, seat);
-                }
-                ef::COMMAND => {
-                    let command = body.u8()?;
-                    let rest = body.bytes(body.left())?;
-                    w.command(&me, seat, command, rest);
-                }
-                ef::MEMORY => {
-                    let store = body.u8()?;
-                    let part = body.u8()?;
-                    let last = body.u8()? != 0;
-                    let rest = body.bytes(body.left())?;
-                    w.memory(&me, seat, store, part, last, &rest)?;
-                }
-                ef::SNAPSHOT => {
-                    done(&body)?;
-                    w.snapshot(&me);
-                }
-                ef::CHECK_VIEWS => {
-                    done(&body)?;
-                    w.check_views(&me, seat);
-                }
-                ef::INTEREST => {
-                    let interests = body.u16()?;
-                    done(&body)?;
-                    w.interests(&me, seat, interests);
-                }
-                ef::STATUS => {
-                    let bot = body.u64()?;
-                    let state = body.u8()?;
-                    let end = body.u8()?;
-                    let code = body.u8()?;
-                    let why = body.str()?;
-                    let n = body.u16()? as usize;
-                    let last = body.bytes(n)?;
-                    done(&body)?;
-                    if !(ef::STATE_RUNNING..=ef::STATE_STOPPED).contains(&state) || end > ef::END_DETACHED {
-                        return Err(Malformed(format!("a STATUS of state {state}, end {end}")));
-                    }
-                    let status = Status { world: w.number, id: bot, state, end, code, why, notes: None };
-                    w.status(&me, seat, status, &last)?;
-                }
-                ef::CPU => {
-                    let turn = body.u8()?;
-                    let taken = body.u32()?;
-                    let bucket = body.u32()?;
-                    done(&body)?;
-                    w.cpu(&me, seat, turn, taken, bucket);
-                }
-                ef::VARS => {
-                    let json = body.str()?;
-                    done(&body)?;
-                    w.vars(&me, seat, json);
-                }
-                ef::HEARD => {
-                    let n = body.u8()? as usize;
-                    if !(1..=bot_watch::LINES_A_TICK).contains(&n) {
-                        return Err(Malformed(format!("a HEARD of {n} lines")));
-                    }
-                    let mut lines = Vec::with_capacity(n);
-                    for _ in 0..n {
-                        let from = body.str()?;
-                        lines.push(["public".to_string(), from, body.str()?]);
-                    }
-                    done(&body)?;
-                    w.heard(&me, seat, lines);
-                }
-                ef::NOTES => {
-                    let flags = body.u8()?;
-                    let names = |kind, id| w.def_name(kind, id);
-                    let status = if flags & ef::NOTES_STATUS != 0 {
-                        let n = body.u16()? as usize;
-                        Some(bot_notes::status(&body.bytes(n)?, &names)?)
-                    } else {
-                        None
-                    };
-                    let n = body.u8()?;
-                    let mut log = Vec::with_capacity(n as usize);
-                    for _ in 0..n {
-                        let len = body.u16()? as usize;
-                        log.push(bot_notes::entry(&body.bytes(len)?, &names)?);
-                    }
-                    done(&body)?;
-                    w.notes(&me, seat, status, flags & ef::NOTES_WHOLE != 0, log);
-                }
-                _ => return Err(Malformed(format!("no entry of kind {kind}"))),
+                let lines = heard.into_iter().map(|(from, text)| ["public".to_string(), from, text]).collect();
+                w.heard(me, seat, lines);
+            }
+            el::Entry::Notes { status, whole, log } => {
+                let names = |kind, id| w.def_name(kind, id);
+                let status = match status {
+                    Some(s) => Some(bot_notes::status(&s, &names)?),
+                    None => None,
+                };
+                let log = log.iter().map(|e| bot_notes::entry(e, &names)).collect::<Result<Vec<_>, _>>()?;
+                w.notes(me, seat, status, whole, log);
             }
         }
-        done(r)
+        Ok(())
     }
 
-    /// World `w`'s TICK `frame`, written where the link serves `w`: none of a world that left.
-    pub(super) fn tick(&self, w: &Arc<EngineWorld>, frame: Vec<u8>) {
+    /// World `w`'s TICK, told where the link serves `w`: none of a world that left.
+    pub(super) fn tick(&self, w: &Arc<EngineWorld>, tick: Box<el::Tick>) {
         let inner = self.lock();
         if inner.served.get(&w.number).is_some_and(|x| Arc::ptr_eq(x, w)) {
-            self.send(frame);
+            self.send(FromServer::Tick(tick));
         }
     }
 
-    /// Writes `frame` to the peer, unless the link is closed.
-    pub fn send(&self, frame: Vec<u8>) {
+    /// Tells the peer `m`, unless the link is closed; [`EngineLink::bytes_written`] counts its frame's bytes.
+    pub fn send(&self, m: FromServer) {
         if self.closing() {
             return;
         }
-        self.written.fetch_add(frame.len() as u64, Ordering::SeqCst);
-        self.peer.write(frame);
+        self.written.fetch_add(m.size() as u64, Ordering::SeqCst);
+        self.peer.send(m);
     }
 
     fn error(&self, why: &str) {
         if let Some(hub) = self.hub.upgrade() {
             hub.log(&format!("the hosted engine's link {} broke the protocol: {why}; closing it", self.ordinal));
         }
-        let mut o = Out::new();
-        o.str(why);
-        self.send(ef::frame(ef::ERROR, o.as_slice()));
+        self.send(FromServer::Error(why.to_string()));
         self.close();
     }
 
@@ -560,4 +521,26 @@ impl EngineLink {
             hub.forget(&me);
         }
     }
+}
+
+/// A BOTS frame's entries as they are put, and the bytes they take.
+#[derive(Default)]
+struct Entries(Vec<el::Wanted>, usize);
+
+impl Entries {
+    fn push(&mut self, w: el::Wanted) {
+        self.1 += w.size();
+        self.0.push(w);
+    }
+
+    /// World `world`'s BOTS of the entries put, none left.
+    fn take(&mut self, world: i32) -> FromServer {
+        self.1 = 0;
+        FromServer::Bots { world: world as u16, bots: std::mem::take(&mut self.0) }
+    }
+}
+
+/// A program's SHA-256 from its hex.
+fn sha256(hex: &str) -> [u8; 32] {
+    ef::unhex(hex).ok().and_then(|b| b.try_into().ok()).expect("a program's SHA-256 in hex")
 }

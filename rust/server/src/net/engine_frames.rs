@@ -1,179 +1,181 @@
-//! The hosted engine's link (docs/hosted-engine.md §2): a byte stream of frames, each a u32 length counting its type
-//! and body, a u8 type, the body; big-endian, a string a u16 length and its UTF-8 bytes. Nothing here knows what
-//! carries the stream: a Unix socket in a deployment, memory in a host that drives the world.
-//! A deliberate deviation (design §2, D-hosted-engine).
+//! The hosted engine's link (docs/hosted-engine.md §2): its messages as values ([`fastrsc_engine_link`], which both
+//! sides share), each a frame on a byte stream, a u32 length counting its type and body, a u8 type, the body;
+//! big-endian, a string a u16 length and its UTF-8 bytes. Nothing here knows what carries them: a Unix socket in a
+//! deployment, the values themselves where the engine runs in the server's process, memory in a host that drives the
+//! world. A deliberate deviation (design §2, D-hosted-engine).
 //!
 //! The engine sends [`HELLO`] once, then [`COMMANDS`]: a world's entries, each a kind, a seat the engine numbers and a
 //! u16-sized body ([`OPEN`], [`CLOSE`], [`COMMAND`], [`DETACH`], [`MEMORY`]). The server answers [`WELCOME`], then
 //! sends each world's [`TICK`] as the tick ends, and [`ERROR`] before it closes a link that broke the protocol.
 
 use crate::persist::login_history::End;
+pub use fastrsc_engine_link::{self as el, FromServer, Malformed, ToServer};
 
 /// The protocol this server speaks.
-pub const PROTOCOL: i32 = 10;
+pub const PROTOCOL: i32 = el::PROTOCOL as i32;
 /// The longest frame, type and body.
 pub const MAX_FRAME: i64 = 16 << 20;
 
 /// Engine to server: `u16 protocol`.
-pub const HELLO: i32 = 1;
+pub const HELLO: i32 = el::HELLO as i32;
 /// Engine to server: `u16 world, u32 join, u32 count`, then each entry `u8 kind, u32 seat, u16 length, body`: the
 /// join the world's WELCOME entry or its JOINED gave. A frame of an earlier join, on its way when the world left the
 /// link, is let go.
-pub const COMMANDS: i32 = 2;
+pub const COMMANDS: i32 = el::COMMANDS as i32;
 /// Engine to server: `u32 ask, u8 outcome, u64 version, u32 kept, u32 cap, str why, u32 length` and the tree's JSON,
 /// `u8 part, u32 length` and the bytes: the answer to MEMORY ask `ask` (docs/hosted-engine.md §10.1), its outcome
 /// [`MEMORY_DONE`], [`MEMORY_REFUSED`], [`MEMORY_NOT_HELD`] or [`MEMORY_UNREADABLE`]; the bytes what an edit asked of
 /// with no seat makes of what the JVM holds of the store, by `part`: [`PART_BASE`] its new base, [`PART_LOG`] its
 /// log's next part, [`MEMORY_LIVE`] the user's memory as the engine holds it.
-pub const MEMORY_ANSWER: i32 = 3;
+pub const MEMORY_ANSWER: i32 = el::MEMORY_ANSWER as i32;
 
 /// A MEMORY answer's outcomes.
-pub const MEMORY_DONE: i32 = 1;
-pub const MEMORY_REFUSED: i32 = 3;
-pub const MEMORY_NOT_HELD: i32 = 4;
-pub const MEMORY_UNREADABLE: i32 = 5;
+pub const MEMORY_DONE: i32 = el::MEMORY_DONE as i32;
+pub const MEMORY_REFUSED: i32 = el::MEMORY_REFUSED as i32;
+pub const MEMORY_NOT_HELD: i32 = el::MEMORY_NOT_HELD as i32;
+pub const MEMORY_UNREADABLE: i32 = el::MEMORY_UNREADABLE as i32;
 /// A MEMORY answer's part: the user's memory where the engine holds it, the edit made there, a u64 version and its
 /// bytes; written where what the JVM holds is of an earlier version.
-pub const MEMORY_LIVE: i32 = 2;
+pub const MEMORY_LIVE: i32 = el::MEMORY_LIVE as i32;
 
 /// An entry: log the seat in, `str username, str token, str address, u16 interests`, the address the user's own, the
 /// interests what its bot cares about ([`INTEREST`]).
-pub const OPEN: i32 = 1;
+pub const OPEN: i32 = el::OPEN as i32;
 /// An entry: the seat's connection closes, as a client's socket does; no body.
-pub const CLOSE: i32 = 2;
+pub const CLOSE: i32 = el::CLOSE as i32;
 /// An entry: a typed command, `u8 kind` and its fields (`HostedDecoder`).
-pub const COMMAND: i32 = 3;
+pub const COMMAND: i32 = el::COMMAND as i32;
 /// An entry: the engine's mirror of the world is lost, and the world's next frame brings a snapshot; no seat, no
 /// body.
-pub const SNAPSHOT: i32 = 4;
+pub const SNAPSHOT: i32 = el::SNAPSHOT as i32;
 /// An entry: the seat's views are checked, from the next tick its player is in the world on: the server makes its
 /// view as a socket player's and writes what it holds in its records (`HostedGenerator::VIEW_CHECK`); no body. Its
 /// player's view is kept whole only where it came before the player joined.
-pub const CHECK_VIEWS: i32 = 5;
+pub const CHECK_VIEWS: i32 = el::CHECK_VIEWS as i32;
 /// An entry: what the seat's bot cares about from the next tick on, `u16` interests; OPEN carries the first.
-pub const INTEREST: i32 = 6;
+pub const INTEREST: i32 = el::INTEREST as i32;
 /// An entry: the engine lets the seat go with its player in the world, as a connection cut where the world sees
 /// nothing: the player stands until the activity time-out or a logout, and an OPEN of the same character with the
 /// same token takes it up again (a reattach); no body. A seat still logging in ends as a lost connection.
-pub const DETACH: i32 = 7;
+pub const DETACH: i32 = el::DETACH as i32;
 /// An entry: part of a store of the seat's bot's memory changed (docs/hosted-engine.md §10), `u8 store, u8 part, u8
 /// last`, its bytes: the world holds it and writes it with the character's saves. A store's base replaces what is held
 /// of it and empties its log; a log's part is appended to it; either stands once its last chunk came.
-pub const MEMORY: i32 = 8;
+pub const MEMORY: i32 = el::MEMORY as i32;
 /// An entry: what became of a bot its world asked for ([`BOTS`]), `u64 bot, u8 state, u8 end, u8 code, str why, u16
 /// length` and its last status ([`crate::net::bot_notes`]) for one faulted or stopped, none else; as it changes; the
 /// seat the bot's, 0 for none opened.
-pub const STATUS: i32 = 9;
+pub const STATUS: i32 = el::STATUS as i32;
 /// An entry: a watched seat's bot's turn of the tick ([`WATCH`]), `u8 turn, u32 taken, u32 bucket`: the units its run
 /// took and its bucket holds after.
-pub const CPU: i32 = 10;
+pub const CPU: i32 = el::CPU as i32;
 /// An entry: the seat's bot's variables, asked for ([`ASK_VARS`]), `str` a JSON object of at most 60,000 bytes.
-pub const VARS: i32 = 11;
+pub const VARS: i32 = el::VARS as i32;
 /// An entry: the players' chat a watched seat's bot was shown this tick ([`WATCH`]), `u8 count` (1 to
 /// `BotWatch::LINES_A_TICK`), then each line's `str from, str text`.
-pub const HEARD: i32 = 12;
+pub const HEARD: i32 = el::HEARD as i32;
 /// An entry: a watched seat's bot's notes ([`crate::net::bot_notes`]) as they changed, `u8 flags` ([`NOTES_STATUS`]:
 /// its status follows, `u16 length` and its bytes, none for no status; [`NOTES_WHOLE`]: the log's entries are its whole
 /// ring, not those since the last)`, u8 count`, then each log entry's `u16 length` and bytes, oldest first. Its status
 /// goes while either watch is on ([`WATCH`]), its log while its page's is.
-pub const NOTES: i32 = 13;
+pub const NOTES: i32 = el::NOTES as i32;
 
-pub const NOTES_STATUS: i32 = 1;
-pub const NOTES_WHOLE: i32 = 2;
+pub const NOTES_STATUS: i32 = el::NOTES_STATUS as i32;
+pub const NOTES_WHOLE: i32 = el::NOTES_WHOLE as i32;
 
 /// A STATUS's state: the bot runs, its player in the world.
-pub const STATE_RUNNING: i32 = 1;
+pub const STATE_RUNNING: i32 = el::STATE_RUNNING as i32;
 /// Its script faulted, or the engine failed it, the why its fault: it leaves by the normal rules.
-pub const STATE_FAULTED: i32 = 2;
+pub const STATE_FAULTED: i32 = el::STATE_FAULTED as i32;
 /// It stopped, the why its seat's end: its logout, a refusal, the world's close.
-pub const STATE_STOPPED: i32 = 3;
+pub const STATE_STOPPED: i32 = el::STATE_STOPPED as i32;
 /// A STATUS's end: its seat is not gone.
-pub const END_NONE: i32 = 0;
+pub const END_NONE: i32 = el::END_NONE as i32;
 /// Its login was refused.
-pub const END_REFUSED: i32 = 1;
+pub const END_REFUSED: i32 = el::END_REFUSED as i32;
 /// The world closed its seat.
-pub const END_CLOSED: i32 = 2;
+pub const END_CLOSED: i32 = el::END_CLOSED as i32;
 /// The engine let its seat go.
-pub const END_DETACHED: i32 = 3;
+pub const END_DETACHED: i32 = el::END_DETACHED as i32;
 /// A CPU's turn: its script ran.
-pub const TURN_RAN: i32 = 1;
+pub const TURN_RAN: i32 = el::TURN_RAN as i32;
 /// Its bucket held too little: it sat the tick out.
-pub const TURN_SAT_OUT: i32 = 2;
+pub const TURN_SAT_OUT: i32 = el::TURN_SAT_OUT as i32;
 /// Not started by the deadline: it skipped the tick.
-pub const TURN_LATE: i32 = 3;
+pub const TURN_LATE: i32 = el::TURN_LATE as i32;
 
 /// A MEMORY's store: `bot.memory`.
-pub const STORE_BOT: i32 = 0;
+pub const STORE_BOT: i32 = el::STORE_BOT as i32;
 /// `bot.worldMemory`, the user's on the world.
-pub const STORE_WORLD: i32 = 1;
+pub const STORE_WORLD: i32 = el::STORE_WORLD as i32;
 /// `bot.userMemory`: a base alone, its version (u64) then its bytes.
-pub const STORE_USER: i32 = 2;
+pub const STORE_USER: i32 = el::STORE_USER as i32;
 /// No more of the seat's memory comes (`HostedGenerator::MEMORY` alone).
-pub const STORE_END: i32 = 3;
+pub const STORE_END: i32 = el::STORE_END as i32;
 /// A MEMORY's part: the store whole.
-pub const PART_BASE: i32 = 0;
+pub const PART_BASE: i32 = el::PART_BASE as i32;
 /// The changes since the base, one after another.
-pub const PART_LOG: i32 = 1;
+pub const PART_LOG: i32 = el::PART_LOG as i32;
 /// The most bytes of a store one MEMORY record carries: a record is at most 65535 bytes.
 pub const MEMORY_CHUNK: usize = 60_000;
 
 /// Server to engine: `u16 protocol, u16 count`, then each world's `u16 number, u32 tick ms, u32 join`: the times the
 /// link has been served the world, this one counted (1 here), which the world's COMMANDS carry.
-pub const WELCOME: i32 = 1;
+pub const WELCOME: i32 = el::WELCOME as i32;
 /// Server to engine, as a world's tick ends: `u16 world, u32 tick`; `u16 count` seats, each `u32 seat, u8 flags`
 /// ([`IN_WORLD`], [`WALKING`]) `, u16 index, u16 x, u16 y, u32 length` and that many bytes of its records; then `u16
 /// count` controls, each `u8 kind, u32 seat, u8 code`; then the world's WORLD section (`EngineWire`).
-pub const TICK: i32 = 2;
+pub const TICK: i32 = el::TICK as i32;
 /// Server to engine: `str` why, before the server closes the link.
-pub const ERROR: i32 = 3;
+pub const ERROR: i32 = el::ERROR as i32;
 /// Server to engine: the bots a world wants run, as that changed (docs/hosted-engine.md §12), `u16 world, u16 count`,
 /// each `u8 kind` and its fields: [`RUN`], [`STOP`], [`PROGRAM`].
-pub const BOTS: i32 = 4;
+pub const BOTS: i32 = el::BOTS as i32;
 /// A BOTS entry: run the bot, `u64 bot, str user, str character, str token, u8[32] program`, the SHA-256 of its
 /// program's IR, which a PROGRAM before it on the link brought; then `u16 count` and that many `u64`, the hashes of
 /// the names of its user's characters.
-pub const RUN: i32 = 1;
+pub const RUN: i32 = el::RUN as i32;
 /// A BOTS entry: the bot runs no more, `u64 bot`: it leaves by the normal rules.
-pub const STOP: i32 = 2;
+pub const STOP: i32 = el::STOP as i32;
 /// A BOTS entry: a program, `u8[32] sha256, u32 length` and that many bytes of its IR, sent a link once.
-pub const PROGRAM: i32 = 3;
+pub const PROGRAM: i32 = el::PROGRAM as i32;
 /// A BOTS entry: no bot the world wants runs program `u8[32] sha256` any more.
-pub const FORGET: i32 = 4;
+pub const FORGET: i32 = el::FORGET as i32;
 /// Server to engine: `u16 number, u32 tick ms, u32 join`, a world attached after the link's WELCOME.
-pub const JOINED: i32 = 5;
+pub const JOINED: i32 = el::JOINED as i32;
 /// Server to engine: `u16 number`, a world the link serves no more, which closed.
-pub const LEFT: i32 = 6;
+pub const LEFT: i32 = el::LEFT as i32;
 /// Server to engine: a store shown or edited (docs/hosted-engine.md §10.1), `u32 ask, u8 op, u8 store, u16 world, u32
 /// seat, str user, str character, u32 length` and the base, `u32 length` and the log, `u32 length` and the edits'
 /// JSON: with a seat, the store its fleet holds, taken at its next tick; with seat 0, the store as the JVM holds it
 /// (its row, or a let-go seat's copy), answered at once.
-pub const MEMORY_ASK: i32 = 7;
+pub const MEMORY_ASK: i32 = el::MEMORY_ASK as i32;
 
 /// A MEMORY ask's ops.
-pub const SHOW: i32 = 1;
-pub const EDIT: i32 = 2;
+pub const SHOW: i32 = el::MEMORY_SHOW as i32;
+pub const EDIT: i32 = el::MEMORY_EDIT as i32;
 /// The most bytes of entries a BOTS frame is made with before the next one starts.
 pub const BOTS_FRAME: usize = 4 << 20;
 
 /// A seat's flag: its player is in the world, at the index and tile given.
-pub const IN_WORLD: i32 = 1;
+pub const IN_WORLD: i32 = el::IN_WORLD as i32;
 /// A seat's flag: its player has steps left to walk.
-pub const WALKING: i32 = 2;
+pub const WALKING: i32 = el::WALKING as i32;
 
 /// A control: the login answered with success, the code the answer.
-pub const OPENED: i32 = 1;
+pub const OPENED: i32 = el::OPENED as i32;
 /// A control: the login refused, the code the answer; the seat is gone.
-pub const REFUSED: i32 = 2;
+pub const REFUSED: i32 = el::REFUSED as i32;
 /// A control: the server closed the seat's connection, the code why ([`closed_code`]); the seat is gone.
-pub const CLOSED: i32 = 3;
+pub const CLOSED: i32 = el::CLOSED as i32;
 /// A control: who watches the seat's bot, its code's bits: [`WATCH_PAGE`], a page of the bot (its CPU, HEARD and NOTES
 /// entries with its log), [`WATCH_LIST`], its owner's list of bots (NOTES of its status alone); 0 for no one any more.
-pub const WATCH: i32 = 4;
+pub const WATCH: i32 = el::WATCH as i32;
 
-pub const WATCH_PAGE: i32 = 1;
-pub const WATCH_LIST: i32 = 2;
+pub const WATCH_PAGE: i32 = el::WATCH_PAGE as i32;
+pub const WATCH_LIST: i32 = el::WATCH_LIST as i32;
 /// A control: the seat's bot's variables are asked for, answered by a VARS entry.
-pub const ASK_VARS: i32 = 5;
+pub const ASK_VARS: i32 = el::ASK_VARS as i32;
 
 /// A CLOSED code: the world stopped.
 pub const CLOSED_SERVER_STOP: i32 = 9;
@@ -290,7 +292,7 @@ pub fn frame(kind: i32, body: &[u8]) -> Vec<u8> {
     o.into_bytes()
 }
 
-/// A MEMORY ask, framed ([`MEMORY_ASK`]).
+/// A MEMORY ask ([`MEMORY_ASK`]).
 #[allow(clippy::too_many_arguments)]
 pub fn memory_ask(
     ask: i32,
@@ -303,14 +305,19 @@ pub fn memory_ask(
     base: &[u8],
     log: &[u8],
     edits: &[u8],
-) -> Vec<u8> {
-    let mut o = Out::with_capacity(64 + base.len() + log.len() + edits.len());
-    o.u32(i64::from(ask) & 0xFFFF_FFFF).u8(op).u8(store).u16(world).u32(i64::from(seat) & 0xFFFF_FFFF);
-    o.str(user).str(character);
-    o.u32(base.len() as i64).bytes(base);
-    o.u32(log.len() as i64).bytes(log);
-    o.u32(edits.len() as i64).bytes(edits);
-    frame(MEMORY_ASK, o.as_slice())
+) -> FromServer {
+    FromServer::Memory(Box::new(el::MemoryAsk {
+        ask: ask as u32,
+        op: op as u8,
+        store: store as u8,
+        world: world as u16,
+        seat: seat as u32,
+        user: user.to_string(),
+        character: character.to_string(),
+        base: base.to_vec(),
+        log: log.to_vec(),
+        edits: edits.to_vec(),
+    }))
 }
 
 /// A MEMORY answer as read ([`MEMORY_ANSWER`]).
@@ -327,38 +334,28 @@ pub struct MemoryAnswer {
     pub bytes: Vec<u8>,
 }
 
-/// A MEMORY answer's body read; [`Malformed`] for one that is not.
-pub fn memory_answer(r: &mut In<'_>) -> Result<MemoryAnswer, Malformed> {
-    let ask = r.u32()? as i32;
-    let outcome = r.u8()?;
-    let version = r.u64()?;
-    let kept = r.u32()?;
-    let cap = r.u32()?;
-    let why = r.str()?;
-    let n = size(r)?;
-    let tree = r.bytes(n)?;
-    let part = r.u8()?;
-    let n = size(r)?;
-    let bytes = r.bytes(n)?;
-    if r.left() != 0 {
-        return Err(Malformed(format!("{} B past a MEMORY answer's fields", r.left())));
-    }
+/// A MEMORY answer as the server takes it; [`Malformed`] for an outcome or a part of none.
+pub fn memory_answer(a: el::MemoryAnswer) -> Result<MemoryAnswer, Malformed> {
+    let outcome = i32::from(a.outcome);
     if outcome != MEMORY_DONE && outcome != MEMORY_REFUSED && outcome != MEMORY_NOT_HELD && outcome != MEMORY_UNREADABLE
     {
         return Err(Malformed(format!("a MEMORY answer's outcome {outcome}")));
     }
+    let part = i32::from(a.part);
     if part > MEMORY_LIVE {
         return Err(Malformed(format!("a MEMORY answer's part {part}")));
     }
-    Ok(MemoryAnswer { ask, outcome, version, kept, cap, why, tree, part, bytes })
-}
-
-fn size(r: &mut In<'_>) -> Result<usize, Malformed> {
-    let n = r.u32()?;
-    if n > r.left() as i64 {
-        return Err(Malformed(format!("a MEMORY answer's part of {n} B, {} left", r.left())));
-    }
-    Ok(n as usize)
+    Ok(MemoryAnswer {
+        ask: a.ask as i32,
+        outcome,
+        version: a.version as i64,
+        kept: i64::from(a.kept),
+        cap: i64::from(a.cap),
+        why: a.why,
+        tree: a.tree,
+        part,
+        bytes: a.bytes,
+    })
 }
 
 /// A frame's type and body.
@@ -411,16 +408,6 @@ impl Reader {
     /// Whether a frame's length was out of bounds: the stream is no link's.
     pub fn broken(&self) -> bool {
         self.broken
-    }
-}
-
-/// A frame or body that breaks the protocol: the link is closed with an [`ERROR`].
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Malformed(pub String);
-
-impl std::fmt::Display for Malformed {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(&self.0)
     }
 }
 
@@ -569,6 +556,11 @@ impl Out {
 
     pub fn size(&self) -> usize {
         self.buf.len()
+    }
+
+    /// Its bytes, moved out: it is left empty.
+    pub fn take(&mut self) -> Vec<u8> {
+        std::mem::take(&mut self.buf)
     }
 
     pub fn reset(&mut self) {

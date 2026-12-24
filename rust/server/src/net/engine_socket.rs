@@ -4,6 +4,7 @@
 //! game thread never waits on the engine; a link with more than [`MAX_QUEUED`] bytes waiting is closed.
 //! A deliberate deviation (design §2, D-hosted-engine).
 
+use super::engine_frames::FromServer;
 use super::engine_link::{EngineLink, Peer};
 use super::engine_links::{Closer, EngineLinks};
 use std::io::{Read, Write};
@@ -129,42 +130,62 @@ fn read(mut ch: UnixStream, link: &Arc<EngineLink>, log: &Log) {
     let _ = ch.shutdown(Shutdown::Both);
 }
 
-/// A link's frames, written in order on a thread of their own; an empty frame ends it.
+/// A link's messages, written in order as frames on a thread of their own; none ends it.
 struct Writer {
     ch: Mutex<UnixStream>,
-    queue: Mutex<Sender<Vec<u8>>>,
+    queue: Mutex<Sender<Option<FromServer>>>,
     queued: Arc<AtomicI64>,
     link: Arc<OnceLock<String>>,
     log: Log,
 }
 
 impl Peer for Writer {
-    fn write(&self, frame: Vec<u8>) {
-        if self.queued.fetch_add(frame.len() as i64, Ordering::SeqCst) + frame.len() as i64 > MAX_QUEUED {
+    fn send(&self, m: FromServer) {
+        let n = m.size() as i64;
+        if self.queued.fetch_add(n, Ordering::SeqCst) + n > MAX_QUEUED {
             let name = self.link.get().map_or("a hosted engine link", String::as_str);
             (self.log)(&format!("{name} has more than {MAX_QUEUED} B waiting: closing it"));
-            let _ = self.queue.lock().unwrap_or_else(PoisonError::into_inner).send(Vec::new());
+            let _ = self.queue.lock().unwrap_or_else(PoisonError::into_inner).send(None);
             let _ = self.ch.lock().unwrap_or_else(PoisonError::into_inner).shutdown(Shutdown::Both);
             return;
         }
-        let _ = self.queue.lock().unwrap_or_else(PoisonError::into_inner).send(frame);
+        let _ = self.queue.lock().unwrap_or_else(PoisonError::into_inner).send(Some(m));
     }
 
     fn close(&self) {
-        let _ = self.queue.lock().unwrap_or_else(PoisonError::into_inner).send(Vec::new());
+        let _ = self.queue.lock().unwrap_or_else(PoisonError::into_inner).send(None);
     }
 }
 
-fn run(mut ch: UnixStream, rx: &Receiver<Vec<u8>>, queued: &AtomicI64) {
-    while let Ok(b) = rx.recv() {
-        if b.is_empty() {
-            break;
+/// About the most bytes of frames written at once: those waiting are joined up to it.
+const WRITE_AT_ONCE: usize = 1 << 20;
+
+fn run(mut ch: UnixStream, rx: &Receiver<Option<FromServer>>, queued: &AtomicI64) {
+    let mut out = Vec::new();
+    let mut end = false;
+    while !end {
+        let Ok(first) = rx.recv() else { break };
+        let mut next = first;
+        loop {
+            let Some(m) = next else {
+                end = true;
+                break;
+            };
+            m.encode_into(&mut out);
+            if out.len() >= WRITE_AT_ONCE {
+                break;
+            }
+            match rx.try_recv() {
+                Ok(m) => next = m,
+                Err(_) => break,
+            }
         }
-        if ch.write_all(&b).is_err() {
+        if ch.write_all(&out).is_err() {
             // the reader sees the channel go
             break;
         }
-        queued.fetch_sub(b.len() as i64, Ordering::SeqCst);
+        queued.fetch_sub(out.len() as i64, Ordering::SeqCst);
+        out.clear();
     }
     let _ = ch.shutdown(Shutdown::Both);
 }

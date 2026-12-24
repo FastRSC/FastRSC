@@ -139,6 +139,17 @@ impl Out {
         self.buf.clear();
     }
 
+    /// The bytes written, the buffer left empty and without capacity.
+    pub fn take(&mut self) -> Vec<u8> {
+        std::mem::take(&mut self.buf)
+    }
+
+    /// A buffer to write into, `buf`'s capacity kept and its bytes dropped.
+    pub fn of(mut buf: Vec<u8>) -> Out {
+        buf.clear();
+        Out { buf }
+    }
+
     pub fn u8(mut self, v: u8) -> Out {
         self.buf.push(v);
         self

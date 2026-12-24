@@ -74,8 +74,9 @@ pub fn bank_remove_i32_i32(cx: &Cx, this: Bank, catalog_id: i32, amount: i32) ->
     bank_remove(cx, this, catalog_id, amount, true)
 }
 
-/// `Bank.remove(catalogID, amount, updateClient)` (Bank.java:57-74): off the last stack of the id first, each
-/// stack's removal the engine's.
+/// `Bank.remove(catalogID, amount, updateClient)`: none for a player not in the world; else the whole amount, off the
+/// last stack of the id first and then the stacks before it, each stack's removal the engine's,
+/// a deliberate deviation (design §2, U181).
 pub fn bank_remove(cx: &Cx, this: Bank, catalog_id: i32, amount: i32, update_client: bool) -> Result<bool> {
     let p = handles::part_owner(this.0);
     crate::eng::engine(cx, |w| {

@@ -507,6 +507,8 @@ impl Parser<'_> {
         self.deeper()?;
         self.at += 1;
         let mut props: Vec<(String, Node)> = Vec::new();
+        // Each key's place in `props`, so that a key read again is found at once.
+        let mut places: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
         self.space();
         if self.peek() == Some(b'}') {
             self.at += 1;
@@ -529,9 +531,12 @@ impl Parser<'_> {
             }
             self.space();
             let v = self.value()?;
-            match props.iter_mut().find(|(x, _)| *x == k) {
-                Some(slot) => slot.1 = v,
-                None => props.push((k, v)),
+            match places.get(&k) {
+                Some(&at) => props[at].1 = v,
+                None => {
+                    places.insert(k.clone(), props.len());
+                    props.push((k, v));
+                }
             }
             self.space();
             match self.peek() {

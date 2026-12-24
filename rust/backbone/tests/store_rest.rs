@@ -21,7 +21,7 @@ use fastrsc_backbone::social::wire;
 use fastrsc_backbone::sql::{Conn, get};
 use fastrsc_backbone::store::ip_sanctions::IpSanctions;
 use fastrsc_backbone::store::word_lists::WordLists;
-use fastrsc_backbone::store::{PgCharacterStore, RealmDefaults};
+use fastrsc_backbone::store::{PgCharacterStore, RealmDefaults, pg_character_store};
 use fastrsc_server::net::packet_filter::Held;
 use fastrsc_server::persist::login_history::{Client, CloseRow, End, OpenRow, Refused, Row, Session, Snapshot};
 use fastrsc_server::persist::{CharacterStore, NewCharacter, StoreError};
@@ -917,4 +917,28 @@ fn every_host_held_for_good_is_listed() {
         text(&pg, &db, "SELECT string_agg(kind || ' ' || host, ', ' ORDER BY kind, host) FROM ip_sanction_list")
     );
     d.close();
+}
+
+/// A character no session holds read with its save sequence and written over, as a staff edit of a stored character
+/// reads and writes it (`StaffEdits`).
+#[test]
+fn a_stored_character_is_read_and_written_over() {
+    let Some(bin) = common::pg_bin() else { return };
+    let pg = Postgres::start(&bin);
+    let db = fresh(&pg, "stored character test");
+    let d = deployment(&db);
+    let three = d.register(3, "Three", "radium", false).expect("the world");
+    three.set_log(Arc::new(|_| {}));
+    let store = PgCharacterStore::new(three.clone(), Some(defaults()), 2).expect("the store");
+    let alice = alice(&store);
+    let mut c = test_connection(&pg, &db);
+    c.set_auto_commit(false).expect("a transaction");
+    let stored =
+        pg_character_store::read_stored(&mut c, alice, store.cache_keys()).expect("read").expect("Alice's stored row");
+    assert_eq!(alice, stored.row.id);
+    let mut next = stored.row.clone();
+    next.fatigue = 1_234;
+    pg_character_store::write_stored(&mut c, store.cache_keys(), &stored, &next).expect("written");
+    c.commit().expect("committed");
+    assert_eq!(1_234, one(&pg, &db, &format!("SELECT fatigue FROM characters WHERE id = {alice}")));
 }

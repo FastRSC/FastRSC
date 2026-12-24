@@ -5,13 +5,13 @@
 //! §10). A deliberate deviation (design §2, D-hosted-engine).
 
 use super::bot_watch::{self, BotWatch, Part};
-use super::engine_frames::{self as ef, In, Malformed, Out};
+use super::engine_frames::{self as ef, In, Malformed, Out, el};
 use super::engine_link::EngineLink;
 use super::engine_links::{EngineLinks, Status};
 use super::hosted_engine::{HostedEngine, TickHooks};
 use super::hosted_seat::{HostedSeat, Memory, SeatState, State};
 use super::hosted_users::{HeldRef, HostedUsers, held};
-use crate::feed::engine_wire::{self, EngineWire};
+use crate::feed::engine_wire::EngineWire;
 use crate::persist::hosted_memory::{self, Loaded, Saved, User as KeptUser};
 use crate::protocol::hosted_generator as hg;
 use fastrsc_bot_transport::bot_transport::BotTransport;
@@ -61,8 +61,7 @@ pub trait Hooks: Send + Sync {
 struct Side {
     link: Arc<EngineLink>,
     seats: BTreeMap<i32, Arc<HostedSeat>>,
-    controls: Out,
-    control_count: i32,
+    controls: Vec<el::Control>,
     /// Sent a snapshot of the world since it came, or since it last asked for one: its deltas follow.
     synced: bool,
     /// The accept ordinals a host took for seats not opened yet, by the engine's numbers (the relabel replay).
@@ -268,8 +267,7 @@ pub fn save_record(out: &mut Out, kind: i32) {
 }
 
 fn control(side: &mut Side, kind: i32, seat: i32, code: i32) {
-    side.controls.u8(kind).u32(i64::from(seat) & 0xFFFF_FFFF).u8(code);
-    side.control_count += 1;
+    side.controls.push(el::Control { kind: kind as u8, seat: seat as u32, code: code as u8 });
 }
 
 /// Whether the world is yet to hear that `s` closed; it has from now on.
@@ -365,8 +363,7 @@ impl EngineWorld {
             w.sides.push(Side {
                 link: l.clone(),
                 seats: BTreeMap::new(),
-                controls: Out::new(),
-                control_count: 0,
+                controls: Vec::new(),
                 synced: false,
                 pinned: HashMap::new(),
             });
@@ -1264,11 +1261,13 @@ impl EngineWorld {
     /// then its controls, in the seats' order, then the tick's WORLD section from `world` (none for none): its delta
     /// to each link sent a snapshot since it came or asked for one, else its snapshot, else none. A seat gone is
     /// dropped once its frame carried it.
-    pub fn tick_end(&self, tick: i32, mut world: Option<&mut EngineWire>, hooks: &mut dyn TickHooks) {
+    pub fn tick_end(&self, tick: i32, world: Option<&mut EngineWire>, hooks: &mut dyn TickHooks) {
         let delta = world.as_ref().is_some_and(|w| w.has_delta());
         let snapshot = world.as_ref().is_some_and(|w| w.has_snapshot());
         let mut to = Vec::new();
-        let mut frames = Vec::new();
+        let mut ticks = Vec::new();
+        // The tick's sections, made once and shared by the links they go to.
+        let (mut delta_section, mut snapshot_section): (Option<el::Section>, Option<el::Section>) = (None, None);
         let mut me = [0i32; 4];
         // Each open seat whose player is in the world has its bot's memory read, once (docs/hosted-engine.md §10).
         let mut read = Vec::new();
@@ -1304,9 +1303,7 @@ impl EngineWorld {
             }
             for side_at in 0..w.sides.len() {
                 let mut memory_left = MEMORY_A_TICK;
-                let mut body = Out::with_capacity(64);
-                body.u16(self.number).u32(i64::from(tick) & 0xFFFF_FFFF).u16(0);
-                let mut count: i64 = 0;
+                let mut t = el::Tick { world: self.number as u16, tick: tick as u32, ..el::Tick::default() };
                 let seats: Vec<(i32, Arc<HostedSeat>)> =
                     w.sides[side_at].seats.iter().map(|(k, s)| (*k, s.clone())).collect();
                 for (key, s) in seats {
@@ -1339,16 +1336,15 @@ impl EngineWorld {
                         memory_left -= r.len() as i64;
                     }
                     if inside || st.records.size() > 0 {
-                        body.u32(i64::from(st.id) & 0xFFFF_FFFF).u8(if inside { ef::IN_WORLD | me[3] } else { 0 });
-                        body.u16(if inside { me[0] } else { 0 }).u16(if inside { me[1] } else { 0 }).u16(if inside {
-                            me[2]
-                        } else {
-                            0
+                        let at = |v: i32| if inside { v as u16 } else { 0 };
+                        t.seats.push(el::SeatTick {
+                            seat: st.id as u32,
+                            flags: if inside { (ef::IN_WORLD | me[3]) as u8 } else { 0 },
+                            index: at(me[0]),
+                            x: at(me[1]),
+                            y: at(me[2]),
+                            records: st.records.take(),
                         });
-                        body.u32(st.records.size() as i64);
-                        st.records.append_to(&mut body);
-                        st.records.reset();
-                        count += 1;
                     }
                     if st.gone {
                         w.sides[side_at].seats.remove(&key);
@@ -1357,25 +1353,21 @@ impl EngineWorld {
                         w.folded.remove(&o);
                     }
                 }
-                assert!(count <= 0xFFFF, "{count} seats in one frame");
-                body.put_u16(6, count as i32);
+                assert!(t.seats.len() <= 0xFFFF, "{} seats in one frame", t.seats.len());
                 let side = &mut w.sides[side_at];
-                body.u16(side.control_count);
-                side.controls.append_to(&mut body);
-                side.controls.reset();
-                side.control_count = 0;
-                match world.as_deref_mut() {
-                    Some(wire) if side.synced && delta => wire.append_delta(&mut body),
+                t.controls = std::mem::take(&mut side.controls);
+                t.section = match world.as_deref() {
+                    Some(wire) if side.synced && delta => {
+                        Some(delta_section.get_or_insert_with(|| el::Section::from(wire.delta())).clone())
+                    }
                     Some(wire) if snapshot => {
-                        wire.append_snapshot(&mut body);
                         side.synced = true;
+                        Some(snapshot_section.get_or_insert_with(|| el::Section::from(wire.snapshot())).clone())
                     }
-                    _ => {
-                        body.u8(engine_wire::NONE);
-                    }
-                }
+                    _ => None,
+                };
                 to.push(side.link.clone());
-                frames.push(ef::frame(ef::TICK, body.as_slice()));
+                ticks.push(Box::new(t));
             }
         }
         if let Some(wire) = world {
@@ -1387,8 +1379,8 @@ impl EngineWorld {
             self.watch.game_nanos.fetch_add(watch_nanos + self.watch.nanos() - t0, Ordering::Relaxed);
         }
         let me = self.arc();
-        for (l, f) in to.iter().zip(frames) {
-            l.tick(&me, f);
+        for (l, t) in to.iter().zip(ticks) {
+            l.tick(&me, t);
         }
     }
 

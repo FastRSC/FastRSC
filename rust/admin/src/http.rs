@@ -101,11 +101,17 @@ impl Exchange<'_> {
                     if *left_in_chunk == 0 {
                         let size = chunk_header(self.input)?;
                         if size == 0 {
-                            // The trailer, to its empty line.
+                            // The trailer, to its empty line, held to a head's size.
+                            let mut left = MAX_HEADER as u64;
                             loop {
                                 let mut line = Vec::new();
-                                if self.input.read_until(b'\n', &mut line)? == 0 || line == b"\r\n" || line == b"\n" {
+                                let n = self.input.by_ref().take(left).read_until(b'\n', &mut line)?;
+                                if n == 0 || line == b"\r\n" || line == b"\n" {
                                     break;
+                                }
+                                left -= n as u64;
+                                if left == 0 {
+                                    return Err(io::Error::new(io::ErrorKind::InvalidData, "Maximum header exceeded"));
                                 }
                             }
                             *done = true;
@@ -304,15 +310,24 @@ fn read_line(input: &mut BufReader<TcpStream>, first_on_connection: bool) -> io:
 }
 
 /// The request's header fields as `Request.headers` reads them: a continuation line joined with a space, the value
-/// trimmed of what is `<= ' '` at both ends, a line with no colon an empty name.
-fn read_headers(input: &mut BufReader<TcpStream>) -> io::Result<Result<Vec<(String, String)>, String>> {
+/// trimmed of what is `<= ' '` at both ends, a line with no colon an empty name. The head, its request line of
+/// `request_line` bytes and each line 32 more, is held to [`MAX_HEADER`] as a whole.
+fn read_headers(
+    input: &mut BufReader<TcpStream>,
+    request_line: usize,
+) -> io::Result<Result<Vec<(String, String)>, String>> {
     let mut raw: Vec<String> = Vec::new();
+    let mut size = request_line + 32;
     loop {
         match read_line(input, false)? {
             Line::End => break,
             Line::Bad(why) => return Ok(Err(why.to_string())),
             Line::Text(l) if l.is_empty() => break,
             Line::Text(l) => {
+                size += l.len() + 32;
+                if size > MAX_HEADER {
+                    return Err(io::Error::new(io::ErrorKind::InvalidData, "Maximum header exceeded"));
+                }
                 if (l.starts_with(' ') || l.starts_with('\t')) && !raw.is_empty() {
                     let last = raw.last_mut().expect("a field before");
                     last.push(' ');
@@ -498,7 +513,7 @@ fn exchange(
         reject(out, 400, "Bad request URI");
         return false;
     }
-    let headers = match read_headers(input) {
+    let headers = match read_headers(input, line.len()) {
         Ok(Ok(h)) => h,
         Ok(Err(why)) => {
             reject(out, 400, &format!("Failed to parse headers: {why}"));
@@ -631,6 +646,51 @@ fn split_uri(uri: &str) -> (String, Option<String>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A server whose handler answers without reading the body, as a refusal does.
+    fn refusing() -> Server {
+        let handler: Arc<Handler> =
+            Arc::new(|_: &mut Exchange<'_>| Response { status: 401, headers: Vec::new(), body: None });
+        Server::start("127.0.0.1:0".parse().unwrap(), handler).unwrap()
+    }
+
+    /// Writes `head`, then `filler` until the server stops taking it; how much of the filler it took.
+    fn taken(server: &Server, head: &[u8], filler: &[u8], most: usize) -> usize {
+        let mut s = TcpStream::connect(server.address()).unwrap();
+        s.set_write_timeout(Some(Duration::from_secs(5))).unwrap();
+        s.write_all(head).unwrap();
+        let mut sent = 0;
+        while sent < most {
+            match s.write(filler) {
+                Ok(n) => sent += n,
+                Err(_) => break,
+            }
+        }
+        sent
+    }
+
+    #[test]
+    fn a_request_trailer_is_read_no_further_than_a_head() {
+        let mut server = refusing();
+        let head = b"POST /v1/x HTTP/1.1\r\nHost: h\r\nTransfer-Encoding: chunked\r\n\r\n0\r\nX-Trailer: ";
+        let sent = taken(&server, head, &[b'a'; 64 * 1024], 128 << 20);
+        assert!(sent < 32 << 20, "{sent} bytes of one trailer line taken");
+        server.stop();
+    }
+
+    #[test]
+    fn a_request_head_is_held_to_its_size_across_its_lines() {
+        let mut server = refusing();
+        let mut filler = Vec::new();
+        for _ in 0..8 {
+            filler.extend_from_slice(b"\r\n ");
+            filler.extend(std::iter::repeat_n(b'a', 300 * 1024));
+        }
+        let head = b"GET /v1/x HTTP/1.1\r\nHost: h\r\nX-Long: a";
+        let sent = taken(&server, head, &filler, 128 << 20);
+        assert!(sent < 32 << 20, "{sent} bytes of one header's continuation lines taken");
+        server.stop();
+    }
 
     #[test]
     fn a_date_as_the_jdk_writes_it() {

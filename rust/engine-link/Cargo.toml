@@ -1,0 +1,13 @@
+[package]
+name = "fastrsc-engine-link"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+description = "The hosted engine's link to a world process: its messages as values, and their bytes on a stream"
+
+[lib]
+name = "fastrsc_engine_link"
+path = "src/lib.rs"
+
+[dependencies]

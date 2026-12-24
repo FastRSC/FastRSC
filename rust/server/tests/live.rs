@@ -63,6 +63,7 @@ fn boot(name: &str, overrides: &[(&str, &str)]) -> Option<Live> {
         engines: None,
         engine_hub: None,
         hosted_owners: None,
+        bot_host: None,
     })
     .expect("the world boots");
     Some(Live { world, process, exits, logs })

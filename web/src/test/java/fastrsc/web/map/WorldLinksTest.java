@@ -42,4 +42,18 @@ class WorldLinksTest {
         assertEquals("wss://fastrsc.example/ws/radium-2", links.url(2), "a failed read keeps the names read before");
         assertEquals(3, reads.get());
     }
+
+    @Test
+    void an_endpoint_published_with_its_port_is_reached_through_the_proxy_or_on_that_port() {
+        Map<Integer, String> published = Map.of(1, "radium-1:43490", 1001, "kimchi-1:43500", 2, "world-2:43492");
+        WorldLinks proxied = new WorldLinks(URI.create("wss://fastrsc.example"), () -> published, () -> 0);
+        assertEquals("wss://fastrsc.example/ws/radium-1", proxied.url(1));
+        assertEquals("wss://fastrsc.example/ws/kimchi-1", proxied.url(1001));
+        WorldLinks direct = new WorldLinks(URI.create("ws://127.0.0.1:9"), true, () -> published, () -> 0);
+        assertEquals("ws://127.0.0.1:43490/ws/radium-1", direct.url(1));
+        assertEquals("ws://127.0.0.1:43500/ws/kimchi-1", direct.url(1001));
+        assertEquals("ws://127.0.0.1:43492/ws/world-2", direct.url(2), "a port a world as well as a port a realm");
+        WorldLinks named = new WorldLinks(URI.create("ws://127.0.0.1:43490"), true, () -> Map.of(1, "radium-1"), () -> 0);
+        assertEquals("ws://127.0.0.1:43490/ws/radium-1", named.url(1), "a name alone is at the origin");
+    }
 }

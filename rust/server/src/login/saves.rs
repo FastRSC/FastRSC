@@ -505,6 +505,26 @@ impl Logins {
         drop(self.store.release(id));
     }
 
+    /// A player leaves the world unsaved, its session lost: the account free here, the store holding nothing of it
+    /// (`Logins.leftUnsaved`).
+    pub fn left_unsaved(&mut self, world: &mut GameWorld, p: PlayerId) {
+        self.drop_failing(world, p);
+        self.release(world, p);
+        world.player(p).source.gone();
+    }
+
+    /// A write of `p`'s other than a save (its login stamp, cache, maximum level or socials) refused as another world
+    /// holds its session (Logins.java:3733-3812): saving set, so no other save is queued for it, and the player let
+    /// go as a save refused so lets it go, unless it is already.
+    fn let_go(&mut self, world: &mut GameWorld, p: PlayerId, lost: &str) {
+        if world.player(p).session_lost {
+            return;
+        }
+        world.log_line(&format!("let {} go unsaved: {lost}", world.player(p).username));
+        world.player_mut(p).saving = true;
+        self.lost.push(p);
+    }
+
     /// `p`'s save of `pass` committed: it counts as `p`'s commit (`Player.committedPass`) once it is durable, at
     /// once for one that waited for the log, else once the store finds the log holds it. `edits`, the staff edits
     /// the save carried, are known stored then too (`staffEditsStored`): until then every save keeps carrying
@@ -550,8 +570,10 @@ impl Logins {
                 // set, so nothing more is queued for it. A deliberate deviation (design §2, D-session-lost).
                 cx.world.log_line(&format!("let {} go unsaved: {lost}", cx.world.player(p).username));
                 if !sv.logout {
-                    // GameServer.sessionLost's logout of a player still in the world (GameServer.java:2161-2174).
-                    return Err(Fault::not_built("GameServer.sessionLost: a player logged out as its session is lost"));
+                    // GameServer.sessionLost's logout of a player still in the world (GameServer.java:2161-2174),
+                    // which the server makes once this work returns.
+                    self.lost.push(p);
+                    return Ok(());
                 }
                 if cx.world.player(p).membership.in_world() {
                     self.depart(cx, p)?;
@@ -870,8 +892,9 @@ impl Logins {
         let asked = self.store.stamp_login(player.database_id(), player.login_stamp, player.recorded_ip());
         match asked.join() {
             Ok(()) => Ok(()),
-            Err(StoreError::SessionLost(_)) => {
-                Err(Fault::not_built("Logins: a login stamp refused as its session lost needs the backbone"))
+            Err(StoreError::SessionLost(lost)) => {
+                self.let_go(world, p, &lost);
+                Ok(())
             }
             Err(e) => {
                 world.log_line(&format!("could not stamp {}'s login: {e}", world.player(p).username));
@@ -887,11 +910,12 @@ impl Logins {
             let player = cx.world.player(p);
             let cache = player.cache.iter().map(|(k, v)| (JavaKey(k.to_string()), v.clone())).collect();
             let asked = self.store.save_cache(player.database_id(), cache);
-            self.then(cx, asked, move |_, cx, answer| {
+            self.then(cx, asked, move |logins, cx, answer| {
                 let done = match answer {
                     Ok(()) => Ok(()),
-                    Err(StoreError::SessionLost(_)) => {
-                        Err(Fault::not_built("Logins: a cache refused as its session lost needs the backbone"))
+                    Err(StoreError::SessionLost(lost)) => {
+                        logins.let_go(cx.world, p, &lost);
+                        Ok(())
                     }
                     Err(e) => {
                         let line = format!("could not save {}'s cache: {e}", cx.world.player(p).username);
@@ -912,11 +936,12 @@ impl Logins {
         for (p, skill, level) in std::mem::take(&mut cx.world.max_skills_asked) {
             cx.world.hold_player(p);
             let asked = self.store.save_max_skill(cx.world.player(p).database_id(), skill, level);
-            self.then(cx, asked, move |_, cx, answer| {
+            self.then(cx, asked, move |logins, cx, answer| {
                 let done = match answer {
                     Ok(()) => Ok(()),
-                    Err(StoreError::SessionLost(_)) => {
-                        Err(Fault::not_built("Logins: a maximum level refused as its session lost needs the backbone"))
+                    Err(StoreError::SessionLost(lost)) => {
+                        logins.let_go(cx.world, p, &lost);
+                        Ok(())
                     }
                     Err(e) => {
                         let line = format!("could not save {}'s maximum {skill}: {e}", cx.world.player(p).username);
@@ -940,11 +965,12 @@ impl Logins {
             let p = s.player;
             cx.world.hold_player(p);
             let asked = self.store.save_socials(s.id, s.friends, s.ignores, s.privacy);
-            self.then(cx, asked, move |_, cx, answer| {
+            self.then(cx, asked, move |logins, cx, answer| {
                 let done = match answer {
                     Ok(()) => Ok(()),
-                    Err(StoreError::SessionLost(_)) => {
-                        Err(Fault::not_built("Logins: socials refused as their session lost need the backbone"))
+                    Err(StoreError::SessionLost(lost)) => {
+                        logins.let_go(cx.world, p, &lost);
+                        Ok(())
                     }
                     Err(e) => {
                         let line = format!("could not save {}'s friends and ignores: {e}", cx.world.player(p).username);
@@ -1181,7 +1207,9 @@ impl Logins {
 }
 
 /// The store's answer to a save: one not written, for any reason but a session lost, keeps the hand-over rows it
-/// carried for the next, ahead of what the player took since.
+/// carried for the next, ahead of what the player took since. When one member of a cluster cannot be saved, for a
+/// reason that is not an outage, each hand-over between it and the others is written again, flagged,
+/// a deliberate deviation (design §2, D-audit-log).
 fn answered(
     world: &mut GameWorld,
     p: PlayerId,

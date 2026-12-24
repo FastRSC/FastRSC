@@ -289,9 +289,11 @@ artifacts {
 
 // The hosted engine's process, fastrsc-hosted (engine/src/bin), built for this machine into build/hosted-engine: what
 // the harness's hostedFleetTest runs on a deployment's world. A snapshot has no walk/: there the folder is empty.
-// -Pfastrsc.hostedEngine.cpu=<cpu> builds it for that x86-64 CPU (rustc's target-cpu, e.g. x86-64-v3) in place of the
+// -Pfastrsc.deploy.cpu=<cpu> builds it for that x86-64 CPU (rustc's target-cpu, e.g. x86-64-v3) in place of the
 // baseline: a deployment's build, for the oldest CPU its hosts have. Cargo joins the flag to .cargo/config.toml's.
-val hostedEngineCpu = providers.gradleProperty("fastrsc.hostedEngine.cpu").getOrElse("")
+val hostedEngineCpu = providers.gradleProperty("fastrsc.deploy.cpu").getOrElse("")
+val cpuFlags = if (hostedEngineCpu.isEmpty()) listOf()
+    else listOf("--config", "target.x86_64-unknown-linux-gnu.rustflags=[\"-C\", \"target-cpu=$hostedEngineCpu\"]")
 val hostedEngineDir = layout.buildDirectory.dir("hosted-engine")
 val hostedEngine = if (hasWalker) {
     tasks.register<Exec>("hostedEngine") {
@@ -300,9 +302,7 @@ val hostedEngine = if (hasWalker) {
         dependsOn(rustToolchain)
         workingDir = projectDir
         commandLine(listOf("cargo", "build", "--locked", "--release", "-p", "fastrsc-bot-engine", "--features", "socket",
-            "--bin", "fastrsc-hosted") +
-            (if (hostedEngineCpu.isEmpty()) listOf()
-            else listOf("--config", "target.x86_64-unknown-linux-gnu.rustflags=[\"-C\", \"target-cpu=$hostedEngineCpu\"]")))
+            "--bin", "fastrsc-hosted") + cpuFlags)
         inputs.property("cpu", hostedEngineCpu)
         inputs.files(
             fileTree("engine/src"), "engine/Cargo.toml", fileTree("src"), "build.rs", "Cargo.toml",
@@ -344,6 +344,38 @@ val hostedEngine = if (hasWalker) {
 configurations.consumable("hostedEngine")
 artifacts {
     add("hostedEngine", hostedEngineDir) { builtBy(hostedEngine) }
+}
+
+// A deployment's process with the hosted engine beside its worlds, fastrsc-deployment-hosted (engine/deploy), built for
+// this machine (-Pfastrsc.deploy.cpu as above) into build/deployment-hosted. A snapshot has no walk/, and no task.
+if (hasWalker) {
+    tasks.register<Exec>("deploymentHosted") {
+        description = "a deployment's process with the hosted engine beside its worlds, fastrsc-deployment-hosted"
+        group = "build"
+        dependsOn(rustToolchain)
+        workingDir = projectDir
+        commandLine(listOf("cargo", "build", "--locked", "--release", "-p", "fastrsc-deployment-hosted") + cpuFlags)
+        inputs.property("cpu", hostedEngineCpu)
+        inputs.files(
+            fileTree("engine") { exclude("target/**", "lab/**") }, fileTree("src"), "build.rs", "Cargo.toml",
+            fileTree("compile/src"), "compile/build.rs", "compile/Cargo.toml",
+            fileTree("walk") { exclude("target/**") },
+            fileTree("../rust") { exclude("**/target/**", "build/**", "**/tests/**") },
+            "../Cargo.toml", "../Cargo.lock",
+        ).withPropertyName("deployment").withPathSensitivity(PathSensitivity.RELATIVE)
+        fastrsc.gradle.Cargo.workspace(this)
+        val out = layout.buildDirectory.dir("deployment-hosted")
+        outputs.dir(out)
+        outputs.cacheIf { true }
+        val built = target.file("release/fastrsc-deployment-hosted").asFile
+        doLast {
+            val dir = out.get().asFile
+            dir.deleteRecursively()
+            dir.mkdirs()
+            built.copyTo(dir.resolve("fastrsc-deployment-hosted"))
+            dir.resolve("fastrsc-deployment-hosted").setExecutable(true)
+        }
+    }
 }
 
 // The bot-lang compiler the website runs on a hosted bot's assign (compile/src/bin/bot-lang-compile.rs), built for this

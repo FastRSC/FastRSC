@@ -28,6 +28,10 @@
 # the lab's main (`cache: save`, gh-check full --main) uploads, and every shard downloads from the newest such run.
 # Never `set -x` in a step here.
 #
+# The toolchains (the JDK, Rust, Chrome, age, JaCoCo's agent, Gradle's distribution, zig and Go) come from the toolbox
+# image, ghcr.io/fastrsc/toolbox, each a layer fetched by its digest (tools/toolbox/toolbox, its lock the tree's), with
+# the job's token (packages: read): no job downloads a toolchain from its publisher.
+#
 # A run succeeds when its machinery did: Gradle ran on each shard and its results went into the shard's artifact. A
 # failed build or test is in those results, which gh-check fetch reads (and exits 1 on), not in the run's conclusion,
 # so that GitHub mails no one for it. A step that fails before Gradle (the tree, the inputs, the JDK) or after it (the
@@ -132,15 +136,11 @@ on:
 
 permissions:
   contents: read
+  packages: read
 
 concurrency:
   group: checks-${{ github.run_id }}
   cancel-in-progress: false
-
-env:
-  # tools/fcov's report reads the .exec files with the same version's jacococli (replays.yml pins the same jar).
-  JACOCO_AGENT: https://repo1.maven.org/maven2/org/jacoco/org.jacoco.agent/0.8.16/org.jacoco.agent-0.8.16-runtime.jar
-  JACOCO_AGENT_SHA256: 37ae2f374ad77e85c59c6e5b46565226c3ac3cb460ac19de0bcb844ac2f43e33
 
 jobs:
   plan:
@@ -203,10 +203,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: ${{ fromJSON(inputs.timeout || '75') }}
     environment: replays
-    # actions: read, for the lab cache's artifacts (tools/checks/lab-cache fetch).
+    # actions: read, for the lab cache's artifacts (tools/checks/lab-cache fetch); packages: read, for the toolbox.
     permissions:
       contents: read
       actions: read
+      packages: read
     strategy:
       fail-fast: false
       max-parallel: 19
@@ -220,8 +221,8 @@ jobs:
       WORKERS: 16
       FORKS: 4
       TEST_JVM_ARGS: -XX:TieredStopAtLevel=1 -XX:+UseSerialGC
-      # The website's browser tests: the runner image's Chrome, whose sandbox Ubuntu 24.04's AppArmor withholds.
-      CHROMIUM: google-chrome
+      # The website's browser tests: the toolbox's Chrome (CHROMIUM, its toolbox env), whose sandbox Ubuntu 24.04's
+      # AppArmor withholds.
       CHROMIUM_FLAGS: --no-sandbox
     steps:
       - name: Paths
@@ -240,19 +241,17 @@ jobs:
           persist-credentials: false
           sparse-checkout: ${{ inputs.source && 'tools' || '' }}
           filter: ${{ inputs.source && 'blob:none' || '' }}
-      # age's release, pinned by its SHA-256 (GitHub's digest of the asset).
+      # age, from the toolbox.
       - name: age
-        run: |
-          curl -fsSL --retry 3 -o "$RUNNER_TEMP/age.tgz" \
-            https://github.com/FiloSottile/age/releases/download/v1.3.2/age-v1.3.2-linux-amd64.tar.gz
-          echo "cbe24006683f8eb669266162894b9a522a1af52f2665fbc63a4bb032ed26ac10  $RUNNER_TEMP/age.tgz" | sha256sum -c --quiet
-          tar -xzf "$RUNNER_TEMP/age.tgz" -C "$RUNNER_TEMP"
-          echo "$RUNNER_TEMP/age" >> "$GITHUB_PATH"
-      # In the background, beside the dependencies' and the JDK's steps (tools/checks/shard-setup): the tree (src/<id>
-      # holds it whole, or the change since a commit of main, laid over src/base-<its id>-<day>: tools/checks/open-tree),
-      # the private inputs, and the lab's build cache, the newest a check of the lab's main uploaded (tools/checks/lab-cache:
-      # its signature checked before it is opened). The keys stay until all three have ended (Keys removed, below): only
-      # this checkout's scripts and first-party actions run beside them.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: tools/toolbox/toolbox get age
+      # In the background, beside the dependencies' step (tools/checks/shard-setup): the tree (src/<id> holds it whole, or
+      # the change since a commit of main, laid over src/base-<its id>-<day>: tools/checks/open-tree), the private
+      # inputs, the lab's build cache, the newest a check of the lab's main uploaded (tools/checks/lab-cache: its
+      # signature checked before it is opened), and, once the tree is open, the toolchains its arguments need, from the
+      # toolbox. The keys stay until the first three have ended (Keys removed, below): only this checkout's scripts and
+      # first-party actions run beside them.
       - name: Lab branch, inputs and lab cache, started
         env:
           SOURCE: ${{ inputs.source }}
@@ -262,6 +261,7 @@ jobs:
           AGE_KEY: ${{ secrets.RECORDINGS_AGE_KEY }}
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
+          COVERAGE: ${{ inputs.coverage }}
         run: |
           (umask 077 && printf '%s\n' "$DEPLOY_KEY" > "$RUNNER_TEMP/deploy-key" &&
             printf '%s\n' "$SCRATCH_KEY" > "$RUNNER_TEMP/scratch-key" && printf '%s\n' "$AGE_KEY" > "$RUNNER_TEMP/recordings-key")
@@ -292,10 +292,16 @@ jobs:
             [[ $channel =~ ^[0-9a-z.-]+$ ]] || { echo "rust-toolchain.toml names no channel" >&2; exit 1; }
             echo "rust=$channel-x86_64-unknown-linux-gnu" >> "$GITHUB_OUTPUT"
           fi
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version-file: ${{ env.TREE }}/.tool-versions
+      # The toolchains the toolbox part fetched, their environment (JAVA_HOME, CHROMIUM); Gradle's distribution when the
+      # dependencies held none of the wrapper's.
+      - name: Toolbox
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tools/checks/shard-setup wait toolbox
+          read -ra components < "$RUNNER_TEMP/setup/toolbox.components"
+          tools/toolbox/toolbox env --tree "$TREE" "${components[@]}"
+          tools/toolbox/toolbox get --tree "$TREE" --no-env gradle
       - name: Lab cache
         id: labcache
         run: |
@@ -311,41 +317,6 @@ jobs:
           path: ~/.gradle/caches/build-cache-1
           key: checks-build-cache-${{ github.sha }}
           restore-keys: checks-build-cache-
-      # The Rust of the tree's rust-toolchain.toml and its WebAssembly target, rustup's own files, which no lab file is in:
-      # from this cache, else installed by rustup, each try stopped after 4 minutes (a download from rustup's servers
-      # can stall for good), and saved. The build's rustToolchain and wasmTarget tasks then find them there.
-      - name: Rust (cached)
-        id: rustcache
-        if: ${{ steps.tree.outputs.rust != '' }}
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.rustup/toolchains/${{ steps.tree.outputs.rust }}
-          key: rust-${{ steps.tree.outputs.rust }}-wasm32
-      - name: Rust
-        id: rust
-        if: ${{ steps.tree.outputs.rust != '' && steps.rustcache.outputs.cache-hit != 'true' }}
-        timeout-minutes: 15
-        working-directory: ${{ env.TREE }}
-        env:
-          TOOLCHAIN: ${{ steps.tree.outputs.rust }}
-        run: |
-          for try in 1 2 3; do
-            if timeout 240 rustup toolchain install &&
-                timeout 120 rustup target add --toolchain "$TOOLCHAIN" wasm32-unknown-unknown; then
-              echo "save=true" >> "$GITHUB_OUTPUT"
-              exit 0
-            fi
-            echo "rustup failed (try $try of 3)" >&2
-            sleep $((try * 10))
-          done
-          exit 1
-      - name: Rust, saved
-        if: ${{ steps.rust.outputs.save == 'true' }}
-        continue-on-error: true
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.rustup/toolchains/${{ steps.tree.outputs.rust }}
-          key: rust-${{ steps.tree.outputs.rust }}-wasm32
       # cargo's builds of the crates.io packages, which a check of the lab's main saved (the deps job below,
       # tools/checks/cargo-deps), into the tree's target/ at the path they were built at: the build's cargo tasks then
       # compile the workspace's own crates, and only what this tree's lock file changed besides.
@@ -366,12 +337,6 @@ jobs:
           mkdir -p ~/.gradle
           printf '%s\n' systemProp.org.gradle.internal.repository.max.tentatives=6 \
             systemProp.org.gradle.internal.repository.initial.backoff=5000 >> ~/.gradle/gradle.properties
-      # Maven Central answers many shards at once with 429 now and then: each waits and tries again.
-      - name: JaCoCo
-        if: ${{ inputs.coverage }}
-        run: |
-          curl -sSfL --retry 10 --retry-delay 15 --retry-max-time 600 -o "$RUNNER_TEMP/jacocoagent.jar" "$JACOCO_AGENT"
-          echo "$JACOCO_AGENT_SHA256  $RUNNER_TEMP/jacocoagent.jar" | sha256sum -c --quiet
       # The init script, the tree's own (this workflow's for a tree without one), deals the work out by the tree's
       # tools/checks/test-times.tsv and fetches the inputs this shard's tests read before any task runs. With coverage,
       # the tree's own fcov init script puts each test task under the agent, its .exec in the results.
@@ -501,6 +466,7 @@ jobs:
     permissions:
       contents: read
       actions: write
+      packages: read
     steps:
       - name: Paths
         run: echo "TREE=$RUNNER_TEMP/source/tree" >> "$GITHUB_ENV"
@@ -508,12 +474,9 @@ jobs:
         with:
           persist-credentials: false
       - name: age
-        run: |
-          curl -fsSL --retry 3 -o "$RUNNER_TEMP/age.tgz" \
-            https://github.com/FiloSottile/age/releases/download/v1.3.2/age-v1.3.2-linux-amd64.tar.gz
-          echo "cbe24006683f8eb669266162894b9a522a1af52f2665fbc63a4bb032ed26ac10  $RUNNER_TEMP/age.tgz" | sha256sum -c --quiet
-          tar -xzf "$RUNNER_TEMP/age.tgz" -C "$RUNNER_TEMP"
-          echo "$RUNNER_TEMP/age" >> "$GITHUB_PATH"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: tools/toolbox/toolbox get age
       - name: Lab branch
         env:
           SOURCE: ${{ inputs.source }}
@@ -536,10 +499,10 @@ jobs:
                  -o -path ./clients/idlersc/gradle/wrapper/gradle-wrapper.properties \) -print0 |
             LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -c1-64)
           echo "hash=$hash" >> "$GITHUB_OUTPUT"
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version-file: ${{ env.TREE }}/.tool-versions
+      - name: JDK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: tools/toolbox/toolbox get --tree "$TREE" jdk
       - name: Dependencies
         id: restored
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -553,6 +516,10 @@ jobs:
             ~/.local/share/pnpm/store
           key: checks-deps-lab-${{ steps.files.outputs.hash }}
           restore-keys: checks-deps-
+      - name: Gradle's distribution
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: tools/toolbox/toolbox get --tree "$TREE" --no-env gradle
       - name: Resolved
         id: resolved
         if: ${{ steps.restored.outputs.cache-hit != 'true' }}
@@ -632,29 +599,11 @@ jobs:
             ~/.cargo/git/db
             ${{ runner.temp }}/source/tree/target
           key: ${{ steps.cargo.outputs.key }}
-      - name: Rust (cached)
-        id: rustcache
-        if: ${{ steps.cargosaved.outputs.cache-hit != 'true' }}
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.rustup/toolchains/${{ steps.cargo.outputs.rust }}
-          key: rust-${{ steps.cargo.outputs.rust }}-wasm32
       - name: Rust
-        if: ${{ steps.cargosaved.outputs.cache-hit != 'true' && steps.rustcache.outputs.cache-hit != 'true' }}
-        timeout-minutes: 15
-        working-directory: ${{ env.TREE }}
+        if: ${{ steps.cargosaved.outputs.cache-hit != 'true' }}
         env:
-          TOOLCHAIN: ${{ steps.cargo.outputs.rust }}
-        run: |
-          for try in 1 2 3; do
-            if timeout 240 rustup toolchain install &&
-                timeout 120 rustup target add --toolchain "$TOOLCHAIN" wasm32-unknown-unknown; then
-              exit 0
-            fi
-            echo "rustup failed (try $try of 3)" >&2
-            sleep $((try * 10))
-          done
-          exit 1
+          GH_TOKEN: ${{ github.token }}
+        run: tools/toolbox/toolbox get --tree "$TREE" rust
       - name: Cargo's builds, the newest
         if: ${{ steps.cargosaved.outputs.cache-hit != 'true' }}
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -708,17 +657,15 @@ jobs:
     permissions:
       contents: read
       actions: write
+      packages: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: age
-        run: |
-          curl -fsSL --retry 3 -o "$RUNNER_TEMP/age.tgz" \
-            https://github.com/FiloSottile/age/releases/download/v1.3.2/age-v1.3.2-linux-amd64.tar.gz
-          echo "cbe24006683f8eb669266162894b9a522a1af52f2665fbc63a4bb032ed26ac10  $RUNNER_TEMP/age.tgz" | sha256sum -c --quiet
-          tar -xzf "$RUNNER_TEMP/age.tgz" -C "$RUNNER_TEMP"
-          echo "$RUNNER_TEMP/age" >> "$GITHUB_PATH"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: tools/toolbox/toolbox get age
       - name: Lab cache
         env:
           GH_TOKEN: ${{ github.token }}
@@ -787,12 +734,9 @@ jobs:
           echo "TREE=$RUNNER_TEMP/source/tree" >> "$GITHUB_ENV"
           mkdir -p "$RUNNER_TEMP/out"
       - name: age
-        run: |
-          curl -fsSL --retry 3 -o "$RUNNER_TEMP/age.tgz" \
-            https://github.com/FiloSottile/age/releases/download/v1.3.2/age-v1.3.2-linux-amd64.tar.gz
-          echo "cbe24006683f8eb669266162894b9a522a1af52f2665fbc63a4bb032ed26ac10  $RUNNER_TEMP/age.tgz" | sha256sum -c --quiet
-          tar -xzf "$RUNNER_TEMP/age.tgz" -C "$RUNNER_TEMP"
-          echo "$RUNNER_TEMP/age" >> "$GITHUB_PATH"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: tools/toolbox/toolbox get age
       # The kit's recipient is the workflow's own key's, which the Windows and macOS jobs decrypt with.
       - name: Lab branch
         env:
@@ -856,12 +800,9 @@ jobs:
           } >> "$GITHUB_ENV"
           mkdir -p "$RUNNER_TEMP/tools"
       - name: age
-        run: |
-          curl -fsSL --retry 3 -o "$RUNNER_TEMP/age.tgz" \
-            https://github.com/FiloSottile/age/releases/download/v1.3.2/age-v1.3.2-linux-amd64.tar.gz
-          echo "cbe24006683f8eb669266162894b9a522a1af52f2665fbc63a4bb032ed26ac10  $RUNNER_TEMP/age.tgz" | sha256sum -c --quiet
-          tar -xzf "$RUNNER_TEMP/age.tgz" -C "$RUNNER_TEMP"
-          echo "$RUNNER_TEMP/age" >> "$GITHUB_PATH"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: tools/toolbox/toolbox get age
       - name: Lab branch
         id: tree
         env:
@@ -887,6 +828,11 @@ jobs:
             ${{ runner.temp }}/tools
           key: ${{ steps.tree.outputs.cargo }}
           restore-keys: launcher-cargo-linux-
+      # The tree's Rust with the static Linux targets, and cli-build's zig and cargo-zigbuild unless the cache held them.
+      - name: Toolbox
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: tools/toolbox/toolbox get --tree "$TREE" rust rust-musl zig
       # The window alone updated by itself from the next release's tar.gz (verify-update program), under Xvfb: the
       # window at the release's version and at the next, each packaged as release.yml packages it, the next one in a
       # release of the run's own key served on loopback.
@@ -945,12 +891,9 @@ jobs:
       - name: Paths
         run: echo "TREE=$RUNNER_TEMP/source/tree" >> "$GITHUB_ENV"
       - name: age
-        run: |
-          curl -fsSL --retry 3 -o "$RUNNER_TEMP/age.tgz" \
-            https://github.com/FiloSottile/age/releases/download/v1.3.2/age-v1.3.2-linux-amd64.tar.gz
-          echo "cbe24006683f8eb669266162894b9a522a1af52f2665fbc63a4bb032ed26ac10  $RUNNER_TEMP/age.tgz" | sha256sum -c --quiet
-          tar -xzf "$RUNNER_TEMP/age.tgz" -C "$RUNNER_TEMP"
-          echo "$RUNNER_TEMP/age" >> "$GITHUB_PATH"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: tools/toolbox/toolbox get age
       - name: Lab branch
         env:
           SOURCE: ${{ inputs.source }}
@@ -962,10 +905,10 @@ jobs:
           trap 'rm -f "$scratch" "$identity"' EXIT
           (umask 077 && printf '%s\n' "$SCRATCH_KEY" > "$scratch" && printf '%s\n' "$AGE_KEY" > "$identity")
           tools/checks/open-tree "$SOURCE" "$scratch" "$identity" "$RUNNER_TEMP"
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version-file: ${{ env.TREE }}/.tool-versions
+      - name: JDK and Go
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: tools/toolbox/toolbox get --tree "$TREE" jdk go
       - name: Dependencies (ci.yml's)
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -976,16 +919,16 @@ jobs:
             ~/.gradle/caches/*/kotlin-dsl
           key: checks-deps-${{ hashFiles('**/*.gradle.kts', 'gradle/**', '**/gradle.properties', '**/*.versions.toml', 'pnpm-lock.yaml', 'clients/idlersc/**/*.gradle', 'clients/idlersc/gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: checks-deps-
+      - name: Gradle's distribution
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: tools/toolbox/toolbox get --tree "$TREE" --no-env gradle
       - name: Gradle's retries
         run: |
           mkdir -p ~/.gradle
           printf '%s\n' systemProp.org.gradle.internal.repository.max.tentatives=6 \
             systemProp.org.gradle.internal.repository.initial.backoff=5000 >> ~/.gradle/gradle.properties
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version: "1.23"
-          cache: false
       - name: Plutonium's container image
         timeout-minutes: 30
         working-directory: ${{ env.TREE }}

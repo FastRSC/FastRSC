@@ -8,7 +8,7 @@
 
 use fastrsc_map::json::Node;
 use fastrsc_net::event::{Connection, NetEvent, Sink};
-use fastrsc_server::net::engine_frames::{self as ef, In, Out, Reader};
+use fastrsc_server::net::engine_frames::{self as ef, FromServer, In, Out, Reader, ToServer};
 use fastrsc_server::net::engine_link::{EngineLink, Peer};
 use fastrsc_server::net::engine_links::EngineLinks;
 use fastrsc_server::net::engine_world::{self, EngineWorld, Hooks};
@@ -67,15 +67,56 @@ impl TickHooks for Ticks {
     }
 }
 
+thread_local! {
+    /// Whether the engine's messages reach the link as values ([`EngineLink::take`]), as from an engine in the server's
+    /// process, rather than as bytes ([`EngineLink::feed`]).
+    static VALUES: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Test `f` over both of the link's transports: bytes off a stream, then values in the process.
+fn both(f: fn()) {
+    VALUES.set(false);
+    f();
+    VALUES.set(true);
+    f();
+}
+
+/// A frame the engine sent, handed to `link` as it would come: as bytes, or as its value where the test runs over
+/// values and the frame reads as one (a frame that does not has no value, and comes only as bytes).
+fn deliver(link: &EngineLink, kind: i32, body: &[u8], pieces: bool) {
+    if VALUES.get()
+        && let Ok(m) = ToServer::decode(kind as u8, body)
+    {
+        link.take(m);
+        return;
+    }
+    let f = ef::frame(kind, body);
+    if pieces {
+        // In two pieces, as a stream may bring it.
+        link.feed(&f[..3]);
+        link.feed(&f[3..]);
+    } else {
+        link.feed(&f);
+    }
+}
+
+/// What the link told the engine, as the engine reads it: each value's frame read back to it.
+fn told(m: &FromServer, reader: &Mutex<Reader>, sent: &Mutex<Vec<ef::Frame>>) {
+    let b = m.encode();
+    assert_eq!(b.len(), m.size(), "a message's size");
+    assert_eq!(FromServer::decode(b[4], &b[5..]).as_ref(), Ok(m), "a message read back from its frame");
+    let mut sent = sent.lock().unwrap();
+    reader.lock().unwrap().feed(&b, &mut |f| sent.push(f));
+}
+
 struct TestPeer {
     reader: Mutex<Reader>,
     sent: Arc<Mutex<Vec<ef::Frame>>>,
 }
 
 impl Peer for TestPeer {
-    fn write(&self, frame: Vec<u8>) {
-        let mut sent = self.sent.lock().unwrap();
-        self.reader.lock().unwrap().feed(&frame, &mut |f| sent.push(f));
+    fn send(&self, m: FromServer) {
+        told(&m, &self.reader, &self.sent);
     }
 
     fn close(&self) {}
@@ -190,8 +231,7 @@ impl T {
     }
 
     fn feed(&self, kind: i32, body: &Out) {
-        let f = ef::frame(kind, body.as_slice());
-        self.link.feed(&f);
+        deliver(&self.link, kind, body.as_slice(), false);
     }
 
     fn entry(&self, kind: i32, seat: i32, body: &Out) {
@@ -338,6 +378,10 @@ fn edit(store: &str) -> String {
 
 #[test]
 fn a_store_a_seat_holds_is_asked_of_its_fleet_and_answered_live() {
+    both(a_store_a_seat_holds_is_asked_of_its_fleet_and_answered_live_on);
+}
+
+fn a_store_a_seat_holds_is_asked_of_its_fleet_and_answered_live_on() {
     let t = T::new();
     t.hello();
     t.seat(7, "alice", 1);
@@ -365,6 +409,10 @@ fn a_store_a_seat_holds_is_asked_of_its_fleet_and_answered_live() {
 
 #[test]
 fn a_fleet_that_let_go_of_the_store_since_has_it_asked_of_where_it_is_now() {
+    both(a_fleet_that_let_go_of_the_store_since_has_it_asked_of_where_it_is_now_on);
+}
+
+fn a_fleet_that_let_go_of_the_store_since_has_it_asked_of_where_it_is_now_on() {
     let t = T::new();
     t.hello();
     t.seat(7, "alice", 1);
@@ -379,6 +427,10 @@ fn a_fleet_that_let_go_of_the_store_since_has_it_asked_of_where_it_is_now() {
 
 #[test]
 fn a_bot_whose_seat_is_yet_to_hold_its_memory_is_waited_for_and_then_asked_of_its_fleet() {
+    both(a_bot_whose_seat_is_yet_to_hold_its_memory_is_waited_for_and_then_asked_of_its_fleet_on);
+}
+
+fn a_bot_whose_seat_is_yet_to_hold_its_memory_is_waited_for_and_then_asked_of_its_fleet_on() {
     let t = T::new();
     t.hello();
     t.seat(7, "alice", 1);
@@ -393,6 +445,10 @@ fn a_bot_whose_seat_is_yet_to_hold_its_memory_is_waited_for_and_then_asked_of_it
 
 #[test]
 fn a_store_that_does_not_settle_within_its_while_is_unavailable() {
+    both(a_store_that_does_not_settle_within_its_while_is_unavailable_on);
+}
+
+fn a_store_that_does_not_settle_within_its_while_is_unavailable_on() {
     let t = T::new();
     t.hello();
     t.seat(7, "alice", 1);
@@ -406,6 +462,10 @@ fn a_store_that_does_not_settle_within_its_while_is_unavailable() {
 
 #[test]
 fn a_store_a_let_go_seat_holds_is_edited_in_its_copy_which_its_next_save_writes() {
+    both(a_store_a_let_go_seat_holds_is_edited_in_its_copy_which_its_next_save_writes_on);
+}
+
+fn a_store_a_let_go_seat_holds_is_edited_in_its_copy_which_its_next_save_writes_on() {
     let t = T::new();
     t.hello();
     let s = t.seat(7, "alice", 1);
@@ -442,6 +502,10 @@ fn a_store_a_let_go_seat_holds_is_edited_in_its_copy_which_its_next_save_writes(
 
 #[test]
 fn a_bot_that_logged_out_with_its_memory_unsaved_has_its_edit_wait_for_the_save_then_made_on_the_row() {
+    both(a_bot_that_logged_out_with_its_memory_unsaved_has_its_edit_wait_for_the_save_then_made_on_the_row_on);
+}
+
+fn a_bot_that_logged_out_with_its_memory_unsaved_has_its_edit_wait_for_the_save_then_made_on_the_row_on() {
     let t = T::new();
     t.hello();
     let s = t.seat(7, "alice", 1);
@@ -466,6 +530,10 @@ fn a_bot_that_logged_out_with_its_memory_unsaved_has_its_edit_wait_for_the_save_
 
 #[test]
 fn a_store_none_holds_is_read_from_its_rows_and_shown_by_the_engine_with_no_seat() {
+    both(a_store_none_holds_is_read_from_its_rows_and_shown_by_the_engine_with_no_seat_on);
+}
+
+fn a_store_none_holds_is_read_from_its_rows_and_shown_by_the_engine_with_no_seat_on() {
     let t = T::new();
     t.hello();
     t.send(&ask("user"));
@@ -484,6 +552,10 @@ fn a_store_none_holds_is_read_from_its_rows_and_shown_by_the_engine_with_no_seat
 
 #[test]
 fn a_rows_edit_is_appended_by_compare_and_write_and_made_again_where_it_changed_since() {
+    both(a_rows_edit_is_appended_by_compare_and_write_and_made_again_where_it_changed_since_on);
+}
+
+fn a_rows_edit_is_appended_by_compare_and_write_and_made_again_where_it_changed_since_on() {
     let t = T::new();
     t.hello();
     t.send(&edit("world"));
@@ -527,6 +599,10 @@ fn a_rows_edit_is_appended_by_compare_and_write_and_made_again_where_it_changed_
 
 #[test]
 fn a_users_memory_the_engine_changed_where_it_holds_it_is_written_over_an_earlier_version_alone() {
+    both(a_users_memory_the_engine_changed_where_it_holds_it_is_written_over_an_earlier_version_alone_on);
+}
+
+fn a_users_memory_the_engine_changed_where_it_holds_it_is_written_over_an_earlier_version_alone_on() {
     let t = T::new();
     t.hello();
     t.send(&edit("user"));
@@ -540,6 +616,10 @@ fn a_users_memory_the_engine_changed_where_it_holds_it_is_written_over_an_earlie
 
 #[test]
 fn the_engines_refusal_of_an_edit_past_a_limit_is_passed_on_and_nothing_written() {
+    both(the_engines_refusal_of_an_edit_past_a_limit_is_passed_on_and_nothing_written_on);
+}
+
+fn the_engines_refusal_of_an_edit_past_a_limit_is_passed_on_and_nothing_written_on() {
     let t = T::new();
     t.hello();
     t.send(&edit("user"));
@@ -555,6 +635,10 @@ fn the_engines_refusal_of_an_edit_past_a_limit_is_passed_on_and_nothing_written(
 
 #[test]
 fn an_ask_past_the_edits_limits_is_refused_before_the_engine_and_one_past_the_asks_waiting_unavailable() {
+    both(an_ask_past_the_edits_limits_is_refused_before_the_engine_and_one_past_the_asks_waiting_unavailable_on);
+}
+
+fn an_ask_past_the_edits_limits_is_refused_before_the_engine_and_one_past_the_asks_waiting_unavailable_on() {
     let t = T::new();
     t.hello();
     let a = ask("user");
@@ -577,6 +661,10 @@ fn an_ask_past_the_edits_limits_is_refused_before_the_engine_and_one_past_the_as
 
 #[test]
 fn a_bots_load_that_comes_back_while_its_users_rows_are_edited_is_read_again() {
+    both(a_bots_load_that_comes_back_while_its_users_rows_are_edited_is_read_again_on);
+}
+
+fn a_bots_load_that_comes_back_while_its_users_rows_are_edited_is_read_again_on() {
     let t = T::new();
     t.hello();
     t.send(&edit("user"));

@@ -57,6 +57,11 @@ impl Deflate {
         }
     }
 
+    /// Whether messages go uncompressed from now ([`Deflate::stop_compressing`]).
+    pub fn stopped(&self) -> bool {
+        self.out_off
+    }
+
     /// `b`'s message compressed, the flush's tail taken off; none once messages go uncompressed.
     pub(super) fn compress(&mut self, b: &[u8]) -> Option<Vec<u8>> {
         if self.out_off {

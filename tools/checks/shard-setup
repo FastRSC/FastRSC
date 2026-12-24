@@ -1,29 +1,33 @@
 #!/bin/bash
-# shard-setup: what a shard of checks.yml sets up before its Gradle, in three parts that run in the background, beside
-# each other and beside the steps that restore the dependencies and set up the JDK:
+# shard-setup: what a shard of checks.yml sets up before its Gradle, in four parts that run in the background, beside
+# each other and beside the step that restores the dependencies:
 #   tree      the lab branch's tree at TREE (tools/checks/open-tree, SOURCE) and its arguments (ARGS), decrypted; with no
 #             SOURCE, the snapshot's: this checkout, and over it the files it leaves out (src/snap-<GITHUB_SHA's first 12
 #             digits>), its arguments plain
 #   inputs    the private test inputs, enc/inputs of the recordings repository, decrypted at RUNNER_TEMP/inputs
 #   labcache  the lab's build cache (tools/checks/lab-cache fetch, then open) into ~/.gradle/caches/build-cache-1
+#   toolbox   once the tree is open, the toolchains its arguments need, from the toolbox image (tools/toolbox/toolbox,
+#             the tree's lock): the JDK; Rust when a task can run cargo; Chrome for the browser tests; JaCoCo's agent with
+#             COVERAGE. Their names go to RUNNER_TEMP/setup/toolbox.components, for `toolbox env` after the wait.
 #
 #   shard-setup start
-#       Starts the three. The keys are RUNNER_TEMP's deploy-key, scratch-key and recordings-key, which the step wrote and
+#       Starts the four. The keys are RUNNER_TEMP's deploy-key, scratch-key and recordings-key, which the step wrote and
 #       the last wait removes. Each part's output goes to RUNNER_TEMP/setup/<part>.log, its exit status to <part>.rc.
 #   shard-setup wait PART...
 #       Back once each part has ended (at most 10 minutes), its output printed; fails when one failed.
 #   shard-setup keys
-#       Removes the keys, once every part started has ended (or 10 minutes on).
+#       Removes the keys, once every part that reads them has ended (or 10 minutes on).
 #
 # Only this checkout's scripts run beside the keys, and the first-party actions of the steps between: no file of the
-# tree runs before the keys are gone.
+# tree runs before the keys are gone (the toolbox part reads the tree's lock and pins as data).
 set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 setup=$RUNNER_TEMP/setup
 key=$RUNNER_TEMP/deploy-key
 scratch=$RUNNER_TEMP/scratch-key
 identity=$RUNNER_TEMP/recordings-key
-PARTS=(tree inputs labcache)
+PARTS=(tree inputs labcache toolbox)
+KEYED=(tree inputs labcache)
 
 part_tree() {
   if [ -n "${SOURCE:-}" ]; then
@@ -51,6 +55,19 @@ part_labcache() {
   "$here/lab-cache" fetch "$REPO" "$RUNNER_TEMP/labcache" || echo "lab-cache: the entry did not download: none taken"
   "$here/lab-cache" open "$RUNNER_TEMP/labcache" "$identity" ~/.gradle/caches/build-cache-1
   rm -rf "$RUNNER_TEMP/labcache"
+}
+
+part_toolbox() {
+  ended tree || { echo "the tree did not open in 10 minutes"; exit 1; }
+  [ "$(cat "$setup/tree.rc")" = 0 ] || { echo "the tree did not open"; exit 1; }
+  python3 -I "$here/checks.py" args "$RUNNER_TEMP/args.json" "$setup/toolbox-args" "$setup/toolbox-fetch"
+  local components=(jdk) rc=0
+  python3 -I "$here/checks.py" cargo "$TREE" "$setup/toolbox-args" || rc=$?
+  case $rc in 0) components+=(rust) ;; 1) ;; *) exit "$rc" ;; esac
+  if grep -qz browserTest "$setup/toolbox-args"; then components+=(chrome); fi
+  if [ "${COVERAGE:-}" = true ]; then components+=(jacoco); fi
+  "$here/../toolbox/toolbox" get --tree "$TREE" --no-env "${components[@]}"
+  echo "${components[*]}" > "$setup/toolbox.components"
 }
 
 # part <name>: the part, its output into its log, then its exit status.
@@ -96,7 +113,7 @@ case $cmd in
     exit "$failed"
     ;;
   keys)
-    for p in "${PARTS[@]}"; do [ ! -f "$setup/$p.log" ] || ended "$p" || true; done
+    for p in "${KEYED[@]}"; do [ ! -f "$setup/$p.log" ] || ended "$p" || true; done
     rm -f "$key" "$scratch" "$identity"
     ;;
   *) sed -n '2,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//' >&2; exit 2 ;;

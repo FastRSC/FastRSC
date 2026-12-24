@@ -48,15 +48,17 @@ on:
         required: false
         default: ""
 
+# packages: read, for the toolbox image's toolchains (tools/toolbox/toolbox): age, the nightly Rust and cargo-fuzz, each a
+# layer fetched by its digest.
 permissions:
   contents: read
   actions: read
+  packages: read
 
 env:
-  # cargo-fuzz takes a nightly Rust; this one is pinned so a night's build is the same as the last.
+  # cargo-fuzz takes a nightly Rust; this one is pinned so a night's build is the same as the last. The toolbox holds it
+  # and cargo-fuzz (tools/toolbox/toolbox.lock).
   NIGHTLY: nightly-2026-12-06
-  CARGO_FUZZ: https://github.com/rust-fuzz/cargo-fuzz/releases/download/0.13.2/cargo-fuzz-0.13.2-x86_64-unknown-linux-musl.tar.gz
-  CARGO_FUZZ_SHA256: b5b704018b63e0f151c17a057ac53b5111e1db545d1b9f72fee79f08a545931c
   # cargo-fuzz's release binary is a musl one, which builds for its own target unless told: the sanitizer needs glibc.
   TRIPLE: x86_64-unknown-linux-gnu
   # The cargo-fuzz crates, each a directory whose Cargo.toml names its targets; a target's name is unique among them.
@@ -143,14 +145,11 @@ jobs:
             echo "OUT=$RUNNER_TEMP/out"
           } >> "$GITHUB_ENV"
           mkdir -p "$RUNNER_TEMP/logs" "$RUNNER_TEMP/out"
-      # age's release, pinned by its SHA-256 (GitHub's digest of the asset).
-      - name: age
-        run: |
-          curl -fsSL --retry 3 -o "$RUNNER_TEMP/age.tgz" \
-            https://github.com/FiloSottile/age/releases/download/v1.3.2/age-v1.3.2-linux-amd64.tar.gz
-          echo "cbe24006683f8eb669266162894b9a522a1af52f2665fbc63a4bb032ed26ac10  $RUNNER_TEMP/age.tgz" | sha256sum -c --quiet
-          tar -xzf "$RUNNER_TEMP/age.tgz" -C "$RUNNER_TEMP"
-          echo "$RUNNER_TEMP/age" >> "$GITHUB_PATH"
+      # This checkout's toolbox: its nightly is the NIGHTLY above (--tree . compares them).
+      - name: Toolbox
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: tools/toolbox/toolbox get --tree . age nightly cargo-fuzz
       - name: Lab branch
         if: ${{ inputs.source }}
         env:
@@ -187,13 +186,6 @@ jobs:
             shared=; [ "$project" != launcher-rs ] || shared=rust
             echo "files $project $(find "$project" $shared -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)"
           } > "$LOGS/meta"
-      - name: Rust
-        run: |
-          rustup toolchain install "$NIGHTLY" --profile minimal > "$LOGS/rustup.log" 2>&1 ||
-            { echo "rustup did not install $NIGHTLY" >&2; tail -5 "$LOGS/rustup.log" >&2; exit 1; }
-          curl -fsSL --retry 3 -o "$RUNNER_TEMP/cargo-fuzz.tgz" "$CARGO_FUZZ"
-          echo "$CARGO_FUZZ_SHA256  $RUNNER_TEMP/cargo-fuzz.tgz" | sha256sum -c --quiet
-          tar -xzf "$RUNNER_TEMP/cargo-fuzz.tgz" -C ~/.cargo/bin cargo-fuzz
       # The newest corpus a finished run of this workflow on main left for the target, else none: the seeds alone.
       - name: Corpus
         env:

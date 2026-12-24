@@ -626,3 +626,47 @@ fn a_client_library_upgrades_and_exchanges_messages() {
     h.t.close();
     let _ = NetEvent::Closed;
 }
+
+/// A message lent ([`Conn::message_lent`]) goes on the wire as the copied one does, frame for frame, deflated or not, a
+/// stretch of its buffer alone; the buffer comes back, the same allocation, once written: the link's batches go from
+/// their buffer to the socket with no copy.
+#[test]
+fn a_lent_message_is_framed_as_a_copied_one_and_its_buffer_comes_back() {
+    let _alone = alone();
+    let h = host();
+    let (tx, links) = channel();
+    h.t.bot_links(Arc::new(Links(Mutex::new(tx))));
+    let mut options = Options::upstream();
+    options.bot_transport = true;
+    options.bot_deflates = Some(Arc::new(Permits::new(1)));
+    let port = h.t.listen(0, wire(options)).unwrap();
+    let body: Vec<u8> = (0..70_000u32).map(|i| (i % 251) as u8).collect();
+    for offer in ["permessage-deflate; client_max_window_bits", "none"] {
+        let mut c = bot_client(port, offer);
+        let l = links.recv_timeout(SOON).unwrap();
+        for (from, to) in [(0, 5), (3, 200), (0, body.len())] {
+            l.conn.message(body[from..to].to_vec());
+            let copied = c.read().unwrap();
+            let (back_tx, back) = channel();
+            let mut buf = Vec::with_capacity(body.len() + 64);
+            buf.extend_from_slice(&body);
+            let at = buf.as_ptr() as usize;
+            assert!(l.conn.message_lent(buf, from, to, Box::new(move |b| back_tx.send(b).unwrap())));
+            let lent = c.read().unwrap();
+            assert_eq!(copied.payload, &body[from..to], "{offer}");
+            assert_eq!(
+                (copied.opcode, copied.compressed, &copied.payload),
+                (lent.opcode, lent.compressed, &lent.payload),
+                "{offer} {from}..{to}"
+            );
+            if !copied.compressed {
+                assert_eq!(copied.wire_length, lent.wire_length, "{offer} {from}..{to}: the same frame");
+            }
+            let returned = back.recv_timeout(SOON).unwrap();
+            assert_eq!(at, returned.as_ptr() as usize, "the same buffer back");
+        }
+        assert!(l.conn.message_lent(Vec::new(), 0, 0, Box::new(|_| {})), "nothing lent is nothing sent");
+        l.conn.message(b"after".to_vec());
+        assert_eq!(c.read().unwrap().payload, b"after");
+    }
+}

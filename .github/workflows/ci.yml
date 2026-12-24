@@ -15,6 +15,9 @@
 # words, the rscplus archives, the design notes) and ends with the list of what it skipped and for want of what. A fork's
 # code never runs beside the private inputs: GitHub gives a fork's pull request no secrets, and the `replays`
 # environment, which holds the keys, deploys from main only.
+#
+# The toolchains (the JDK, Rust, Chrome, Gradle's distribution) come from the toolbox image, ghcr.io/fastrsc/toolbox,
+# each a layer fetched by its digest (tools/toolbox/toolbox), with the job's token (packages: read).
 name: CI
 
 on:
@@ -24,6 +27,7 @@ on:
 
 permissions:
   contents: read
+  packages: read
 
 # On main a run in progress finishes and only the newest snapshot waits behind it (GitHub keeps one pending run a group,
 # cancelling an older pending one): snapshots land every few minutes, and cancelling the run in progress would leave main
@@ -42,6 +46,7 @@ jobs:
     permissions:
       contents: read
       actions: write
+      packages: read
     with:
       args: '{"gradle": ["--continue", "build", ":content-api:cabbageTest", ":server:differentialTest", ":world:differentialTest", ":web:browserTest"]}'
       shards: "16"
@@ -54,14 +59,15 @@ jobs:
     permissions:
       contents: read
       actions: write
+      packages: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version-file: .tool-versions
+      - name: Toolbox
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: tools/toolbox/toolbox get --tree . jdk rust
       # setup-gradle's own caches stay off: one entry of dependencies (checks-deps, saved by the build job on main) serves
       # every Gradle job, within the repository's 10 GB of Actions caches (docs/checks.md §5).
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
@@ -82,6 +88,10 @@ jobs:
       # Gradle tries a resource that answers 408, 429 or 5xx three times within 3 s, too soon for Maven Central's rate
       # limit: six tries, 5 s apart and doubling, 2.5 minutes in all. In the user home's file, which IdleRSC's own build
       # reads too.
+      - name: Gradle's distribution
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: tools/toolbox/toolbox get --tree . --no-env gradle
       - name: Gradle's retries
         run: |
           mkdir -p ~/.gradle
@@ -173,10 +183,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version-file: .tool-versions
+      - name: Toolbox
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: tools/toolbox/toolbox get --tree . jdk rust
       # setup-gradle's own caches stay off: one entry of dependencies (checks-deps, saved by the build job on main) serves
       # every Gradle job, within the repository's 10 GB of Actions caches (docs/checks.md §5).
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
@@ -194,6 +204,10 @@ jobs:
             ~/.local/share/pnpm/store
           key: checks-deps-${{ hashFiles('**/*.gradle.kts', 'gradle/**', '**/gradle.properties', '**/*.versions.toml', 'pnpm-lock.yaml', 'clients/idlersc/**/*.gradle', 'clients/idlersc/gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: checks-deps-
+      - name: Gradle's distribution
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: tools/toolbox/toolbox get --tree . --no-env gradle
       - name: Gradle's retries
         run: |
           mkdir -p ~/.gradle
@@ -220,10 +234,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version-file: .tool-versions
+      - name: Toolbox
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: tools/toolbox/toolbox get --tree . jdk rust chrome
       # setup-gradle's own caches stay off: one entry of dependencies (checks-deps, saved by the build job on main) serves
       # every Gradle job, within the repository's 10 GB of Actions caches (docs/checks.md §5).
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
@@ -241,15 +255,19 @@ jobs:
             ~/.local/share/pnpm/store
           key: checks-deps-${{ hashFiles('**/*.gradle.kts', 'gradle/**', '**/gradle.properties', '**/*.versions.toml', 'pnpm-lock.yaml', 'clients/idlersc/**/*.gradle', 'clients/idlersc/gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: checks-deps-
+      - name: Gradle's distribution
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: tools/toolbox/toolbox get --tree . --no-env gradle
       - name: Gradle's retries
         run: |
           mkdir -p ~/.gradle
           printf '%s\n' systemProp.org.gradle.internal.repository.max.tentatives=6 \
             systemProp.org.gradle.internal.repository.initial.backoff=5000 >> ~/.gradle/gradle.properties
-      # The runner image's Google Chrome; its sandbox needs user namespaces, which Ubuntu 24.04's AppArmor withholds.
+      # The toolbox's Chrome (CHROMIUM, its toolbox env); its sandbox needs user namespaces, which Ubuntu 24.04's AppArmor
+      # withholds.
       - name: Browser tests
         env:
-          CHROMIUM: google-chrome
           CHROMIUM_FLAGS: --no-sandbox
         run: ./gradlew :web:browserTest -Pfastrsc.public
       - name: Captures and reports

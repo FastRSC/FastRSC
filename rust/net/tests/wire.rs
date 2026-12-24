@@ -45,6 +45,7 @@ fn answer(o: &Options, request: &[u8]) -> (Vec<u8>, Terms) {
         (Answer::Upgraded { response, upgraded }, rest) => (response, Ok((upgraded, rest))),
         (Answer::Refused { response }, _) => (response, Err("refused")),
         (Answer::Dropped, _) => (Vec::new(), Err("throw")),
+        (Answer::Http { .. }, _) => (Vec::new(), Err("handed on")),
     }
 }
 

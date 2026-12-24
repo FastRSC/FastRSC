@@ -611,7 +611,54 @@ impl GameServer {
         let mut cx = Cx { world: &mut self.world, pre: &mut self.pre_login, countdown: &self.countdown };
         let out = f(&mut self.logins, &mut cx);
         self.yield_to_logins()?;
+        self.sessions_lost()?;
         out
+    }
+
+    /// Each player the logins found another world holds the session of, by a save before its logout's, let go in the
+    /// order found (`Logins.onSessionLost`, GameServer.java:298). The logins call that back in place; here it runs
+    /// once their work returns.
+    fn sessions_lost(&mut self) -> Result<(), Fault> {
+        for p in self.logins.take_lost() {
+            self.session_lost(p)?;
+        }
+        Ok(())
+    }
+
+    /// `GameServer.sessionLost` of a save before the logout's (GameServer.java:2756-2779): the player logged out at
+    /// once, forced, and leaving without the logout's save, so it runs no tick more here, where whatever it did would
+    /// be lost or held twice. One that is no longer in the world, or let go already, is left as it is.
+    fn session_lost(&mut self, p: PlayerId) -> Result<(), Fault> {
+        let player = self.world.player_mut(p);
+        if !player.membership.in_world() || player.session_lost {
+            return Ok(());
+        }
+        player.session_lost = true;
+        player.unregister_forced(Some(crate::persist::login_history::End::SessionLost));
+        if player.logout_queued {
+            return Ok(());
+        }
+        match self.process_logout(p) {
+            Ok(()) => Ok(()),
+            Err(e) if e.is_runtime() => {
+                // `PlayerTick.guard`'s catch: logged, the player's failed ticks counted, nothing cleared.
+                let why = e.to_string();
+                if e.kind == Kind::Unsupported {
+                    let who = crate::not_built::who(&self.world, Some(crate::model::MobRef::Player(p)));
+                    self.world.contain(e, &who, "its logout processing")?;
+                }
+                let player = self.world.player_mut(p);
+                player.failed_ticks += 1;
+                let line = format!(
+                    "Exception during logout processing for player {} ({} tick(s) in a row), skipping them for this \
+                     tick: {why}",
+                    player.username, player.failed_ticks
+                );
+                self.world.engine_exception(&line);
+                Ok(())
+            }
+            Err(e) => Err(e),
+        }
     }
 
     /// Each map control's player the logins asked to leave for a direct login, taken over in the order asked
@@ -686,7 +733,7 @@ impl GameServer {
         self.logout_closes();
         self.world.run_non_player_events()?;
         self.closes_due();
-        self.departures();
+        self.departures()?;
         self.joins()?;
         self.attaches()?;
         self.split(&mut timing, |e| &mut e.events);
@@ -1409,6 +1456,9 @@ impl GameServer {
     fn joins(&mut self) -> Result<(), Fault> {
         for j in std::mem::take(&mut self.joins) {
             self.join(j)?;
+            // A session found lost while the admission published the player: it leaves once it is wholly in the world,
+            // so nothing of the admission runs after its departure (GameServer.java:2765-2769, :2131-2133).
+            self.sessions_lost()?;
         }
         Ok(())
     }
@@ -2043,7 +2093,7 @@ impl GameServer {
 
     /// Phase 7, the logouts, each player's guarded as upstream's are (Server.java:731-733).
     fn logouts(&mut self) -> Result<(), Fault> {
-        self.departures();
+        self.departures()?;
         for p in self.world.roster.by_index().to_vec() {
             match self.process_logout(p) {
                 Ok(()) => {}
@@ -2071,7 +2121,7 @@ impl GameServer {
     /// `Player.processLogout`, then `World.unregisterPlayer` for a player that logs out this tick.
     fn process_logout(&mut self, p: PlayerId) -> Result<(), Fault> {
         let left = depart(&mut self.world, p);
-        self.departures();
+        self.departures()?;
         left
     }
 
@@ -2079,7 +2129,7 @@ impl GameServer {
     /// sent what the logout took and closed (GameServer.java:1902-1922). Nothing between a logout and this reads what
     /// it does: the packet filter's counts, the connections and their closes are the tick boundary's and the update
     /// phase's.
-    fn departures(&mut self) {
+    fn departures(&mut self) -> Result<(), Fault> {
         for d in std::mem::take(&mut self.world.departures) {
             let p = d.player;
             let player = self.world.player(p);
@@ -2113,7 +2163,15 @@ impl GameServer {
                     self.logout_closes.push_back((freed, session));
                 }
             }
+            if d.unsaved {
+                self.logins_continue(|logins, cx| {
+                    crate::login::saves::departure(cx, p)?;
+                    logins.left_unsaved(cx.world, p);
+                    Ok(())
+                })?;
+            }
         }
+        Ok(())
     }
 
     /// With `npc_sleep`: the sleepers near a player wake before the views are written.
@@ -3155,14 +3213,14 @@ pub fn depart(world: &mut GameWorld, p: PlayerId) -> Result<(), Fault> {
     let bytes = player.out.take();
     let attached = player.attached.iter_mut().map(|a| (a.session, a.out.take())).collect();
     let lost = player.session_lost;
-    world.departures.push(Departure { player: p, bytes, attached });
-    if !lost {
+    world.departures.push(Departure { player: p, bytes, attached, unsaved: lost });
+    if lost {
+        // Another world holds the session: the player leaves unsaved, its account free here, as the server hands the
+        // departure on (GameServer.java:1923-1926).
+        crate::login::saves::history_closed(world, p, None);
+    } else {
         world.player_mut(p).saving = true;
         crate::login::saves::queue_save(world, p, true);
-    }
-    if lost {
-        crate::login::saves::history_closed(world, p, None);
-        return Err(Fault::not_built("Logins.leftUnsaved: a player whose session another world holds"));
     }
     Ok(())
 }

@@ -103,6 +103,16 @@ impl Pipe for ConnPipe {
         if self.conn.message(b.to_vec()) { Ok(()) } else { Err(ConnPipe::gone()) }
     }
 
+    fn write_lent(
+        &self,
+        buf: Vec<u8>,
+        from: usize,
+        to: usize,
+        sent: Box<dyn FnOnce(Vec<u8>) + Send>,
+    ) -> io::Result<()> {
+        if self.conn.message_lent(buf, from, to, sent) { Ok(()) } else { Err(ConnPipe::gone()) }
+    }
+
     /// Waits until the connection has written what it was handed, as a blocking socket's write would: a client that
     /// does not keep up holds the link's writer, and what its worlds write waits in the link's queue, to its bound.
     fn flush(&self) -> io::Result<()> {

@@ -181,9 +181,74 @@ impl BotWorld for Told {
     }
 }
 
+/// A transport and its map links, by realm and endpoint name.
+type ByEndpoint = std::collections::HashMap<(String, Option<String>), (Arc<BotTransport>, Arc<MapLinks>)>;
+
+/// Where a world publishes its endpoint, by name and port.
+pub type LinkEndpoint = Arc<dyn Fn(&str, u16) -> Result<(), String> + Send + Sync>;
+
+/// The bot transports of a process of many worlds (`BotTransport.Shared`, Worlds.java:60), and the WebSocket ports
+/// their endpoints share. A realm's worlds that name the same endpoint (`fastrsc_websocket_name`), or none, share one
+/// transport, so one link carries all of them; a world naming an endpoint of its own has a transport of its own. Its
+/// endpoints are paths on the process's ports, so that every realm and world may share one port, or each take its own.
+/// A deliberate deviation (design §2, D-bot-transport): a JVM's realm has one transport and one endpoint, a world
+/// naming another warned of.
+#[derive(Default)]
+pub struct BotTransports {
+    by_endpoint: Mutex<ByEndpoint>,
+    web_sockets: Arc<fastrsc_bot_transport::WebSockets>,
+}
+
+impl BotTransports {
+    pub fn new() -> Arc<BotTransports> {
+        Arc::new(BotTransports::default())
+    }
+
+    /// The process's WebSocket ports, for whatever else serves paths beside the transports' endpoints.
+    pub fn web_sockets(&self) -> &Arc<fastrsc_bot_transport::WebSockets> {
+        &self.web_sockets
+    }
+
+    fn get(
+        &self,
+        realm: &str,
+        endpoint: Option<&str>,
+        make: impl FnOnce() -> Arc<BotTransport>,
+    ) -> (Arc<BotTransport>, Arc<MapLinks>) {
+        let mut by = self.by_endpoint.lock().unwrap_or_else(PoisonError::into_inner);
+        by.entry((realm.to_string(), endpoint.map(str::to_string)))
+            .or_insert_with(|| {
+                let t = make();
+                t.web_sockets(self.web_sockets.clone());
+                let maps = MapLinks::install(&t);
+                (t, maps)
+            })
+            .clone()
+    }
+
+    pub fn close(&self) {
+        let all: Vec<_> = self.by_endpoint.lock().unwrap_or_else(PoisonError::into_inner).drain().collect();
+        for (_, (t, _)) in all {
+            t.close();
+        }
+    }
+}
+
+/// Where a world of a process of many shares its bot transport ([`BotTransports`], by its realm) and publishes its
+/// endpoint's name for the website's world list (`WorldHost.linkEndpoint`).
+#[derive(Clone)]
+pub struct BotHost {
+    pub transports: Arc<BotTransports>,
+    pub realm: String,
+    pub link_endpoint: LinkEndpoint,
+}
+
 /// The world's bot transport, started.
 pub(super) struct BotLinks {
     pub transport: Arc<BotTransport>,
+    /// Whether the transport is the world's own, closed with it; a shared one closes with its process.
+    own: bool,
+    host: Option<BotHost>,
     pub world: Arc<World>,
     pub maps: Arc<MapLinks>,
     inbox: Arc<Inbox<Item>>,
@@ -203,10 +268,24 @@ impl BotLinks {
         ordinals: Box<dyn Fn() -> u32 + Send + Sync>,
         public_only: bool,
         metrics: &WorldMetrics,
+        host: Option<BotHost>,
     ) -> BotLinks {
         let inbox = hooks.inbox.clone();
-        let transport = BotTransport::new(settings.clone(), metrics.realm());
-        let maps = MapLinks::install(&transport);
+        // GameServer.java:915: the transport's realm, which WELCOME names, is the host's.
+        let realm = host.as_ref().map_or_else(|| metrics.realm().to_string(), |h| h.realm.clone());
+        let make = || BotTransport::new(settings.clone(), &realm);
+        let endpoint = settings.endpoint_name.as_deref().filter(|_| settings.endpoint_port != 0);
+        let (transport, maps, own) = match &host {
+            Some(h) => {
+                let (t, maps) = h.transports.get(&h.realm, endpoint, make);
+                (t, maps, false)
+            }
+            None => {
+                let t = make();
+                let maps = MapLinks::install(&t);
+                (t, maps, true)
+            }
+        };
         let world = transport.attach(Arc::new(hooks), sink, ordinals);
         world.public_clients_only(public_only);
         let told = Told { world: world.clone(), controls: maps.controls(&world) };
@@ -230,11 +309,12 @@ impl BotLinks {
                 }
             })
         }));
-        BotLinks { transport, world, maps, inbox, map_feed: Mutex::new(None), taps: Arc::default() }
+        BotLinks { transport, own, host, world, maps, inbox, map_feed: Mutex::new(None), taps: Arc::default() }
     }
 
-    /// `listenEndpoint` (GameServer.java:877-902): the JVM's WebSocket endpoint opened on `fastrsc_websocket_port`.
-    /// The host publishes no endpoint name: a host of one world has no world list to publish it to.
+    /// `listenEndpoint` (GameServer.java:877-902): the world's WebSocket endpoint, `/ws/<fastrsc_websocket_name>` on the
+    /// process's `fastrsc_websocket_port`, opened or joined, and its name published for the website's world list. A
+    /// host of one world publishes none: it has no world list to publish it to.
     pub fn listen_endpoint(
         &self,
         settings: &BotSettings,
@@ -249,19 +329,22 @@ impl BotLinks {
         if port == 0 {
             return Ok(());
         }
-        let was = t.web_socket_port();
+        let was = t.endpoint_port(name);
         let peers: Arc<dyn TrustedPeers> = Arc::new(host.client_addresses.clone());
         let took = t
             .listen_web_socket(host.bind_address, port, name, peers, &host.client_addresses.headers, &host.ws_origins)
-            .map_err(|e| format!("the JVM's WebSocket endpoint on port {port} cannot be opened: {e}"))?;
+            .map_err(|e| format!("the WebSocket endpoint on port {port} cannot be opened: {e}"))?;
         if was.is_none() {
             log.line(&format!(
-                "the JVM's WebSocket endpoint {} listens on port {took}{}",
+                "the WebSocket endpoint {} listens on port {took}{}",
                 BotSettings::endpoint_path(name),
                 if tls { "" } else { ", in the clear alone" }
             ));
         }
-        Ok(())
+        match &self.host {
+            Some(h) => (h.link_endpoint)(name, took),
+            None => Ok(()),
+        }
     }
 
     /// The world on the JVM's map links (GameServer.java:712-721): its feed read onto the map hub (`MapFeed`), its
@@ -339,7 +422,9 @@ impl BotLinks {
     /// the map feed stopped, and the owner taps, which the server closes as it stops, untapped.
     pub fn close(&self) {
         self.world.close();
-        self.transport.close();
+        if self.own {
+            self.transport.close();
+        }
         if let Some(mut feed) = self.map_feed.lock().unwrap_or_else(PoisonError::into_inner).take() {
             feed.close();
         }

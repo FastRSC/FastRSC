@@ -23,6 +23,19 @@ pub trait Pipe: Send + Sync {
 
     fn write(&self, b: &[u8]) -> io::Result<()>;
 
+    /// [`Pipe::write`] of `buf[from..to]`, `buf` lent: given to `sent` once written, on any thread.
+    fn write_lent(
+        &self,
+        buf: Vec<u8>,
+        from: usize,
+        to: usize,
+        sent: Box<dyn FnOnce(Vec<u8>) + Send>,
+    ) -> io::Result<()> {
+        let wrote = self.write(&buf[from..to]);
+        sent(buf);
+        wrote
+    }
+
     fn flush(&self) -> io::Result<()>;
 
     /// Closes at once: the peer is gone, or does not keep up.
@@ -952,6 +965,7 @@ impl BotLink {
                 g.last_sent = nanos();
                 (out, close_after, plain, fail_code)
             };
+            let zstd_on = plain.is_some();
             let b = match plain {
                 Some(plain) => {
                     let z = match &mut zstd {
@@ -970,14 +984,31 @@ impl BotLink {
             };
             let size = b.len();
             self.write_started.store(nanos(), Ordering::SeqCst);
-            if self.web_socket {
+            if self.web_socket && size > CHUNK {
                 for chunk in b.chunks(CHUNK) {
                     self.pipe.write(chunk)?;
                     self.pipe.flush()?;
                 }
             } else {
-                self.pipe.write(b)?;
+                // The batch's buffer is lent to the connection, which writes it as it is, and comes back once written:
+                // one buffer from the batch to the socket.
+                let back: Arc<Mutex<Option<Vec<u8>>>> = Arc::default();
+                let given = back.clone();
+                let lent = if zstd_on { compressed.take() } else { out.take() };
+                self.pipe.write_lent(
+                    lent,
+                    0,
+                    size,
+                    Box::new(move |b| *given.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(b)),
+                )?;
                 self.pipe.flush()?;
+                let b = back.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take();
+                let b = b.map_or_else(|| Out::with_capacity(4096), Out::of);
+                if zstd_on {
+                    compressed = b;
+                } else {
+                    out = b;
+                }
             }
             self.last_written.store(nanos(), Ordering::SeqCst);
             self.write_started.store(0, Ordering::SeqCst);

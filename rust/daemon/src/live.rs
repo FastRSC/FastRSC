@@ -61,6 +61,7 @@ fn boot(
         engines: None,
         engine_hub: None,
         hosted_owners: None,
+        bot_host: None,
     })
     .map_err(failed)?;
     world.start_live_ticks(-1, 0).map_err(failed)?;

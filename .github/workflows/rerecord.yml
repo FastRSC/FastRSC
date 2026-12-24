@@ -67,8 +67,11 @@ on:
         required: false
         default: ""
 
+# packages: read, for the toolbox image's toolchains (tools/toolbox/toolbox): the JDK, Rust, age and Gradle's
+# distribution, each a layer fetched by its digest.
 permissions:
   contents: read
+  packages: read
 
 jobs:
   build:
@@ -110,15 +113,12 @@ jobs:
       - name: Tree
         if: ${{ !inputs.source }}
         run: echo "TREE=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
-      # age's release, pinned by its SHA-256 (GitHub's digest of the asset).
+      # age, from the toolbox.
       - name: age
         if: ${{ inputs.source }}
-        run: |
-          curl -fsSL --retry 3 -o "$RUNNER_TEMP/age.tgz" \
-            https://github.com/FiloSottile/age/releases/download/v1.3.2/age-v1.3.2-linux-amd64.tar.gz
-          echo "cbe24006683f8eb669266162894b9a522a1af52f2665fbc63a4bb032ed26ac10  $RUNNER_TEMP/age.tgz" | sha256sum -c --quiet
-          tar -xzf "$RUNNER_TEMP/age.tgz" -C "$RUNNER_TEMP"
-          echo "$RUNNER_TEMP/age" >> "$GITHUB_PATH"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: tools/toolbox/toolbox get age
       - name: Lab branch
         if: ${{ inputs.source }}
         env:
@@ -135,10 +135,10 @@ jobs:
           [ -f "$RUNNER_TEMP/source/tree/settings.gradle.kts" ] || { echo "$SOURCE holds no tree" >&2; exit 1; }
           age-keygen -y "$identity" > "$RUNNER_TEMP/tools-recipient"
           echo "TREE=$RUNNER_TEMP/source/tree" >> "$GITHUB_ENV"
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version-file: ${{ env.TREE }}/.tool-versions
+      - name: JDK and Rust
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: tools/toolbox/toolbox get --tree "$TREE" jdk rust
       # Saved by ci.yml from the public tree; never saved here.
       - name: Dependencies (ci.yml's)
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -158,6 +158,10 @@ jobs:
           path: ~/.gradle/caches/build-cache-1
           key: checks-build-cache-${{ github.sha }}
           restore-keys: checks-build-cache-
+      - name: Gradle's distribution
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: tools/toolbox/toolbox get --tree "$TREE" --no-env gradle
       # As ci.yml's: six tries of a resource that answers 408, 429 or 5xx, 5 s apart and doubling.
       - name: Gradle's retries
         run: |
@@ -230,17 +234,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version-file: .tool-versions
-      - name: age
-        run: |
-          curl -fsSL --retry 3 -o "$RUNNER_TEMP/age.tgz" \
-            https://github.com/FiloSottile/age/releases/download/v1.3.2/age-v1.3.2-linux-amd64.tar.gz
-          echo "cbe24006683f8eb669266162894b9a522a1af52f2665fbc63a4bb032ed26ac10  $RUNNER_TEMP/age.tgz" | sha256sum -c --quiet
-          tar -xzf "$RUNNER_TEMP/age.tgz" -C "$RUNNER_TEMP"
-          echo "$RUNNER_TEMP/age" >> "$GITHUB_PATH"
+      - name: JDK and age
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: tools/toolbox/toolbox get --tree . jdk age
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: rerecord-tools

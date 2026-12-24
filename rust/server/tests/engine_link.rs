@@ -16,7 +16,7 @@ use fastrsc_net::event::{Connection, NetEvent, Sink};
 use fastrsc_server::Fault;
 use fastrsc_server::login::message_digest;
 use fastrsc_server::net::bot_watch::{self, Viewer};
-use fastrsc_server::net::engine_frames::{self as ef, In, Out, Reader};
+use fastrsc_server::net::engine_frames::{self as ef, FromServer, In, Out, Reader, ToServer};
 use fastrsc_server::net::engine_link::{EngineLink, Peer};
 use fastrsc_server::net::engine_links::{EngineLinks, Status, Wanted};
 use fastrsc_server::net::engine_world::{self, EngineWorld, Hooks};
@@ -97,6 +97,48 @@ fn rd(b: &[u8]) -> Rd<'_> {
     Rd(In::new(b))
 }
 
+thread_local! {
+    /// Whether the engine's messages reach the link as values ([`EngineLink::take`]), as from an engine in the server's
+    /// process, rather than as bytes ([`EngineLink::feed`]).
+    static VALUES: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Test `f` over both of the link's transports: bytes off a stream, then values in the process.
+fn both(f: fn()) {
+    VALUES.set(false);
+    f();
+    VALUES.set(true);
+    f();
+}
+
+/// A frame the engine sent, handed to `link` as it would come: as bytes, or as its value where the test runs over
+/// values and the frame reads as one (a frame that does not has no value, and comes only as bytes).
+fn deliver(link: &EngineLink, kind: i32, body: &[u8], pieces: bool) {
+    if VALUES.get()
+        && let Ok(m) = ToServer::decode(kind as u8, body)
+    {
+        link.take(m);
+        return;
+    }
+    let f = ef::frame(kind, body);
+    if pieces {
+        // In two pieces, as a stream may bring it.
+        link.feed(&f[..3]);
+        link.feed(&f[3..]);
+    } else {
+        link.feed(&f);
+    }
+}
+
+/// What the link told the engine, as the engine reads it: each value's frame read back to it.
+fn told(m: &FromServer, reader: &Mutex<Reader>, sent: &Mutex<Vec<ef::Frame>>) {
+    let b = m.encode();
+    assert_eq!(b.len(), m.size(), "a message's size");
+    assert_eq!(FromServer::decode(b[4], &b[5..]).as_ref(), Ok(m), "a message read back from its frame");
+    let mut sent = sent.lock().unwrap();
+    reader.lock().unwrap().feed(&b, &mut |f| sent.push(f));
+}
+
 struct TestPeer {
     reader: Mutex<Reader>,
     sent: Arc<Mutex<Vec<ef::Frame>>>,
@@ -104,9 +146,8 @@ struct TestPeer {
 }
 
 impl Peer for TestPeer {
-    fn write(&self, frame: Vec<u8>) {
-        let mut sent = self.sent.lock().unwrap();
-        self.reader.lock().unwrap().feed(&frame, &mut |f| sent.push(f));
+    fn send(&self, m: FromServer) {
+        told(&m, &self.reader, &self.sent);
     }
 
     fn close(&self) {
@@ -210,10 +251,7 @@ impl T {
     }
 
     fn feed_frame(&self, kind: i32, body: &Out) {
-        let f = ef::frame(kind, body.as_slice());
-        // In two pieces, as a stream may bring it.
-        self.link.feed(&f[..3]);
-        self.link.feed(&f[3..]);
+        deliver(&self.link, kind, body.as_slice(), true);
     }
 
     fn feed(&self, frame: &[u8]) {
@@ -512,6 +550,10 @@ fn login_payload(token: &str) -> Vec<u8> {
 
 #[test]
 fn a_hello_is_welcomed_with_the_worlds_and_their_ticks() {
+    both(a_hello_is_welcomed_with_the_worlds_and_their_ticks_on);
+}
+
+fn a_hello_is_welcomed_with_the_worlds_and_their_ticks_on() {
     let t = T::new();
     t.hello();
     assert_eq!(1, t.sent_len());
@@ -527,6 +569,10 @@ fn a_hello_is_welcomed_with_the_worlds_and_their_ticks() {
 
 #[test]
 fn an_open_logs_in_as_a_bot_channel_with_the_token_in_the_passwords_place() {
+    both(an_open_logs_in_as_a_bot_channel_with_the_token_in_the_passwords_place_on);
+}
+
+fn an_open_logs_in_as_a_bot_channel_with_the_token_in_the_passwords_place_on() {
     let t = T::new();
     let s = t.open(5);
     assert_eq!(7, s.ordinal());
@@ -541,6 +587,10 @@ fn an_open_logs_in_as_a_bot_channel_with_the_token_in_the_passwords_place() {
 
 #[test]
 fn the_login_answer_is_a_control_and_what_follows_the_seats_records_with_its_player() {
+    both(the_login_answer_is_a_control_and_what_follows_the_seats_records_with_its_player_on);
+}
+
+fn the_login_answer_is_a_control_and_what_follows_the_seats_records_with_its_player_on() {
     let t = T::new();
     let s = t.open(5);
     s.write(vec![0x40, 0, 5, 9, 1, 2]);
@@ -568,6 +618,10 @@ fn the_login_answer_is_a_control_and_what_follows_the_seats_records_with_its_pla
 
 #[test]
 fn a_command_is_the_seats_own_packet_once_it_is_in_the_world() {
+    both(a_command_is_the_seats_own_packet_once_it_is_in_the_world_on);
+}
+
+fn a_command_is_the_seats_own_packet_once_it_is_in_the_world_on() {
     let t = T::new();
     let s = t.open(5);
     t.entry(
@@ -596,6 +650,10 @@ fn a_command_is_the_seats_own_packet_once_it_is_in_the_world() {
 
 #[test]
 fn a_refusal_ends_the_seat_and_the_close_after_it_tells_the_engine_nothing_more() {
+    both(a_refusal_ends_the_seat_and_the_close_after_it_tells_the_engine_nothing_more_on);
+}
+
+fn a_refusal_ends_the_seat_and_the_close_after_it_tells_the_engine_nothing_more_on() {
     let t = T::new();
     let s = t.open(9);
     s.write(vec![4]);
@@ -616,6 +674,10 @@ fn a_refusal_ends_the_seat_and_the_close_after_it_tells_the_engine_nothing_more(
 
 #[test]
 fn the_worlds_close_of_an_open_seat_is_told_after_what_it_wrote_last() {
+    both(the_worlds_close_of_an_open_seat_is_told_after_what_it_wrote_last_on);
+}
+
+fn the_worlds_close_of_an_open_seat_is_told_after_what_it_wrote_last_on() {
     let t = T::new();
     let s = t.open(5);
     s.write(vec![0x40]);
@@ -647,6 +709,10 @@ fn the_worlds_close_of_an_open_seat_is_told_after_what_it_wrote_last() {
 /// the close, one set after the seat took its player included; a close the seat knows the code of tells that.
 #[test]
 fn a_seats_close_tells_its_players_logout_end_as_it_stands_then() {
+    both(a_seats_close_tells_its_players_logout_end_as_it_stands_then_on);
+}
+
+fn a_seats_close_tells_its_players_logout_end_as_it_stands_then_on() {
     for (closing_for, told) in [(0, 5), (9, 9)] {
         let t = T::new();
         let s = t.open(5);
@@ -677,6 +743,10 @@ fn a_seats_close_tells_its_players_logout_end_as_it_stands_then() {
 
 #[test]
 fn a_lost_link_leaves_an_open_seat_silent_and_ends_one_still_logging_in() {
+    both(a_lost_link_leaves_an_open_seat_silent_and_ends_one_still_logging_in_on);
+}
+
+fn a_lost_link_leaves_an_open_seat_silent_and_ends_one_still_logging_in_on() {
     let t = T::new();
     let inside = t.open(5);
     inside.write(vec![0x40]);
@@ -694,6 +764,10 @@ fn a_lost_link_leaves_an_open_seat_silent_and_ends_one_still_logging_in() {
 
 #[test]
 fn a_frame_that_breaks_the_protocol_closes_the_link_after_an_error() {
+    both(a_frame_that_breaks_the_protocol_closes_the_link_after_an_error_on);
+}
+
+fn a_frame_that_breaks_the_protocol_closes_the_link_after_an_error_on() {
     let t = T::new();
     t.entry(ef::OPEN, 1, &open_body("alice"));
     assert_eq!(ef::ERROR, t.last().kind);
@@ -704,6 +778,10 @@ fn a_frame_that_breaks_the_protocol_closes_the_link_after_an_error() {
 
 #[test]
 fn a_second_open_of_a_seat_open_is_a_protocol_error() {
+    both(a_second_open_of_a_seat_open_is_a_protocol_error_on);
+}
+
+fn a_second_open_of_a_seat_open_is_a_protocol_error_on() {
     let t = T::new();
     t.open(5);
     t.entry(ef::OPEN, 5, &open_body("alice"));
@@ -713,6 +791,10 @@ fn a_second_open_of_a_seat_open_is_a_protocol_error() {
 
 #[test]
 fn the_engines_frames_are_the_vectors_and_read_as_their_commands() {
+    both(the_engines_frames_are_the_vectors_and_read_as_their_commands_on);
+}
+
+fn the_engines_frames_are_the_vectors_and_read_as_their_commands_on() {
     let t = T::new();
     t.feed(&vector("hello"));
     assert_eq!(vector("welcome"), ef::frame(t.last().kind, &t.last().body));
@@ -777,6 +859,10 @@ fn message(text: &str) -> ob::ServerMessage {
 
 #[test]
 fn the_worlds_records_and_tick_are_the_vectors() {
+    both(the_worlds_records_and_tick_are_the_vectors_on);
+}
+
+fn the_worlds_records_and_tick_are_the_vectors_on() {
     let t = T::new();
     let mut o = hosted_outbox();
     send(
@@ -818,6 +904,10 @@ fn the_worlds_records_and_tick_are_the_vectors() {
 
 #[test]
 fn a_status_is_worded_for_its_bots_owner() {
+    both(a_status_is_worded_for_its_bots_owner_on);
+}
+
+fn a_status_is_worded_for_its_bots_owner_on() {
     let r = |state, end, code, why: &str| {
         Status { world: 1, id: 1, state, end, code, why: why.to_string(), notes: None }.reason()
     };
@@ -863,6 +953,10 @@ fn live(ir: &str) -> HashSet<String> {
 
 #[test]
 fn the_bots_frame_is_the_vector_each_program_sent_once_and_forgotten_when_no_bot_runs_it() {
+    both(the_bots_frame_is_the_vector_each_program_sent_once_and_forgotten_when_no_bot_runs_it_on);
+}
+
+fn the_bots_frame_is_the_vector_each_program_sent_once_and_forgotten_when_no_bot_runs_it_on() {
     let t = T::new();
     t.feed(&vector("hello"));
     t.link.bots_now(3, &[wanted(0x77, "{\"v\":0}")], &[], &live("{\"v\":0}"));
@@ -879,6 +973,10 @@ fn the_bots_frame_is_the_vector_each_program_sent_once_and_forgotten_when_no_bot
 
 #[test]
 fn the_bots_wanted_go_to_a_link_whole_at_its_welcome_and_then_as_they_change() {
+    both(the_bots_wanted_go_to_a_link_whole_at_its_welcome_and_then_as_they_change_on);
+}
+
+fn the_bots_wanted_go_to_a_link_whole_at_its_welcome_and_then_as_they_change_on() {
     let t = T::new();
     t.hub.want(3, &[wanted(0x1234, "{\"v\":1}")]);
     t.feed(&vector("hello"));
@@ -899,6 +997,10 @@ fn the_bots_wanted_go_to_a_link_whole_at_its_welcome_and_then_as_they_change() {
 
 #[test]
 fn a_world_attached_or_closed_mid_link_is_told_to_the_engine_as_it_happens() {
+    both(a_world_attached_or_closed_mid_link_is_told_to_the_engine_as_it_happens_on);
+}
+
+fn a_world_attached_or_closed_mid_link_is_told_to_the_engine_as_it_happens_on() {
     let t = T::new();
     t.hub.want(4, &[wanted(0x1234, "{\"v\":1}")]);
     t.feed(&vector("hello"));
@@ -963,6 +1065,10 @@ fn a_world_attached_or_closed_mid_link_is_told_to_the_engine_as_it_happens() {
 
 #[test]
 fn the_status_entries_are_the_vector_and_reach_the_hubs_statuses() {
+    both(the_status_entries_are_the_vector_and_reach_the_hubs_statuses_on);
+}
+
+fn the_status_entries_are_the_vector_and_reach_the_hubs_statuses_on() {
     let t = T::new();
     let statuses: Arc<Mutex<Vec<Status>>> = Arc::default();
     let to = statuses.clone();
@@ -1033,6 +1139,10 @@ fn entry_of(o: &mut Out, kind: i32, seat: i64, body: &[u8]) {
 
 #[test]
 fn a_watched_bot_sends_its_state_cpu_lines_and_vars_as_they_change_and_its_engine_is_told() {
+    both(a_watched_bot_sends_its_state_cpu_lines_and_vars_as_they_change_and_its_engine_is_told_on);
+}
+
+fn a_watched_bot_sends_its_state_cpu_lines_and_vars_as_they_change_and_its_engine_is_told_on() {
     let t = T::new();
     let s = t.open(5);
     s.write(vec![0x40]);
@@ -1157,6 +1267,10 @@ impl Viewer for Listed {
 
 #[test]
 fn an_owners_list_is_sent_its_bots_statuses_alone_and_its_engine_told_of_the_list() {
+    both(an_owners_list_is_sent_its_bots_statuses_alone_and_its_engine_told_of_the_list_on);
+}
+
+fn an_owners_list_is_sent_its_bots_statuses_alone_and_its_engine_told_of_the_list_on() {
     let t = T::new();
     let s = t.open(5);
     s.write(vec![0x40]);
@@ -1203,6 +1317,10 @@ impl Viewer for Nobody {
 
 #[test]
 fn a_login_watches_at_most_its_bound_of_bots() {
+    both(a_login_watches_at_most_its_bound_of_bots_on);
+}
+
+fn a_login_watches_at_most_its_bound_of_bots_on() {
     let t = T::new();
     let watch = t.hub.watch();
     let mut ws = Vec::new();
@@ -1218,6 +1336,10 @@ fn a_login_watches_at_most_its_bound_of_bots() {
 
 #[test]
 fn the_memory_entries_and_records_are_the_vectors() {
+    both(the_memory_entries_and_records_are_the_vectors_on);
+}
+
+fn the_memory_entries_and_records_are_the_vectors_on() {
     let t = T::new();
     let s = t.held(7, Kept::EMPTY, Kept::EMPTY);
     t.feed(&vector("memory"));
@@ -1242,10 +1364,12 @@ fn the_memory_asks_and_answers_are_the_vectors() {
     assert_eq!(
         vector("memory-ask"),
         ef::memory_ask(7, ef::EDIT, ef::STORE_WORLD, 3, 9, "u42", "", &[1, 2], &[], "[{\"clear\":true}]".as_bytes())
+            .encode()
     );
     let f = vector("memory-answer");
     assert_eq!(ef::MEMORY_ANSWER, i32::from(f[4]));
-    let a = ef::memory_answer(&mut In::new(&f[5..])).expect("an answer");
+    let Ok(ToServer::MemoryAnswer(a)) = ToServer::decode(f[4], &f[5..]) else { panic!("an answer") };
+    let a = ef::memory_answer(*a).expect("an answer");
     assert_eq!(7, a.ask);
     assert_eq!(ef::MEMORY_DONE, a.outcome);
     assert_eq!(0x1122334455667788, a.version);
@@ -1285,6 +1409,10 @@ fn user_base(version: i64, b: i32) -> Out {
 
 #[test]
 fn a_seats_memory_is_read_once_its_player_is_in_the_world_and_sent_in_chunks_its_end_last() {
+    both(a_seats_memory_is_read_once_its_player_is_in_the_world_and_sent_in_chunks_its_end_last_on);
+}
+
+fn a_seats_memory_is_read_once_its_player_is_in_the_world_and_sent_in_chunks_its_end_last_on() {
     let t = T::new();
     let s = t.open(5);
     s.write(vec![0x40]);
@@ -1312,6 +1440,10 @@ fn a_seats_memory_is_read_once_its_player_is_in_the_world_and_sent_in_chunks_its
 
 #[test]
 fn a_read_that_failed_is_asked_again_later() {
+    both(a_read_that_failed_is_asked_again_later_on);
+}
+
+fn a_read_that_failed_is_asked_again_later_on() {
     let t = T::new();
     let s = t.open(5);
     s.write(vec![0x40]);
@@ -1327,6 +1459,10 @@ fn a_read_that_failed_is_asked_again_later() {
 
 #[test]
 fn a_save_takes_what_changed_since_the_last_stored_and_tells_the_engine() {
+    both(a_save_takes_what_changed_since_the_last_stored_and_tells_the_engine_on);
+}
+
+fn a_save_takes_what_changed_since_the_last_stored_and_tells_the_engine_on() {
     let t = T::new();
     let s = t.held(7, Kept { base: vec![5], log: Vec::new() }, Kept::EMPTY);
     assert!(s.take(hosted_memory::PERIODIC).is_none(), "nothing changed since it was read");
@@ -1362,6 +1498,10 @@ fn a_save_takes_what_changed_since_the_last_stored_and_tells_the_engine() {
 
 #[test]
 fn a_users_next_bot_gets_the_memory_their_last_sent_on_any_world_while_its_save_is_held_back() {
+    both(a_users_next_bot_gets_the_memory_their_last_sent_on_any_world_while_its_save_is_held_back_on);
+}
+
+fn a_users_next_bot_gets_the_memory_their_last_sent_on_any_world_while_its_save_is_held_back_on() {
     let t = T::new();
     let first = t.held(7, Kept::EMPTY, Kept::EMPTY);
     let four = t.attach(4, 640, true);
@@ -1405,6 +1545,10 @@ fn users(t: &T) -> usize {
 
 #[test]
 fn a_users_memory_is_freed_once_no_seat_of_theirs_stands_and_their_last_save_is_stored() {
+    both(a_users_memory_is_freed_once_no_seat_of_theirs_stands_and_their_last_save_is_stored_on);
+}
+
+fn a_users_memory_is_freed_once_no_seat_of_theirs_stands_and_their_last_save_is_stored_on() {
     let t = T::new();
     let first = t.held(7, Kept::EMPTY, Kept::EMPTY);
     assert_eq!(1, users(&t));
@@ -1453,6 +1597,10 @@ fn a_users_memory_is_freed_once_no_seat_of_theirs_stands_and_their_last_save_is_
 
 #[test]
 fn many_users_cycling_on_two_worlds_leave_the_hub_holding_none() {
+    both(many_users_cycling_on_two_worlds_leave_the_hub_holding_none_on);
+}
+
+fn many_users_cycling_on_two_worlds_leave_the_hub_holding_none_on() {
     let t = T::new();
     let four = t.attach(4, 640, true);
     t.hello();
@@ -1507,6 +1655,10 @@ fn many_users_cycling_on_two_worlds_leave_the_hub_holding_none() {
 
 #[test]
 fn a_reattach_sends_the_memory_held_again() {
+    both(a_reattach_sends_the_memory_held_again_on);
+}
+
+fn a_reattach_sends_the_memory_held_again_on() {
     let t = T::new();
     let s = t.held(7, Kept::EMPTY, Kept::EMPTY);
     t.entry(
@@ -1526,6 +1678,10 @@ fn a_reattach_sends_the_memory_held_again() {
 
 #[test]
 fn memory_before_the_world_sent_its_own_breaks_the_protocol() {
+    both(memory_before_the_world_sent_its_own_breaks_the_protocol_on);
+}
+
+fn memory_before_the_world_sent_its_own_breaks_the_protocol_on() {
     let t = T::new();
     let s = t.open(5);
     s.write(vec![0x40]);
@@ -1542,6 +1698,10 @@ fn memory_before_the_world_sent_its_own_breaks_the_protocol() {
 
 #[test]
 fn the_error_is_the_vector() {
+    both(the_error_is_the_vector_on);
+}
+
+fn the_error_is_the_vector_on() {
     let t = T::new();
     t.entry(ef::OPEN, 1, &open_body("alice"));
     assert_eq!(vector("error"), ef::frame(t.last().kind, &t.last().body));

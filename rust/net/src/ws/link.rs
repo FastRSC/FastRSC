@@ -107,6 +107,11 @@ impl Link {
         }
     }
 
+    /// A link of a route's ([`super::handshake::Route`]), held to a bot link's rules whatever its subprotocol.
+    pub fn strict(deflate: Option<Deflate>) -> Link {
+        Link { bot: true, ..Link::new(deflate, None) }
+    }
+
     /// Whether this side's Close has gone.
     pub fn close_sent(&self) -> bool {
         self.close_sent
@@ -298,6 +303,26 @@ impl Link {
                 wire.extend_from_slice(payload);
             }
         }
+    }
+
+    /// What is held, then `payload` as a binary frame of its own, onto `wire`; nothing once this side's Close has gone.
+    pub fn message(&mut self, payload: &[u8], wire: &mut Vec<u8>) {
+        self.flush(wire);
+        if !self.close_sent && !payload.is_empty() {
+            self.send_frame(BINARY, payload, wire);
+        }
+    }
+
+    /// What is held, then the head of a binary frame of `length` bytes, onto `wire`, for the caller to send the
+    /// payload after it as it is; false, nothing written, when the payload would be compressed or this side's Close
+    /// has gone: [`Link::message`] sends it then.
+    pub fn head(&mut self, length: usize, wire: &mut Vec<u8>) -> bool {
+        if self.close_sent || length == 0 || self.deflate.as_ref().is_some_and(|d| !d.stopped()) {
+            return false;
+        }
+        self.flush(wire);
+        header(wire, 0x80 | BINARY, length);
+        true
     }
 
     /// Bytes to send, held until [`Link::flush`].

@@ -5,6 +5,7 @@ pub mod args;
 pub mod audit_tool;
 pub mod audit_writer;
 mod bot_links;
+pub use bot_links::{BotHost, BotTransports};
 pub mod c_time;
 pub mod carrier_watch;
 pub mod crash_reports;

@@ -174,9 +174,13 @@ impl DeploymentHost {
         }
     }
 
-    /// `linkEndpoint`.
-    pub fn link_endpoint(&self, name: &str) -> Result<(), String> {
-        self.node.deployment.link(self.node.number, self.node.instance, name).map_err(|e| e.to_string())
+    /// `linkEndpoint`: the world's endpoint published as `<name>:<port>`, the port it listens on, so that the website
+    /// reaches it with or without a proxy routing its path (`map.link_ports`).
+    pub fn link_endpoint(&self, name: &str, port: u16) -> Result<(), String> {
+        self.node
+            .deployment
+            .link(self.node.number, self.node.instance, &format!("{name}:{port}"))
+            .map_err(|e| e.to_string())
     }
 
     pub fn fenced(&self) -> bool {

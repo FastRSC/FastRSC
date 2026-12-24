@@ -12,6 +12,9 @@
 //! Each world is registered as a new instance of its number, its heartbeat started, booted on the deployment's store
 //! and backbone, ticking. A world that finds itself fenced stops on its own without saving anyone; a stop stops the
 //! rest, each with its final saves and then its instance marked down, which frees its sessions.
+//!
+//! What runs beside the worlds in their process ([`Beside`], [`main_with`]) starts once they are up, on their hosted
+//! engine hubs, and stops before they do: the hosted engine, which the deployment's own binary brings.
 
 use fastrsc_backbone::bus::memory_bus::MemoryBus;
 use fastrsc_backbone::bus::pg_bus::PgBus;
@@ -23,11 +26,14 @@ use fastrsc_backbone::deployment_host::DeploymentHost;
 use fastrsc_backbone::world_node::Node;
 use fastrsc_server::countdown;
 use fastrsc_server::host::live_check;
+use fastrsc_server::host::metrics_endpoint::MetricsEndpoint;
 use fastrsc_server::host::server_log::ServerLog;
 use fastrsc_server::host::world_thread::{Boot, EngineHub, HostedOwners, WorldThread};
+use fastrsc_server::host::{BotHost, BotTransports};
 use fastrsc_server::net::engine_links;
 use signal_hook::consts::{SIGHUP, SIGINT, SIGTERM};
 use signal_hook::iterator::Signals;
+use std::collections::BTreeMap;
 use std::path::Path;
 use std::process::ExitCode;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -66,6 +72,8 @@ pub struct Worlds {
     exit: Arc<dyn Fn(i32) + Send + Sync>,
     /// The hosted engine's hubs, one a realm, the process's worlds share.
     engines: Arc<engine_links::Shared>,
+    /// The bot transports and the WebSocket ports the process's worlds share.
+    bots: Arc<BotTransports>,
 }
 
 impl Worlds {
@@ -87,6 +95,7 @@ impl Worlds {
             process: Arc::new(countdown::Process::default()),
             exit,
             engines: Arc::default(),
+            bots: BotTransports::new(),
         };
         let booted = (|| {
             for realm in &out.config.realms {
@@ -120,7 +129,7 @@ impl Worlds {
         let host =
             Arc::new(Mutex::new(DeploymentHost::new(node.clone(), w.store_lanes.max(1) as usize, w.lazy_autosaves)));
         node.start_heartbeat(c.heartbeat);
-        let server = match boot_server(w, &self.process, self.exit.clone(), &host, &self.engines) {
+        let server = match boot_server(w, &self.process, self.exit.clone(), &host, &self.engines, &self.bots) {
             Ok(s) => s,
             Err(e) => {
                 host.lock().unwrap_or_else(std::sync::PoisonError::into_inner).close();
@@ -200,6 +209,7 @@ impl Worlds {
             w.close();
         }
         self.engines.close();
+        self.bots.close();
         self.deployment.close();
     }
 }
@@ -211,7 +221,16 @@ fn boot_server(
     exit: Arc<dyn Fn(i32) + Send + Sync>,
     host: &Arc<Mutex<DeploymentHost>>,
     engines: &Arc<engine_links::Shared>,
+    bots: &Arc<BotTransports>,
 ) -> Result<Arc<WorldThread>, String> {
+    let link_host = host.clone();
+    let bot_host = BotHost {
+        transports: bots.clone(),
+        realm: w.realm.clone(),
+        link_endpoint: Arc::new(move |name, port| {
+            link_host.lock().unwrap_or_else(std::sync::PoisonError::into_inner).link_endpoint(name, port)
+        }),
+    };
     let hub_host = host.clone();
     let engine_hub: EngineHub = Arc::new(move |links, log| {
         hub_host.lock().unwrap_or_else(std::sync::PoisonError::into_inner).engine_hub(links, log);
@@ -232,6 +251,7 @@ fn boot_server(
         engines: Some((engines.clone(), w.realm.clone())),
         engine_hub: Some(engine_hub),
         hosted_owners: Some(hosted_owners),
+        bot_host: Some(bot_host),
     })?;
     let host = host.clone();
     // A live world's wall clock is the host's.
@@ -254,7 +274,32 @@ fn boot_server(
     Ok(world)
 }
 
+/// What runs beside a deployment's worlds in their process.
+pub trait Beside: Send + Sync {
+    /// Started once every world is up: `hubs` the worlds' hosted engine hubs, by realm; `keys` the deployment's
+    /// properties, their relative paths from `base`; `realms` each realm whose worlds the process runs, in order.
+    fn start(
+        &self,
+        hubs: &Arc<engine_links::Shared>,
+        keys: &BTreeMap<String, String>,
+        base: &Path,
+        realms: &[String],
+    ) -> Result<(), String>;
+
+    /// Stopped, before the worlds are: what it holds in them let go of while they still tick.
+    fn stop(&self);
+}
+
 pub fn main(args: &[String]) -> ExitCode {
+    main_with(args, None)
+}
+
+/// [`main`], with `beside` run beside the worlds.
+pub fn main_with(args: &[String], beside: Option<Box<dyn Beside>>) -> ExitCode {
+    if let Some(line) = crate::cpu::refusal() {
+        eprintln!("{line}");
+        return ExitCode::from(2);
+    }
     if args.len() != 1 {
         eprintln!("usage: fastrsc-deployment <deployment.properties>");
         return ExitCode::from(2);
@@ -283,6 +328,15 @@ pub fn main(args: &[String]) -> ExitCode {
         }
     };
     let metrics = config.metrics_listen.clone();
+    let realms: Vec<String> = {
+        let mut r: Vec<String> = Vec::new();
+        for w in &config.worlds {
+            if !r.contains(&w.realm) {
+                r.push(w.realm.clone());
+            }
+        }
+        r
+    };
     // A world that fails fast has written whom it could; the process exits, the others stopping with their saves.
     let worlds = match Worlds::boot(config, Arc::new(|status| std::process::exit(status))) {
         Ok(w) => Arc::new(w),
@@ -291,15 +345,39 @@ pub fn main(args: &[String]) -> ExitCode {
             return ExitCode::from(1);
         }
     };
+    let beside: Option<Arc<dyn Beside>> = beside.map(Arc::from);
+    if let Some(b) = &beside {
+        let file = Path::new(&args[0]);
+        let started = std::fs::read_to_string(file)
+            .map_err(|e| format!("{}: {e}", file.display()))
+            .and_then(|text| fastrsc_java::properties::Properties::load(&text))
+            .and_then(|p| {
+                let keys: BTreeMap<String, String> = p
+                    .string_property_names()
+                    .into_iter()
+                    .filter_map(|k| Some((k.clone(), p.get(&k)?.to_string())))
+                    .collect();
+                let base = std::path::absolute(file).map_err(|e| e.to_string())?;
+                b.start(&worlds.engines, &keys, base.parent().unwrap_or(Path::new("/")), &realms)
+            });
+        if let Err(e) = started {
+            eprintln!("{e}");
+            worlds.close();
+            return ExitCode::from(2);
+        }
+    }
     // A stop of the process saves every player, a deliberate deviation (design §2, U21).
     match Signals::new([SIGTERM, SIGINT, SIGHUP]) {
         Err(e) => eprintln!("ERROR: no signal is handled: {e}"),
         Ok(mut signals) => {
-            let worlds = worlds.clone();
+            let (worlds, beside) = (worlds.clone(), beside.clone());
             std::thread::Builder::new()
                 .name("shutdown".to_string())
                 .spawn(move || {
                     let Some(signal) = signals.forever().next() else { return };
+                    if let Some(b) = &beside {
+                        b.stop();
+                    }
                     worlds.close();
                     std::process::exit(128 + signal);
                 })
@@ -309,9 +387,18 @@ pub fn main(args: &[String]) -> ExitCode {
     for w in worlds.worlds() {
         println!("world {} ({}) listening on {}", w.config.number, w.config.name, w.server.port());
     }
-    if !metrics.eq_ignore_ascii_case("off") {
-        eprintln!("ERROR: the metrics endpoint at {metrics} is not started: it is not built");
-    }
+    // The endpoint serves until the process ends; one that cannot listen is logged, and the worlds run on without it.
+    let _metrics = match MetricsEndpoint::start(&metrics) {
+        Ok(Some(endpoint)) => {
+            println!("metrics on {metrics}/metrics");
+            Some(endpoint)
+        }
+        Ok(None) => None,
+        Err(e) => {
+            eprintln!("ERROR: the metrics endpoint at {metrics} is not started: {e}");
+            None
+        }
+    };
     // Every world stopped by its countdown, none to boot again: the process exits (Server.java:246-248), with the
     // status its unit starts again after the daily shutdown.
     worlds.watch();

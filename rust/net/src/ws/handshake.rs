@@ -57,6 +57,137 @@ pub struct Options {
     /// (`bot_transport_max_deflate_links`, every port of the transport's sharing one); none grants it to no bot link.
     /// A deliberate deviation (design §2, D-browser-link).
     pub bot_deflates: Option<Arc<Permits>>,
+    /// The paths the port serves, each its own service ([`Routes`]): `path`, `bot_transport`, `bot_links_only` and
+    /// `bot_deflates` are then each route's own. None serves `path` alone.
+    pub routes: Option<Arc<Routes>>,
+}
+
+/// What one path of a port serves: the WebSockets that ask for one of its subprotocols, opened as bot links are (the
+/// strict request, `permessage-deflate` while a permit is free), each handed to its taker.
+pub struct Route {
+    /// The subprotocols it takes, the first a client offers of them settled on; the bot transport's
+    /// ([`super::BOT_SUBPROTOCOL`], [`super::MAP_SUBPROTOCOL`]) as its own port takes them.
+    pub subprotocols: Vec<String>,
+    /// As [`Options::bot_deflates`], for this route's links.
+    pub deflates: Option<Arc<Permits>>,
+    pub links: Arc<dyn crate::socket::BotLinks>,
+}
+
+impl Route {
+    /// The bot transport's: its links and its map links, to `links`.
+    pub fn bot_transport(deflates: Option<Arc<Permits>>, links: Arc<dyn crate::socket::BotLinks>) -> Route {
+        Route { subprotocols: vec![BOT_SUBPROTOCOL.into(), MAP_SUBPROTOCOL.into()], deflates, links }
+    }
+
+    fn transport(&self) -> bool {
+        self.subprotocols.iter().all(|p| super::transport_link(Some(p)))
+    }
+
+    /// The subprotocol of the route's that `protocols` offers: a bot link's before a map link's on the transport's
+    /// route, else the client's first.
+    fn offered(&self, protocols: &str) -> Option<String> {
+        if self.transport() {
+            return offered(protocols).filter(|p| self.subprotocols.iter().any(|s| s == p)).map(str::to_string);
+        }
+        split(protocols, ',')
+            .iter()
+            .map(|p| jstr::trim(p))
+            .find(|p| self.subprotocols.iter().any(|s| s == p))
+            .map(str::to_string)
+    }
+}
+
+/// A connection handed to an [`HttpService`]: the accepted socket, its TLS ended where it had any, read and written
+/// blocking.
+pub trait HttpConn: std::io::Read + std::io::Write + Send {
+    /// How long a read waits before it fails with `TimedOut` or `WouldBlock`; none waits for ever.
+    fn set_read_timeout(&mut self, timeout: Option<std::time::Duration>) -> std::io::Result<()>;
+    /// Ends the sending side, what was written sent first.
+    fn shutdown_write(&mut self) -> std::io::Result<()>;
+    fn local_addr(&self) -> Option<std::net::SocketAddr>;
+    /// The connection's own peer, before any proxy's header names a client.
+    fn peer_addr(&self) -> Option<std::net::SocketAddr>;
+}
+
+/// A plain HTTP service behind a routed port: each request that is no WebSocket upgrade, whose path starts with the
+/// service's prefix, is handed to it with its connection, which it keeps from then on (its keep-alive included).
+pub trait HttpService: Send + Sync {
+    /// Serves `conn`, on a thread of its own that it may block; `head` is every byte read of it already, the first
+    /// request's head and whatever came behind it.
+    fn serve(&self, conn: Box<dyn HttpConn>, head: Vec<u8>);
+}
+
+/// The paths one port serves, any case, each to its own [`Route`]: several bot transports, and other services, behind
+/// one port; and the path prefixes whose plain requests go to an [`HttpService`]. Both come and go while the port is
+/// open.
+#[derive(Default)]
+pub struct Routes {
+    by_path: std::sync::RwLock<std::collections::HashMap<String, Arc<Route>>>,
+    /// Prefix and service, longest prefix first.
+    http: std::sync::RwLock<Vec<(String, Arc<dyn HttpService>)>>,
+}
+
+impl Routes {
+    /// Serves `path` by `route`; refused for a path served already.
+    pub fn add(&self, path: &str, route: Route) -> Result<(), String> {
+        let mut by_path = self.by_path.write().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let key = jstr::to_lower_case(path);
+        if by_path.contains_key(&key) {
+            return Err(format!("the path {path} is served already"));
+        }
+        by_path.insert(key, Arc::new(route));
+        Ok(())
+    }
+
+    /// Stops serving `path`; whether any path or prefix is left.
+    pub fn remove(&self, path: &str) -> bool {
+        self.by_path.write().unwrap_or_else(std::sync::PoisonError::into_inner).remove(&jstr::to_lower_case(path));
+        self.any()
+    }
+
+    /// Hands the plain requests whose path starts with `prefix` (as sent, case kept) to `service`; refused for a prefix
+    /// served already. Of prefixes that both match, the longer one serves.
+    pub fn add_http(&self, prefix: &str, service: Arc<dyn HttpService>) -> Result<(), String> {
+        if !prefix.starts_with('/') {
+            return Err(format!("the prefix {prefix} is no path"));
+        }
+        let mut http = self.http.write().unwrap_or_else(std::sync::PoisonError::into_inner);
+        if http.iter().any(|(p, _)| p == prefix) {
+            return Err(format!("the prefix {prefix} is served already"));
+        }
+        http.push((prefix.to_string(), service));
+        http.sort_by_key(|(p, _)| std::cmp::Reverse(p.len()));
+        Ok(())
+    }
+
+    /// Stops handing `prefix`'s requests on; whether any path or prefix is left.
+    pub fn remove_http(&self, prefix: &str) -> bool {
+        self.http.write().unwrap_or_else(std::sync::PoisonError::into_inner).retain(|(p, _)| p != prefix);
+        self.any()
+    }
+
+    /// The service of the longest prefix `uri`'s path starts with.
+    pub fn http_for(&self, uri: &str) -> Option<Arc<dyn HttpService>> {
+        let http = self.http.read().unwrap_or_else(std::sync::PoisonError::into_inner);
+        http.iter().find(|(p, _)| uri.starts_with(p.as_str())).map(|(_, s)| s.clone())
+    }
+
+    fn any(&self) -> bool {
+        !self.by_path.read().unwrap_or_else(std::sync::PoisonError::into_inner).is_empty()
+            || !self.http.read().unwrap_or_else(std::sync::PoisonError::into_inner).is_empty()
+    }
+
+    pub fn get(&self, path: &str) -> Option<Arc<Route>> {
+        self.by_path.read().unwrap_or_else(std::sync::PoisonError::into_inner).get(&jstr::to_lower_case(path)).cloned()
+    }
+
+    /// The paths served, sorted.
+    pub fn paths(&self) -> Vec<String> {
+        let mut paths: Vec<String> =
+            self.by_path.read().unwrap_or_else(std::sync::PoisonError::into_inner).keys().cloned().collect();
+        paths.sort();
+        paths
+    }
 }
 
 impl Options {
@@ -73,6 +204,7 @@ impl Options {
             bot_transport: false,
             bot_links_only: false,
             bot_deflates: None,
+            routes: None,
         }
     }
 }
@@ -95,6 +227,8 @@ pub struct Upgraded {
     pub deflate: Option<Deflate>,
     pub said: Handshake,
     pub subprotocol: Option<String>,
+    /// The route of [`Options::routes`] it came by; none on a port of one path.
+    pub route: Option<Arc<Route>>,
 }
 
 /// How far a request's head has been read.
@@ -109,28 +243,49 @@ pub enum Head {
 
 /// A request's head out of `buf`, everything read so far; `ended` whether the stream has ended. Bytes are ISO-8859-1.
 pub fn head(buf: &[u8], ended: bool) -> Head {
-    let mut lines = Vec::new();
-    let mut from = 0;
-    for (i, b) in buf.iter().enumerate() {
-        if i + 1 > MAX_HEAD {
-            return Head::None;
-        }
-        if *b == b'\n' {
-            let mut line = &buf[from..i];
-            if line.last() == Some(&b'\r') {
-                line = &line[..line.len() - 1];
-            }
-            from = i + 1;
-            if line.is_empty() {
-                if lines.is_empty() {
-                    continue;
-                }
-                return Head::Lines { lines, used: i + 1 };
-            }
-            lines.push(line.iter().map(|c| *c as char).collect());
-        }
+    HeadReader::new().more(buf, ended)
+}
+
+/// A request's head read as the socket gives it, each byte looked at once however the bytes arrive.
+#[derive(Default)]
+pub struct HeadReader {
+    lines: Vec<String>,
+    /// Where the line being read starts.
+    from: usize,
+    /// The bytes looked at so far.
+    scanned: usize,
+}
+
+impl HeadReader {
+    pub fn new() -> HeadReader {
+        HeadReader::default()
     }
-    if ended { Head::None } else { Head::Incomplete }
+
+    /// [`head`] of `buf`, everything read so far, which starts with every byte earlier calls were given.
+    pub fn more(&mut self, buf: &[u8], ended: bool) -> Head {
+        while self.scanned < buf.len() {
+            let i = self.scanned;
+            if i + 1 > MAX_HEAD {
+                return Head::None;
+            }
+            self.scanned += 1;
+            if buf[i] == b'\n' {
+                let mut line = &buf[self.from..i];
+                if line.last() == Some(&b'\r') {
+                    line = &line[..line.len() - 1];
+                }
+                self.from = i + 1;
+                if line.is_empty() {
+                    if self.lines.is_empty() {
+                        continue;
+                    }
+                    return Head::Lines { lines: std::mem::take(&mut self.lines), used: i + 1 };
+                }
+                self.lines.push(line.iter().map(|c| *c as char).collect());
+            }
+        }
+        if ended { Head::None } else { Head::Incomplete }
+    }
 }
 
 /// The answer to a request.
@@ -141,6 +296,8 @@ pub enum Answer {
     Refused { response: Vec<u8> },
     /// The connection closes with no answer.
     Dropped,
+    /// A plain request on a routed port, its connection to go to `service` as it is, unanswered.
+    Http { service: Arc<dyn HttpService> },
 }
 
 fn latin1(s: &str) -> Vec<u8> {
@@ -167,6 +324,16 @@ fn split(s: &str, sep: char) -> Vec<&str> {
     parts
 }
 
+/// Whether a request's header lines ask for a WebSocket: an `Upgrade` header naming `websocket`.
+fn asks_upgrade(headers: &[String]) -> bool {
+    headers.iter().any(|line| {
+        line.find(':').filter(|c| *c > 0).is_some_and(|colon| {
+            jstr::equals_ignore_case(jstr::trim(&line[..colon]), "upgrade")
+                && split(&line[colon + 1..], ',').iter().any(|v| jstr::equals_ignore_case(jstr::trim(v), "websocket"))
+        })
+    })
+}
+
 /// Answers the request whose head is `lines`; none for a head past the codec's limits, a bad request, whose URI Netty
 /// gives as `/bad-request`, so it is answered as any other path is.
 pub fn upgrade(options: &Options, lines: Option<&[String]>, tls: bool) -> Answer {
@@ -176,9 +343,21 @@ pub fn upgrade(options: &Options, lines: Option<&[String]>, tls: bool) -> Answer
     };
     let (method, uri, version) = (request[0], request[1], request[2]);
     // HttpRequestHandler.java:18-28: any other path is a 200 with no body, then a close.
-    if !jstr::equals_ignore_case(&options.path, uri) {
-        return refused(&format!("{} 200 OK\r\n\r\n", version));
+    if let Some(service) =
+        options.routes.as_ref().filter(|_| !asks_upgrade(&lines[1..])).and_then(|routes| routes.http_for(uri))
+    {
+        return Answer::Http { service };
     }
+    let route = match &options.routes {
+        Some(routes) => match routes.get(uri) {
+            Some(route) => Some(route),
+            None => return refused(&format!("{} 200 OK\r\n\r\n", version)),
+        },
+        None if !jstr::equals_ignore_case(&options.path, uri) => {
+            return refused(&format!("{} 200 OK\r\n\r\n", version));
+        }
+        None => None,
+    };
     // In the order first sent.
     let mut headers: Vec<(String, String)> = Vec::new();
     for line in &lines[1..] {
@@ -199,14 +378,19 @@ pub fn upgrade(options: &Options, lines: Option<&[String]>, tls: bool) -> Answer
         return refused("HTTP/1.1 403 Forbidden\r\ncontent-length: 0\r\n\r\n");
     }
     let protocols = header("sec-websocket-protocol");
-    let transport = protocols.filter(|_| options.bot_transport).and_then(offered);
+    let transport: Option<String> = match &route {
+        Some(r) => protocols.and_then(|p| r.offered(p)),
+        None => protocols.filter(|_| options.bot_transport).and_then(offered).map(str::to_string),
+    };
+    let transport = transport.as_deref();
     let bot = transport.is_some();
     let map = transport == Some(MAP_SUBPROTOCOL);
-    if !bot && options.bot_links_only {
-        return forbidden(&format!(
-            "this port takes the subprotocols {} and {} alone",
-            BOT_SUBPROTOCOL, MAP_SUBPROTOCOL
-        ));
+    if !bot && (options.bot_links_only || route.is_some()) {
+        let taken = match &route {
+            Some(r) => r.subprotocols.join(" and "),
+            None => format!("{} and {}", BOT_SUBPROTOCOL, MAP_SUBPROTOCOL),
+        };
+        return forbidden(&format!("this port takes the subprotocols {taken} alone"));
     }
     if map && tls {
         return forbidden("map links are served plain: through a proxy that ends TLS, or from loopback");
@@ -246,7 +430,11 @@ pub fn upgrade(options: &Options, lines: Option<&[String]>, tls: bool) -> Answer
     // A browser's bot link has no zstd, and a browser offers permessage-deflate on every WebSocket; a bot link granted
     // zstd lets its compressor go (BotLink's HELLO). A link's compression is about 300 KB off the heap, so the
     // transport holds the links granted it to a count.
-    let permits = if bot { options.bot_deflates.as_ref() } else { None };
+    let permits = match &route {
+        Some(r) => r.deflates.as_ref(),
+        None if bot => options.bot_deflates.as_ref(),
+        None => None,
+    };
     if let Some(extensions) = header("sec-websocket-extensions").filter(|_| !map && (!bot || permits.is_some())) {
         for offer in split(extensions, ',') {
             let n = match negotiate(jstr::trim(offer)) {
@@ -276,7 +464,7 @@ pub fn upgrade(options: &Options, lines: Option<&[String]>, tls: bool) -> Answer
     };
     Answer::Upgraded {
         response: latin1(&response),
-        upgraded: Upgraded { deflate, said, subprotocol: subprotocol.map(str::to_string) },
+        upgraded: Upgraded { deflate, said, subprotocol: subprotocol.map(str::to_string), route },
     }
 }
 

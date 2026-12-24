@@ -7,9 +7,11 @@ import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Each world's link: the URL of the WebSocket endpoint of the JVM that serves it, {@code <link_origin>/ws/<name>}, the
- * name the world published at its boot ({@code fastrsc_websocket_name}). Worlds of one JVM share a URL, and a client keeps
- * one link a URL. The names are read again at most every {@link #FRESH_NANOS}, by the first caller after; a read that
+ * Each world's link: the URL of the WebSocket endpoint that serves it, {@code <link_origin>/ws/<name>}, the endpoint the
+ * world published at its boot, {@code <name>} or {@code <name>:<port>} ({@code fastrsc_websocket_name}, the port it
+ * listens on). Behind a proxy that routes each path to its port the origin is the proxy's; with {@code link_ports} the
+ * origin's host is reached on each endpoint's own port, as published. Worlds of one endpoint share a URL, and a client
+ * keeps one link a URL. The names are read again at most every {@link #FRESH_NANOS}, by the first caller after; a read that
  * fails keeps the names read before. Thread-safe.
  */
 public final class WorldLinks {
@@ -18,6 +20,7 @@ public final class WorldLinks {
     static final long FRESH_NANOS = 1_000_000_000L;
 
     private final URI origin;
+    private final boolean ports;
     private final Supplier<Map<Integer, String>> names;
     private final LongSupplier nanos;
     private volatile Map<Integer, String> read = Map.of();
@@ -29,15 +32,32 @@ public final class WorldLinks {
      * @param names each world's endpoint name, by number, as the worlds published them; throws when they cannot be read
      */
     public WorldLinks(URI origin, Supplier<Map<Integer, String>> names, LongSupplier nanos) {
+        this(origin, false, names, nanos);
+    }
+
+    /**
+     * @param ports whether each endpoint is reached on the port it published, at the origin's host ({@code link_ports})
+     */
+    public WorldLinks(URI origin, boolean ports, Supplier<Map<Integer, String>> names, LongSupplier nanos) {
         this.origin = origin;
+        this.ports = ports;
         this.names = names;
         this.nanos = nanos;
     }
 
-    /** World {@code number}'s link URL; null for a world no JVM endpoint serves. */
+    /** World {@code number}'s link URL; null for a world no endpoint serves. */
     public @Nullable String url(int number) {
-        String name = names().get(number);
-        return name == null ? null : origin + "/ws/" + name;
+        String published = names().get(number);
+        if (published == null) {
+            return null;
+        }
+        int colon = published.indexOf(':');
+        String name = colon < 0 ? published : published.substring(0, colon);
+        if (ports && colon >= 0) {
+            return origin.getScheme() + "://" + origin.getRawAuthority().replaceFirst(":\\d+$", "") + ":"
+                    + published.substring(colon + 1) + "/ws/" + name;
+        }
+        return origin + "/ws/" + name;
     }
 
     private Map<Integer, String> names() {

@@ -25,7 +25,7 @@ import org.gradle.work.DisableCachingByDefault;
  * The Rust of rust-toolchain.toml, and the targets and components named, installed by rustup where they are missing. What is there is
  * read from rustup's own lists, which need no network; an install runs at most {@link #TRIES} times, each stopped after
  * {@link #LIMIT_SECONDS}, since a download from rustup's servers can stall for good. A check's runner has them already
- * (the workflow's Rust step, .github/workflows/checks.yml), so there this does nothing.
+ * (the toolbox's, tools/toolbox/toolbox), so there this does nothing.
  */
 @DisableCachingByDefault(because = "installs into the machine's rustup")
 public abstract class RustToolchain extends DefaultTask {

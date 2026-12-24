@@ -107,6 +107,9 @@ val cargoTest = tasks.register<Exec>("cargoTest") {
         environment("FASTRSC_PG_BIN", postgresBin.readText())
     }
     inputs.files(crates).withPropertyName("crates").withPathSensitivity(PathSensitivity.RELATIVE)
+    // The one process's shipped config, which daemon/tests/deployment.rs reads.
+    inputs.file(rootProject.file("deploy/fastrsc.properties")).withPropertyName("oneProcessConfig")
+        .withPathSensitivity(PathSensitivity.NONE)
     // What the tests read of the Java modules: the world's data tables and its damaged data roots' table, the
     // connection layer's test certificates, the launcher's login key, the store's schema, the website's signing key and
     // the example deployment config the importer reads, and the inputs' default paths.
@@ -136,6 +139,11 @@ val cargoTest = tasks.register<Exec>("cargoTest") {
                 inputs.dir(it).withPropertyName(key).withPathSensitivity(PathSensitivity.RELATIVE)
                 environment(variable, it.absolutePath)
             }
+        }
+        // The corpora's reference jar the data root tool assembles from (daemon/tests/operator_tools.rs).
+        TestInputs.path(project, "server.referenceJar")?.let {
+            inputs.file(it).withPropertyName("server.referenceJar").withPathSensitivity(PathSensitivity.NONE)
+            environment("FASTRSC_REFERENCE_JAR", it.absolutePath)
         }
     }
     fastrsc.gradle.Cargo.workspace(this)
@@ -215,4 +223,53 @@ tasks.withType<Exec>().configureEach {
 
 tasks.check {
     dependsOn(cargoTest, cargoClippy, cargoFmtCheck, wasmCheck)
+}
+
+// The deployment's binaries as the box runs them, into build/deployment/: the worlds' process, a world on its own and
+// the operator's tools, built with the workspace's `deploy` profile (Cargo.toml: whole-program optimised) for the box's
+// CPU, -Pfastrsc.deploy.cpu (rustc's target-cpu, skylake by default: the production host's i5-6600K), `native` for
+// this machine's or `x86-64` for any. A binary started on a CPU without what it was built for refuses to start
+// (daemon/src/cpu.rs). A deployment's build runs it on the runners (gh-check full --fetch rust/build/deployment
+// :rust:deploymentBinaries).
+val deployCpu = providers.gradleProperty("fastrsc.deploy.cpu").getOrElse("skylake")
+val deploymentDir = layout.buildDirectory.dir("deployment")
+val deploymentBins = mapOf(
+    "fastrsc-daemon" to listOf(
+        "fastrsc-deployment", "fastrsc-server", "fastrsc-client-pointers", "audit-tool", "crash-tool", "inbound-tool",
+        "rsa-key-tool", "data-root-tool",
+    ),
+    "fastrsc-importer" to listOf("fastrsc-import"),
+)
+tasks.register<Exec>("deploymentBinaries") {
+    description = "the deployment's binaries, built for the box's CPU (-Pfastrsc.deploy.cpu) into build/deployment"
+    group = "build"
+    dependsOn(rustToolchain)
+    workingDir = projectDir
+    val bins = deploymentBins.flatMap { (p, bs) -> listOf("-p", p) + bs.flatMap { listOf("--bin", it) } }
+    // The admin's binaries are behind its features.
+    val admin = listOf("-p", "fastrsc-admin", "--features", "fastrsc-admin/api-bin,fastrsc-admin/cli",
+        "--bin", "fastrsc-accounts", "--bin", "fastrsc-users", "--bin", "fastrsc-admin-api")
+    commandLine(listOf("cargo", "build", "--locked", "--profile", "deploy") + bins + admin +
+        listOf("--config", "target.x86_64-unknown-linux-gnu.rustflags=[\"-C\", \"target-cpu=$deployCpu\"]"))
+    inputs.property("cpu", deployCpu)
+    inputs.files(crates).withPropertyName("crates").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files("../backbone/src/main/resources/fastrsc/backbone/db")
+        .withPropertyName("migrations").withPathSensitivity(PathSensitivity.RELATIVE)
+    fastrsc.gradle.Cargo.workspace(this)
+    outputs.dir(deploymentDir)
+    outputs.cacheIf { true }
+    val target = providers.environmentVariable("CARGO_TARGET_DIR")
+        .map { File(it) }.getOrElse(rootProject.file("target"))
+    val out = deploymentDir.get().asFile
+    val names = deploymentBins.values.flatten() + listOf("fastrsc-accounts", "fastrsc-users", "fastrsc-admin-api")
+    val cpu = deployCpu
+    doLast {
+        out.deleteRecursively()
+        out.mkdirs()
+        for (n in names) {
+            target.resolve("deploy/$n").copyTo(out.resolve(n))
+            out.resolve(n).setExecutable(true)
+        }
+        out.resolve("BUILD").writeText("cpu=$cpu\nprofile=deploy\n")
+    }
 }

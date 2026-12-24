@@ -6,7 +6,10 @@
 
 pub mod client_pointer_tool;
 pub mod content;
+pub mod cpu;
+pub mod data_root_tool;
 pub mod deployment;
 pub mod embedded;
 pub mod embedded_deployment;
+pub mod rsa_key_tool;
 pub mod store;

@@ -6,7 +6,7 @@
 
 use super::bot_notes;
 use super::bot_watch::{self, BotWatch};
-use super::engine_frames::{self as ef, Out};
+use super::engine_frames as ef;
 use super::engine_link::{EngineLink, Peer};
 use super::engine_world::{EngineWorld, Hooks};
 use super::hosted_memory_asks::HostedMemoryAsks;
@@ -84,6 +84,11 @@ impl Shared {
             .entry(realm.to_string())
             .or_insert_with(make)
             .clone()
+    }
+
+    /// The realm's hub, where a world of it attached.
+    pub fn hub(&self, realm: &str) -> Option<Arc<EngineLinks>> {
+        self.by_realm.lock().unwrap_or_else(PoisonError::into_inner).get(realm).cloned()
     }
 
     pub fn close(&self) {
@@ -495,12 +500,4 @@ impl EngineLinks {
             link.close();
         }
     }
-}
-
-/// The BOTS frame of world `world`'s `n` entries.
-pub fn bots(world: i32, n: i32, entries: &Out) -> Vec<u8> {
-    let mut body = Out::with_capacity(4 + entries.size());
-    body.u16(world).u16(n);
-    entries.append_to(&mut body);
-    ef::frame(ef::BOTS, body.as_slice())
 }

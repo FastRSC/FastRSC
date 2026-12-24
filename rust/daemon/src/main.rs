@@ -145,5 +145,9 @@ impl Target for Daemon {
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if let Some(line) = fastrsc_daemon::cpu::refusal() {
+        eprintln!("{line}");
+        return ExitCode::from(2);
+    }
     if args.is_empty() { serve_stdio(Daemon::default()) } else { live::main(&args) }
 }

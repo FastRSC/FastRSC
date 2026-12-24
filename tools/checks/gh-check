@@ -496,6 +496,12 @@ run() {
     case $a in -Pfastrsc.public | -Pfastrsc.public=*) die "-Pfastrsc.public skips the tests whose inputs are missing: a check runs them all" ;; esac
   done
   git rev-parse --show-toplevel > /dev/null 2>&1 || die "not in a checkout"
+  # The toolbox image's toolchains against the checkout's pins: a shard fails on one whose version differs.
+  local top
+  top=$(git rev-parse --show-toplevel)
+  if [ -x "$top/tools/toolbox/toolbox" ] && ! "$top/tools/toolbox/toolbox" check "$top" >&2; then
+    echo "$TOOL: warning: the toolbox image differs from this checkout's pins: its shards will fail (docs/checks.md §10)" >&2
+  fi
   if [ -n "$publish" ]; then inputs; else covered; fi
   # GitHub's copy of the workflow: whether it lays a change over its base (send_delta), and takes a shard's timeout.
   local published

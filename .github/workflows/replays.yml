@@ -120,15 +120,16 @@ on:
         required: false
         default: ""
 
+# packages: read, for the toolbox image's toolchains (tools/toolbox/toolbox): the JDK, Rust, age, JaCoCo's agent and
+# Gradle's distribution, each a layer fetched by its digest. The toolbox script is this run's commit's, its lock the
+# tree's.
 permissions:
   contents: read
+  packages: read
 
 env:
   TIER: ${{ inputs.tier || 'full' }}
   STRICT: ${{ inputs.strict && '1' || '' }}
-  # tools/fcov's report reads the .exec files with the same version's jacococli.
-  JACOCO_AGENT: https://repo1.maven.org/maven2/org/jacoco/org.jacoco.agent/0.8.16/org.jacoco.agent-0.8.16-runtime.jar
-  JACOCO_AGENT_SHA256: 37ae2f374ad77e85c59c6e5b46565226c3ac3cb460ac19de0bcb844ac2f43e33
 
 jobs:
   build:
@@ -192,16 +193,22 @@ jobs:
           echo "rust-shards=[$(seq -s, 0 $((r - 1)))]" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.ref || github.sha }}
+          persist-credentials: false
+      - name: Toolbox script
+        run: cp -r tools/toolbox "$RUNNER_TEMP/toolbox"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: ${{ inputs.ref }}
+        with:
+          ref: ${{ inputs.ref }}
           persist-credentials: false
       - name: Tree
         if: ${{ !inputs.source }}
         run: echo "TREE=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
       - name: age
         if: ${{ inputs.source || inputs.coverage }}
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq age > /dev/null
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: '"$RUNNER_TEMP/toolbox/toolbox" get age'
       # The scripts are this run's commit's; the tree is the branch's, under the runner's temp directory.
       - name: Lab branch
         if: ${{ inputs.source }}
@@ -219,10 +226,10 @@ jobs:
           [ -f "$RUNNER_TEMP/source/tree/settings.gradle.kts" ] || { echo "$SOURCE holds no tree" >&2; exit 1; }
           age-keygen -y "$identity" > "$RUNNER_TEMP/jar-recipient"
           echo "TREE=$RUNNER_TEMP/source/tree" >> "$GITHUB_ENV"
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version-file: ${{ env.TREE }}/.tool-versions
+      - name: JDK and Rust
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: '"$RUNNER_TEMP/toolbox/toolbox" get --tree "$TREE" jdk rust'
       # ci.yml's dependencies of the public tree, restored and never saved, as checks.yml's.
       - name: Dependencies (ci.yml's)
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -236,6 +243,10 @@ jobs:
             ~/.local/share/pnpm/store
           key: checks-deps-${{ hashFiles('**/*.gradle.kts', 'gradle/**', '**/gradle.properties', '**/*.versions.toml', 'pnpm-lock.yaml', 'clients/idlersc/**/*.gradle', 'clients/idlersc/gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: checks-deps-
+      - name: Gradle's distribution
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: '"$RUNNER_TEMP/toolbox/toolbox" get --tree "$TREE" --no-env gradle'
       # As ci.yml's: six tries of a resource that answers 408, 429 or 5xx, 5 s apart and doubling.
       - name: Gradle's retries
         run: |
@@ -329,24 +340,20 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version-file: .tool-versions
-      - name: age
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq age > /dev/null
+      - name: JDK and age
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: tools/toolbox/toolbox get --tree . jdk age
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: replay-jar
           path: ${{ runner.temp }}
-      # Maven Central answers many shards at once with 429 now and then: each waits and tries again.
       - name: JaCoCo
         if: ${{ inputs.coverage || inputs.probes }}
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          curl -sSfL --retry 10 --retry-delay 15 --retry-max-time 600 -o "$RUNNER_TEMP/jacocoagent.jar" "$JACOCO_AGENT"
-          echo "$JACOCO_AGENT_SHA256  $RUNNER_TEMP/jacocoagent.jar" | sha256sum -c --quiet
+          tools/toolbox/toolbox get --tree . jacoco
           echo "JACOCO=$RUNNER_TEMP/jacocoagent.jar" >> "$GITHUB_ENV"
       # The whole set: a partial clone of all but the reference jar fetches its blobs far slower than one clone does.
       # A lab branch's jar, a selection and a reference jar to replay into decrypt with the same key.
@@ -445,9 +452,9 @@ jobs:
         with:
           persist-credentials: false
       - name: age
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq age > /dev/null
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: tools/toolbox/toolbox get age
       - name: Lab branch
         env:
           SOURCE: ${{ inputs.source }}
@@ -464,29 +471,12 @@ jobs:
           [ -f "$tree/rust/daemon/Cargo.toml" ] || { echo "$SOURCE holds no Rust daemon" >&2; exit 1; }
           [ -f "$tree/tools/replays/rust-expected.txt" ] || { echo "$SOURCE holds no Rust expected verdicts" >&2; exit 1; }
           age-keygen -y "$identity" > "$RUNNER_TEMP/jar-recipient"
-          channel=$(sed -n 's/^ *channel *= *"\([^"]*\)".*/\1/p' "$tree/rust-toolchain.toml")
-          [[ $channel =~ ^[0-9a-z.-]+$ ]] || { echo "rust-toolchain.toml names no channel" >&2; exit 1; }
           echo "TREE=$tree" >> "$GITHUB_ENV"
-          echo "RUST_TOOLCHAIN=$channel-x86_64-unknown-linux-gnu" >> "$GITHUB_ENV"
-      # The Rust of the tree's rust-toolchain.toml from checks.yml's cache (restored, never saved here), else rustup,
-      # each try stopped after 4 minutes as checks.yml's.
-      - name: Rust (cached)
-        id: rustcache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.rustup/toolchains/${{ env.RUST_TOOLCHAIN }}
-          key: rust-${{ env.RUST_TOOLCHAIN }}-wasm32
+      # The Rust of the tree's rust-toolchain.toml, from the tree's toolbox lock.
       - name: Rust
-        if: ${{ steps.rustcache.outputs.cache-hit != 'true' }}
-        timeout-minutes: 15
-        working-directory: ${{ env.TREE }}
-        run: |
-          for try in 1 2 3; do
-            if timeout 240 rustup toolchain install; then exit 0; fi
-            echo "rustup failed (try $try of 3)" >&2
-            sleep $((try * 10))
-          done
-          exit 1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: tools/toolbox/toolbox get --tree "$TREE" rust
       - name: Build
         id: build
         working-directory: ${{ env.TREE }}
@@ -550,14 +540,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version-file: .tool-versions
-      - name: age
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq age > /dev/null
+      - name: JDK and age
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: tools/toolbox/toolbox get --tree . jdk age
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: replay-jar
@@ -631,11 +617,11 @@ jobs:
         with:
           persist-credentials: false
       - name: Scripts
-        run: cp -r tools/replays tools/authentic-replays/redact-names.py "$RUNNER_TEMP/"
+        run: cp -r tools/replays tools/toolbox tools/authentic-replays/redact-names.py "$RUNNER_TEMP/"
       - name: age
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq age > /dev/null
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: tools/toolbox/toolbox get age
       # Only the top-level files and the jar's archive: the MANIFEST names the jar and its SHA-256.
       - name: Reference jar
         env:
@@ -669,10 +655,10 @@ jobs:
         with:
           ref: ${{ inputs.ref || github.sha }}
           persist-credentials: false
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version-file: ${{ env.TREE }}/.tool-versions
+      - name: JDK and Rust
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: '"$RUNNER_TEMP/toolbox/toolbox" get --tree "$TREE" jdk rust'
       # ci.yml's dependencies of the public tree, restored and never saved, as checks.yml's.
       - name: Dependencies (ci.yml's)
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -686,6 +672,10 @@ jobs:
             ~/.local/share/pnpm/store
           key: checks-deps-${{ hashFiles('**/*.gradle.kts', 'gradle/**', '**/gradle.properties', '**/*.versions.toml', 'pnpm-lock.yaml', 'clients/idlersc/**/*.gradle', 'clients/idlersc/gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: checks-deps-
+      - name: Gradle's distribution
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: '"$RUNNER_TEMP/toolbox/toolbox" get --tree "$TREE" --no-env gradle'
       # As ci.yml's: six tries of a resource that answers 408, 429 or 5xx, 5 s apart and doubling.
       - name: Gradle's retries
         run: |

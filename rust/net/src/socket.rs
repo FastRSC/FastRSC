@@ -24,7 +24,7 @@ use crate::proxy::{self, Header};
 use crate::shard::{self, Shard};
 use crate::trusted::{self, ProxyProtocol, Resolved, TrustedPeers};
 use crate::ws::handshake::{self, Answer, Head};
-use crate::ws::{self, Handshake, Link, Options, Upgraded};
+use crate::ws::{self, Handshake, HttpConn, HttpService, Link, Options, Upgraded};
 use crate::{Locked, Log};
 use fastrsc_prelogin::families::OpcodeCheck;
 use fastrsc_prelogin::frame_reader::{Client, Framing};
@@ -187,9 +187,17 @@ async fn more<S: AsyncRead + Unpin>(stream: &mut S, buf: &mut Vec<u8>) -> io::Re
     Ok(n == 0)
 }
 
+/// What a WebSocket port's first request opened.
+pub enum Request {
+    /// The upgraded link: its stream, what the upgrade settled, and what was read past its request.
+    Link(Stream, Upgraded, Vec<u8>),
+    /// A plain request on a routed port for `service`: the stream, and every byte read of it.
+    Http(Stream, Vec<u8>, Arc<dyn HttpService>),
+}
+
 /// The connection's stream, once what a WebSocket needs first (a TLS handshake where it opens with a TLS record, the
-/// HTTP upgrade) is done: what the upgrade settled, and what was read past its request.
-pub async fn open(mut tcp: TcpStream, wire: &WebSocketWire) -> io::Result<(Stream, Upgraded, Vec<u8>)> {
+/// HTTP upgrade) is done.
+pub async fn open(mut tcp: TcpStream, wire: &WebSocketWire) -> io::Result<Request> {
     let mut buf = Vec::new();
     let mut ended = false;
     while buf.len() < 5 && !ended {
@@ -208,8 +216,9 @@ pub async fn open(mut tcp: TcpStream, wire: &WebSocketWire) -> io::Result<(Strea
     } else {
         Stream::Plain(tcp)
     };
+    let mut reader = handshake::HeadReader::new();
     let (answer, rest) = loop {
-        match handshake::head(&buf, ended) {
+        match reader.more(&buf, ended) {
             Head::Incomplete => ended = more(&mut stream, &mut buf).await?,
             Head::None => break (handshake::upgrade(&wire.options, None, tls), Vec::new()),
             Head::Lines { lines, used } => {
@@ -221,7 +230,7 @@ pub async fn open(mut tcp: TcpStream, wire: &WebSocketWire) -> io::Result<(Strea
         Answer::Upgraded { response, upgraded } => {
             stream.write_all(&response).await?;
             stream.flush().await?;
-            Ok((stream, upgraded, rest))
+            Ok(Request::Link(stream, upgraded, rest))
         }
         Answer::Refused { response } => {
             stream.write_all(&response).await?;
@@ -229,6 +238,99 @@ pub async fn open(mut tcp: TcpStream, wire: &WebSocketWire) -> io::Result<(Strea
             Err(io::Error::other("no WebSocket upgrade"))
         }
         Answer::Dropped => Err(io::Error::other("no WebSocket upgrade")),
+        Answer::Http { service } => Ok(Request::Http(stream, buf, service)),
+    }
+}
+
+impl HttpConn for std::net::TcpStream {
+    fn set_read_timeout(&mut self, timeout: Option<Duration>) -> io::Result<()> {
+        std::net::TcpStream::set_read_timeout(self, timeout)
+    }
+
+    fn shutdown_write(&mut self) -> io::Result<()> {
+        self.shutdown(std::net::Shutdown::Write)
+    }
+
+    fn local_addr(&self) -> Option<SocketAddr> {
+        std::net::TcpStream::local_addr(self).ok()
+    }
+
+    fn peer_addr(&self) -> Option<SocketAddr> {
+        std::net::TcpStream::peer_addr(self).ok()
+    }
+}
+
+/// A TLS connection read and written blocking, from a thread outside its shard, while the shard drives its socket.
+struct BlockingTls {
+    stream: Box<tokio_rustls::server::TlsStream<Prefixed>>,
+    shard: tokio::runtime::Handle,
+    timeout: Option<Duration>,
+    local: Option<SocketAddr>,
+    peer: Option<SocketAddr>,
+}
+
+impl io::Read for BlockingTls {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        let (stream, timeout) = (&mut self.stream, self.timeout);
+        self.shard.block_on(async move {
+            match timeout {
+                Some(t) => tokio::time::timeout(t, stream.read(buf))
+                    .await
+                    .unwrap_or_else(|_| Err(io::ErrorKind::TimedOut.into())),
+                None => stream.read(buf).await,
+            }
+        })
+    }
+}
+
+impl io::Write for BlockingTls {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        self.shard.block_on(self.stream.write(buf))
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        self.shard.block_on(self.stream.flush())
+    }
+}
+
+impl HttpConn for BlockingTls {
+    fn set_read_timeout(&mut self, timeout: Option<Duration>) -> io::Result<()> {
+        self.timeout = timeout;
+        Ok(())
+    }
+
+    fn shutdown_write(&mut self) -> io::Result<()> {
+        self.shard.block_on(self.stream.shutdown())
+    }
+
+    fn local_addr(&self) -> Option<SocketAddr> {
+        self.local
+    }
+
+    fn peer_addr(&self) -> Option<SocketAddr> {
+        self.peer
+    }
+}
+
+/// Hands a plain request's connection to its service, on a thread of its own: the socket itself where it is in the
+/// clear, else its TLS read and written through the shard it was accepted on.
+fn hand_http(stream: Stream, head: Vec<u8>, service: Arc<dyn HttpService>, log: &Log) {
+    let conn: Box<dyn HttpConn> = match stream {
+        Stream::Plain(tcp) => {
+            let Ok(tcp) = tcp.into_std() else { return };
+            if tcp.set_nonblocking(false).is_err() {
+                return;
+            }
+            Box::new(tcp)
+        }
+        Stream::Tls(tls) => {
+            let socket = &tls.get_ref().0.inner;
+            let (local, peer) = (socket.local_addr().ok(), socket.peer_addr().ok());
+            Box::new(BlockingTls { stream: tls, shard: tokio::runtime::Handle::current(), timeout: None, local, peer })
+        }
+    };
+    if let Err(e) = std::thread::Builder::new().name("http".into()).spawn(move || service.serve(conn, head)) {
+        log(&format!("no thread for an HTTP connection: {e}"));
     }
 }
 
@@ -642,7 +744,10 @@ impl Inner {
             let _ = stream.set_nodelay(true);
             let taken = Taken { shard: shard.clone(), peer, listen_port, host: None, web_socket: true, note: None, at };
             let wire = wire.clone();
-            if self.addresses().trusts(trusted::of_peer(peer.ip())) || self.bot_links.locked().is_some() {
+            if self.addresses().trusts(trusted::of_peer(peer.ip()))
+                || self.bot_links.locked().is_some()
+                || wire.options.routes.is_some()
+            {
                 self.preamble(&shard, |p| p.upgraded(stream, wire, taken));
                 continue;
             }
@@ -652,7 +757,10 @@ impl Inner {
                 let l = &ends.0;
                 let Ok(stream) = TcpStream::from_std(stream) else { return };
                 // A close before the wire has opened ends it at once: nothing has gone out.
-                let Some(Ok((stream, up, first))) = unless_ended(open(stream, &wire), &l.conn).await else { return };
+                let Some(Ok(Request::Link(stream, up, first))) = unless_ended(open(stream, &wire), &l.conn).await
+                else {
+                    return;
+                };
                 let _ = l.handshake.set(Arc::new(up.said));
                 let link = Link::new(up.deflate, up.subprotocol.as_deref());
                 conn::drive(stream, &l.conn, Some(link), &first, |b| l.read(b)).await;
@@ -775,10 +883,14 @@ impl Preamble {
         let Ok(stream) = TcpStream::from_std(stream) else { return };
         let peer = trusted::of_peer(t.peer.ip());
         let preamble = *self.inner.preamble.locked();
-        let Ok(Ok((stream, up, first))) = tokio::time::timeout(preamble, open(stream, &wire)).await else { return };
+        let Ok(Ok(opened)) = tokio::time::timeout(preamble, open(stream, &wire)).await else { return };
         if self.inner.closing() {
             return;
         }
+        let (stream, up, first) = match opened {
+            Request::Link(stream, up, first) => (stream, up, first),
+            Request::Http(stream, head, service) => return hand_http(stream, head, service, &self.inner.log),
+        };
         let said = Arc::new(up.said);
         match self.inner.addresses().resolve(peer, &|name| said.headers.get(name).cloned()) {
             Resolved::Client(client) => t.host = Some(trusted::host(client)),
@@ -787,9 +899,15 @@ impl Preamble {
                 return;
             }
         }
-        let link = Link::new(up.deflate, up.subprotocol.as_deref());
-        let bots = self.inner.bot_links.locked().clone();
-        if let Some(bots) = bots.filter(|_| ws::transport_link(up.subprotocol.as_deref())) {
+        let (link, bots) = match up.route {
+            Some(route) => (Link::strict(up.deflate), Some(route.links.clone())),
+            None => {
+                let bots = self.inner.bot_links.locked().clone();
+                let transport = ws::transport_link(up.subprotocol.as_deref());
+                (Link::new(up.deflate, up.subprotocol.as_deref()), bots.filter(|_| transport))
+            }
+        };
+        if let Some(bots) = bots {
             let host = t.host.take().unwrap_or_default();
             let log = self.inner.log.clone();
             drop(self);

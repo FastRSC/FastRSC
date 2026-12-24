@@ -8,18 +8,19 @@ use crate::map::{MapLinks, NotBuilt};
 use crate::pipes::{ConnPipe, Inbox};
 use crate::session::Kind;
 use crate::timers::Timers;
+use crate::web_sockets::{Listener, Opening, WebSockets};
 use crate::{Locked, wire};
 use fastrsc_botlink::wire::{In, ProtocolError};
 use fastrsc_java::ConcurrentHashMap;
 use fastrsc_net::Log;
 use fastrsc_net::client_addresses;
 use fastrsc_net::conn::{self, Conn};
-use fastrsc_net::event::{Connection, Sink, Transport};
+use fastrsc_net::event::{Connection, Sink};
 use fastrsc_net::frame::Frame;
 use fastrsc_net::shard::{self, Shard};
-use fastrsc_net::socket::{BotLinks, PendingLink, Prefixed, SocketTransport, Stream, WebSocketWire};
+use fastrsc_net::socket::{BotLinks, PendingLink, Prefixed, Stream};
 use fastrsc_net::trusted::{self, TrustedPeers};
-use fastrsc_net::ws::{self, Options, Permits};
+use fastrsc_net::ws::{self, Permits, Route};
 use fastrsc_prelogin::codes;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::io;
@@ -221,10 +222,9 @@ struct Listening {
     accepting: tokio::task::AbortHandle,
 }
 
-/// The JVM's WebSocket endpoint, once opened.
+/// One of the transport's WebSocket endpoints: its path on a port of the process's.
 struct Endpoint {
-    sockets: SocketTransport,
-    port: u16,
+    listener: Arc<Listener>,
     name: String,
 }
 
@@ -259,8 +259,11 @@ pub struct BotTransport {
     jvm_handshakes: Bucket,
     closing: AtomicBool,
     server: Mutex<Option<Listening>>,
-    /// The JVM's WebSocket endpoint, once [`BotTransport::listen_web_socket`] opened it.
-    endpoint: Mutex<Option<Endpoint>>,
+    /// Its WebSocket endpoints, as [`BotTransport::listen_web_socket`] opened them.
+    endpoints: Mutex<Vec<Endpoint>>,
+    /// The process's WebSocket ports its endpoints are opened on: its own unless [`BotTransport::web_sockets`] set
+    /// the process's.
+    web_sockets: Mutex<Arc<WebSockets>>,
     /// Whether it holds the shards its links' connections run on.
     holds_shards: AtomicBool,
     /// The transport's map links and their hub (docs/2026-11-24-world-map.md §7).
@@ -416,7 +419,8 @@ impl BotTransport {
                 ),
                 closing: AtomicBool::new(false),
                 server: Mutex::new(None),
-                endpoint: Mutex::new(None),
+                endpoints: Mutex::new(Vec::new()),
+                web_sockets: Mutex::new(WebSockets::new()),
                 holds_shards: AtomicBool::new(false),
                 maps: Mutex::new(Arc::new(NotBuilt { log: log.clone() })),
                 swept: AtomicI64::new(nanos()),
@@ -582,12 +586,20 @@ impl BotTransport {
         self.server.locked().as_ref().map(|s| s.port)
     }
 
-    /// `fastrsc_websocket_port`: the JVM's one WebSocket port for links, every world of the transport served there,
-    /// on `address` alone (`bind_address`), every interface for none. It serves the upgrade on `/ws/<name>` alone,
-    /// with the subprotocol `fastrsc-bot.1` alone, every other upgrade refused 403; TLS where a connection opens with
-    /// a TLS record, by the first world's certificate, else plain. `peers` and `origins` are the opening world's
-    /// `trusted_proxies` with `client_address_headers`, and `ws_origins`. Opened once: a later call returns the port
-    /// already open. The port it took.
+    /// The process's WebSocket ports, which its endpoints open on or join, shared with whatever else serves paths
+    /// there. Set before the first [`BotTransport::listen_web_socket`].
+    pub fn web_sockets(&self, sockets: Arc<WebSockets>) {
+        *self.web_sockets.locked() = sockets;
+    }
+
+    /// `fastrsc_websocket_port` and `fastrsc_websocket_name`: the transport's links served on the path `/ws/<name>`
+    /// of the process's WebSocket port `port`, opened now on `address` alone (`bind_address`, every interface for
+    /// none) unless the process has it open already, every world of the transport served there. The path takes the
+    /// subprotocols `fastrsc-bot.1` and `fastrsc-map.1` alone, every other upgrade refused 403; TLS where a connection
+    /// opens with a TLS record, by the first world's certificate, else plain. `peers` and `origins` are the opening
+    /// world's `trusted_proxies` with `client_address_headers`, and `ws_origins`: a port's first opener's hold for
+    /// every path on it. A transport serves any number of names; the same name again is the endpoint already open, on
+    /// another port refused, as is a path another transport serves. The port it is served on.
     pub fn listen_web_socket(
         &self,
         address: Option<IpAddr>,
@@ -597,43 +609,48 @@ impl BotTransport {
         headers: &[String],
         origins: &[String],
     ) -> io::Result<u16> {
-        let mut endpoint = self.endpoint.locked();
-        if let Some(e) = endpoint.as_ref() {
-            return Ok(e.port);
+        let mut endpoints = self.endpoints.locked();
+        if let Some(e) = endpoints.iter().find(|e| e.name == name) {
+            let on = e.listener.port();
+            return if port == 0 || port == on {
+                Ok(on)
+            } else {
+                Err(io::Error::other(format!("{} is served on port {on} already", BotSettings::endpoint_path(name))))
+            };
         }
         self.hold_shards();
-        let sockets = SocketTransport::new(false, self.log.clone());
-        sockets.trust(peers);
-        sockets.bind_to(address);
-        sockets.bot_links(Arc::new(Taker(self.me.clone())));
         let certified = self.me.clone();
         let tls = Arc::new(move || certified.upgrade().and_then(|t| t.first()).and_then(|w| w.hooks.tls()));
-        let bound = sockets.listen(
+        let sockets = self.web_sockets.locked().clone();
+        let listener = sockets.listen(Opening {
+            address,
             port,
-            WebSocketWire::new(
-                tls,
-                Options {
-                    path: BotSettings::endpoint_path(name),
-                    kept_headers: headers.iter().cloned().collect(),
-                    origins: origins.iter().cloned().collect(),
-                    bot_transport: true,
-                    bot_links_only: true,
-                    bot_deflates: Some(self.deflates.clone()),
-                },
-            ),
-        )?;
-        *endpoint = Some(Endpoint { sockets, port: bound, name: name.to_string() });
-        Ok(bound)
+            tls,
+            peers,
+            headers: headers.to_vec(),
+            origins: origins.to_vec(),
+            log: self.log.clone(),
+        })?;
+        let route = Route::bot_transport(Some(self.deflates.clone()), Arc::new(Taker(self.me.clone())));
+        listener.route(&BotSettings::endpoint_path(name), route).map_err(io::Error::other)?;
+        let on = listener.port();
+        endpoints.push(Endpoint { listener, name: name.to_string() });
+        Ok(on)
     }
 
-    /// The JVM's WebSocket endpoint's port; none while none is open.
+    /// The port of the transport's first WebSocket endpoint; none while none is open.
     pub fn web_socket_port(&self) -> Option<u16> {
-        self.endpoint.locked().as_ref().map(|e| e.port)
+        self.endpoints.locked().first().map(|e| e.listener.port())
     }
 
-    /// The JVM's WebSocket endpoint's name (`fastrsc_websocket_name`); none while none is open.
+    /// The name of the transport's first WebSocket endpoint (`fastrsc_websocket_name`); none while none is open.
     pub fn endpoint_name(&self) -> Option<String> {
-        self.endpoint.locked().as_ref().map(|e| e.name.clone())
+        self.endpoints.locked().first().map(|e| e.name.clone())
+    }
+
+    /// The port the endpoint `name` is served on; none for a name the transport does not serve.
+    pub fn endpoint_port(&self, name: &str) -> Option<u16> {
+        self.endpoints.locked().iter().find(|e| e.name == name).map(|e| e.listener.port())
     }
 
     fn bucket(buckets: &Mutex<HashMap<String, Arc<Bucket>>>, host: &str, make: impl FnOnce() -> Bucket) -> Arc<Bucket> {
@@ -1146,8 +1163,8 @@ impl BotTransport {
         if let Some(server) = self.server.locked().as_ref() {
             server.accepting.abort();
         }
-        if let Some(endpoint) = self.endpoint.locked().as_ref() {
-            endpoint.sockets.close();
+        for e in std::mem::take(&mut *self.endpoints.locked()) {
+            e.listener.unroute(&BotSettings::endpoint_path(&e.name));
         }
         self.maps().close();
         for l in self.link_list() {

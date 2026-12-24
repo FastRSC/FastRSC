@@ -160,6 +160,7 @@ impl Embedded {
             engines: None,
             engine_hub: None,
             hosted_owners: None,
+            bot_host: None,
         })?;
         let rows = match world
             .call(store::Boot::of)

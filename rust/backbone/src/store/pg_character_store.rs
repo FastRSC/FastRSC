@@ -589,7 +589,12 @@ pub fn read_stored(c: &mut Conn, character_id: i64, keys: &CacheKeys) -> Result<
         return Ok(None);
     };
     let realm = get::short(rs, 1)?;
-    let read = read_with(c, &read_by_id_sql(), &[P::Bytes(None), P::Short(realm), P::Long(character_id)], keys)?;
+    let read = read_with(
+        c,
+        &read_by_id_sql(),
+        &[P::Bytes(None), P::Bool(false), P::Short(realm), P::Long(character_id)],
+        keys,
+    )?;
     Ok(read.and_then(|r| r.stored))
 }
 

@@ -499,6 +499,10 @@ pub const PACKET_OFFER_BYTES: u32 = 7;
 /// The most calls running at once, onTick aside.
 pub const MAX_CALLS: u32 = 64;
 
+/// The stack a thread loading programs and running bots' ticks is given: at least twice what the deepest program's
+/// load and tick take (tests/stack.rs), 5.4 MiB built for release, 48.6 MiB unoptimised.
+pub const TICK_STACK: usize = if cfg!(debug_assertions) { 128 << 20 } else { 16 << 20 };
+
 // The work a tick takes is counted in units, a unit a CPU: a millionth of a full bucket (`BUCKET`), priced against one
 // core of the reference machine, the production host as calibrated, where a CPU is about 0.336 ns (docs/bot-lang-work.md
 // has what each charge was measured at). The prices stay what they are on any machine: the same count in the lab and on

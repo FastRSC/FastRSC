@@ -151,7 +151,7 @@ impl Deployment {
         Ok(Node::new(self.clone(), number, name, realm, realm_id, instance, endpoint))
     }
 
-    /// The name of the process's WebSocket endpoint serving world `number`'s links (`worlds.link`), written for its
+    /// The WebSocket endpoint serving world `number`'s links (`worlds.link`), `<name>` or `<name>:<port>`, written for its
     /// instance alone: a boot of the number since then keeps its own.
     pub fn link(&self, number: i32, instance: i64, name: &str) -> Result<(), StoreError> {
         self.db.tx(|c| {
